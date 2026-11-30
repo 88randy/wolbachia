@@ -8545,6 +8545,7 @@ export interface components {
             scope_revision: string;
             capture_context?: components["schemas"]["CaptureContext"] | null;
             sample_capture?: components["schemas"]["SampleCaptureSnapshot"] | null;
+            open_shift?: components["schemas"]["OpenShiftSnapshot"] | null;
             cursor: string;
             catalog_version: string;
             rules_version: string;
@@ -8857,6 +8858,7 @@ export interface components {
             next_change_at: string | null;
             capture_context?: components["schemas"]["CaptureContext"] | null;
             sample_capture?: components["schemas"]["SampleCaptureSnapshot"] | null;
+            open_shift?: components["schemas"]["OpenShiftSnapshot"] | null;
             assignments: components["schemas"]["ProducerChange"][];
             supplies: components["schemas"]["SupplyChange"][];
             permits: components["schemas"]["PermitChange"][];
@@ -12143,6 +12145,16 @@ export interface components {
         };
         /** @enum {unknown} */
         NullEnum: null;
+        /** @description Self-owned open shift for recovery through the ordinary shift.close event. */
+        OpenShiftSnapshot: {
+            /** Format: uuid */
+            shift_id: string;
+            code: string;
+            motorcycle_code: string;
+            /** Format: date-time */
+            opened_at_device: string;
+            current_start_km: number;
+        };
         OperationalDevice: {
             /** Format: uuid */
             id: string;

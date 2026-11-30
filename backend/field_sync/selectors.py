@@ -23,6 +23,7 @@ from field_sync.producers import (
     bundle_schema_version,
     map_manifests_ready,
 )
+from field_sync.registry import read_open_shift
 from organizations.models import Membership, Organization, Profile
 from organizations.scope import Dimension, EffectiveScope, WorkScope
 from organizations.services import effective_scope
@@ -90,6 +91,7 @@ class Changes:
     next_change_at: str | None = None
     capture_context: CaptureContext | None = None
     sample_capture: dict[str, Any] | None = None
+    open_shift: dict[str, Any] | None = None
     assignments: list[dict[str, Any]] = field(default_factory=list)
     supplies: list[dict[str, Any]] = field(default_factory=list)
     permits: list[dict[str, Any]] = field(default_factory=list)
@@ -359,6 +361,7 @@ def build_changes(batch: BatchContext, cursor: ChangesCursor, ctx: ProducerConte
         next_change_at=_next_change_at(rules["next_change_at"], ctx),
         capture_context=capture_context(ctx, revision=revision),
         sample_capture=sample_capture_snapshot(ctx),
+        open_shift=read_open_shift(batch),
         has_more=page.has_more or has_more,
         **_typed_changes(rows, ctx),
     )
@@ -379,6 +382,7 @@ def build_bootstrap(batch: BatchContext, ctx: ProducerContext | None = None) -> 
         "scope_revision": revision,
         "capture_context": capture_context(ctx, revision=revision),
         "sample_capture": ctx.sample_capture_payload,
+        "open_shift": read_open_shift(batch),
         "catalog_version": build_catalog_snapshot(batch.organization)["version"],
         "rules_version": rules["version"],
         "next_change_at": _next_change_at(rules["next_change_at"], ctx),

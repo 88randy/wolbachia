@@ -23,18 +23,31 @@ class ShiftReviewAdapter(ReviewAdapter):
     )
 
     def prepare_boundary(self, ctx: EventContext, data: dict[str, Any]) -> None:
+        boundaries = {
+            "shift.open": self._prepare_open,
+            "shift.close": self._prepare_close,
+        }
+        boundaries[ctx.envelope.type](ctx, data)
+
+    def _prepare_open(self, ctx: EventContext, data: dict[str, Any]) -> None:
         from shifts.services import (
             _ensure_odometer_in_range,
-            _has_motorcycle_scope,
             _lock_motorcycle,
             _require_shift_id,
         )
 
         _require_shift_id(ctx)
-        if ctx.envelope.type == "shift.open":
-            _lock_motorcycle(ctx, data["motorcycle_code"])
-            _ensure_odometer_in_range(data["odometer_km"])
-            return
+        _lock_motorcycle(ctx, data["motorcycle_code"])
+        _ensure_odometer_in_range(data["odometer_km"])
+
+    def _prepare_close(self, ctx: EventContext, data: dict[str, Any]) -> None:
+        from shifts.services import (
+            _ensure_odometer_in_range,
+            _has_motorcycle_scope,
+            _require_shift_id,
+        )
+
+        _require_shift_id(ctx)
         if ctx.envelope.shift_id is None:
             raise EventRejected(SHIFT_NOT_OPEN)
         candidate = (
@@ -64,8 +77,9 @@ class ShiftReviewAdapter(ReviewAdapter):
     def execute_review(self, ctx: EventContext, data: dict[str, Any]) -> dict[str, Any]:
         from shifts.services import close_shift, open_shift
 
+        apply = {"shift.open": open_shift, "shift.close": close_shift}[ctx.envelope.type]
         try:
-            (open_shift if ctx.envelope.type == "shift.open" else close_shift)(ctx, data)
+            apply(ctx, data)
         except EventNeedsReview as observation:
             if not ctx.acknowledges(observation.code):
                 raise
