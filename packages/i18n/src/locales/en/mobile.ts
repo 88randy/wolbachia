@@ -319,6 +319,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.shiftClose.photoRequired": "Shrinkage requires a photo and a list reason.",
   "mobile.shiftClose.photoSaved": "Photo saved on phone; delivery pending",
   "mobile.shiftOpen.closed": "This shift is closed on the phone. Open its summary.",
+  "mobile.shiftOpen.recover": "Close the previous shift before opening a new one.",
 
   "mobile.unlock.greetingNeutral": "Hello",
   "mobile.shiftOpen.severeSaved":

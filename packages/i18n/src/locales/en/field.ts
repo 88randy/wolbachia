@@ -259,6 +259,13 @@ export const field = {
   "field.open.checksMissingOne": "You still have 1 point to mark.",
   "field.open.deliveryReview": "The office will review it.",
   "field.open.deliverySaved": "Saved on your phone. It is sent by itself when there is internet.",
+  "field.open.recoveryTitle": "Recover shift",
+  "field.open.recoveryContinue": "Close and continue",
+  "field.open.recoveryNotice": "You have an open shift ({code}, {motorcycle}, {date}).",
+  "field.open.recoveryHint":
+    "Enter that shift’s closing odometer. The close is saved on your phone before you open the next shift.",
+  "field.open.recoveryOdometer": "Closing odometer (km, required)",
+  "field.open.recoveryGate": "Close the previous shift before opening a new one.",
   "field.open.deliverySent": "Sent to the office.",
   "field.open.faultMinor": "Minor fault: I can go out",
   "field.open.faultSevere": "Serious fault: the motorcycle must not go out",

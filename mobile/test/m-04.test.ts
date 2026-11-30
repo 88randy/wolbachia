@@ -256,6 +256,10 @@ void test("AC offline: retry sends original UUID once; pending/error never claim
   assert.ok(received);
   assert.equal(deliveryKey(received), "mobile.shiftOpen.serverReceived");
   assert.equal(deliveryKey({ ...received, status: "error" }), "mobile.shiftOpen.phoneSaved");
+  assert.equal(
+    deliveryKey({ ...received, status: "rejected" }),
+    "mobile.shiftOpen.receivedRejected",
+  );
 });
 void test("AC blocked: server motorcycle rejection stops departure and retains truthful outcome", async () => {
   const localBlock = await harness();

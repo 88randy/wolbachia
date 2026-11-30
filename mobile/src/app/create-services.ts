@@ -116,7 +116,7 @@ export async function createServices(): Promise<AppServices> {
   const shared = { kv, outbox, server, deviceId, tokens, requests, auth, attachments };
   const engine = createEngine(shared, bundle);
   const day = createDay(db, bundle);
-  const { track, shiftOpen } = createShift({ db, engine, tokens, requests, auth, deviceId });
+  const { track, shiftOpen } = createShift({ ...shared, db, engine }, bundle);
   const evidence = createNativePhotoAcquisition(() => auth.getSnapshot().phase === "unlocked");
   const captureDeps = { db, engine, requests, tokens, shiftOpen, attachments, evidence, auth };
   const captures = createCaptures(captureDeps, bundle, day);
@@ -132,9 +132,15 @@ function createShift(
     readonly requests: SessionRequests;
     readonly tokens: CredentialStore;
   },
+  bundle: DayBundleService,
 ) {
   const track = createTrack({ ...deps, credentials: deps.tokens, uuid: randomUUID });
-  const shiftOpen = createShiftOpen({ ...deps, uuid: randomUUID, onOpened: track.reconcile });
+  const shiftOpen = createShiftOpen({
+    ...deps,
+    uuid: randomUUID,
+    onOpened: track.reconcile,
+    refreshOpenShift: () => bundle.refresh(true),
+  });
   return { track, shiftOpen };
 }
 function createReadScreens(

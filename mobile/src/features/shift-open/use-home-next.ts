@@ -33,16 +33,17 @@ export function useHomeNext(model: M04Model): HomeNextModel {
   const { push } = useNavigation();
   const next = homeNext(model.state);
   const startOpening = useOpeningStarter(model);
+  const start = () => {
+    startOpening(false);
+  };
+  const retry = () => {
+    startOpening(true);
+  };
   const actions: Readonly<Record<HomeNext, (() => void) | null>> = {
-    openShift: () => {
-      startOpening(false);
-    },
-    resume: () => {
-      startOpening(false);
-    },
-    retry: () => {
-      startOpening(true);
-    },
+    openShift: start,
+    resume: start,
+    retry,
+    recover: retry,
     // Only a missing map can be fixed from home; any other blocker has no button.
     blocked:
       model.state?.gate === "map"
@@ -54,9 +55,7 @@ export function useHomeNext(model: M04Model): HomeNextModel {
       push({ name: "day" });
     },
     loading: null,
-    closed: () => {
-      startOpening(false);
-    },
+    closed: start,
   };
   return { next, go: actions[next], reasonKey: blockedReason(next, model) };
 }

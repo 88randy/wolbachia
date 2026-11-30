@@ -5,6 +5,33 @@ checklist, odometer/map preparation and departure gate. See `mobile/README.md`
 for the existing behavior, unavailable production map/photo seams and device limits.
 An opening stored on the phone is distinct from server receipt or review.
 
+## Recover an open shift after phone data loss (#383)
+
+Bootstrap and every changes page publish optional `open_shift` metadata through
+the existing DayStore transaction. Its KV snapshot is owner/session/scope bound;
+a full bootstrap hydrates this consumer after an upgrade, and revocation clears
+only the downloaded snapshot. No SQLite schema or transport changes are needed.
+
+An own server shift that differs from the local opening blocks the opening wizard.
+The recovery notice shows the actual shift/motorcycle codes and opening date in
+the organization's time zone. A required closing odometer and optional note stay
+in the existing durable opening draft. Failed local writes retain visible input,
+bound to the original server shift identity. Recovery queues ordinary `shift.close`
+with the server UUID. Pending or accepted closes suppress the gate; rejected or
+reviewed closes permit a fresh recovery event while retaining original evidence.
+
+The close and its next-opening time boundary commit together. That boundary names
+the exact opening event, survives restart and is consumed atomically by that open,
+whose `device_time` is strictly later even with an unchanged/corrected device clock.
+A background projection change invalidates the original opening/closing SQL guard.
+`shift_already_open` uses explicit recovery: a successful full bootstrap precedes
+replacing its rejected draft; bootstrap failure preserves the original draft/event.
+
+`shift-recovery.test.ts` covers the gate/bypasses, server UUID and event ordering,
+deferred projection race, bootstrap failure/fallback, terminal-close retries,
+failed-input ownership and file-backed restart. Native rendering, TalkBack, Android
+force-stop and live-API/device qualification remain unrun.
+
 ## Coherent gate read and original proof (#253)
 
 `ShiftOpenService.read()` preserves its public ShiftSnapshot result. It delegates

@@ -320,6 +320,7 @@ export const mobile = {
   "mobile.shiftClose.photoRequired": "La merma requiere una foto y un motivo de la lista.",
   "mobile.shiftClose.photoSaved": "Foto guardada en el teléfono; pendiente de entrega",
   "mobile.shiftOpen.closed": "La jornada está cerrada en este teléfono. Consulta su resumen.",
+  "mobile.shiftOpen.recover": "Cierra la jornada anterior para abrir una nueva.",
 
   "mobile.unlock.greetingNeutral": "Hola",
   "mobile.shiftOpen.severeSaved":

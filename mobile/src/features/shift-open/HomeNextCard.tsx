@@ -43,6 +43,12 @@ const COPY: Readonly<Record<HomeNext, CardCopy>> = {
     body: "courier.home.retryBody",
     action: "courier.home.retryAction",
   },
+  recover: {
+    icon: PencilLine,
+    title: "field.open.recoveryTitle",
+    body: "field.open.recoveryHint",
+    action: "field.open.recoveryTitle",
+  },
   blocked: {
     icon: TriangleAlert,
     title: "courier.home.blockedTitle",

@@ -261,6 +261,13 @@ export const field = {
   "field.open.checksMissingOne": "Te falta 1 punto por marcar.",
   "field.open.deliveryReview": "La oficina la va a revisar.",
   "field.open.deliverySaved": "Guardada en tu teléfono. Se envía sola cuando haya internet.",
+  "field.open.recoveryTitle": "Recuperar jornada",
+  "field.open.recoveryContinue": "Cerrar y continuar",
+  "field.open.recoveryNotice": "Tienes una jornada abierta ({code}, {motorcycle}, {date}).",
+  "field.open.recoveryHint":
+    "Captura el odómetro de cierre de esa jornada. El cierre queda guardado en tu teléfono antes de abrir la siguiente.",
+  "field.open.recoveryOdometer": "Odómetro de cierre (km, obligatorio)",
+  "field.open.recoveryGate": "Cierra la jornada anterior para abrir una nueva.",
   "field.open.deliverySent": "Enviada a la oficina.",
   "field.open.faultMinor": "Falla leve: puedo salir",
   "field.open.faultSevere": "Falla grave: la moto no debe salir",

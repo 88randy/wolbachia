@@ -9,9 +9,12 @@ import type {
   MapPreparationSource,
   OpenShiftDraft,
   PhotoCapturePort,
+  RecoveryDraft,
 } from "./domain.ts";
 import type { ShiftOpenStore, StoredShift } from "./store.ts";
 import type { SqlStatement } from "../../db/sql.ts";
+import type { OpenShiftSnapshot } from "./recovery-projection.ts";
+import type { ShiftGateFacts } from "./gate-facts.ts";
 
 interface ServiceDeps {
   readonly store: ShiftOpenStore;
@@ -21,10 +24,13 @@ interface ServiceDeps {
   readonly maps: MapPreparationSource;
   readonly photos: PhotoCapturePort;
   readonly refreshCatalog?: () => Promise<void>;
+  readonly refreshOpenShift?: () => Promise<void>;
   /** Runs after the opening is saved on the phone (starts the courier track). */
   readonly onOpened?: () => Promise<void>;
 }
 export interface ShiftSnapshot extends StoredShift {
+  readonly recoveryInput?: Pick<RecoveryDraft, "odometer" | "note">;
+  readonly recoveryShift?: OpenShiftSnapshot | null;
   readonly locallyClosedAt?: string | null;
   readonly catalog: ChecklistCatalog | null;
   readonly map: MapPreparation | null;
@@ -42,6 +48,57 @@ function outcomeGate(opening: OutboxEvent | null, gate: Gate | null): Gate | nul
 }
 function draftGate(draft: OpenShiftDraft | null, facts: Omit<GateInput, "draft">): Gate | null {
   return draft === null ? null : departureGate({ draft, ...facts });
+}
+interface GuardedShift {
+  readonly snapshot: ShiftSnapshot;
+  readonly guard: SqlStatement;
+  readonly recoveryGuard: SqlStatement;
+  readonly recoveryOpeningGuard: SqlStatement;
+}
+function snapshotGate(facts: ShiftGateFacts): Gate | null {
+  if (facts.recoveryShift !== null) return "recover";
+  if (facts.locallyClosedAt) return "closed";
+  return outcomeGate(facts.opening, draftGate(facts.draft, facts));
+}
+function guardedSnapshot(facts: ShiftGateFacts, lastOdometer: number | null): GuardedShift {
+  const { guard, recoveryGuard, recoveryOpeningGuard, ...state } = facts;
+  const gate = snapshotGate(facts);
+  return {
+    guard,
+    recoveryGuard,
+    recoveryOpeningGuard,
+    snapshot: {
+      ...state,
+      gate,
+      lastOdometer,
+      canDepart: state.opening !== null && gate === null,
+      hasOdometerWarning:
+        lastOdometer !== null &&
+        state.draft !== null &&
+        state.draft.odometer_km.trim() !== "" &&
+        Number(state.draft.odometer_km) < lastOdometer,
+    },
+  };
+}
+function requireRecovery(state: ShiftSnapshot) {
+  const { draft, recoveryShift: shift } = state;
+  const recovery = draft?.recovery;
+  if (
+    !draft ||
+    !shift ||
+    !recovery ||
+    recovery.shiftId !== shift.shift_id ||
+    !/^\d+$/.test(recovery.odometer) ||
+    !Number.isSafeInteger(Number(recovery.odometer))
+  )
+    throw new Error("A whole nonnegative recovery odometer reading is required.");
+  return { draft, recovery, shift };
+}
+function recoveryTarget(state: ShiftSnapshot, shiftId: string) {
+  const { draft, recoveryShift } = state;
+  if (!draft || state.opening || !recoveryShift || recoveryShift.shift_id !== shiftId)
+    throw new Error("No matching shift recovery is available.");
+  return { draft, recoveryShift };
 }
 /** One serialized writer for start/edit/commit prevents duplicate drafts and lost keystrokes. DB slot + event UUID arbitrate across instances. */
 export class ShiftOpenService {
@@ -72,33 +129,15 @@ export class ShiftOpenService {
   async read(): Promise<ShiftSnapshot> {
     return (await this.readWithGuard()).snapshot;
   }
-  async readWithGuard(): Promise<{ snapshot: ShiftSnapshot; guard: SqlStatement }> {
+  readWithGuard(): Promise<{ snapshot: ShiftSnapshot; guard: SqlStatement }> {
+    return this.#readWithRecovery();
+  }
+  async #readWithRecovery(): Promise<GuardedShift> {
     const { store } = this.#deps;
-    const { catalog, map, guard, locallyClosedAt, requiresOfflineMap, ...state } =
-      await store.readGateFacts();
+    const state = await store.readGateFacts();
     const lastOdometer =
       state.draft === null ? null : await store.lastOdometer(state.draft.motorcycle_code);
-    const gate = locallyClosedAt
-      ? "closed"
-      : outcomeGate(state.opening, draftGate(state.draft, { catalog, map, requiresOfflineMap }));
-    return {
-      snapshot: {
-        ...state,
-        locallyClosedAt,
-        catalog,
-        map,
-        requiresOfflineMap,
-        gate,
-        lastOdometer,
-        canDepart: state.opening !== null && gate === null,
-        hasOdometerWarning:
-          lastOdometer !== null &&
-          state.draft !== null &&
-          state.draft.odometer_km.trim() !== "" &&
-          Number(state.draft.odometer_km) < lastOdometer,
-      },
-      guard,
-    };
+    return guardedSnapshot(state, lastOdometer);
   }
   start(): Promise<ShiftSnapshot> {
     return this.#write(async () => {
@@ -117,7 +156,62 @@ export class ShiftOpenService {
     return this.#write(async () => {
       const { opening } = await this.#deps.store.read();
       if (opening?.status !== "rejected") return this.read();
+      if (opening.result?.code === "shift_already_open") {
+        if (!this.#deps.refreshOpenShift) throw new Error("Shift recovery requires bootstrap.");
+        await this.#deps.refreshOpenShift();
+      }
       await this.#deps.store.replaceRejectedDraft(await this.#newDraft(), opening.envelope.id);
+      return this.read();
+    });
+  }
+  updateRecovery(
+    patch: Partial<Pick<RecoveryDraft, "odometer" | "note">> & Pick<RecoveryDraft, "shiftId">,
+  ): Promise<ShiftSnapshot> {
+    return this.#write(async () => {
+      const { snapshot, recoveryGuard } = await this.#readWithRecovery();
+      const { draft, recoveryShift } = recoveryTarget(snapshot, patch.shiftId);
+      const previous = draft.recovery?.shiftId === recoveryShift.shift_id ? draft.recovery : null;
+      await this.#deps.store.saveRecoveryDraft(
+        {
+          ...draft,
+          recovery: {
+            closeEventId: await this.#deps.store.recoveryEventId(
+              previous?.closeEventId,
+              this.#deps.uuid,
+            ),
+            odometer: previous?.odometer ?? "",
+            note: previous?.note ?? "",
+            ...patch,
+          },
+        },
+        recoveryGuard,
+      );
+      return this.read();
+    });
+  }
+  /** An ordinary close commits before the opening wizard continues; the server shift UUID is retained. */
+  recover(): Promise<ShiftSnapshot> {
+    return this.#write(async () => {
+      const { snapshot: state, recoveryGuard } = await this.#readWithRecovery();
+      const { draft, recovery, shift } = requireRecovery(state);
+      const base = await this.#event(draft, state.catalog, this.#deps.now().toISOString());
+      const close: FieldEventEnvelope = {
+        ...base,
+        id: await this.#deps.store.recoveryEventId(recovery.closeEventId, this.#deps.uuid),
+        type: "shift.close",
+        shift_id: shift.shift_id,
+        payload: {
+          odometer_km: Number(recovery.odometer),
+          ...(recovery.note.trim() ? { note: recovery.note.trim() } : {}),
+        },
+      };
+      await this.#deps.engine.enqueue(
+        close,
+        this.#deps.store.recoveryStatements(recoveryGuard, {
+          openingEventId: draft.openingEventId,
+          closedAt: close.device_time,
+        }),
+      );
       return this.read();
     });
   }
@@ -209,13 +303,16 @@ export class ShiftOpenService {
   }
   open(): Promise<ShiftSnapshot> {
     return this.#write(async () => {
-      const state = await this.read();
+      const { snapshot: state, recoveryOpeningGuard } = await this.#readWithRecovery();
       if (state.opening !== null) return state;
       if (state.draft === null) throw new Error("No shift draft exists.");
       if (state.gate !== null && state.gate !== "severe")
         throw new Error(`Departure blocked: ${state.gate}`);
       const event = await this.#event(state.draft, state.catalog);
-      await this.#deps.engine.enqueue(event, this.#deps.store.openStatements(state.draft));
+      await this.#deps.engine.enqueue(
+        event,
+        this.#deps.store.openStatements(state.draft, recoveryOpeningGuard),
+      );
       void this.#deps.onOpened?.();
       return this.read();
     });
@@ -223,12 +320,14 @@ export class ShiftOpenService {
   async #event(
     draft: OpenShiftDraft,
     catalog: ChecklistCatalog | null,
+    deviceTime?: string,
   ): Promise<FieldEventEnvelope> {
     return {
       id: draft.openingEventId,
       type: "shift.open",
       schema_version: 1,
-      device_time: this.#deps.now().toISOString(),
+      device_time:
+        deviceTime ?? (await this.#deps.store.openingTime(this.#deps.now(), draft.openingEventId)),
       shift_id: draft.clientShiftId,
       gps: null,
       manual_capture: true,
