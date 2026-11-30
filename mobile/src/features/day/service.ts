@@ -11,6 +11,7 @@ import type { TaskOwner } from "./current-task.ts";
 import { verifyMap } from "./map-coverage.ts";
 import type { MapState, MapFileInspector } from "./map-coverage.ts";
 interface Dependencies {
+  readonly subscribeLocal?: (listener: () => void) => () => void;
   readonly bundle: DayBundleService;
   readonly shift: ShiftOpenStore;
   readonly kv: KvStore;
@@ -32,6 +33,9 @@ export class DayService {
   get bundle() {
     return this.#deps.bundle;
   }
+  /** The route and map share passive committed draft/capture invalidations. */
+  subscribeLocal = (listener: () => void): (() => void) =>
+    this.#deps.subscribeLocal?.(listener) ?? (() => undefined);
   select(pointId: string, expected?: TaskOwner, admission?: LifecycleAdmission): Promise<string> {
     if (expected) {
       if (!admission)

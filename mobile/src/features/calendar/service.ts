@@ -4,6 +4,8 @@ import type { AuthController } from "../../auth/auth-controller.ts";
 import { captureLocalDate } from "../day/capture-local-date.ts";
 import type { DayBundleService } from "../day/bundle-service.ts";
 import type { HistoryService } from "../history/service.ts";
+import type { HistoryEntry } from "../history/domain.ts";
+import { withMapDueDates } from "../history/map-facts.ts";
 import { buildCalendar, resolveTimeZone } from "./domain.ts";
 
 interface Dependencies {
@@ -20,6 +22,8 @@ export type CalendarView = ReturnType<typeof buildCalendar> & {
   readonly timeZone: string;
   /** Owner + session the view was read for; null = nothing private was read. */
   readonly identityKey: string | null;
+  /** Original point facts with the same P29 current-owner and scope gates. */
+  readonly workedEntries?: readonly HistoryEntry[];
 };
 
 /** Read-only composition of P29 history and the downloaded tasks; no network, no writes. */
@@ -52,6 +56,16 @@ export class CalendarService {
       today,
       timeZone,
       identityKey: isCurrent ? key : null,
+      workedEntries: isCurrent
+        ? withMapDueDates(
+            history.entries,
+            cache.tasks.map((row) => row.task),
+            {
+              timeZone,
+              epiWeek,
+            },
+          )
+        : [],
     };
   }
   #organization() {

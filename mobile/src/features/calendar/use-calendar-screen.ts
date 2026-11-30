@@ -10,6 +10,7 @@ import type { CalendarView } from "./service.ts";
 import { useCalendar } from "./use-calendar.ts";
 import { dayRouteOf, useDayLines } from "./use-day-lines.ts";
 import type { DayRoute } from "./use-day-lines.ts";
+import { hasWorkedMapPoints } from "./calendar-map-points.ts";
 
 interface Picked {
   readonly date: string;
@@ -60,14 +61,29 @@ function useGrid(view: CalendarView | null, selection: ReturnType<typeof useSele
   return { format, days, cells, weekdays, timeZone };
 }
 
+function isPastCalendarDay(day: CalendarDay | undefined, today: string | null): day is CalendarDay {
+  return day !== undefined && today !== null && day.isInWindow && day.date <= today;
+}
 function routeFor(
   day: CalendarDay | undefined,
   today: string | null,
   lines: ReturnType<typeof useDayLines>,
 ): DayRoute {
-  if (day === undefined || today === null || !day.isInWindow || day.date > today) return "hidden";
+  if (!isPastCalendarDay(day, today)) return "hidden";
   const has = (kind: string) => day.items.some((item) => item.kind === kind);
   return dayRouteOf(lines, day.date === today && has("shift.open") && !has("shift.close"));
+}
+function useSelectedDayRoute(
+  view: CalendarView | null,
+  day: CalendarDay | undefined,
+  timeZone: string,
+) {
+  const today = view?.today ?? null;
+  const isPast = isPastCalendarDay(day, today);
+  const lines = useDayLines(isPast ? day.date : null, timeZone, view?.identityKey ?? null);
+  return hasWorkedMapPoints(view, day?.date ?? null)
+    ? ("points" as const)
+    : routeFor(day, today, lines);
 }
 
 /** P33 screen model: grid cells, the selected day's rows, its route state and the actions. */
@@ -78,15 +94,13 @@ export function useCalendarScreen() {
   const { push } = useNavigation();
   const start = useStartTask();
   const day = selection.date === null ? undefined : grid.days.get(selection.date);
-  const today = data.view?.today ?? null;
-  const isPast = day !== undefined && today !== null && day.isInWindow && day.date <= today;
-  const lines = useDayLines(isPast ? day.date : null, grid.timeZone);
+  const route = useSelectedDayRoute(data.view, day, grid.timeZone);
   return {
     ...data,
     selection,
     grid,
     day,
-    route: routeFor(day, today, lines),
+    route,
     monthTitle: selection.month ? grid.format.monthTitle(selection.month.month) : "",
     openInbox: () => {
       push({ name: "inbox" });

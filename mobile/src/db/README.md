@@ -1,5 +1,13 @@
 # Database startup and schema lineage (#266)
 
+`ObservableSqlExecutor` passively invalidates the day read model after committed
+draft/capture/outbox writes. Startup wraps the prepared native executor; migrations
+and schema lineage stay unchanged. Read statements and rolled-back batches emit
+nothing, and observer failures cannot turn a committed write into a failed save.
+Comments and leading CTEs cannot hide the six observed tables' DML; committed bursts
+coalesce into one notification per microtask. `observable-sql-executor.test.ts`
+scans source SQL to guard coverage as writers change.
+
 ## Additive courier track schema25 (#370)
 
 `track_point` and two indexes append after unchanged SQL1-24. It is a local cache of the own

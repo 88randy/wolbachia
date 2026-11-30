@@ -32,7 +32,7 @@ function useTodayRefresh(reads: CalendarReads) {
  * results re-read stale-while-revalidate (same identity only, see `CalendarReads`).
  */
 export function useCalendar() {
-  const { calendar, engine } = useServices();
+  const { calendar, engine, day } = useServices();
   const reads = useMemo(() => new CalendarReads(calendar), [calendar]);
   const state = useSyncExternalStore(reads.subscribe, reads.getSnapshot);
   useEffect(() => {
@@ -44,18 +44,20 @@ export function useCalendar() {
       void reads.load();
     };
     void reads.load();
-    const stops = [calendar.subscribe(onPrivacyChange), engine.subscribe(onSync)];
+    const stops = [
+      calendar.subscribe(onPrivacyChange),
+      engine.subscribe(onSync),
+      day.subscribeLocal(onSync),
+    ];
     return () => {
       reads.stop();
-      stops.forEach((stop) => {
-        stop();
-      });
+      for (const stop of stops) stop();
     };
-  }, [calendar, engine, reads]);
+  }, [calendar, engine, day, reads]);
   useTodayRefresh(reads);
   return {
     ...state,
-    retry: () => reads.load(),
+    retry: reads.load,
     refresh: () => reads.load(calendar.refresh),
   };
 }

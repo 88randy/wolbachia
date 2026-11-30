@@ -3,18 +3,18 @@ import { hasCoordinates } from "./assignment-parser.ts";
 import { currentLocation } from "./location.ts";
 import type { LocationState, LocationFix } from "./location.ts";
 import { taskWork } from "./local-work.ts";
-const EARTH_RADIUS_M = 6_371_000;
-const RADIANS = Math.PI / 180;
+import { mapStatusForDelivery } from "../../maps/task-map-presentation.ts";
+import type { MapTaskStatus } from "../../maps/task-map-presentation.ts";
+import { distanceToPoint } from "../../maps/map-distance.ts";
 function distance(task: AssignedTask, fix: LocationFix): number | null {
   if (!hasCoordinates(task)) return null;
-  const lat = (task.lat - fix.lat) * RADIANS;
-  const lng = (task.lng - fix.lng) * RADIANS;
-  const arc =
-    Math.sin(lat / 2) ** 2 +
-    Math.cos(task.lat * RADIANS) * Math.cos(fix.lat * RADIANS) * Math.sin(lng / 2) ** 2;
-  return EARTH_RADIUS_M * 2 * Math.asin(Math.min(1, Math.sqrt(arc)));
+  return distanceToPoint(task, fix);
 }
 export interface DayTask extends CachedTask {
+  readonly mapStatus?: MapTaskStatus;
+  readonly lastCaptureTime?: string | null;
+  readonly lastCaptureResult?: LocalWork["result"];
+  readonly ovitrapCode?: string | null;
   readonly distanceM: number | null;
   readonly completion: "complete" | "pending" | "unknown";
   readonly delivery: {
@@ -31,6 +31,7 @@ function overlay(
 ): DayTask {
   return {
     ...row,
+    ...mapCaptureDetails(row, captures),
     distanceM: fix === null ? null : distance(row.task, fix),
     completion:
       row.serverCompletion === true
@@ -49,6 +50,28 @@ function overlay(
       isReviewPending: captures.some((entry) => entry.status === "in_review"),
     },
   };
+}
+function mapCaptureDetails(row: CachedTask, captures: readonly LocalWork[]) {
+  const latest = (entries: readonly LocalWork[]) =>
+    [...entries].sort(
+      (left, right) =>
+        (right.capturedTime ?? "").localeCompare(left.capturedTime ?? "") ||
+        right.eventId.localeCompare(left.eventId),
+    )[0];
+  const draft = latest(captures.filter((entry) => entry.status === "draft"));
+  const capture = latest(captures.filter((entry) => entry.status !== "draft"));
+  const current = draft ?? capture;
+  const fallback = completionMapStatus(row.serverCompletion);
+  return {
+    mapStatus: current ? mapStatusForDelivery(current.status) : fallback,
+    lastCaptureTime: capture?.capturedTime ?? null,
+    lastCaptureResult: capture?.result ?? null,
+    ovitrapCode: row.ovitrapCode ?? current?.ovitrapCode ?? null,
+  };
+}
+function completionMapStatus(completion: boolean | null): MapTaskStatus {
+  if (completion === true) return "sent";
+  return completion === false ? "pending" : "unknown";
 }
 function compare(left: DayTask, right: DayTask): number {
   const risk = Number(right.task.risk === "high") - Number(left.task.risk === "high");

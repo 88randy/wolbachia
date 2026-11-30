@@ -13,6 +13,8 @@ export interface SqlStatement {
 }
 
 export interface SqlExecutor {
+  /** Passive invalidation after a committed capture/receipt write; never a transport queue. */
+  readonly subscribeChanges?: (listener: () => void) => () => void;
   /** Runs one statement and returns its rows (empty for writes). */
   query(sql: string, params?: readonly SqlValue[]): Promise<readonly SqlRow[]>;
   /** Runs statements in order in ONE transaction: all of them apply, or none. */

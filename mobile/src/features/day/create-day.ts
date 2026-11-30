@@ -32,6 +32,7 @@ async function hasOpenShift(db: SqlExecutor): Promise<boolean> {
 export function createDay(db: SqlExecutor, bundle: DayBundleService): DayService {
   const kv = new KvStore(db);
   return new DayService({
+    subscribeLocal: db.subscribeChanges,
     bundle,
     kv,
     shift: new ShiftOpenStore(db),

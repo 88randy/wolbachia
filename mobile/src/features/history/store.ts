@@ -10,6 +10,7 @@ import type { HistoryView, HistoryEntry, UnscopedEntry } from "./domain.ts";
 import type { Draft } from "../ovitrap-check/types.ts";
 import type { Schemas } from "@wolbachia/api-client";
 import { isUnscopedOwn, permitsLocal, permitsSubjects } from "./scope.ts";
+import { readHistoryMapPoint } from "./map-facts.ts";
 
 function codes(payload: object, index: ReadonlyMap<string, string>): readonly string[] {
   const direct = ["code", "bag_code", "motorcycle_code", "point_code"].map((key) =>
@@ -31,7 +32,9 @@ const HISTORY_SNAPSHOT = `SELECT
       'device_time',device_time,'payload',payload,'shift_id',shift_id,'gps',gps,'rules_version',rules_version,
       'catalog_version',catalog_version,'manual_capture',manual_capture,'voids_event_id',voids_event_id,
       'local_status',local_status,'attempts',attempts,'last_error',last_error,'result_code',result_code,'result_params',result_params,
-      'capture',(SELECT draft FROM ovitrap_capture WHERE event_id=outbox_event.id)))
+      'capture',(SELECT draft FROM ovitrap_capture WHERE event_id=outbox_event.id),
+      'lifecycle_capture',(SELECT draft FROM lifecycle_capture WHERE event_id=outbox_event.id),
+      'release_capture',(SELECT draft FROM release_draft WHERE event_id=outbox_event.id)))
       FROM outbox_event),'[]') AS events`;
 function codeIndex(snapshot: SqlRow): ReadonlyMap<string, string> {
   const resources = JSON.parse(readText(snapshot, "resources")) as object[];
@@ -60,6 +63,7 @@ function localEntries(snapshot: SqlRow, author: string): readonly HistoryEntry[]
       return {
         ...localHistory(event, codes(event.envelope.payload, index), author),
         observation: archivedObservation(row),
+        mapPoint: readHistoryMapPoint({ event, row, resources: scope.resources }),
       };
     });
 }

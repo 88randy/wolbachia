@@ -45,3 +45,12 @@ Native FlatList layout, TalkBack,
 SQLCipher force-stop, both MO01 devices and real-API delivery remain unrun.
 S13/S16 PNG and source were read; unavailable totals replace illustrative design
 counts because no such authoritative contract exists.
+
+For the calendar day map (#385), the same fenced snapshot exposes optional
+`HistoryEntry.mapPoint` facts for actual point-linked field captures. Archived
+M08/lifecycle point coordinates win only when their UUID matches the event's point;
+otherwise the current available point projection supplies coordinates. Capture GPS
+and point codes never substitute for point identity. Saved release task pins may
+supply the point and original due date. Missing metadata remains unavailable.
+Existing decision folding preserves these original facts while updating status;
+no downloaded decision timestamp becomes the original capture time.

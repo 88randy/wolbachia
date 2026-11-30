@@ -36,9 +36,41 @@ from `TrackRecorder.linesForDay` (one line per shift, owner-only).
 - Status pills come from the shared table `ui/status-presentation.ts` (D4), also used by P28
   and P29. D2: accepted decisions say "Aceptado".
 - History unavailable: P29's notice with a link to P28; the day never says "Sin actividad".
-- `P33bScreen`: full-screen `MapView` with the day's `lines`, no ScrollView.
+- `P33bScreen`: full-screen `MapView` with the day's `lines` and worked points, no ScrollView.
 - `use-calendar.ts` re-reads on foreground and when the organization's date changes.
 - No design board exists for P33: visuals follow S13 (P28/P29 cards and pills) and S05 (P9/P10).
 
 Tests: `calendar-domain.test.ts`, `calendar-store.test.ts`, `calendar-reads.test.ts`,
 `calendar-ui.test.ts`, `track-day-lines.test.ts`, `task-week.test.ts`.
+
+## Worked day map (#385)
+
+`CalendarService` retains P29's already scoped original point facts in `workedEntries`.
+`calendar-map-points.ts` selects the original capture's organization-local date,
+keeps the latest capture for each point/action pair and uses the shared map status/action
+presentation. Authored voids hide their original marker while they are not rejected;
+an office void verdict also hides its original capture. A unique actual weekly task
+match supplies the due date; unavailable or ambiguous metadata stays unavailable.
+The history read never uses event GPS as a sampling-point location, never joins by
+display code, and never grants capture authority.
+
+`use-calendar-map.ts` reuses `CalendarReads` and P33's subscriptions, including the
+same local database notifications as Mi ruta. Selection is bound to owner/session
+and date. Track read/result keys also include the owner/session, so an old owner's
+cached line is hidden before a new asynchronous read finishes. The map card is
+read-only on P33b, and the shared map's next-point control
+allows selecting without a map gesture. A worked day opens its map even if it has
+no track line. Outside the 30-day window, P33b says the phone does not retain the
+day; an empty retained day and unavailable scoped history have separate notices.
+
+`calendar-map.test.ts` covers local-day grouping, multiple actions at one point,
+final status/void handling, unique due matching and real SQLite scope fences.
+`calendar-map-ui.test.ts` covers the four view states and shared map/card callbacks
+in es-MX/en, light/dark, at 130% host text settings. `calendar-map-owner-lines.test.ts`
+uses deferred reads with the actual hook to guard owner/session replacement.
+Native MapLibre rendering,
+TalkBack and physical phone layout still require device validation.
+
+Distance reads a fresh cached position only after foreground permission is already
+granted. Opening P33b never starts the day GPS source for distance or prompts for
+permission. Missing capture results remain explicitly unavailable, separate from status.

@@ -63,3 +63,24 @@ export function initialViewFor(
   if (bounds === null) return { center: [...DEMO_CENTER], zoom: DEMO_ZOOM };
   return { bounds: [...bounds], padding: { top: PAD, right: PAD, bottom: PAD, left: PAD } };
 }
+
+/** P10 fits pending task identities, not their delivery status or the track's extent. */
+export function dayInitialViewFor(
+  points: readonly MapPoint[],
+  zones: readonly MapZone[],
+): InitialViewState {
+  const pending = points.filter(
+    (point) =>
+      point.isPending ??
+      (point.status === "pending" || point.status === "inProgress" || point.status === "unknown"),
+  );
+  const targets = pending.length > 0 ? pending : points;
+  if (targets.length === 0) return initialViewFor([], zones);
+  const bounds = boundsOf(targets, []);
+  if (bounds !== null && bounds[0] === bounds[2] && bounds[1] === bounds[3])
+    return { center: [bounds[0], bounds[1]], zoom: SINGLE_POINT_ZOOM };
+  return initialViewFor(targets, []);
+}
+
+/** At least street detail for a single task or an explicit locate request. */
+export const SINGLE_POINT_ZOOM = 16;
