@@ -60,8 +60,9 @@ function matchesCapture(task: AssignedTask, entry: LocalWork, epiWeek: string | 
 }
 /**
  * A capture counts for the task with the same point/action due on or before it in the same epi
- * week (#374, as the backend). If tasks with different due dates match, the earliest due wins;
- * two tasks with the same identity and due date are ambiguous and stay unlinked.
+ * week (#374, ADR 180 as the backend). If tasks with different due dates match, the capture belongs
+ * only to the latest due on or before it, so a later same-week task can still be completed; two
+ * tasks with the same identity and due date are ambiguous and stay unlinked.
  */
 export function taskWork(
   task: AssignedTask,
@@ -80,7 +81,7 @@ export function taskWork(
     const dues = scope.visibleTasks
       .filter((candidate) => matches(candidate, entry))
       .map((candidate) => candidate.date);
-    const earliest = dues.reduce((min, due) => (due < min ? due : min), task.date);
-    return task.date === earliest && dues.filter((due) => due === earliest).length === 1;
+    const latest = dues.reduce((max, due) => (due > max ? due : max), task.date);
+    return task.date === latest && dues.filter((due) => due === latest).length === 1;
   });
 }

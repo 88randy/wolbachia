@@ -578,7 +578,7 @@ reuse still returns ovitrap_identity_used; no new sync code is added.
 
 ## Scheduling integration boundary (#109, B-12)
 
-SchedulingConfig.ready registers the assignments v4 producer (#116; v3 introduced by #212). Bootstrap returns
+SchedulingConfig.ready registers the assignments v5 producer (#116; v3 introduced by #212, v5 by #374). Bootstrap returns
 one flat list of kind=quadrant_assignment and kind=task rows, filtered by active
 courier membership, organization and captured permission/paired center/quadrant
 scope. IDs are stable quadrant/task UUIDs. Common fields are id, kind, quadrant_id,

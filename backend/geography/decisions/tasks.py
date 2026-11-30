@@ -15,7 +15,12 @@ from ovitraps.lifecycle.models import RelocationDecision, RelocationProposal
 from ovitraps.permissions import RELOCATION_DECIDE
 from scheduling.courier_feed import _change_input, task_feed_rows
 from scheduling.models import AssignmentVersion, ScheduledTask, TaskOwnership
-from scheduling.selectors import assignment_at, check_courier_scope, courier_member
+from scheduling.selectors import (
+    assignment_at,
+    check_courier_scope,
+    completion_group,
+    courier_member,
+)
 from scheduling.services import _append_schedule_revision, _initial_owner
 
 
@@ -92,6 +97,8 @@ def rejection_task(
 
 
 def publish_new_task(origin: NextDayTask, member: Membership, emit: FanoutPublisher) -> None:
-    for row in task_feed_rows(member, [origin.task], RELOCATION_DECIDE):
+    for row in task_feed_rows(
+        member, completion_group(member.organization, [origin.task]), RELOCATION_DECIDE
+    ):
         if row["courier"]:
             emit(_change_input(row, "upsert"), courier_id=UUID(row["courier"]))

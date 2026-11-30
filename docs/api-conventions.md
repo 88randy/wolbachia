@@ -1060,7 +1060,7 @@ fields only, 409 uses safe blocked_by, lock contention/deadlock is retryable
 NO KEY UPDATE locking precedes sorted courier try-locks and point locks; no network/storage/mail or account
 locks occur inside. Existing User -> Device -> DeviceSession -> TokenPair order
 is preserved. No void/delete endpoints, new sync events or result codes are added;
-#22 owns review acceptance. Scheduling registers the assignments v4 bundle producer
+#22 owns review acceptance. Scheduling registers the assignments v5 bundle producer
 and atomically emits scoped allocation/task deltas through #110 delivery APIs.
 Accepted ovitrap placement/check and void also publish is_completed for the current
 authorized task owner (#212), using the same point/action/local-date completion

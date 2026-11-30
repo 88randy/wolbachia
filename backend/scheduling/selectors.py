@@ -10,7 +10,11 @@ from django.db.models import (
     Case,
     CharField,
     Count,
+    DateField,
     Exists,
+    F,
+    Func,
+    IntegerField,
     OuterRef,
     QuerySet,
     Subquery,
@@ -45,6 +49,9 @@ from scheduling.permissions import SCHEDULE_READ
 
 DEFAULT_DAILY_TARGET = 40
 DAYS_PER_WEEK = 7
+COMPLETING_ACTIONS = ("place", "check")
+# Any date before the planning window (2020..2100) keeps week indexes positive.
+WEEK_ANCHOR = date(2000, 1, 5)
 
 
 def week_start(organization: Organization, day: date) -> date:
@@ -177,6 +184,44 @@ def task_query(
     return _task_projection(tasks, membership.organization, start)
 
 
+def _week_index(day: F, anchor: date) -> Func:
+    """Epi weeks are 7-day buckets aligned on `anchor` (a core.time week start): date - date is days."""
+    return Func(
+        day,
+        Value(anchor, output_field=DateField()),
+        template=f"((%(expressions)s) / {DAYS_PER_WEEK})",
+        arg_joiner=" - ",
+        output_field=IntegerField(),
+    )
+
+
+def _completing_captures(
+    effects: QuerySet[Any], organization: Organization, anchor: date
+) -> QuerySet[Any]:
+    """Effective captures dated from the task's due date to the end of its epi week (#374).
+
+    A capture belongs to the latest same point/action task due on or before its local date,
+    so an exact-date task keeps its capture and no capture completes two tasks.
+    """
+    later_task = ScheduledTask.objects.filter(
+        organization=organization,
+        point_id=OuterRef(OuterRef("point_id")),
+        action=OuterRef(OuterRef("action")),
+        due_date__gt=OuterRef(OuterRef("due_date")),
+        due_date__lte=OuterRef("capture_date"),
+    )
+    return cast(
+        "QuerySet[Any]",
+        effective_effects(effects, "event")
+        .annotate(
+            capture_date=TruncDate("event__device_time", tzinfo=ZoneInfo(organization.timezone))
+        )
+        .annotate(capture_week=_week_index(F("capture_date"), anchor))
+        .filter(capture_date__gte=OuterRef("due_date"), capture_week=OuterRef("due_week"))
+        .filter(~Exists(later_task)),
+    )
+
+
 def _task_projection(
     tasks: QuerySet[Any], organization: Organization, start: date
 ) -> QuerySet[Any]:
@@ -187,33 +232,31 @@ def _task_projection(
     risk = RiskCategoryVersion.objects.filter(
         block_id=OuterRef("point__block_id"), week_start=start
     ).order_by("-version")
-    capture_tz = ZoneInfo(organization.timezone)
-    placements = (
-        effective_effects(
-            Ovitrap.objects.filter(
-                organization=organization,
-                sampling_point_id=OuterRef("point_id"),
-                event__voided_at__isnull=True,
-            ),
-            "event",
-        )
-        .annotate(capture_date=TruncDate("event__device_time", tzinfo=capture_tz))
-        .filter(capture_date=OuterRef("due_date"))
+    anchor = epi_week_start(WEEK_ANCHOR, organization.epi_week)
+    placements = _completing_captures(
+        Ovitrap.objects.filter(
+            organization=organization,
+            sampling_point_id=OuterRef("point_id"),
+            event__voided_at__isnull=True,
+            # ovitrap.replace also creates an Ovitrap but is not a placement and publishes
+            # no assignments delta (#379): select the exact registered event type.
+            event__type="ovitrap.place",
+        ),
+        organization,
+        anchor,
     )
-    readings = (
-        effective_effects(
-            OvitrapReading.objects.filter(
-                organization=organization,
-                ovitrap__sampling_point_id=OuterRef("point_id"),
-                event__voided_at__isnull=True,
-            ),
-            "event",
-        )
-        .annotate(capture_date=TruncDate("event__device_time", tzinfo=capture_tz))
-        .filter(capture_date=OuterRef("due_date"))
+    readings = _completing_captures(
+        OvitrapReading.objects.filter(
+            organization=organization,
+            ovitrap__sampling_point_id=OuterRef("point_id"),
+            event__voided_at__isnull=True,
+        ),
+        organization,
+        anchor,
     )
     annotated = (
         tasks.select_related("organization", "point__block__quadrant")
+        .annotate(due_week=_week_index(F("due_date"), anchor))
         .annotate(
             task_code=Concat(
                 "point__code", Value(":"), "action", Value(":"), Cast("due_date", CharField())
@@ -421,21 +464,54 @@ def _courier_task_rows(
     return rows
 
 
+def capture_day(point: SamplingPoint, event: EventEnvelope | FieldEvent) -> date:
+    """The organization-local date a capture is attributed to."""
+    return event.device_time.astimezone(ZoneInfo(point.organization.timezone)).date()
+
+
+def _week_tasks(organization: Organization, start: date) -> QuerySet[Any]:
+    return ScheduledTask.objects.filter(
+        organization=organization,
+        due_date__gte=start,
+        due_date__lt=start + timedelta(days=DAYS_PER_WEEK),
+    )
+
+
+def completion_group(organization: Organization, tasks: Iterable[ScheduledTask]) -> list[Any]:
+    """Tasks whose completion a change to `tasks` can move: same point/action in the epi week.
+
+    A new task can take over a capture from an earlier sibling (#374), so publishers of new
+    tasks feed this to `task_feed_rows`. One query per distinct epi week.
+    """
+    by_week: dict[date, list[ScheduledTask]] = {}
+    for task in tasks:
+        by_week.setdefault(week_start(organization, task.due_date), []).append(task)
+    group: list[Any] = []
+    for start, members in by_week.items():
+        completing = [task for task in members if task.action in COMPLETING_ACTIONS]
+        group.extend(task for task in members if task.action not in COMPLETING_ACTIONS)
+        if completing:
+            group.extend(
+                _week_tasks(organization, start).filter(
+                    point_id__in={task.point_id for task in completing},
+                    action__in={task.action for task in completing},
+                )
+            )
+    return group
+
+
 def completion_task_rows(
     point: SamplingPoint, event: EventEnvelope | FieldEvent
 ) -> list[dict[str, Any]]:
-    """Project tasks for an already authorized point and the source capture's local date.
+    """Project every same point/action task of the capture's epi week (see `_completing_captures`).
 
-    Current task owners are independent of the capturing courier or quadrant allocation.
-    The fan-out publisher enforces each owner's captured paired download scope.
+    Only one of them is completed by the capture, but a void or a later-created task can move
+    completion between siblings, so the whole group is published. Current task owners are
+    independent of the capturing courier or quadrant allocation; the fan-out publisher
+    enforces each owner's captured paired download scope.
     """
-    day = event.device_time.astimezone(ZoneInfo(point.organization.timezone)).date()
-    tasks = ScheduledTask.objects.filter(
-        organization=point.organization,
-        point=point,
-        action=event.type.removeprefix("ovitrap."),
-        due_date=day,
+    start = week_start(point.organization, capture_day(point, event))
+    tasks = _week_tasks(point.organization, start).filter(
+        point=point, action=event.type.removeprefix("ovitrap.")
     )
-    return task_rows(
-        _task_projection(tasks, point.organization, week_start(point.organization, day)), {}
-    )
+    return task_rows(_task_projection(tasks, point.organization, start), {})

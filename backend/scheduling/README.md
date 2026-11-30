@@ -107,15 +107,15 @@ optimization, screens, deployment or review acceptance is added.
    a returned optimistic token belongs to those rows. Reassignment accepts this
    PAGE schedule revision, distinct from per-task ownership revisions. Duplicate
    task_ids deduplicate, 1..200 input ids. It locks visible points in UUID order,
-   re-checks pending state and atomically appends owners. A recorded placement or
-   reading for that task's point/action/local date rejects the whole request,
+   re-checks pending state and atomically appends owners. A task already completed
+   by the shared completion projection (see "Integration and lock order") rejects the whole request,
    409 task_completed with only visible task ids/codes. Existing ownership rows
    remain. Stale writers get 409 stale_revision; contention/deadlock gives
    429 scheduling_in_progress and Retry-After: 1. Organization and point locks
    coordinate with existing ovitrap effect writers. No User/Device/Session/Token
    locks, storage, network or mail are taken under these locks; any future account
    integration must preserve User -> Device -> DeviceSession -> TokenPair first.
-10. SchedulingConfig.ready registers one assignments v3 BundleProducer (#212). Its flat
+10. SchedulingConfig.ready registers one assignments v5 BundleProducer (#212, #374). Its flat
     rows have kind=quadrant_assignment|task, stable id (quadrant/task UUID), quadrant_id,
     courier and revision. Tasks add code, point, action, date, category, source,
     protocol, target and is_completed; no egg counts. Bootstrap uses the active
@@ -163,8 +163,26 @@ no account locks or network/storage/mail occur beneath them. The one documented
 courier BatchContext helper has device=cast(Device, None): producer lock/append
 APIs use only organization/user and planning has no sending device.
 
-Completion retains the existing point/action/local-date projection used by GET
-/schedule/. Accepted place/check effects and voids publish assignments v3 task
+Completion (#374, ADR 180) is one projection shared by GET /schedule/, bootstrap,
+the feed and reassignment: an effective place/check capture with local date d
+completes the same point/action task when due_date <= d <= the last day of
+due_date's organization epi week (core.time convention). A capture belongs only to
+the latest such task due on or before d, so a capture on a task's own date always
+completes it and never completes two tasks. Accepted cost: once a later same-week task
+is due, an earlier task can no longer be completed by captures on or after that date.
+The feed republishes EVERY same point/action task of the capture's epi week (not just
+the completed one), and so does each path that creates a place/check task after captures
+may exist (`completion_group` in `publish_new_task`, B33): a new task can take over a
+capture and the displaced sibling must reopen on the phone. generate_schedule and
+release planning need no group publish: generation never adds a place/check task for a
+week that already has that capture, and release tasks are not completed by captures.
+Only effects of event type ovitrap.place count as placements (#379): ovitrap.replace also
+creates an Ovitrap but publishes no assignments delta, so counting it would complete a task on
+the server while the phone keeps false.
+Assignments producer version 5 changes `is_completed` semantics, so phones that
+downloaded version 4 rows get invalid_cursor and bootstrap again (outbox kept).
+Weeks are 7-day buckets aligned on a core.time week start; a capture in the next
+epi week or before the due date completes nothing. Accepted place/check effects and voids publish assignments v3 task
 upserts inside their operational savepoint (#212), using the shared fan-out locks.
 The current explicit task owner receives its change only if already included in
 the captured active paired field.bootstrap scope. Capturing courier and quadrant
@@ -248,6 +266,21 @@ while rejecting task fields on quadrant assignments.
 | Review capture, void of review and reviewed void have no completion effects | review_capture_and_review_void_do_not_change_task_completion (place/check) |
 | Owner must have one paired bootstrap grant and active membership | task_completion_does_not_leak_to_an_unauthorized_owner (unpaired_scope/inactive/sync_only) |
 | Real owner-lock contention rolls back capture/void, both feeds and source marker; same UUID retries | busy_task_owner_rolls_back_effect_and_feed_until_same_uuid_retry (capture/void; Event barrier, two DB connections) |
+
+### Weekly completion (#374)
+
+Cases live in tests/test_task_week_completion_374.py, each for mmwr and iso.
+
+| Criterion | Regression (test_ prefix omitted) |
+| --- | --- |
+| Capture on due+2 completes in schedule, bootstrap and feed (one delta); replay idempotent; reassignment aborts; void reopens | later_capture_in_the_week_completes_and_void_reopens (place/check) |
+| Last day of the week completes; next week and before the due date do not | week_boundaries_follow_the_organization_convention |
+| Several same-week tasks: only the latest due on or before the capture completes; the group is published | capture_completes_only_the_latest_task_due_on_or_before_it (Tue -> Monday, Thu -> Wednesday) |
+| Week boundary is organization-local midnight, not UTC | week_boundary_is_the_organization_local_midnight |
+| A task created after a capture republishes the sibling it displaces; void reopens both | a_task_created_after_a_capture_republishes_the_task_it_displaces |
+| completion_task_rows costs master's 3 queries (organization, tasks, rules) for one task, plus one daily-target rule read per extra group task (at most 6) | completion_projection_adds_one_rule_read_per_group_task |
+| A replacement is not a placement (#379) | a_replacement_is_not_a_placement_for_the_weekly_task |
+| Old projection version forces a new bootstrap | a_phone_holding_the_previous_assignments_projection_must_bootstrap_again |
 
 ## Verified APIs (no added dependencies)
 

@@ -62,14 +62,28 @@ void test("#374 a legacy Monday capture completes a Sunday task in an mmwr organ
   assert.ok(!linked(sunday, capture("2026-11-29", "legacy"), "mmwr"), "next mmwr week");
 });
 
-void test("#374 the earliest due wins; equal identities stay unlinked", () => {
+void test("#374 the latest due on or before the capture wins; equal identities stay unlinked", () => {
   const monday = task("2026-11-23");
   const wednesday = task("2026-11-25");
-  const entry = capture("2026-11-25");
-  assert.ok(linkedAmong(monday, entry, [monday, wednesday]));
-  assert.ok(!linkedAmong(wednesday, entry, [monday, wednesday]));
-  const twin = task("2026-11-23", "twin");
-  assert.ok(!linkedAmong(monday, entry, [monday, twin]), "ambiguous identity is never guessed");
+  const both = [monday, wednesday];
+  for (const epiWeek of ["iso", "mmwr"]) {
+    const only = (due: AssignedTask, date: string) =>
+      taskWork(due, [capture(date)], { visibleTasks: both, epiWeek }).length === 1;
+    assert.ok(only(monday, "2026-11-24") && !only(wednesday, "2026-11-24"), `${epiWeek}: Tue`);
+    assert.ok(!only(monday, "2026-11-26") && only(wednesday, "2026-11-26"), `${epiWeek}: Thu`);
+    assert.ok(only(wednesday, "2026-11-25") && !only(monday, "2026-11-25"), `${epiWeek}: Wed`);
+    assert.ok(!only(monday, "2026-11-22") && !only(wednesday, "2026-11-22"), `${epiWeek}: before`);
+    assert.ok(!only(monday, "2026-11-30") && !only(wednesday, "2026-11-30"), `${epiWeek}: next`);
+  }
+  const twin = task("2026-11-25", "twin");
+  assert.ok(!linkedAmong(wednesday, capture("2026-11-26"), [monday, wednesday, twin]), "ambiguous");
+  assert.ok(!linkedAmong(twin, capture("2026-11-26"), [monday, wednesday, twin]), "ambiguous");
+  assert.ok(!linkedAmong(monday, capture("2026-11-26"), [monday, wednesday, twin]), "not latest");
+});
+
+void test("#374 a capture two days after the due date completes the task", () => {
+  const monday = task("2026-11-23");
+  for (const epiWeek of ["iso", "mmwr"]) assert.ok(linked(monday, capture("2026-11-25"), epiWeek));
 });
 
 void test("#374 P9 route: a Tuesday capture shows as delivery work on the Monday task", () => {
