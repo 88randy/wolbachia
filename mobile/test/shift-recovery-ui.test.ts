@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { componentHarness } from "./support/m-09-render.ts";
 import { createTranslate } from "../src/i18n/translate.ts";
+import type { HomeNextModel } from "../src/features/shift-open/use-home-next.ts";
 
 function recoveryModel(odometer = "11999", isBusy = false) {
   return {
@@ -73,7 +74,7 @@ void test("recovery displays opening kilometers and blocks decreased closing kil
     }
   }
 });
-void test("a downloaded different shift takes precedence over the retained local opening screen", () => {
+void test("a retained local opening never exposes the downloaded shift recovery form", () => {
   const model = recoveryModel("12000");
   const renderer = componentHarness({
     locale: "es-MX",
@@ -92,6 +93,69 @@ void test("a downloaded different shift takes precedence over the retained local
     "OpenShiftScreen",
     {},
   );
-  assert.ok(nodes.some((node) => node.type === "Recovery"));
-  assert.ok(nodes.every((node) => node.type !== "Opened"));
+  assert.ok(nodes.some((node) => node.type === "Opened"));
+  assert.ok(nodes.every((node) => node.type !== "Recovery" && node.type !== "TextInput"));
+});
+
+void test("Home names the server shift and only offers closing the retained opening before recovery", () => {
+  for (const [locale, scheme] of [
+    ["es-MX", "light"],
+    ["es-MX", "dark"],
+    ["en", "light"],
+    ["en", "dark"],
+  ] as const) {
+    const routes: string[] = [];
+    const renderer = componentHarness({
+      locale,
+      scheme,
+      fontScale: 1.3,
+      stubs: {
+        "use-organization-time-zone.ts": { useOrganizationTimeZone: () => "America/Mexico_City" },
+        "NavigationProvider.tsx": {
+          useNavigation: () => ({
+            push: (route: { readonly name: string }) => routes.push(route.name),
+          }),
+        },
+      },
+    });
+    const recovery = recoveryModel();
+    const model = renderer.invoke(
+      "mobile/src/features/shift-open/use-home-next.ts",
+      "useHomeNext",
+      {
+        ...recovery,
+        state: { ...recovery.state, opening: { status: "sent" } },
+        run: () => {
+          throw new Error("A blocked shift must not attempt recovery or a draft write");
+        },
+      },
+    ) as HomeNextModel;
+    assert.equal(model.next, "blocked");
+    const nodes = renderer.render(
+      "mobile/src/features/shift-open/HomeNextCard.tsx",
+      "HomeNextCard",
+      { model, isBusy: false },
+    );
+    const text = nodes.filter((node) => node.type === "Text").map((node) => node.props.children);
+    const date = new Intl.DateTimeFormat(locale, {
+      timeZone: "America/Mexico_City",
+      dateStyle: "medium",
+    }).format(new Date("2026-01-14T12:00:00Z"));
+    assert.ok(
+      text.includes(
+        locale === "es-MX"
+          ? `Tienes una jornada abierta (JOR-0003, M-03, ${date}). Primero cierra la jornada anterior con “Cerrar día”.`
+          : `You have an open shift (JOR-0003, M-03, ${date}). First close the previous shift with “Close day”.`,
+      ),
+    );
+    assert.ok(!text.includes(createTranslate(locale)("mobile.storage.saveFailed")));
+    assert.ok(nodes.every((node) => node.type !== "TextInput"));
+    const buttons = nodes.filter((node) => node.props.accessibilityRole === "button");
+    assert.equal(buttons.length, 1);
+    const [button] = buttons;
+    assert.ok(button);
+    assert.equal(button.props.accessibilityLabel, createTranslate(locale)("courier.tile.closeDay"));
+    (button.props.onPress as () => void)();
+    assert.deepEqual(routes, ["closeShift"]);
+  }
 });

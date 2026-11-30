@@ -13,7 +13,7 @@ import { RecoveryShiftScreen } from "./RecoveryShiftScreen.tsx";
 function stepScreen(model: M04Model) {
   const state = model.state;
   if (!state) return null;
-  if (state.recoveryShift) return <RecoveryShiftScreen model={model} />;
+  if (state.recoveryShift && !state.opening) return <RecoveryShiftScreen model={model} />;
   if (state.opening) return <P7Screen model={model} />;
   switch (state.draft?.step) {
     case "motorcycle":

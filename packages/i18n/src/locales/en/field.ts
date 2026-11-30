@@ -269,6 +269,8 @@ export const field = {
   "field.open.recoveryOdometerLow":
     "The closing reading is below the opening kilometers. Check the number to continue.",
   "field.open.recoveryGate": "Close the previous shift before opening a new one.",
+  "field.open.recoveryBlocked":
+    "You have an open shift ({code}, {motorcycle}, {date}). First close the previous shift with “Close day”.",
   "field.open.deliverySent": "Sent to the office.",
   "field.open.faultMinor": "Minor fault: I can go out",
   "field.open.faultSevere": "Serious fault: the motorcycle must not go out",

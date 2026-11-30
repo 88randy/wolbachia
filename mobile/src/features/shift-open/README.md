@@ -34,17 +34,22 @@ A background projection change invalidates the original opening/closing SQL guar
 `shift_already_open` uses explicit recovery: a successful full bootstrap precedes
 replacing its rejected draft; bootstrap failure preserves the original draft/event.
 
-Known limitation from review round 1: if the phone retains accepted opening A
-and downloads a different open shift B without a local close of A, Home offers
-recovery but the captured-slot SQLite trigger still prevents replacing A. Completing
-this case requires an approved additive SQLite migration; the current brief
-prohibits that migration. A's draft and all outbox work remain retained.
+If the phone retains a non-rejected opening A and downloads a different open
+shift B, Home blocks recovery until A is locally closed. The notice names B and
+offers only "Close day" for A; the opening wizard never exposes an editable
+recovery form while A retains the local slot. A queued or sent local close takes
+precedence over the recovery gate on Home. Starting again then releases A's slot
+through the existing local-close path, allowing ordinary recovery of B. Superseding
+A without a local close remains deferred to #393; no SQLite migration is added.
 
 `shift-recovery.test.ts` covers the gate/bypasses, server UUID and event ordering,
 deferred projection race, bootstrap failure/fallback, terminal-close retries,
 failed-input ownership and file-backed restart. Native rendering, TalkBack, Android
 force-stop and live-API/device qualification remain unrun.
-`shift-recovery-ui.test.ts` covers recovery precedence over a retained opening,
+`shift-recovery-superseded.test.ts` covers the retained-opening blocker and the
+local-close/start/recover/reopen journey with B's server UUID.
+`shift-recovery-ui.test.ts` covers the blocker copy and single close-day action,
+the absence of a recovery form for a retained opening,
 read-only saving inputs and opening-odometer guidance/Continue gating in both
 languages and themes at 130% text. These are native host-prop checks, not device
 or visual qualification.

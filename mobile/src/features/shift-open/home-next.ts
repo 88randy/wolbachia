@@ -14,8 +14,9 @@ function openingNext(opening: OutboxEvent, gate: Gate | null): HomeNext {
 
 export function homeNext(state: ShiftSnapshot | null): HomeNext {
   if (state === null) return "loading";
-  if (state.gate === "recover") return "recover";
   if (state.locallyClosedAt) return "closed";
+  if (state.gate === "recover")
+    return state.opening && state.opening.status !== "rejected" ? "blocked" : "recover";
   if (state.opening) return openingNext(state.opening, state.gate);
   return state.draft ? "resume" : "openShift";
 }

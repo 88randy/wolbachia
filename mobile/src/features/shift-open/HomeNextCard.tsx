@@ -79,12 +79,19 @@ export function HomeNextCard({
   const t = useT();
   if (model.next === "loading") return <HomeNextSkeleton />;
   const copy = COPY[model.next];
+  const actionKey = model.actionKey ?? copy.action;
   return (
     <BigActionCard
       icon={copy.icon}
       title={t(copy.title)}
-      body={model.reasonKey ? t(model.reasonKey) : copy.body ? t(copy.body) : undefined}
-      actionLabel={copy.action && model.go ? t(copy.action) : undefined}
+      body={
+        model.reasonKey
+          ? t(model.reasonKey, model.reasonParams)
+          : copy.body
+            ? t(copy.body)
+            : undefined
+      }
+      actionLabel={actionKey && model.go ? t(actionKey) : undefined}
       onPress={model.go ?? undefined}
       disabled={isBusy}
     />

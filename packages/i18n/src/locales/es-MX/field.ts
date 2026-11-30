@@ -271,6 +271,8 @@ export const field = {
   "field.open.recoveryOdometerLow":
     "El cierre es menor que el kilometraje de apertura. Revisa el número para continuar.",
   "field.open.recoveryGate": "Cierra la jornada anterior para abrir una nueva.",
+  "field.open.recoveryBlocked":
+    "Tienes una jornada abierta ({code}, {motorcycle}, {date}). Primero cierra la jornada anterior con “Cerrar día”.",
   "field.open.deliverySent": "Enviada a la oficina.",
   "field.open.faultMinor": "Falla leve: puedo salir",
   "field.open.faultSevere": "Falla grave: la moto no debe salir",
