@@ -126,18 +126,26 @@ def _rule_snapshot(organization: Organization) -> tuple[dict[str, Any], dict[str
     return values, versions
 
 
+SHIFT_DAYS = (-3, -2, -1, 0, 0, 1)
+
+
+def visit_day(today: date, weeks_ago: int, shift_days: int) -> date:
+    """The weekday a point is visited `weeks_ago` weeks back; weekends move back to Friday."""
+    day = today - timedelta(days=7 * weeks_ago + shift_days)
+    return day - timedelta(days=max(0, day.weekday() - 4))
+
+
 def _plan_visits(points: list[SamplingPoint], today: date, rng: random.Random) -> list[VisitPlan]:
     """Each point keeps its weekday (Monday to Friday); a point is read once per week."""
     owner = _courier_by_quadrant()
     plans = []
     for point in points:
         courier = owner[point.block.quadrant.code]
-        shift_days = rng.choice((-3, -2, -1, 0, 0, 1))  # today-7k-d: Fri .. Mon when today is Tue
+        shift_days = rng.choice(SHIFT_DAYS)  # today-7k-d: Fri .. Mon when today is Tue
         for weeks_ago in range(WEEKS + 1, 0, -1):
-            day = today - timedelta(days=7 * weeks_ago + shift_days)
-            if day.weekday() > 4:  # keep field days on weekdays
-                day -= timedelta(days=day.weekday() - 4)
-            plans.append(VisitPlan(point, courier, day, weeks_ago))
+            plans.append(
+                VisitPlan(point, courier, visit_day(today, weeks_ago, shift_days), weeks_ago)
+            )
     return plans
 
 

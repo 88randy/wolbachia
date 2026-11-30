@@ -69,13 +69,10 @@ test("a camera read fills the field, scans it, announces it and releases the cam
   await waitFor(() => {
     expect(onScan).toHaveBeenCalledExactlyOnceWith("LOT-0042");
   });
-  expect((screen.getByLabelText("Código") as HTMLInputElement).value).toBe("LOT-0042");
+  expect(screen.getByLabelText<HTMLInputElement>("Código").value).toBe("LOT-0042");
   expect(screen.getByRole("status").textContent).toBe("Código leído: LOT-0042");
-  expect(getUserMedia).toHaveBeenCalledWith(
-    expect.objectContaining({
-      video: expect.objectContaining({ facingMode: { ideal: "environment" } }),
-    }),
-  );
+  const [constraints] = getUserMedia.mock.calls[0] as [MediaStreamConstraints];
+  expect(constraints.video).toMatchObject({ facingMode: { ideal: "environment" } });
   expect(stop).toHaveBeenCalled();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -133,7 +130,7 @@ test("a printed label with a human code scans as that code", async () => {
   await waitFor(() => {
     expect(onScan).toHaveBeenCalledExactlyOnceWith("L-0001");
   });
-  expect((screen.getByLabelText("Código") as HTMLInputElement).value).toBe("L-0001");
+  expect(screen.getByLabelText<HTMLInputElement>("Código").value).toBe("L-0001");
 });
 
 test("a label of another kind is refused in plain words", async () => {

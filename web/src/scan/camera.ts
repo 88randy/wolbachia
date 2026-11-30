@@ -11,11 +11,14 @@ const CONSTRAINTS: MediaStreamConstraints = {
   },
 };
 
+/** `navigator.mediaDevices` is typed as always present but is undefined outside HTTPS/localhost. */
+function mediaDevices(): MediaDevices | undefined {
+  return typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
+}
+
 /** Whether this browser can open a camera at all (needs HTTPS or localhost). */
 export function canUseCamera(): boolean {
-  return (
-    typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function"
-  );
+  return typeof mediaDevices()?.getUserMedia === "function";
 }
 
 /** True unless the browser reports that the device has no video input. */
