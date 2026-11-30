@@ -274,5 +274,5 @@ counts for the task with the same point/action when `due <= d <= end of due's ep
 (`mmwr` Sunday-Saturday, `iso` or missing Monday-Sunday). `taskWork`, the only matcher,
 applies it with the organization's convention from the profile (the same value P33 uses),
 for every row including legacy ones; `buildDay` passes it for P9 and the P10 map points. If tasks with different due dates match, the
-earliest due wins; equal identities stay unlinked. Local work still never decides
+latest due on or before the capture wins; equal identities stay unlinked. Local work still never decides
 completion: only `serverCompletion` does.
