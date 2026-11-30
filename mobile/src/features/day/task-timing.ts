@@ -31,7 +31,7 @@ export function taskTiming(
   return {
     kind: "current",
     canStart: !task.isCompleted,
-    hours: task.isCompleted || elapsed <= 0 ? null : Math.floor(elapsed / HOUR_MS),
+    hours: task.isCompleted || elapsed < HOUR_MS ? null : Math.floor(elapsed / HOUR_MS),
   };
 }
 

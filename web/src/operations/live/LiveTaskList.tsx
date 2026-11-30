@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { DataTable } from "../../data-table/DataTable";
-import { FilterBar } from "../../data-table/FilterBar";
 import { pageTableData } from "../../data-table/table-data";
 import { LIVE_TASK_TABLE, useLiveTasks } from "./use-live-tasks";
 import { useLiveTaskColumns } from "./use-live-task-columns";
@@ -12,7 +11,6 @@ export function LiveTaskList({ courier }: { courier: string }) {
   const columns = useLiveTaskColumns(clock);
   return (
     <div className="min-w-0">
-      <FilterBar controller={controller} />
       <DataTable
         embedded
         caption={t("live.tasks.title")}

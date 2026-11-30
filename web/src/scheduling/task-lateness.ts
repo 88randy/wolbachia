@@ -25,7 +25,7 @@ export function taskLateness(
   const midnight = zonedDayStart(task.date, clock.timeZone);
   if (midnight === null) return null;
   const elapsed = clock.now - Date.parse(midnight);
-  if (elapsed <= 0) return null;
+  if (elapsed < HOUR_MS) return null;
   const hours = Math.floor(elapsed / HOUR_MS);
   if (hours < HOURS_PER_DAY) return { key: "field.day.overdueHours", count: hours };
   const count = Math.floor(hours / HOURS_PER_DAY);

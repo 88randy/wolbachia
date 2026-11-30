@@ -1,8 +1,10 @@
 import { expect, test } from "vitest";
+import { setupI18n } from "../i18n/setup-i18n";
 import { taskLateness } from "./task-lateness";
 
 test.each([
   [["2026-11-30", "2026-11-30T06:00:00Z", "iso"], null],
+  [["2026-11-30", "2026-11-30T06:30:00Z", "iso"], null],
   [["2026-12-02", "2026-11-30T11:00:00Z", "iso"], null],
   [["2026-11-30", "2026-12-01T06:00:00Z", "iso"], { key: "field.day.overdueDaysOne", count: 1 }],
   [["2026-11-30", "2026-12-06T05:59:59Z", "mmwr"], { key: "field.day.overdueDays", count: 5 }],
@@ -26,6 +28,20 @@ test.each([
     ).toEqual(expected);
   },
 );
+
+test.each([
+  ["es-MX", "2026-11-30T11:00:00Z", "Atrasada 5 h"],
+  ["en", "2026-11-30T11:00:00Z", "Overdue 5 h"],
+  ["es-MX", "2026-12-02T07:00:00Z", "Atrasada 2 días"],
+  ["en", "2026-12-02T07:00:00Z", "Overdue 2 days"],
+] as const)("%s translates elapsed lateness at %s", async (locale, instant, expected) => {
+  const i18n = await setupI18n(locale);
+  const lateness = taskLateness(
+    { date: "2026-11-30", is_completed: false },
+    { now: Date.parse(instant), timeZone: "America/Mexico_City", convention: "iso" },
+  );
+  expect(lateness && i18n.t(lateness.key, { count: lateness.count })).toBe(expected);
+});
 
 test("elapsed hours use the due day's offset when daylight saving changes", () => {
   expect(

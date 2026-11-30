@@ -95,29 +95,25 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test.each([
-  ["es-MX", "Atrasada 5 h"],
-  ["en", "Overdue 5 h"],
-] as const)("the plan renders five elapsed hours in %s", async (language, label) => {
+test("the plan renders five elapsed hours in Spanish", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(`${DATE}T11:00:00Z`));
   const page = openTaskPage(
     `/scheduling/plan?week=${DATE}&day=${DATE}&courier=${COURIER}`,
-    language,
+    "es-MX",
   );
   await page.render();
-  expect(await screen.findByText(label)).toBeDefined();
+  expect(await screen.findByText("Atrasada 5 h")).toBeDefined();
 });
 
-test.each([
-  ["es-MX", "Atrasada 2 días"],
-  ["en", "Overdue 2 days"],
-] as const)("the live view renders 49 hours as two days in %s", async (language, label) => {
+test("the live view renders 49 hours as two days with a task column in English", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-02T07:00:00Z"));
-  const page = openTaskPage("/operations/live", language);
+  const page = openTaskPage("/operations/live", "en");
   await page.render();
-  expect(await screen.findByText(label)).toBeDefined();
+  expect(await screen.findByText("Overdue 2 days")).toBeDefined();
+  expect(screen.getByRole("columnheader", { name: "Task" })).toBeDefined();
+  expect(screen.queryByRole("region", { name: "Filters" })).toBeNull();
 });
 
 test("the live counter updates with the clock and disappears after completion", async () => {

@@ -5,10 +5,14 @@ import type { PlanClock, TaskTiming } from "./task-timing.ts";
 
 function currentTiming(row: DayTask, clock: PlanClock): TaskTiming {
   if (row.currentDate === null) return { kind: "unavailable", canStart: false, hours: null };
-  return taskTiming(
+  const timing = taskTiming(
     { date: row.currentDate ?? row.task.date, isCompleted: row.completion === "complete" },
     clock,
   );
+  const hasCapture =
+    row.delivery.hasPendingUpload ||
+    (row.delivery.hasServerReceipt && !row.delivery.hasRejectedReceipt);
+  return hasCapture ? { ...timing, canStart: false, hours: null } : timing;
 }
 
 /** Offering is separate from completion totals: closing a shift retains its existing contract. */

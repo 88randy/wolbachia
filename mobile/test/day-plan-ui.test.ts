@@ -5,7 +5,9 @@ import { buildDay } from "../src/features/day/domain.ts";
 import { toMapPoints } from "../src/features/day/map-points.ts";
 import type { AssignedTask } from "../src/features/day/types.ts";
 import { createTranslate } from "../src/i18n/translate.ts";
-import { componentHarness } from "./support/m-09-render.ts";
+import { ICON_PATHS } from "../src/ui/icon-paths.ts";
+import { darkTheme, lightTheme } from "@wolbachia/tokens";
+import { componentHarness, flattenStyle } from "./support/m-09-render.ts";
 
 const TASK: AssignedTask = {
   id: "task",
@@ -107,6 +109,43 @@ void test("route and P10 card render localized lateness, while a future route ca
       );
       assert.ok(!future.some(({ props }) => props.accessibilityLabel === t("field.day.start")));
       assert.ok(!future.some(({ props }) => props.children === t("mobile.day.pendingStatus")));
+      assert.ok(
+        !future.some(({ props }) => props.children === t("mobile.calendar.statusScheduled")),
+      );
+      assert.ok(future.some(({ props }) => props.accessibilityLabel === t("mobile.day.navigate")));
+      assert.ok(future.some(({ props }) => props.d === ICON_PATHS.calendar));
+      const theme = scheme === "dark" ? darkTheme : lightTheme;
+      const scheduled = future.filter(
+        ({ props }) =>
+          typeof props.children === "string" &&
+          props.children.startsWith(locale === "en" ? "Scheduled for" : "Programado para"),
+      );
+      assert.equal(scheduled.length, 1);
+      assert.equal(flattenStyle(scheduled[0]?.props.style).color, theme.color.status.info.fg);
+    }
+  }
+});
+
+void test("unknown and missed route rows keep Directions without Start, and missed shows its alert", () => {
+  const { render } = componentHarness({ locale: "es-MX", scheme: "light", fontScale: 1.3 });
+  const row = plan.tasks[0];
+  assert.ok(row);
+  for (const task of [
+    { ...row, completion: "unknown", timing: { ...row.timing, canStart: false } },
+    { ...row, timing: { kind: "missed", canStart: false, hours: null } },
+  ]) {
+    const route = render("mobile/src/features/day/RouteCard.tsx", "RouteCard", {
+      row: task,
+      isActing: false,
+      navigationFailed: false,
+      onDirections: noop,
+      onStart: noop,
+    });
+    assert.ok(route.some(({ props }) => props.accessibilityLabel === "Cómo llegar"));
+    assert.ok(!route.some(({ props }) => props.accessibilityLabel === "Empezar"));
+    if (task.timing.kind === "missed") {
+      assert.ok(route.some(({ props }) => props.d === ICON_PATHS.alert));
+      assert.equal(route.filter(({ props }) => props.children === "Sin hacer").length, 1);
     }
   }
 });

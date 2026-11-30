@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { buildDay } from "../src/features/day/domain.ts";
 import { planDay } from "../src/features/day/day-plan.ts";
 import { timingMessage } from "../src/features/day/task-timing.ts";
-import type { AssignedTask } from "../src/features/day/types.ts";
+import type { AssignedTask, LocalWork } from "../src/features/day/types.ts";
 import { createTranslate } from "../src/i18n/translate.ts";
 import { taskTiming } from "../src/features/day/task-timing.ts";
 
@@ -68,6 +68,7 @@ void test("day plan offers today and this week's overdue tasks, while next is st
 });
 void test("counter uses elapsed hours from organization midnight, then whole days in both locales", () => {
   for (const [now, es, en] of [
+    ["2026-11-30T06:30:00Z", null, null],
     ["2026-11-30T11:00:00Z", "Atrasada 5 h", "Overdue 5 h"],
     ["2026-12-01T06:00:00Z", "Atrasada 1 día", "Overdue 1 day"],
     ["2026-12-02T07:00:00Z", "Atrasada 2 días", "Overdue 2 days"],
@@ -78,8 +79,7 @@ void test("counter uses elapsed hours from organization midnight, then whole day
       ["en", en],
     ] as const) {
       const message = timingMessage(row, locale);
-      assert.ok(message);
-      assert.equal(createTranslate(locale)(message.key, message.params), expected);
+      assert.equal(message ? createTranslate(locale)(message.key, message.params) : null, expected);
     }
   }
   assert.equal(timingMessage(firstTask(plan("2026-11-30T06:00:00Z")), "en"), null);
@@ -87,6 +87,47 @@ void test("counter uses elapsed hours from organization midnight, then whole day
     timingMessage(firstTask(plan("2026-12-02T07:00:00Z", undefined, { complete: true })), "en"),
     null,
   );
+});
+
+void test("a nonrejected weekly capture stops offering and lateness without completing the task", () => {
+  const capture: LocalWork = {
+    eventId: "capture",
+    origin: "capture",
+    pointId: TASK.point_id,
+    captureDate: "2026-12-01",
+    action: "check",
+    taskId: null,
+    ovitrapId: null,
+    status: "pending",
+  };
+  const now = new Date("2026-12-02T07:00:00Z");
+  for (const [statuses, captureDate, canStart] of [
+    [["pending"], "2026-12-01", false],
+    [["sending"], "2026-12-01", false],
+    [["error"], "2026-12-01", false],
+    [["sent"], "2026-12-01", false],
+    [["in_review"], "2026-12-01", false],
+    [["rejected"], "2026-12-01", true],
+    [["draft"], "2026-12-01", true],
+    [["sent", "rejected"], "2026-12-01", true],
+    [["pending", "rejected"], "2026-12-01", false],
+    [["pending"], "2026-11-29", true],
+  ] as const) {
+    const day = buildDay({
+      tasks: [{ task: TASK, isKept: false, serverCompletion: false }],
+      work: statuses.map((status) => ({ ...capture, status, captureDate })),
+      location: { kind: "unavailable" },
+      now,
+      epiWeek: "iso",
+    });
+    const result = planDay(day.tasks, { now, timeZone: "America/Merida", epiWeek: "iso" });
+    const row = firstTask(result);
+    assert.equal(row.completion, "pending");
+    assert.equal(day.completed, 0);
+    assert.equal(row.timing.canStart, canStart, String(statuses));
+    assert.equal(result.offeredTasks.length, Number(canStart));
+    assert.equal(timingMessage(row, "en") === null, !canStart);
+  }
 });
 void test("past weeks stop counting at local midnight under both epi-week conventions", () => {
   const iso = firstTask(plan("2026-12-07T06:00:00Z"));

@@ -13,7 +13,7 @@ export function useLiveTaskColumns(clock: TaskClock): DataTableColumn<Schemas["T
   return [
     {
       id: "task",
-      headerKey: "live.tasks.title",
+      headerKey: "live.tasks.task",
       cell: (task) => (
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="min-w-0 break-all">{task.code}</span>

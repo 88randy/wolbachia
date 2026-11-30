@@ -8,10 +8,13 @@ and no Start. P10 uses the same timing/action mapping for its current-week point
 The existing display clock recomputes the plan every second without a network read.
 
 Lateness starts at **00:00 of the due date in the organization's time zone**. It shows
-whole elapsed hours, then whole days from 24 hours onward. At the next epi week
+whole elapsed hours after the first hour, then whole days from 24 hours onward. At the next epi week
 (ISO Monday, MMWR Sunday), unfinished tasks say Not done and stop counting.
-Only authoritative assignment completion removes the counter; local delivery, review
-and rejected captures never complete an assignment. Shift opening/closing is unchanged.
+An already matched weekly capture hides lateness and Start while it is pending upload,
+or has a server receipt without a rejected receipt. Drafts and rejected-only captures
+keep the task offered. Completion and progress still come only from the server projection.
+Future route rows use one info calendar badge and keep Directions; only Start is hidden.
+Past-week Not done uses the shared missed presentation. Shift opening/closing is unchanged.
 The current projection date is read beside completion, so rescheduling updates the
 offer, next task and P10 immediately after sync while retained capture context keeps
 its original date. Removed tasks cannot become offered from retained evidence.
