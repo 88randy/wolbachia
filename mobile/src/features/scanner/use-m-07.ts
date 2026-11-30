@@ -10,6 +10,8 @@ import { useScannerLifecycle } from "./use-scanner-lifecycle.ts";
 import { ensureCameraAccess } from "./camera-access.ts";
 import type { ScannerDestination } from "./service.ts";
 import type { Route } from "../../navigation/routes.ts";
+import { useFutureTaskWarning } from "./use-future-task-warning.ts";
+import type { FutureTaskWarning } from "./future-task.ts";
 
 const SCAN_FEEDBACK_MS = 30;
 
@@ -84,7 +86,11 @@ function useScanOrigin(eventId: string | null | undefined) {
   };
 }
 function useScanCommand(
-  options: { readonly expected?: QrKind; readonly bindsLabel?: ScannerInput["bindsLabel"] },
+  options: {
+    readonly expected?: QrKind;
+    readonly bindsLabel?: ScannerInput["bindsLabel"];
+    readonly confirmFuture: (warning: FutureTaskWarning) => Promise<boolean>;
+  },
   lifecycle: ReturnType<typeof useScannerLifecycle>,
   eventId: string | null | undefined,
 ) {
@@ -106,6 +112,7 @@ function useScanCommand(
     setError,
     setBusy,
     eventId: origin.eventId,
+    confirmFuture: options.confirmFuture,
   };
   const read = (value: string, isManual = false) =>
     performScan({ ...shared, input: { value, isManual, expected, bindsLabel } });
@@ -133,31 +140,40 @@ export function useM07(
   eventId?: string | null,
   bindsLabel?: ScannerInput["bindsLabel"],
 ) {
-  const lifecycle = useScannerLifecycle();
+  const future = useFutureTaskWarning();
+  const lifecycle = useScannerLifecycle(future.cancel);
   const camera = useCameraStart(lifecycle);
-  const command = useScanCommand({ expected, bindsLabel }, lifecycle, eventId);
+  const options = { expected, bindsLabel, confirmFuture: future.confirm };
+  const command = useScanCommand(options, lifecycle, eventId);
   const [code, setCode] = useState("");
   const [isTorchOn, setTorch] = useState(false);
-  const retry = () => {
-    lifecycle.session.cancel();
-    command.setError(null);
-    void command.retryOrigin().catch(() => {
-      command.setError("storage");
-    });
-  };
   return {
     ...lifecycle,
     ...camera,
     ...command,
+    future,
     code,
     setCode,
     isTorchOn,
     setTorch,
-    retry,
+    retry: () => {
+      retryScan(lifecycle, command);
+    },
     ...cameraRecovery(lifecycle, camera),
   };
 }
 export type M07Model = ReturnType<typeof useM07>;
+
+function retryScan(
+  lifecycle: ReturnType<typeof useScannerLifecycle>,
+  command: ReturnType<typeof useScanCommand>,
+) {
+  lifecycle.session.cancel();
+  command.setError(null);
+  void command.retryOrigin().catch(() => {
+    command.setError("storage");
+  });
+}
 
 function cameraRecovery(
   lifecycle: ReturnType<typeof useScannerLifecycle>,
@@ -184,6 +200,7 @@ interface ScanCommand {
   readonly setBusy: (isBusy: boolean) => void;
   readonly input: import("./domain.ts").ScannerInput;
   readonly eventId: string | null;
+  readonly confirmFuture: (warning: FutureTaskWarning) => Promise<boolean>;
 }
 async function performScan(command: ScanCommand): Promise<void> {
   const { lifecycle, input, scanner } = command;
@@ -197,6 +214,7 @@ async function performScan(command: ScanCommand): Promise<void> {
           input,
           eventId: command.eventId,
           isCurrent: () => active() && current(),
+          confirmFuture: command.confirmFuture,
         }),
     );
     if (current()) finishScan(command, result);
@@ -210,6 +228,11 @@ function finishScan(command: ScanCommand, result: ScannerDestination | "duplicat
   // The camera keeps seeing the same code: that is not a new problem, and it must not replace the
   // real message (for example "already placed at point X") with a dedupe notice.
   if (result === "duplicate") return;
+  if ("cancelled" in result) {
+    command.lifecycle.stop();
+    command.push(null);
+    return;
+  }
   if ("error" in result) {
     command.setError(result.error, result.pointCode ?? null);
     return;

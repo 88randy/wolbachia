@@ -105,6 +105,24 @@ requested or shown and W29 keeps the GPS gap notice above.
 Tests: `live/W28Page.test.tsx`, `track/shift-track.test.tsx`,
 `track/track-model.test.ts`, `../quadrants/geography/courier-layers.test.tsx`.
 
+### Task overdue labels (#388 part 1)
+
+W26's selected-day groups and W28's task rows share the overdue display rule:
+elapsed time starts at 00:00 on the due date in the organization's IANA time zone.
+Full elapsed hours become full 24-hour days after 24 hours. The labels refresh
+every 30 seconds without a reload. Completed tasks have no overdue label, and
+unfinished tasks of past epi weeks show "Not done" without an elapsed counter;
+the week boundary follows the organization's ISO or MMWR convention.
+
+W28 reads only one server page per courier with `schedule.read`, through the
+existing schedule endpoint. The shared DataTable retains URL-based pagination,
+loading, empty and scoped error states; no lateness filtering, sorting or full
+table download is added. W25 assignment and W27 risk views do not list individual
+tasks. The overdue badge adds icon and text to the existing W26/W28 designs.
+Deterministic coverage is in `../scheduling/task-lateness.test.ts` and
+`../scheduling/task-lateness-ui.test.tsx`.
+Early-capture reasons and office review remain in #391.
+
 ### Criterion and regression tests
 
 | Requirement                   | Test in W29Page.test.tsx / shift-validation.test.ts                                                             | Limit                           |

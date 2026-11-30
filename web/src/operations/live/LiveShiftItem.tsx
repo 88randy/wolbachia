@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { StatusPill } from "../../ui/StatusPill";
 import { PositionAge } from "./PositionAge";
 import type { LivePosition } from "./use-live-tracking";
+import { useCan } from "../../session/use-can";
+import { LiveTaskList } from "./LiveTaskList";
 
 interface Props {
   shift: Schemas["Shift"];
@@ -21,6 +23,7 @@ interface Props {
 export function LiveShiftItem({ shift, name, places, isChosen, position }: Props) {
   const { t } = useTranslation();
   const format = useFormatDateTime();
+  const can = useCan();
   return (
     <li
       className={cn(
@@ -42,6 +45,7 @@ export function LiveShiftItem({ shift, name, places, isChosen, position }: Props
         </p>
       )}
       <LiveShiftActions shift={shift} isChosen={isChosen} />
+      {can("schedule.read") && <LiveTaskList courier={shift.courier} />}
     </li>
   );
 }

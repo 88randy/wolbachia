@@ -23,6 +23,7 @@ export interface MapPoint {
   /** Camera priority follows assignment completion independently of capture delivery. */
   readonly isPending?: boolean;
   readonly dueDate?: string | null;
+  readonly timingLabel?: string | null;
   readonly ovitrapCode?: string | null;
   readonly lastCaptureTime?: string | null;
   readonly lastCaptureResult?: string | null;

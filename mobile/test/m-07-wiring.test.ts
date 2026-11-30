@@ -11,8 +11,13 @@ import { ASSIGNMENT, CATALOG, RULES } from "./support/m-08-fixtures.ts";
 import { fixtureBundle } from "./support/lifecycle-capture-fixture.ts";
 import { PROJECTION_IDENTITY, PROJECTION_NOW } from "./support/lifecycle-projection-fixtures.ts";
 import { scriptedTransport, answer, accepted } from "./support/scripted-transport.ts";
+import { upsertTask } from "../src/features/day/projection-statements.ts";
+import type { FutureTaskWarning } from "../src/features/scanner/future-task.ts";
 
-async function scannerHarness(overrides: Parameters<typeof harness>[1] = {}) {
+async function scannerHarness(
+  overrides: Parameters<typeof harness>[1] = {},
+  now: () => Date = () => PROJECTION_NOW,
+) {
   const local = await harness(undefined, overrides);
   await new AttachmentStore(local.db).bindSession(PROJECTION_IDENTITY);
   await local.db.runAtomically([
@@ -43,9 +48,111 @@ async function scannerHarness(overrides: Parameters<typeof harness>[1] = {}) {
     ...local,
     body,
     bundle,
-    scanner: createScanner(local.db, bundle, { ovitrapCheck: local.service }),
+    scanner: createScanner(local.db, bundle, { ovitrapCheck: local.service, now }),
   };
 }
+
+async function scheduleCheck(local: Awaited<ReturnType<typeof scannerHarness>>, date: string) {
+  const point = ASSIGNMENT.points[0];
+  assert.ok(point);
+  await local.db.runAtomically([
+    upsertTask({
+      id: `check:${date}`,
+      point_id: point.id,
+      point_code: point.code,
+      courier: PROJECTION_IDENTITY.owner.userId,
+      quadrant_id: point.id,
+      date,
+      action: "check",
+      risk: "normal",
+      version: "1",
+      history: [],
+      isCompleted: false,
+    }),
+  ]);
+}
+
+void test("M07 future task warns before any capture write and cancellation preserves local work", async () => {
+  const local = await scannerHarness({}, () => new Date("2026-11-30T12:00:00Z"));
+  await scheduleCheck(local, "2026-12-02");
+  let warning: FutureTaskWarning | null = null;
+  const result = await local.scanner.open({
+    input: { value: "OV-1", isManual: true },
+    eventId: null,
+    isCurrent: () => true,
+    confirmFuture: (next) => {
+      warning = next;
+      return Promise.resolve(false);
+    },
+  });
+  assert.deepEqual(warning, { taskId: "check:2026-12-02", dueDate: "2026-12-02" });
+  assert.deepEqual(result, { cancelled: true });
+  assert.equal((await local.store.read()).draft, null);
+  assert.deepEqual(await local.db.query("SELECT id FROM outbox_event"), []);
+});
+
+void test("M07 continuing a future check keeps the existing capture payload and manual provenance", async () => {
+  const local = await scannerHarness({}, () => new Date("2026-11-30T12:00:00Z"));
+  await scheduleCheck(local, "2026-12-02");
+  const result = await local.scanner.open({
+    input: { value: "OV-1", isManual: true },
+    eventId: null,
+    isCurrent: () => true,
+    confirmFuture: () => Promise.resolve(true),
+  });
+  assert.deepEqual(result, { route: { name: "ovitrapCapture" } });
+  const draft = (await local.store.read()).draft;
+  assert.ok(draft);
+  assert.equal(draft.manualCapture, true);
+  await prepareCheck(local.service);
+  await local.service.save(draft.eventId);
+  const event = (await local.store.read()).event;
+  assert.ok(event);
+  assert.equal(event.envelope.manual_capture, true);
+  assert.equal(Object.hasOwn(event.envelope.payload, "early_reason_code"), false);
+  assert.equal(Object.hasOwn(event.envelope.payload, "early_reason_note"), false);
+});
+
+void test("M07 today's pending task takes precedence over the future check for the same point", async () => {
+  const local = await scannerHarness({}, () => new Date("2026-11-30T12:00:00Z"));
+  await scheduleCheck(local, "2026-12-02");
+  await scheduleCheck(local, "2026-11-30");
+  assert.deepEqual(
+    await local.scanner.open({
+      input: { value: "OV-1", isManual: true },
+      eventId: null,
+      isCurrent: () => true,
+      confirmFuture: () => {
+        assert.fail("Today's task must not ask to capture the future one");
+      },
+    }),
+    { route: { name: "ovitrapCapture" } },
+  );
+});
+
+void test("M07 a warning cannot resume a retired lease or a task whose scheduled date changed", async () => {
+  for (const change of ["lease", "schedule"] as const) {
+    const local = await scannerHarness({}, () => new Date("2026-11-30T12:00:00Z"));
+    await scheduleCheck(local, "2026-12-02");
+    let isCurrent = true;
+    const result = await local.scanner.open({
+      input: { value: "OV-1", isManual: true },
+      eventId: null,
+      isCurrent: () => isCurrent,
+      confirmFuture: async () => {
+        if (change === "lease") isCurrent = false;
+        else {
+          await local.db.query(
+            "UPDATE day_assignment SET payload=json_set(payload,'$.date','2026-12-03')",
+          );
+        }
+        return true;
+      },
+    });
+    assert.deepEqual(result, { error: "unavailable" }, change);
+    assert.equal((await local.store.read()).draft, null, change);
+  }
+});
 
 void test("M07 manual routing commits once before navigation and cold services retry the original UUID", async () => {
   const local = await scannerHarness();

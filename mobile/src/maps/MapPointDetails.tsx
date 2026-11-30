@@ -4,6 +4,7 @@ import { useLocale, useT } from "../i18n/I18nProvider.tsx";
 import { useOrganizationTimeZone } from "../sync/use-organization-time-zone.ts";
 import { useStyles } from "../theme/ThemeProvider.tsx";
 import { AppText } from "../ui/AppText.tsx";
+import { Badge } from "../ui/Badge.tsx";
 import { calendarFormat } from "../features/calendar/calendar-format.ts";
 import { createMapCardStyles } from "./map-card-styles.ts";
 import type { MapPoint } from "./map-types.ts";
@@ -37,6 +38,7 @@ export function MapPointDetails({ point }: { readonly point: MapPoint }) {
   ];
   return (
     <View style={styles.details}>
+      {point.timingLabel ? <Badge tone="warning" icon="clock" label={point.timingLabel} /> : null}
       {labels.map((label, index) =>
         label === null ? null : (
           <AppText key={index} variant="caption" isMonospace>

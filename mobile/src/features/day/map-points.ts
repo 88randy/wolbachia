@@ -1,14 +1,17 @@
-import type { MessageKey } from "@wolbachia/i18n";
 import type { Locale } from "@wolbachia/i18n";
 import type { MapPoint } from "../../maps/map-types.ts";
 import { MAP_ACTIONS, MAP_STATUSES } from "../../maps/task-map-presentation.ts";
 import { hasCoordinates } from "./assignment-parser.ts";
 import type { DayTask } from "./domain.ts";
 import { displayPointCode } from "./point-code.ts";
+import { timingMessage } from "./task-timing.ts";
+import type { Translate } from "../../i18n/translate.ts";
 
-function captureFields(row: DayTask, locale: Locale) {
+function captureFields(row: DayTask, locale: Locale, translate: Translate) {
+  const timing = timingMessage(row, locale);
   return {
-    dueDate: row.task.date,
+    timingLabel: timing ? translate(timing.key, timing.params) : null,
+    dueDate: row.currentDate === undefined ? row.task.date : row.currentDate,
     ovitrapCode: row.ovitrapCode,
     lastCaptureTime: row.lastCaptureTime,
     lastCaptureResult: locale === "en" ? row.lastCaptureResult?.en : row.lastCaptureResult?.es,
@@ -25,7 +28,7 @@ function statusOf(row: DayTask) {
 /** Route points that have coordinates, as map points: status is always icon plus words. */
 export function toMapPoints(
   rows: readonly DayTask[],
-  translate: (key: MessageKey) => string,
+  translate: Translate,
   locale: Locale = "es-MX",
 ): readonly MapPoint[] {
   return rows.flatMap((row) => {
@@ -46,8 +49,8 @@ export function toMapPoints(
         actionLabel: translate(action.key),
         actionIcon: action.icon,
         isPending: row.completion !== "complete",
-        isStartable: row.completion !== "complete",
-        ...captureFields(row, locale),
+        isStartable: row.completion !== "complete" && row.timing?.canStart !== false,
+        ...captureFields(row, locale, translate),
       },
     ];
   });

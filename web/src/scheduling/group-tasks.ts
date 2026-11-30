@@ -5,6 +5,7 @@ export type Risk = "high" | "medium" | "low" | "none";
 
 export interface TaskGroup {
   quadrant: string;
+  date: string;
   center: string;
   /** The highest risk of the quadrant's points that day. */
   risk: Risk;
@@ -35,6 +36,7 @@ export function groupByQuadrant(
   for (const task of tasks) {
     const group = groups.get(task.quadrant_id) ?? {
       quadrant: task.quadrant_id,
+      date: task.date,
       center: task.center_id,
       risk: "none" as Risk,
       source: null,

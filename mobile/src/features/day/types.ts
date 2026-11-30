@@ -31,6 +31,8 @@ export interface CachedTask {
   readonly isKept: boolean;
   /** Always from the current projection, independently of retained capture context. */
   readonly serverCompletion: boolean | null;
+  /** Current nonremoved schedule date, independently of any retained capture context. */
+  readonly currentDate?: string | null;
   /** A unique current physical at the current authorized point; display only. */
   readonly ovitrapCode?: string | null;
 }

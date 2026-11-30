@@ -95,6 +95,7 @@ test("without courier_track.read no position is asked for or shown", async () =>
   const { api } = await openLive({ permissions: ["shift.read"] });
   expect(screen.getByText("Rosa")).toBeDefined();
   expect(calls(api.requests, POSITIONS)).toBe(0);
+  expect(calls(api.requests, "GET /api/v1/schedule/")).toBe(0);
   expect(screen.queryByText(/Última posición|Sin posición nueva|Todavía no recibimos/)).toBeNull();
   expect(screen.queryByText(/Punto hueco/)).toBeNull();
 });

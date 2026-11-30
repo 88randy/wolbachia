@@ -1,16 +1,15 @@
-import { ArrowRight, Navigation } from "lucide-react-native";
 import { View } from "react-native";
 import { useLocale, useT } from "../../i18n/I18nProvider.tsx";
 import { AppText } from "../../ui/AppText.tsx";
 import { Badge } from "../../ui/Badge.tsx";
 import { InfoNotice } from "../../ui/InfoNotice.tsx";
-import { SecondaryButton } from "../../ui/SecondaryButton.tsx";
 import { kitShadow } from "../../ui/kit-styles.ts";
-import { hasCoordinates } from "./assignment-parser.ts";
 import { distanceMessage } from "./format-distance.ts";
 import type { DayTask } from "./domain.ts";
 import { displayPointCode } from "./point-code.ts";
 import { ACTION_KEYS, markerState } from "./presentation.ts";
+import { timingMessage } from "./task-timing.ts";
+import { RouteActions } from "./RouteActions.tsx";
 
 interface Props {
   readonly row: DayTask;
@@ -25,8 +24,8 @@ export function RouteCard({ row, isActing, navigationFailed, onDirections, onSta
   const t = useT();
   const locale = useLocale();
   const distance = row.distanceM === null ? null : distanceMessage(row.distanceM, locale);
-  const state = markerState(row);
-  const isDone = row.completion === "complete";
+  const state = markerState(row, locale);
+  const timing = timingMessage(row, locale);
   return (
     <View className="gap-3 rounded-card border border-line bg-surface p-4" style={kitShadow.card}>
       <View className="flex-row items-start justify-between gap-3">
@@ -41,23 +40,16 @@ export function RouteCard({ row, isActing, navigationFailed, onDirections, onSta
             <AppText tone="secondary">{t(distance.key, distance.params)}</AppText>
           )}
         </View>
-        <Badge tone={state.tone} icon={state.icon} label={t(state.key)} />
+        <Badge tone={state.tone} icon={state.icon} label={t(state.key, state.params)} />
       </View>
       {row.task.risk === "high" ? (
         <Badge tone="critical" icon="alert" label={t("mobile.day.highRisk")} />
       ) : null}
       {row.task.reference ? <AppText tone="secondary">{row.task.reference}</AppText> : null}
-      {isDone ? null : (
-        <View className="gap-3">
-          <SecondaryButton
-            icon={Navigation}
-            label={t("mobile.day.navigate")}
-            disabled={isActing || !hasCoordinates(row.task)}
-            onPress={onDirections}
-          />
-          <SecondaryButton icon={ArrowRight} label={t("field.day.start")} onPress={onStart} />
-        </View>
-      )}
+      {timing && timing.key !== state.key ? (
+        <Badge tone="warning" icon="clock" label={t(timing.key, timing.params)} />
+      ) : null}
+      <RouteActions row={row} isActing={isActing} onDirections={onDirections} onStart={onStart} />
       {navigationFailed ? <InfoNotice tone="warning" message={t("field.day.noMapsApp")} /> : null}
     </View>
   );

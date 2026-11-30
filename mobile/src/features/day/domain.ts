@@ -6,11 +6,13 @@ import { taskWork } from "./local-work.ts";
 import { mapStatusForDelivery } from "../../maps/task-map-presentation.ts";
 import type { MapTaskStatus } from "../../maps/task-map-presentation.ts";
 import { distanceToPoint } from "../../maps/map-distance.ts";
+import type { TaskTiming } from "./task-timing.ts";
 function distance(task: AssignedTask, fix: LocationFix): number | null {
   if (!hasCoordinates(task)) return null;
   return distanceToPoint(task, fix);
 }
 export interface DayTask extends CachedTask {
+  readonly timing?: TaskTiming;
   readonly mapStatus?: MapTaskStatus;
   readonly lastCaptureTime?: string | null;
   readonly lastCaptureResult?: LocalWork["result"];

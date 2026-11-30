@@ -7,5 +7,9 @@ export function todayMapTasks(input: {
   readonly today: string | null;
   readonly epiWeek: string | null;
 }): readonly DayTask[] {
-  return input.tasks.filter((row) => isWithinTaskWeek(row.task.date, input.today, input.epiWeek));
+  return input.tasks.filter(
+    (row) =>
+      row.currentDate !== null &&
+      isWithinTaskWeek(row.currentDate ?? row.task.date, input.today, input.epiWeek),
+  );
 }

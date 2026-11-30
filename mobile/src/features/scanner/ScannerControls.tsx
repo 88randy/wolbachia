@@ -7,6 +7,7 @@ import { ShiftField } from "../shift-open/ShiftField.tsx";
 import { CameraControls } from "./CameraControls.tsx";
 import { InvalidCode } from "./InvalidCode.tsx";
 import type { M07Model } from "./use-m-07.ts";
+import { FutureTaskNotice } from "./FutureTaskNotice.tsx";
 
 /**
  * Under the camera: problems in plain words, the torch, and always a way to type the code (the
@@ -17,6 +18,14 @@ export function ScannerControls({ model }: { readonly model: M07Model }) {
   const t = useT();
   const [isTyping, setTyping] = useState(false);
   const isManual = isTyping || model.cameraError !== null;
+  if (model.future.warning)
+    return (
+      <FutureTaskNotice
+        warning={model.future.warning}
+        onContinue={model.future.continue}
+        onCancel={model.future.cancel}
+      />
+    );
   return (
     <View className="gap-3">
       {model.error ? <InvalidCode reason={model.error} pointCode={model.errorPoint} /> : null}
