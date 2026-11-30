@@ -238,6 +238,9 @@ def _task_projection(
             organization=organization,
             sampling_point_id=OuterRef("point_id"),
             event__voided_at__isnull=True,
+            # ovitrap.replace also creates an Ovitrap but is not a placement and publishes
+            # no assignments delta (#379): select the exact registered event type.
+            event__type="ovitrap.place",
         ),
         organization,
         anchor,

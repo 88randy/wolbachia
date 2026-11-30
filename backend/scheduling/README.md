@@ -115,7 +115,7 @@ optimization, screens, deployment or review acceptance is added.
    coordinate with existing ovitrap effect writers. No User/Device/Session/Token
    locks, storage, network or mail are taken under these locks; any future account
    integration must preserve User -> Device -> DeviceSession -> TokenPair first.
-10. SchedulingConfig.ready registers one assignments v3 BundleProducer (#212). Its flat
+10. SchedulingConfig.ready registers one assignments v5 BundleProducer (#212, #374). Its flat
     rows have kind=quadrant_assignment|task, stable id (quadrant/task UUID), quadrant_id,
     courier and revision. Tasks add code, point, action, date, category, source,
     protocol, target and is_completed; no egg counts. Bootstrap uses the active
@@ -176,6 +176,9 @@ may exist (`completion_group` in `publish_new_task`, B33): a new task can take o
 capture and the displaced sibling must reopen on the phone. generate_schedule and
 release planning need no group publish: generation never adds a place/check task for a
 week that already has that capture, and release tasks are not completed by captures.
+Only effects of event type ovitrap.place count as placements (#379): ovitrap.replace also
+creates an Ovitrap but publishes no assignments delta, so counting it would complete a task on
+the server while the phone keeps false.
 Assignments producer version 5 changes `is_completed` semantics, so phones that
 downloaded version 4 rows get invalid_cursor and bootstrap again (outbox kept).
 Weeks are 7-day buckets aligned on a core.time week start; a capture in the next
@@ -276,6 +279,7 @@ Cases live in tests/test_task_week_completion_374.py, each for mmwr and iso.
 | Week boundary is organization-local midnight, not UTC | week_boundary_is_the_organization_local_midnight |
 | A task created after a capture republishes the sibling it displaces; void reopens both | a_task_created_after_a_capture_republishes_the_task_it_displaces |
 | completion_task_rows costs master's 3 queries (organization, tasks, rules) for one task, plus one daily-target rule read per extra group task (at most 6) | completion_projection_adds_one_rule_read_per_group_task |
+| A replacement is not a placement (#379) | a_replacement_is_not_a_placement_for_the_weekly_task |
 | Old projection version forces a new bootstrap | a_phone_holding_the_previous_assignments_projection_must_bootstrap_again |
 
 ## Verified APIs (no added dependencies)

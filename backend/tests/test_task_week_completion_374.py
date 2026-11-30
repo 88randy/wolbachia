@@ -20,6 +20,7 @@ from scheduling.permissions import SCHEDULE_MANAGE, SCHEDULE_READ
 from scheduling.selectors import completion_task_rows, filtered_tasks
 from scheduling.services import PendingReassignment, reassign_pending
 from tests.ovitrap_support import envelope, ingest, second_courier, setup_field
+from tests.test_ovitraps_lifecycle_b_15 import lifecycle
 from tests.test_task_completion_212 import task_changes, void_event
 
 MONDAY = date(2026, 2, 2)  # inside the same mmwr (Sun 1..Sat 7) and iso (Mon 2..Sun 8) week
@@ -276,3 +277,22 @@ def test_a_phone_holding_the_previous_assignments_projection_must_bootstrap_agai
     with pytest.raises(InvalidCursorError):
         task_changes(owner, cursor)
     assert task_changes(owner, bootstrap_bundle(owner)["cursor"]) == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("convention", ["mmwr", "iso"])
+def test_a_replacement_is_not_a_placement_for_the_weekly_task(clock, convention):
+    """#379: ovitrap.replace creates an Ovitrap but publishes no assignments delta."""
+    field = week_field(convention)
+    owner = second_courier(field)
+    task = owned_task(field, owner, "place", MONDAY)
+    clock(field, MONDAY)
+    cursor = bootstrap_bundle(owner)["cursor"]
+    assert bootstrap_completed(owner, task) is False
+    capture(field, clock, "place", date(2026, 1, 30))  # offline placement before the due date
+    assert task_changes(owner, cursor) == []
+    sent = lifecycle(field, "replace", device_time=clock(field, date(2026, 2, 5)))
+    assert ingest(field, sent).status == "accepted"
+    assert task_changes(owner, cursor) == []
+    assert schedule_completed(field, task) is False
+    assert bootstrap_completed(owner, task) is False
