@@ -7,6 +7,7 @@ import { createDayAssignments } from "../src/features/ovitrap-check/day-assignme
 import { publishAssignment } from "../src/features/ovitrap-check/publish-assignment.ts";
 import { OvitrapStore } from "../src/features/ovitrap-check/store.ts";
 import { createStores, FIXED_NOW } from "./support/factories.ts";
+import { CATALOG, RULES } from "./support/m-08-fixtures.ts";
 import { engineFor, serviceFor } from "./support/m-08-harness.ts";
 
 const ROUTE_POINT_ID = "b37cedd8-d071-4b95-b1e9-962e0b9404fd";
@@ -28,6 +29,7 @@ async function phoneWithRealBundle() {
     }),
   };
   const store = new OvitrapStore(stores.db);
+  await store.saveSnapshots({ catalog: CATALOG, rules: RULES });
   const assignments = createDayAssignments({ bundle: bundles, auth } as never);
   const engine = engineFor(stores);
   const withPublish = () =>

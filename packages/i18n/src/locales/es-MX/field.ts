@@ -212,6 +212,9 @@ export const field = {
   "field.lifecycle.listChanged": "Las listas cambiaron. Intenta de nuevo.",
   "field.lifecycle.newLabel": "Ovitrampa nueva: {code}",
   "field.lifecycle.newLabelScanned": "Ovitrampa nueva: etiqueta escaneada",
+  "field.capture.catalogMissing": "Esta captura no tiene las opciones descargadas.",
+  "field.capture.catalogMissingHint":
+    "Conéctate a internet y vuelve a intentar, o descarta la captura.",
   "field.lifecycle.noReasons": "No hay motivos descargados.",
   "field.lifecycle.noReasonsHint": "Conéctate a internet y vuelve a intentar.",
   "field.lifecycle.mistake": "Me equivoqué",

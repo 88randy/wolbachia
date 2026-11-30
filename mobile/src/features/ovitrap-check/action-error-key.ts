@@ -1,7 +1,12 @@
 import { StaleCaptureError, ConcurrentCaptureError } from "./capture-identity.ts";
 import type { MessageKey } from "@wolbachia/i18n";
 import { writeErrorKey } from "../../outbox/write-error-key.ts";
-import { CaptureBlockedError, CatalogChangedError, PendingDraftError } from "./ports.ts";
+import {
+  CaptureBlockedError,
+  CatalogChangedError,
+  CatalogUnavailableError,
+  PendingDraftError,
+} from "./ports.ts";
 import { ImmutableCaptureError } from "./draft-buffer.ts";
 import { ShiftBlockedError } from "./shift-authorization.ts";
 import { CameraError } from "../../attachments/photo-acquisition.ts";
@@ -49,6 +54,7 @@ export function actionErrorKey(error: unknown): MessageKey {
   if (error instanceof ShiftBlockedError) return "mobile.ovitrap.shiftBlocked";
   if (error instanceof ImmutableCaptureError) return "mobile.ovitrap.immutableEdit";
   if (error instanceof PendingDraftError) return "mobile.ovitrap.pendingDraft";
+  if (error instanceof CatalogUnavailableError) return "mobile.ovitrap.catalogUnavailable";
   if (error instanceof CatalogChangedError) return "mobile.ovitrap.catalogChanged";
   return writeErrorKey(error);
 }

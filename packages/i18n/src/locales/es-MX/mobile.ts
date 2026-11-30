@@ -427,6 +427,8 @@ export const mobile = {
     "La cámara no está disponible. Conserva el borrador e intenta de nuevo en un equipo habilitado.",
   "mobile.lifecycle.noReasons": "Falta la lista de motivos. Actualízala antes de continuar.",
 
+  "mobile.ovitrap.catalogUnavailable":
+    "Necesitas señal una vez para bajar las opciones de captura.",
   "mobile.ovitrap.pendingDraft":
     "Ya tienes un borrador de otra captura. Continúa ese borrador antes de cambiar de ovitrampa.",
   // M-08: P13, P14 and P21

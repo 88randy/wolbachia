@@ -11,6 +11,7 @@ const ERROR_KEYS: Readonly<Record<ScannerError, MessageKey>> = {
   retired: "field.scan.retired",
   duplicate: "field.scan.duplicate",
   storage: "field.scan.storage",
+  catalog: "mobile.ovitrap.catalogUnavailable",
   labelUsed: "field.scan.labelUsed",
   labelUnknown: "field.scan.labelUnknown",
   labelOwn: "field.scan.labelOwn",

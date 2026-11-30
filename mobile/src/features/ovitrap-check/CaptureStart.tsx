@@ -3,6 +3,7 @@ import { useT } from "../../i18n/I18nProvider.tsx";
 import { useNavigation } from "../../navigation/NavigationProvider.tsx";
 import { ActionGrid } from "../../ui/ActionGrid.tsx";
 import { AppHeader } from "../../ui/AppHeader.tsx";
+import { InfoNotice } from "../../ui/InfoNotice.tsx";
 import { ScreenScaffold } from "../../ui/ScreenScaffold.tsx";
 import { StepQuestion } from "../field-ui/StepQuestion.tsx";
 import type { M08Model } from "./use-m-08.ts";
@@ -14,6 +15,7 @@ export function CaptureStart({ model }: { readonly model: M08Model }) {
   const canStart = model.state?.canStartCapture === true;
   return (
     <ScreenScaffold header={<AppHeader title={t("field.capture.title")} />}>
+      {model.errorKey ? <InfoNotice tone="warning" message={t(model.errorKey)} /> : null}
       <StepQuestion title={t("field.capture.startQuestion")} />
       <ActionGrid
         items={[

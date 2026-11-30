@@ -10,6 +10,7 @@ import { setStatement } from "../src/db/kv-store.ts";
 import { createStores, FIXED_NOW } from "./support/factories.ts";
 import { readFileSync } from "node:fs";
 import { engineFor, serviceFor } from "./support/m-08-harness.ts";
+import { CATALOG, RULES } from "./support/m-08-fixtures.ts";
 import type { Assignment } from "../src/features/ovitrap-check/types.ts";
 
 const ROUTE_POINT_ID = "b37cedd8-d071-4b95-b1e9-962e0b9404fd";
@@ -155,6 +156,7 @@ void test("capture assignment: the route path with the real courier bundle lists
     }),
   };
   const store = new OvitrapStore(stores.db);
+  await store.saveSnapshots({ catalog: CATALOG, rules: RULES });
   await publishAssignment(createDayAssignments({ bundle: bundles, auth } as never), store);
   const service = serviceFor({ store, engine: engineFor(stores) }, {});
   const started = await service.startPlace(null);

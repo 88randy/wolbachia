@@ -14,6 +14,8 @@ import { CapturePageBody } from "./CapturePageBody.tsx";
 import type { CaptureProps } from "./model.ts";
 import { saveGate } from "./validation.ts";
 import { useCaptureFlow } from "./use-capture-flow.ts";
+import { useCatalogRecovery } from "./use-catalog-recovery.ts";
+import { CatalogMissing } from "./CatalogMissing.tsx";
 
 const HINTS: Readonly<Record<string, MessageKey>> = {
   point: "field.hint.pickPoint",
@@ -33,6 +35,8 @@ export function CaptureWizard(props: CaptureProps) {
   const { model, draft } = props;
   const t = useT();
   const flow = useCaptureFlow(props);
+  const isCatalogMissing = useCatalogRecovery(props);
+  if (isCatalogMissing) return <CatalogMissing {...props} />;
   return (
     <ScreenScaffold
       header={

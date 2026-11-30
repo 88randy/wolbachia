@@ -12,7 +12,10 @@ import {
   bagIdentity,
   CaptureBlockedError,
   CatalogChangedError,
+  CatalogUnavailableError,
 } from "./ports.ts";
+import { hasCaptureConfig } from "./capture-config.ts";
+import { RemoteSessionEnded } from "../../auth/session-requests.ts";
 import { eventInsertStatement } from "../../outbox/outbox-repository.ts";
 import type { SyncEngine } from "../../sync/sync-engine.ts";
 import { normalizePaddle, parseQr, UUID_PATTERN } from "./domain.ts";
@@ -270,6 +273,33 @@ export class OvitrapService {
     if ((await this.#deps.store.read()).draft) return this.#deps.refreshLabels?.();
     await this.refresh(null);
   }
+  /**
+   * Design rule: no capture starts without its catalog and rules. Present on the phone: no wait.
+   * Missing: download first; if that fails (offline, 304 without a stored body) refuse, no draft.
+   */
+  async #ensureSnapshots(): Promise<void> {
+    if (hasCaptureConfig(await this.#deps.store.snapshots())) return;
+    try {
+      await this.#deps.refresh?.();
+    } catch (error) {
+      if (error instanceof RemoteSessionEnded) throw error;
+    }
+    if (!hasCaptureConfig(await this.#deps.store.snapshots())) throw new CatalogUnavailableError();
+  }
+  /**
+   * A draft that lacks the lists its pages need takes the downloaded ones once and keeps its
+   * answers. A draft that already has them is never touched mid-capture.
+   */
+  rehydrateSnapshots(eventId: string | null): Promise<Snapshot> {
+    return this.#write(async () => {
+      const { draft, event, draftVersion } = await this.#readExpected(eventId);
+      if (!draft || event || hasCaptureConfig(draft)) return this.read();
+      await this.#ensureSnapshots();
+      const { catalog, rules } = await this.#deps.store.snapshots();
+      await this.#updateDraft({ ...draft, catalog, rules }, draftVersion);
+      return this.read();
+    }, eventId);
+  }
   startPlace(eventId: string | null): Promise<Snapshot> {
     return this.#write(() => this.#start({ mode: "place", eventId }), eventId, true);
   }
@@ -304,6 +334,7 @@ export class OvitrapService {
       await this.#adoptCurrentAssignment(pending, current.draftVersion);
       return this.read();
     }
+    await this.#ensureSnapshots();
     const { store, uuid, now } = this.#deps;
     const draft = newDraft({
       uuid,

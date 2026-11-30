@@ -13,6 +13,7 @@ export type ScannerError =
   | "retired"
   | "duplicate"
   | "storage"
+  | "catalog"
   | "labelUsed"
   | "labelUnknown"
   | "labelOwn"

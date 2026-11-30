@@ -210,6 +210,9 @@ export const field = {
   "field.lifecycle.listChanged": "The lists changed. Try again.",
   "field.lifecycle.newLabel": "New ovitrap: {code}",
   "field.lifecycle.newLabelScanned": "New ovitrap: label scanned",
+  "field.capture.catalogMissing": "This capture has no downloaded options.",
+  "field.capture.catalogMissingHint":
+    "Connect to the internet and try again, or discard the capture.",
   "field.lifecycle.noReasons": "No reasons downloaded.",
   "field.lifecycle.noReasonsHint": "Connect to the internet and try again.",
   "field.lifecycle.mistake": "I made a mistake",

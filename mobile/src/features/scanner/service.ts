@@ -4,6 +4,7 @@ import type { LifecycleSourceTurn } from "../ovitrap-lifecycle/types.ts";
 import type { LifecycleService, ReplacementLabelResult } from "../ovitrap-lifecycle/service.ts";
 import { LifecycleGateError } from "../ovitrap-lifecycle/action-error-key.ts";
 import { SupplyProjectionUnavailable } from "../supply-receipt/projection-types.ts";
+import { CatalogUnavailableError } from "../ovitrap-check/ports.ts";
 import { RemoteSessionEnded } from "../../auth/session-requests.ts";
 import { codeScannerRoute } from "./code-route.ts";
 import { resolveScanner } from "./domain.ts";
@@ -71,7 +72,9 @@ export class ScannerService {
     if (input.bindsLabel) return this.#bindLabel(input, eventId, isCurrent);
     const coded = codeScannerRoute(input);
     if (coded) return Promise.resolve(coded);
-    return input.expected === "bag" ? this.#enterBag(request) : this.#openResource(request);
+    return input.expected === "bag"
+      ? this.#enterBag(request)
+      : this.#openResource(request).catch(refusedWithoutCatalog);
   }
   async #openResource({ input, eventId, isCurrent }: OpenInput): Promise<ScannerDestination> {
     const sample = await this.#deps.sample?.(input, isCurrent);
@@ -154,6 +157,11 @@ export class ScannerService {
     await this.#deps.ovitrap.enterBag(`wbf:1:bag:${resource.id}`, eventId, manualCapture);
     return true;
   }
+}
+/** No catalog on the phone and none could be downloaded: say so instead of a storage error. */
+function refusedWithoutCatalog(error: unknown): ScannerDestination {
+  if (error instanceof CatalogUnavailableError) return { error: "catalog" };
+  throw error;
 }
 function readOnlyRoute(resource: ScannerResource, manualCapture: boolean): Route | null {
   if (resource.kind === "lot") return { name: "supplyDetail", lotId: resource.id };
