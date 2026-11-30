@@ -8,7 +8,7 @@ from field_sync.registry import EventContext
 from reviews.contracts import ReviewAdapter
 from reviews.inspection import ExistingEffect, inspect_shift
 from shifts.codes import MOTORCYCLE_UNKNOWN, SHIFT_NOT_OPEN
-from shifts.models import Motorcycle, Shift
+from shifts.models import Motorcycle, Shift, ShiftStatus
 
 
 class ShiftReviewAdapter(ReviewAdapter):
@@ -27,7 +27,10 @@ class ShiftReviewAdapter(ReviewAdapter):
             "shift.open": self._prepare_open,
             "shift.close": self._prepare_close,
         }
-        boundaries[ctx.envelope.type](ctx, data)
+        boundary = boundaries.get(ctx.envelope.type)
+        if boundary is None:
+            raise ValueError(f"Unsupported shift review event type: {ctx.envelope.type}")
+        boundary(ctx, data)
 
     def _prepare_open(self, ctx: EventContext, data: dict[str, Any]) -> None:
         from shifts.services import (
@@ -72,12 +75,24 @@ class ShiftReviewAdapter(ReviewAdapter):
         _ensure_odometer_in_range(data["odometer_km"])
 
     def inspect_existing(self, source: FieldEvent, ctx: EventContext) -> ExistingEffect:
-        return inspect_shift(source, ctx.envelope)
+        existing = inspect_shift(source, ctx.envelope)
+        if (
+            source.type == "shift.close"
+            and existing.state == "none"
+            and Shift.objects.for_org(ctx.organization)
+            .filter(pk=ctx.envelope.shift_id, courier=ctx.user, status=ShiftStatus.CLOSED)
+            .exclude(closed_event=source)
+            .exists()
+        ):
+            return ExistingEffect(blockers=(SHIFT_NOT_OPEN,))
+        return existing
 
     def execute_review(self, ctx: EventContext, data: dict[str, Any]) -> dict[str, Any]:
         from shifts.services import close_shift, open_shift
 
-        apply = {"shift.open": open_shift, "shift.close": close_shift}[ctx.envelope.type]
+        apply = {"shift.open": open_shift, "shift.close": close_shift}.get(ctx.envelope.type)
+        if apply is None:
+            raise ValueError(f"Unsupported shift review event type: {ctx.envelope.type}")
         try:
             apply(ctx, data)
         except EventNeedsReview as observation:

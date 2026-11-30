@@ -103,6 +103,57 @@ def test_snapshot_never_exposes_another_courier_or_organization(phone, org_b, fo
     assert pulled.data["changes"]["open_shift"] is None
 
 
+def test_recovery_close_blocks_original_acceptance_and_allows_terminal_void(phone, make_member):
+    from rest_framework.test import APIClient
+
+    from field_sync.models import FieldEvent
+    from organizations.models import Membership
+    from reviews.models import ReviewEffectReceipt, ReviewItem
+    from tests.review_support import audit_current_membership, reviewer
+
+    audit_current_membership(
+        Membership.objects.get(organization=phone.organization, user=phone.user)
+    )
+    motorcycle = MotorcycleFactory(organization=phone.organization)
+    make_check_items(phone.organization)
+    opened = open_event(motorcycle.code)
+    assert phone.sync([opened]).data["results"][0]["status"] == "accepted"
+    shift = Shift.objects.get(pk=opened["shift_id"])
+    original = close_event(shift.pk, odometer_km=11_999)
+    assert phone.sync([original]).data["results"][0]["status"] == "in_review"
+    recovery = close_event(shift.pk)
+    assert second_device_of(phone).sync([recovery]).data["results"][0]["status"] == "accepted"
+    item = ReviewItem.objects.get(field_event_id=original["id"])
+    actor = reviewer(phone.organization, make_member)
+    client = APIClient()
+    client.force_authenticate(actor.user)
+    endpoint = f"/api/v1/review-items/{item.pk}/"
+
+    detail = client.get(endpoint)
+    assert detail.status_code == 200, detail.data
+    assert detail.data["evaluation"]["can_accept"] is False
+    assert detail.data["evaluation"]["blockers"] == ["shift_not_open"]
+    body = {"expected_revision": 0, "reason": "A fresh recovery close already ended this shift"}
+    accepted = client.post(f"{endpoint}accept/", body, format="json")
+    assert accepted.status_code == 409, accepted.data
+    assert accepted.data["code"] == "review_blocked"
+    assert [blocker["reason"] for blocker in accepted.data["blocked_by"]] == ["shift_not_open"]
+    discarded = client.post(f"{endpoint}void/", body, format="json")
+    assert discarded.status_code == 201, discarded.data
+    assert discarded.data["is_terminal"] is True
+    assert discarded.data["decision_state"] == "voided"
+    state = client.get(endpoint).data["decision_state"]
+    assert state["kind"] == "voided"
+    assert state["terminal"] is True
+    assert item.decisions.count() == 1
+    assert not ReviewEffectReceipt.objects.filter(source_event_id=item.field_event_id).exists()
+    assert FieldEvent.objects.get(pk=item.field_event_id).status == "in_review"
+    shift.refresh_from_db()
+    assert shift.status == "closed"
+    assert str(shift.closed_event_id) == recovery["id"]
+    assert shift.odometer_close_km == 12_050
+
+
 def test_every_changes_page_repeats_current_open_shift(phone, settings):
     shift = ShiftFactory(organization=phone.organization, courier=phone.user)
     settings.API_CURSOR_PAGE_SIZE = 1

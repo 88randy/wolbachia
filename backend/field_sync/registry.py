@@ -126,7 +126,7 @@ OPEN_SHIFT_READERS: list[OpenShiftReader] = []
 
 
 def register_open_shift_reader(reader: OpenShiftReader) -> None:
-    """Register the shift owner's self snapshot reader from AppConfig.ready() (writes)."""
+    """Register the shift owner's read-only self snapshot reader from AppConfig.ready()."""
     if OPEN_SHIFT_READERS:
         raise ImproperlyConfigured("An open shift reader is already registered.")
     OPEN_SHIFT_READERS.append(reader)

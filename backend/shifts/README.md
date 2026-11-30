@@ -23,6 +23,13 @@ Review preparation and execution dispatch exact `shift.open`/`shift.close` types
 unknown types raise instead of falling through to close. Regression coverage:
 `tests/test_shift_review_dispatch_383.py` and the open-shift recovery tests.
 
+If a fresh recovery close ends a shift while an earlier close remains in review,
+the earlier item's inspection reports `can_accept=false` with `shift_not_open`.
+Acceptance returns `409 review_blocked`; the supervisor can resolve that item with
+the existing explicit void action (`201`, terminal `voided`). The immutable
+original event remains `in_review`, without an effect receipt, and the recovery
+close keeps its closing event, odometer and provenance.
+
 ## Review integration (#113)
 
 NEW in_review open/close creates no Shift/check/block or lifecycle change. Severe
