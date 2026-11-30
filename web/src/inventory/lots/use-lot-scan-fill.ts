@@ -61,7 +61,10 @@ export function useLotScanFill(form: InventoryFieldsProps) {
       }),
     );
     const lot = page.results.find((row) => row.code === code);
-    if (!lot) return setResult({ kind: "unknown" });
+    if (!lot) {
+      setResult({ kind: "unknown" });
+      return;
+    }
     await navigate({ to: "/inventory/lots/$code", params: { code: lot.code } });
   }
 

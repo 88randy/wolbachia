@@ -19,8 +19,6 @@ export interface DetailPageProps {
   subtitle?: ReactNode;
   /** Center of the record: a small center line next to the subtitle, only when the user sees several centers. */
   centerId?: string | null;
-  /** @deprecated use `subtitle`. */
-  description?: ReactNode;
   /** Back link above the header (the list this record belongs to). */
   back?: { label: string; link: Pick<LinkProps, "to" | "search" | "params"> };
   /** Compact button group, top right: the primary action and one or two secondary ones. */
@@ -36,16 +34,15 @@ export interface DetailPageProps {
 
 /** Template 2 of 4, Detail: header (title, status, subtitle, actions, ⋯), then card sections. */
 export function DetailPage(props: DetailPageProps) {
-  const { title, code, status, subtitle, description, back, actions, moreActions } = props;
+  const { title, code, status, subtitle, back, actions, moreActions } = props;
   const { notices, children, aside, centerId } = props;
-  const lead = subtitle ?? description;
   const headerLine = centerId ? (
     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-      {lead}
+      {subtitle}
       <DetailCenter centerId={centerId} />
     </span>
   ) : (
-    lead
+    subtitle
   );
   useDocumentTitle(title);
   const headerActions =

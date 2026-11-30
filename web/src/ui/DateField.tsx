@@ -36,7 +36,7 @@ export function DateField(props: {
   size?: "lg" | "xl";
   /** Last day that can be picked (`YYYY-MM-DD`). */
   max?: string;
-  /** Already translated error text: red text below, `aria-invalid` on the button. */
+  /** Already translated error text: red text below, read with the button via `aria-describedby`. */
   error?: string | undefined;
   /** For an optional date: a button under the calendar that empties it. */
   onClear?: () => void;
@@ -60,7 +60,6 @@ export function DateField(props: {
             id={props.id}
             type="button"
             disabled={props.disabled}
-            aria-invalid={props.error === undefined ? undefined : true}
             aria-describedby={props.error === undefined ? undefined : `${props.id}-error`}
             className={cn(CONTROL_TRIGGER, props.error !== undefined && "border-critical-fg")}
           >

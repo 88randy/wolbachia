@@ -458,11 +458,6 @@
       "count": 1
     }
   },
-  "web/src/components/templates/DetailPage.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
   "web/src/data-table/DataTableRow.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -659,15 +654,7 @@
       "count": 1
     }
   },
-  "web/src/inventory/lots/lot-scan-fill.test.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    }
-  },
   "web/src/inventory/lots/use-lot-scan-fill.ts": {
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
@@ -868,24 +855,11 @@
       "count": 1
     }
   },
-  "web/src/scan/ScanField.test.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
   "web/src/scan/ScanField.tsx": {
     "complexity": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/scan/camera.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     }
   },
@@ -898,9 +872,6 @@
     }
   },
   "web/src/scan/use-camera-scanner.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
     "max-lines-per-function": {
       "count": 3
     },
@@ -1100,20 +1071,11 @@
     "complexity": {
       "count": 1
     },
-    "jsx-a11y/role-has-required-aria-props": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
   },
   "web/src/ui/DateField.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "jsx-a11y/role-supports-aria-props": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
