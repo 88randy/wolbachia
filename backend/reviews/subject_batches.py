@@ -4,6 +4,8 @@ from collections.abc import Iterable
 from typing import Any
 from uuid import UUID
 
+from django.db.models import Prefetch
+
 from field_sync.envelope import EventEnvelope
 from field_sync.models import FieldEvent
 from geography.models import SamplingPoint
@@ -17,7 +19,8 @@ from reviews.scope import (
     _release_subjects_many,
     subject_facts,
 )
-from shifts.models import Motorcycle, Shift
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
+from shifts.selectors import motorcycle_use_at
 
 MOTORCYCLE_TYPES = frozenset({"shift.open", "shift.close", "fuel.load", "track.segment"})
 # Resolved through the shift they name, not a motorcycle code in the payload.
@@ -164,6 +167,11 @@ def _motorcycle_subjects_many(
     shifts = (
         Shift.objects.filter(organization=organization)
         .select_related("motorcycle")
+        .prefetch_related(
+            Prefetch(
+                "motorcycle_uses", queryset=ShiftMotorcycleUse.objects.select_related("motorcycle")
+            )
+        )
         .in_bulk(
             {row.shift_id for row in sources if row.type in SHIFT_SUBJECT_TYPES and row.shift_id}
         )
@@ -173,7 +181,8 @@ def _motorcycle_subjects_many(
         values = payloads[envelope.id]
         if envelope.type in SHIFT_SUBJECT_TYPES:
             shift = shifts.get(envelope.shift_id)
-            motorcycle = None if shift is None else shift.motorcycle
+            use = None if shift is None else motorcycle_use_at(shift, envelope.device_time)
+            motorcycle = None if use is None else use.motorcycle
         else:
             motorcycle = motorcycles.get(values.get("motorcycle_code", values.get("motorcycle_id")))
         facts[envelope.id] = _motorcycle_facts(motorcycle)

@@ -81,7 +81,9 @@ def _cause(kind: str, identifier: UUID) -> NoticeCause | None:
         if source is None:
             return None
         try:
-            context = resource_context(source.organization, source.payload, source.shift_id)
+            context = resource_context(
+                source.organization, source.payload, source.shift_id, device_time=source.device_time
+            )
         except (Http404, KeyError, ValueError, TypeError):
             return None
         if source.status == "in_review":

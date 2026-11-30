@@ -98,7 +98,9 @@ def _event_dimensions(event: FieldEvent) -> tuple[str | None, str | None]:
         from incidents.selectors import resource_context
 
         try:
-            context = resource_context(event.organization, event.payload, event.shift_id)
+            context = resource_context(
+                event.organization, event.payload, event.shift_id, device_time=event.device_time
+            )
         except (ValueError, KeyError, TypeError):
             raise Http404 from None
         return str(context.center_id), str(context.quadrant_id) if context.quadrant_id else None

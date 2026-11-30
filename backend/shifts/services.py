@@ -8,9 +8,8 @@ never letting the database detect a violation
 (an `IntegrityError` would be a `500` for the whole batch). The partial unique index on open
 shifts is the backstop. They call no external service.
 
-Row locks taken here, in this order: `Motorcycle` (open), `Shift` (close). Both come after the
-account locks of accounts/README.md (a final upload holds those first) and are bounded by the
-batch's `lock_timeout`.
+Row locks follow account locks and the courier advisory try-lock: all involved motorcycles
+in pk order, then Shift. They are bounded by the batch's `lock_timeout`.
 """
 
 import uuid
@@ -27,7 +26,7 @@ from core.exceptions import FieldValidationError
 from core.services import lock_record_for_update, void_validated_record
 from core.void_reason import resolve_void_reason, validate_void_reason
 from field_sync.codes import INVALID_PAYLOAD
-from field_sync.exceptions import EventNeedsReview, EventRejected
+from field_sync.exceptions import EventNeedsReview, EventRejected, SyncInProgressError
 from field_sync.permissions import FIELD_EVENT_SYNC
 from field_sync.registry import EventContext
 from field_sync.selectors import captured_scope, membership_snapshots
@@ -55,9 +54,10 @@ from shifts.models import (
     MotorcycleBlockEvent,
     MotorcycleCheck,
     Shift,
+    ShiftMotorcycleUse,
     ShiftStatus,
 )
-from shifts.selectors import highest_recorded_km
+from shifts.selectors import highest_recorded_km, shift_motorcycles
 
 # [ASSUMPTION] An odometer shows six digits; above that the reading is a typo or abuse. A physical
 # limit of the instrument, not a business threshold, so it is not a rule parameter.
@@ -118,16 +118,16 @@ def close_shift(ctx: EventContext, data: dict[str, Any]) -> None:
     its historical state is not rewritten or applied again.
     """
     shift_id = _require_shift_id(ctx)
-    shift = (
-        Shift.objects.for_org(ctx.organization)
-        .select_for_update()
-        .filter(pk=shift_id, courier=ctx.user)
-        .first()
-    )
+    shift = _lock_shift_for_close(ctx, shift_id)
     if shift is None or shift.status != ShiftStatus.OPEN:
         raise EventRejected(SHIFT_NOT_OPEN, {"shift_id": str(shift_id)})
+    current_use = shift.motorcycle_uses.get(ended_event__isnull=True)
     odometer_km = data["odometer_km"]
     _ensure_odometer_in_range(odometer_km)
+    current_use.ended_event_id = ctx.envelope.id
+    current_use.ended_at_device = ctx.envelope.device_time
+    current_use.end_km = odometer_km
+    current_use.save(update_fields=["ended_event", "ended_at_device", "end_km"])
     shift.status = ShiftStatus.CLOSED
     shift.closed_at_device = ctx.envelope.device_time
     shift.closed_event_id = ctx.envelope.id
@@ -142,14 +142,28 @@ def close_shift(ctx: EventContext, data: dict[str, Any]) -> None:
             "close_note",
         ]
     )
-    if odometer_km < shift.odometer_open_km:
+    if odometer_km < current_use.start_km:
         raise EventNeedsReview(
             ODOMETER_DECREASED,
-            {"previous_km": shift.odometer_open_km, "odometer_km": odometer_km},
+            {"previous_km": current_use.start_km, "odometer_km": odometer_km},
         )
     from inventory.allocations.reconciliation import append_close_frames
 
     append_close_frames(ctx, shift)
+
+
+def _lock_shift_for_close(ctx: EventContext, shift_id: uuid.UUID) -> Shift | None:
+    """Retain every motorcycle in pk order before the shift, under the courier lock."""
+    shifts = Shift.objects.for_org(ctx.organization).filter(pk=shift_id, courier=ctx.user)
+    candidate = shifts.first()
+    if candidate is None:
+        return None
+    identifiers = [motorcycle.pk for motorcycle in shift_motorcycles(candidate)]
+    list(Motorcycle.objects.filter(pk__in=identifiers).order_by("pk").select_for_update())
+    locked = shifts.select_for_update().first()
+    if locked is None or identifiers != [motorcycle.pk for motorcycle in shift_motorcycles(locked)]:
+        raise SyncInProgressError
+    return cast(Shift, locked)
 
 
 def _require_shift_id(ctx: EventContext) -> uuid.UUID:
@@ -276,7 +290,7 @@ def _ensure_motorcycle_is_usable(
         .exists()
     ):
         raise EventRejected(MOTORCYCLE_BLOCKED, {"reason": "pending_severe_review"})
-    if Shift.objects.filter(motorcycle=motorcycle, status=ShiftStatus.OPEN).exists():
+    if ShiftMotorcycleUse.objects.filter(motorcycle=motorcycle, ended_event__isnull=True).exists():
         raise EventRejected(MOTORCYCLE_IN_USE)
 
 
@@ -287,7 +301,7 @@ def _insert_shift(ctx: EventContext, new: NewShift) -> Shift:
     keeps propagating."""
     try:
         with transaction.atomic():
-            return Shift.objects.create(
+            shift = Shift.objects.create(
                 id=new.shift_id,
                 code=allocate_code(ctx.organization, SHIFT_CODE),
                 organization=ctx.organization,
@@ -300,6 +314,18 @@ def _insert_shift(ctx: EventContext, new: NewShift) -> Shift:
                 odometer_open_km=new.odometer_km,
                 open_note=new.note,
             )
+            ShiftMotorcycleUse.objects.create(
+                organization=ctx.organization,
+                created_by=ctx.user,
+                shift=shift,
+                motorcycle=new.motorcycle,
+                sequence=1,
+                started_event_id=ctx.envelope.id,
+                started_at_device=ctx.envelope.device_time,
+                start_km=new.odometer_km,
+                note=new.note,
+            )
+            return shift
     except IntegrityError as error:
         if _violated_constraint(error) != SHIFT_PRIMARY_KEY_CONSTRAINT:
             raise
@@ -410,7 +436,7 @@ def void_motorcycle(  # noqa: PLR0913 -- explicit void contract
     with transaction.atomic():
         choice = resolve_void_reason(motorcycle.organization_id, reason, reason_code)
         locked = lock_record_for_update(motorcycle)
-        if Shift.objects.filter(motorcycle=locked, status=ShiftStatus.OPEN).exists():
+        if ShiftMotorcycleUse.objects.filter(motorcycle=locked, ended_event__isnull=True).exists():
             raise MotorcycleInUseError
         return void_validated_record(locked, user, choice)
 

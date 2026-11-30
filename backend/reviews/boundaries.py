@@ -16,6 +16,7 @@ from reviews.dependencies import BatchCandidates, classify_dependencies
 from reviews.scope import SubjectFacts, subject_facts, vector_allows
 
 if TYPE_CHECKING:
+    from shifts.models import Shift
     from uploads.access import UploadActor
 
 
@@ -367,6 +368,15 @@ def prepare_target_domain(ctx: EventContext, target: FieldEvent) -> None:
             accessible_ovitrap(ctx, envelope.payload["ovitrap_id"])
 
 
+def _require_fuel_motorcycle(ctx: EventContext, shift: "Shift", subjects: SubjectFacts) -> None:
+    from field_sync.exceptions import EventRejected
+    from shifts.selectors import motorcycle_use_at
+
+    use = motorcycle_use_at(shift, ctx.envelope.device_time)
+    if use is None or subjects.resource_id != use.motorcycle_id:
+        raise EventRejected("fuel_motorcycle_mismatch")
+
+
 def retain_domain_boundary(
     ctx: EventContext, handler: EventHandler, subjects: SubjectFacts
 ) -> None:
@@ -377,8 +387,9 @@ def retain_domain_boundary(
         and ctx.review_authorization is None
     ):
         return
-    from field_sync.exceptions import EventRejected
+    from field_sync.exceptions import EventRejected, SyncInProgressError
     from shifts.models import Motorcycle, Shift
+    from shifts.selectors import shift_motorcycles
     from uploads.access import UploadActor, current_scope
 
     scope = (
@@ -404,15 +415,13 @@ def retain_domain_boundary(
             organization=ctx.organization, courier=ctx.user, pk=ctx.envelope.shift_id
         ).first()
     )
-    if (
-        shift is not None
-        and ctx.envelope.type == "fuel.load"
-        and subjects.resource_id != shift.motorcycle_id
-    ):
-        raise EventRejected("fuel_motorcycle_mismatch")
+    if shift is not None and ctx.envelope.type == "fuel.load":
+        _require_fuel_motorcycle(ctx, shift, subjects)
     identifiers = set()
+    shift_motorcycle_ids = set()
     if shift is not None:
-        identifiers.add(shift.motorcycle_id)
+        shift_motorcycle_ids = {row.pk for row in shift_motorcycles(shift)}
+        identifiers.update(shift_motorcycle_ids)
     if subjects.resource_kind == "motorcycle" and subjects.resource_id is not None:
         identifiers.add(subjects.resource_id)
     list(
@@ -421,7 +430,13 @@ def retain_domain_boundary(
         .select_for_update(nowait=True)
     )
     if shift is not None:
-        Shift.objects.select_for_update(nowait=True).get(pk=shift.pk)
+        locked = Shift.objects.select_for_update(nowait=True).get(pk=shift.pk)
+        if (
+            locked.courier_id != ctx.user.pk
+            or locked.motorcycle_id != shift.motorcycle_id
+            or {row.pk for row in shift_motorcycles(locked)} != shift_motorcycle_ids
+        ):
+            raise SyncInProgressError
 
 
 @contextmanager

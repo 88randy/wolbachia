@@ -13,7 +13,7 @@ from organizations.models import Membership, Organization, Profile
 from reviews.models import ReviewItem, ReviewKind
 from reviews.services import next_courier_sequence
 from rules.models import RuleParameter, RuleParameterVersion, Unit, ValueType
-from shifts.models import Motorcycle, Shift
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 from tests.testapp.models import Widget
 
 
@@ -234,3 +234,22 @@ class ShiftFactory(DjangoModelFactory):
         ),
         None,
     )
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        shift = super()._create(model_class, *args, **kwargs)
+        ShiftMotorcycleUse.objects.create(
+            organization_id=shift.organization_id,
+            created_by_id=shift.created_by_id,
+            shift=shift,
+            motorcycle=shift.motorcycle,
+            sequence=1,
+            started_event=shift.opened_event,
+            started_at_device=shift.opened_at_device,
+            start_km=shift.odometer_open_km,
+            note=shift.open_note,
+            ended_event=shift.closed_event,
+            ended_at_device=shift.closed_at_device,
+            end_km=shift.odometer_close_km,
+        )
+        return shift

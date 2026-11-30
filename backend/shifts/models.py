@@ -64,6 +64,7 @@ class Motorcycle(VoidableMixin, OrgScopedModel):
     class Meta(VoidableMixin.Meta):
         constraints = [
             *VoidableMixin.Meta.constraints,
+            models.UniqueConstraint(fields=["organization", "id"], name="motorcycle_org_id_unique"),
             models.UniqueConstraint(
                 fields=["organization", "code"], name="motorcycle_unique_code_per_organization"
             ),
@@ -113,9 +114,9 @@ class Shift(ImmutableMixin, OrgScopedModel):
     `shift_id` of every event of that day), so the phone can reference it before it syncs.
 
     `opened_at_device` and `closed_at_device` are the phone's clock; the events keep the server
-    receipt time. A courier has at most one open shift and a motorcycle is in at most one open
-    shift: the partial unique indexes are the arbiters, and the handler checks first (under the
-    motorcycle row lock) so a race never surfaces as an `IntegrityError`. A database trigger
+    receipt time. A courier has at most one open shift; each motorcycle has at most one open
+    ShiftMotorcycleUse. The partial unique indexes arbitrate, and handlers check first (under
+    the motorcycle row locks) so a race never surfaces as an `IntegrityError`. A database trigger
     (migration 0001) refuses deletes and any update other than closing an open shift.
     """
 
@@ -153,6 +154,7 @@ class Shift(ImmutableMixin, OrgScopedModel):
             models.Index(fields=["motorcycle", "-opened_at_device"]),
         ]
         constraints = [
+            models.UniqueConstraint(fields=["organization", "id"], name="shift_org_id_unique"),
             models.UniqueConstraint(
                 fields=["organization", "code"], name="shift_unique_code_per_organization"
             ),
@@ -160,11 +162,6 @@ class Shift(ImmutableMixin, OrgScopedModel):
                 fields=["organization", "courier"],
                 condition=Q(status="open"),
                 name="shift_one_open_per_courier",
-            ),
-            models.UniqueConstraint(
-                fields=["motorcycle"],
-                condition=Q(status="open"),
-                name="shift_one_open_per_motorcycle",
             ),
             models.CheckConstraint(
                 condition=(
@@ -189,18 +186,89 @@ class Shift(ImmutableMixin, OrgScopedModel):
         return f"{self.pk}:{self.status}"
 
 
+class ShiftMotorcycleUse(ImmutableMixin, OrgScopedModel):
+    """One motorcycle's segment of a shift, inserted once and ended once."""
+
+    mutable_fields: ClassVar[frozenset[str]] = frozenset(
+        {"ended_event", "ended_at_device", "end_km"}
+    )
+
+    shift = models.ForeignKey(Shift, on_delete=models.PROTECT, related_name="motorcycle_uses")
+    motorcycle = models.ForeignKey(
+        Motorcycle, on_delete=models.PROTECT, related_name="motorcycle_uses"
+    )
+    sequence = models.PositiveIntegerField()
+    started_event = models.OneToOneField(
+        "field_sync.FieldEvent", on_delete=models.PROTECT, related_name="+"
+    )
+    started_at_device = models.DateTimeField()
+    start_km = models.PositiveIntegerField()
+    reason_code = models.CharField(max_length=64, blank=True)
+    note = models.CharField(max_length=NOTE_MAX_LENGTH, blank=True)
+    ended_event = models.OneToOneField(
+        "field_sync.FieldEvent", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    ended_at_device = models.DateTimeField(null=True, blank=True)
+    end_km = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta(ImmutableMixin.Meta):
+        ordering = ["sequence", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "shift", "id"], name="use_org_shift_id_unique"
+            ),
+            models.UniqueConstraint(fields=["shift", "sequence"], name="use_unique_shift_sequence"),
+            models.UniqueConstraint(
+                fields=["motorcycle"],
+                condition=Q(ended_event__isnull=True),
+                name="use_one_open_per_motorcycle",
+            ),
+            models.UniqueConstraint(
+                fields=["shift"],
+                condition=Q(ended_event__isnull=True),
+                name="use_one_open_per_shift",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(ended_event__isnull=True, ended_at_device__isnull=True, end_km__isnull=True)
+                    | Q(
+                        ended_event__isnull=False,
+                        ended_at_device__isnull=False,
+                        end_km__isnull=False,
+                    )
+                ),
+                name="use_end_fields_consistent",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.shift_id}:{self.sequence}"
+
+
 class MotorcycleCheck(ImmutableMixin, OrgScopedModel):
-    """One line of the checklist done when the shift opened. `item` is an entry of the closed
+    """One checklist line; NULL use denotes the opening check. `item` is an entry of the closed
     catalog `motorcycle-check-item`. A database trigger refuses every update and delete."""
 
     shift = models.ForeignKey(Shift, on_delete=models.PROTECT, related_name="checks")
+    use = models.ForeignKey(
+        ShiftMotorcycleUse, on_delete=models.PROTECT, null=True, blank=True, related_name="checks"
+    )
     item = models.ForeignKey("catalogs.CatalogItem", on_delete=models.PROTECT, related_name="+")
     result = models.CharField(max_length=RESULT_MAX_LENGTH, choices=CheckResult.choices)
     note = models.CharField(max_length=NOTE_MAX_LENGTH, blank=True)
 
     class Meta(ImmutableMixin.Meta):
         constraints = [
-            models.UniqueConstraint(fields=["shift", "item"], name="check_unique_item_per_shift")
+            models.UniqueConstraint(
+                fields=["shift", "item"],
+                condition=Q(use__isnull=True),
+                name="check_unique_opening_item",
+            ),
+            models.UniqueConstraint(
+                fields=["use", "item"],
+                condition=Q(use__isnull=False),
+                name="check_unique_use_item",
+            ),
         ]
 
     def __str__(self) -> str:

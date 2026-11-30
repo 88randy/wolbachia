@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from django.db.models import Max, QuerySet
+from django.db.models import Max, Prefetch, QuerySet
 from django.http import Http404
 
 from core.snapshots import snapshot_hash
 from core.void_reason import validate_void_reason
+from field_sync.exceptions import SyncInProgressError
 from field_sync.models import FieldEvent
 from organizations.scope import EffectiveScope
 from reviews.effect_receipts import is_effective
@@ -18,8 +19,9 @@ from reviews.safety import has_pending_severe
 from reviews.scope import unresolved_scope_allows, vector_allows
 from reviews.subject_batches import source_subject_facts
 from reviews.transactions import review_transaction
-from shifts.models import Motorcycle, Shift
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 from shifts.permissions import SHIFT_VALIDATE
+from shifts.selectors import shift_motorcycles
 from tracks.codes import TRACK_SEGMENT_EVENT_TYPE
 from uploads.access import UploadActor, current_scope
 
@@ -44,14 +46,14 @@ def shift_sources(shift: Shift) -> QuerySet[FieldEvent]:
 
 
 def shift_subjects(shift: Shift) -> tuple[list[dict[str, str | None]], bool]:
-    contexts = [
-        {
-            "center_id": None
-            if shift.motorcycle.center_id is None
-            else str(shift.motorcycle.center_id),
+    contexts: list[dict[str, str | None]] = []
+    for motorcycle in shift_motorcycles(shift):
+        context = {
+            "center_id": None if motorcycle.center_id is None else str(motorcycle.center_id),
             "quadrant_id": None,
         }
-    ]
+        if context not in contexts:
+            contexts.append(context)
     resolved = True
     sources = list(shift_sources(shift))
     subjects = source_subject_facts(shift.organization, sources)
@@ -90,15 +92,15 @@ def shift_blockers(shift: Shift) -> tuple[str, ...]:
     )
     if items.exclude(pk__in=terminal).exists():
         blockers.append("unresolved_shift_review")
-    if (
-        has_pending_severe(shift.motorcycle_id)
-        or shift.motorcycle.is_blocked
-        or active_blocks(shift.motorcycle)
+    motorcycles = shift_motorcycles(shift)
+    if any(
+        has_pending_severe(motorcycle.pk) or motorcycle.is_blocked or active_blocks(motorcycle)
+        for motorcycle in motorcycles
     ):
         blockers.append("motorcycle_safety_hold")
     if (
         active_blockers(shift.organization)
-        .filter(resource_kind="motorcycle", resource_id=shift.motorcycle_id)
+        .filter(resource_kind="motorcycle", resource_id__in=[row.pk for row in motorcycles])
         .exists()
     ):
         blockers.append("incident_safety_hold")
@@ -114,6 +116,7 @@ def validation_fingerprint(shift: Shift) -> str:
 
     source_ids = shift_sources(shift).values_list("pk", flat=True)
     supply_facts = shift_supply_fingerprint(shift)
+    motorcycles = shift_motorcycles(shift)
     return snapshot_hash(
         {
             "shift": str(shift.pk),
@@ -141,12 +144,14 @@ def validation_fingerprint(shift: Shift) -> str:
                     source_event_id__in=source_ids
                 ).values_list("pk", flat=True)
             ),
-            "faults": sorted(str(fault.pk) for fault in active_blocks(shift.motorcycle)),
-            "severe_pending": has_pending_severe(shift.motorcycle_id),
+            "faults": sorted(
+                str(fault.pk) for motorcycle in motorcycles for fault in active_blocks(motorcycle)
+            ),
+            "severe_pending": any(has_pending_severe(row.pk) for row in motorcycles),
             "incident_holds": sorted(
                 str(value)
                 for value in active_blockers(shift.organization)
-                .filter(resource_kind="motorcycle", resource_id=shift.motorcycle_id)
+                .filter(resource_kind="motorcycle", resource_id__in=[row.pk for row in motorcycles])
                 .values_list("pk", flat=True)
             ),
         }
@@ -197,7 +202,11 @@ def readable_shifts(
         shifts = shifts.filter(motorcycle__center_id__in=centers)
     visible = [
         shift.pk
-        for shift in shifts.select_related("motorcycle", "organization")
+        for shift in shifts.select_related("motorcycle", "organization").prefetch_related(
+            Prefetch(
+                "motorcycle_uses", queryset=ShiftMotorcycleUse.objects.select_related("motorcycle")
+            )
+        )
         if shift_scope_allows(scope, shift, permission)
     ]
     return shifts.filter(pk__in=visible)
@@ -221,13 +230,22 @@ def decide_shift(
     if shift.closed_event_id:
         references.add(shift.closed_event_id)
     with review_transaction(actor, shift.opened_event, references):
-        motorcycle = Motorcycle.objects.select_for_update(nowait=True).get(pk=shift.motorcycle_id)
+        motorcycle_ids = {row.pk for row in shift_motorcycles(shift)}
+        motorcycles = list(
+            Motorcycle.objects.filter(organization=actor.organization, pk__in=motorcycle_ids)
+            .order_by("pk")
+            .select_for_update(nowait=True)
+        )
         shift = (
             Shift.objects.select_for_update(nowait=True, of=("self",))
             .select_related("organization", "courier", "closed_event", "opened_event")
             .get(pk=shift.pk)
         )
-        shift.motorcycle = motorcycle
+        if {row.pk for row in shift_motorcycles(shift)} != motorcycle_ids or (
+            shift.closed_event_id is not None and shift.closed_event_id not in references
+        ):
+            raise SyncInProgressError
+        shift.motorcycle = next(row for row in motorcycles if row.pk == shift.motorcycle_id)
         require_shift_scope(actor, shift, SHIFT_VALIDATE)
         revision = shift.decisions.aggregate(value=Max("revision"))["value"] or 0
         if revision != request.expected_revision:
