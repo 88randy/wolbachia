@@ -31,6 +31,8 @@ export interface CachedTask {
   readonly isKept: boolean;
   /** Always from the current projection, independently of retained capture context. */
   readonly serverCompletion: boolean | null;
+  /** A unique current physical at the current authorized point; display only. */
+  readonly ovitrapCode?: string | null;
 }
 export interface BundleMeta {
   readonly bundle_version: string;
@@ -55,6 +57,9 @@ export interface LocalWork {
   readonly taskId: string | null;
   readonly ovitrapId: string | null;
   readonly status: string;
+  readonly capturedTime?: string | null;
+  readonly result?: { readonly es: string; readonly en: string } | null;
+  readonly ovitrapCode?: string | null;
 }
 export interface LocalWorkOverlay {
   read(): Promise<readonly LocalWork[]>;

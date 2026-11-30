@@ -3,6 +3,19 @@ import type { MessageKey } from "@wolbachia/i18n";
 import { eventTypeKey } from "../../sync/inbox-model.ts";
 import type { OutboxEvent } from "../../outbox/outbox-event.ts";
 import type { OutboxStatus } from "../../outbox/outbox-status.ts";
+import type { AssignedTask } from "../day/types.ts";
+
+/** Geographic facts of the original capture, exposed only by the scoped history read. */
+export interface HistoryMapPoint {
+  readonly pointId: string;
+  readonly code: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly action: AssignedTask["action"];
+  readonly dueDate: string | null;
+  readonly ovitrapCode: string | null;
+  readonly captureTime: string;
+}
 
 export interface HistoryEntry {
   readonly id: string;
@@ -17,6 +30,7 @@ export interface HistoryEntry {
   readonly voidsId: string | null;
   readonly isServerDecision: boolean;
   readonly observation: { readonly es: string; readonly en: string } | null;
+  readonly mapPoint?: HistoryMapPoint | null;
 }
 /** D1 (#373): an own outbox event without a point subject; never codes, reason or payload. */
 export interface UnscopedEntry {

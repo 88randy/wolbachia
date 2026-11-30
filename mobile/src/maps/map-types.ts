@@ -1,5 +1,6 @@
 import type { BadgeTone } from "../ui/Badge.tsx";
 import type { IconName } from "../ui/icon-paths.ts";
+import type { MapTaskStatus } from "./task-map-presentation.ts";
 
 /** Longitude first, as in GeoJSON. */
 export type LngLatPair = readonly [number, number];
@@ -17,6 +18,15 @@ export interface MapPoint {
   readonly actionLabel?: string;
   /** False once the task is done: the footer then offers no "Empezar". */
   readonly isStartable?: boolean;
+  readonly status?: MapTaskStatus;
+  readonly actionIcon?: IconName;
+  /** Camera priority follows assignment completion independently of capture delivery. */
+  readonly isPending?: boolean;
+  readonly dueDate?: string | null;
+  readonly ovitrapCode?: string | null;
+  readonly lastCaptureTime?: string | null;
+  readonly lastCaptureResult?: string | null;
+  readonly distanceM?: number | null;
 }
 
 /** A quadrant polygon. `patternIndex` picks the dash pattern so color is never the only cue. */

@@ -1,35 +1,51 @@
 import type { SqlExecutor, SqlRow } from "../../db/sql.ts";
 import { readText } from "../../db/sql.ts";
 import type { LocalWork, LocalWorkOverlay, AssignedTask } from "./types.ts";
-import { captureLocalDate } from "./capture-local-date.ts";
 import { isWithinTaskWeek } from "./epi-week.ts";
-function textOrNull(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
+import { LOCAL_WORK_QUERY } from "./local-work-queries.ts";
+import { capturedWorkDetails, readCaptureDraft, workText } from "./local-work-details.ts";
+function workOrigin(
+  isCapture: boolean,
+  taskId: string | null,
+  ovitrapId: string | null,
+): LocalWork["origin"] {
+  if (isCapture) return "capture";
+  return taskId !== null || ovitrapId !== null ? "legacy" : "unknown";
 }
 function localWork(row: SqlRow): LocalWork {
-  const action = readText(row, "type").replace("ovitrap.", "");
-  const isCapture =
-    typeof row.capture_id === "string" &&
-    row.mode === action &&
-    row.captured_time === row.device_time;
-  const pointId = isCapture ? textOrNull(row.point_id) : null;
-  const taskId = textOrNull(row.task_id);
-  const captureDate = isCapture
-    ? captureLocalDate(readText(row, "device_time"), row.time_zone)
-    : null;
+  const type = readText(row, "type");
+  const action = type === "release.record" ? "release" : type.replace("ovitrap.", "");
+  const capture = capturedWorkDetails(readCaptureDraft(row));
+  const payload = JSON.parse(readText(row, "payload")) as Record<string, unknown>;
+  const isCapture = capture.action === action && capture.capturedTime === row.device_time;
+  const taskId = workText(payload.task_id) ?? workText(payload.schedule_task_id) ?? capture.taskId;
+  const ovitrapId = workText(payload.ovitrap_id);
   return {
     eventId: readText(row, "id"),
     action,
     taskId,
-    ovitrapId: textOrNull(row.ovitrap_id),
+    ovitrapId,
     status: readText(row, "local_status"),
-    pointId,
-    captureDate: isCapture ? captureDate : readText(row, "device_time").slice(0, 10),
-    origin: isCapture
-      ? "capture"
-      : taskId !== null || typeof row.ovitrap_id === "string"
-        ? "legacy"
-        : "unknown",
+    pointId: isCapture ? capture.pointId : null,
+    captureDate: isCapture ? capture.captureDate : readText(row, "device_time").slice(0, 10),
+    capturedTime: readText(row, "device_time"),
+    result: isCapture ? capture.result : null,
+    ovitrapCode: workText(row.ovitrap_code),
+    origin: workOrigin(isCapture, taskId, ovitrapId),
+  };
+}
+function draftWork(row: SqlRow): LocalWork {
+  const capture = capturedWorkDetails(JSON.parse(readText(row, "draft")) as unknown);
+  return {
+    eventId: workText(capture.draft.eventId) ?? "",
+    action: capture.action ?? "",
+    pointId: capture.pointId,
+    captureDate: capture.captureDate,
+    capturedTime: capture.capturedTime,
+    taskId: capture.taskId,
+    ovitrapId: workText(capture.draft.ovitrapId),
+    origin: "capture",
+    status: "draft",
   };
 }
 /** Read-only provenance: capture history and the event envelope are never rewritten to add a task ID. */
@@ -39,13 +55,8 @@ export class OutboxWorkOverlay implements LocalWorkOverlay {
     this.#db = db;
   }
   async read(): Promise<readonly LocalWork[]> {
-    const rows = await this.#db.query(`SELECT e.id,json_extract(e.payload,'$.task_id') AS task_id,
-      json_extract(e.payload,'$.ovitrap_id') AS ovitrap_id,e.device_time,e.type,e.local_status,
-      c.event_id AS capture_id,json_extract(c.draft,'$.point.id') AS point_id,
-      json_extract(c.draft,'$.mode') AS mode,json_extract(c.draft,'$.deviceTime') AS captured_time,
-      json_extract(c.draft,'$.assignment.organization.timezone') AS time_zone
-      FROM outbox_event e LEFT JOIN ovitrap_capture c ON c.event_id=e.id WHERE e.type LIKE 'ovitrap.%'`);
-    return rows.map(localWork);
+    const rows = await this.#db.query(LOCAL_WORK_QUERY);
+    return rows.map((row) => (typeof row.draft === "string" ? draftWork(row) : localWork(row)));
   }
 }
 function matchesCapture(task: AssignedTask, entry: LocalWork, epiWeek: string | null): boolean {

@@ -6,6 +6,7 @@ import { getRandomBytes } from "expo-crypto";
 import { nativeSecrets } from "../auth/native-secrets.ts";
 import { openEncryptedDatabase } from "./encrypted-database.ts";
 import { prepareDatabase } from "./prepare-database.ts";
+import { ObservableSqlExecutor } from "./observable-sql-executor.ts";
 import type { SqlExecutor, SqlRow, SqlStatement, SqlValue } from "./sql.ts";
 
 function toTuple(statement: SqlStatement): SQLBatchTuple {
@@ -41,5 +42,5 @@ export async function openDatabase(): Promise<SqlExecutor> {
     open: (options) => new OpSqliteExecutor(open(options)),
   });
   await prepareDatabase(executor);
-  return executor;
+  return new ObservableSqlExecutor(executor);
 }

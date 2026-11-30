@@ -13,7 +13,7 @@ export function DayRouteAction({
   readonly onOpen: () => void;
 }) {
   const t = useT();
-  if (route === "lines")
+  if (route === "lines" || route === "points")
     return <SecondaryButton icon={Route} label={t("mobile.calendar.seeRoute")} onPress={onOpen} />;
   if (route === "notYet")
     return <InfoNotice tone="info" message={t("mobile.calendar.routeNotYet")} />;

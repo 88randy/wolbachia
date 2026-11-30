@@ -13,6 +13,26 @@ shift screens. Place it inside a plain flex `View` (never a scroll container).
   appears when `selectedId` matches a point. Hide it with `showDirections={false}`.
 - The user location shows only when foreground location is already granted (no prompt here).
 
+## Day maps (#385)
+
+P10 supplies the existing day location/permission flow to the 48 dp locate control.
+It fits pending task identities once, then preserves manual camera movement while
+captures and receipts update. A single point opens at street zoom. The empty-day
+message is inline and remains visible before offline tiles finish loading.
+
+`task-map-presentation.ts` is the shared P10/P33b status and action vocabulary.
+Overview annotations use a 32 × 24 dp visual badge containing separate status and
+action glyphs inside a 48 dp touch target. Codes/status text appear when zoomed in
+or selected. This smaller overview avoids large label piles; Next point still
+reaches every identity, including two actions at the same location. The selected
+annotation renders last. Android annotation bitmaps explicitly refresh after
+same-size presentation changes; color alone never carries the status.
+
+The collapsible legend and point card use the same mapping. The card sits below
+the map, can scroll independently at large text sizes, announces the selected
+code/action/status, and supports Close and an empty-map tap. P10's Start callback
+remains the caller's `useStartTask`; calendar cards have no capture action.
+
 ## Tiles and offline
 
 - Stack: `@maplibre/maplibre-react-native` 11.5.1 (already a dependency, with its Expo plugin).

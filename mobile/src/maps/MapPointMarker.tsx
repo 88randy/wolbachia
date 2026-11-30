@@ -1,38 +1,35 @@
 import { ViewAnnotation } from "@maplibre/maplibre-react-native";
-import { Pressable } from "react-native";
-import { useStyles } from "../theme/ThemeProvider.tsx";
-import { AppText } from "../ui/AppText.tsx";
-import { createMapStyles } from "./map-styles.ts";
+import { MapMarkerContent } from "./MapMarkerContent.tsx";
 import type { MapPoint } from "./map-types.ts";
+import { useMarkerRefresh } from "./use-marker-refresh.ts";
 
 interface Props {
   readonly point: MapPoint;
   readonly isSelected: boolean;
+  readonly hasLabel?: boolean;
   readonly onSelect: (id: string) => void;
 }
 
-/** Only the point code on the map; its status (icon + text) is shown in the card under the map. */
-export function MapPointMarker({ point, isSelected, onSelect }: Props) {
-  const styles = useStyles(createMapStyles);
-  const select = () => {
-    onSelect(point.id);
-  };
+/** Compact overview: status and action glyphs remain visible before labels fit. */
+export function MapPointMarker({ point, isSelected, hasLabel = true, onSelect }: Props) {
+  const marker = useMarkerRefresh(point, { isSelected, hasLabel });
   return (
     <ViewAnnotation
       id={point.id}
+      ref={marker}
       lngLat={[point.lng, point.lat]}
       selected={isSelected}
-      onPress={select}
+      onPress={(event) => {
+        event.stopPropagation();
+        onSelect(point.id);
+      }}
     >
-      <Pressable
-        style={[styles.marker, isSelected && styles.markerSelected]}
-        accessibilityRole="button"
-        accessibilityState={{ selected: isSelected }}
-        accessibilityLabel={`${point.label}, ${point.statusLabel}`}
-        onPress={select}
-      >
-        <AppText variant="captionStrong">{point.label}</AppText>
-      </Pressable>
+      <MapMarkerContent
+        point={point}
+        isSelected={isSelected}
+        hasLabel={hasLabel}
+        onSelect={onSelect}
+      />
     </ViewAnnotation>
   );
 }

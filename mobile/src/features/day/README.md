@@ -1,5 +1,29 @@
 # Day projections and task locations
 
+P10 limits map points to today's organization-local operational epi week using the existing
+task-week matcher; future feed tasks never affect its camera or empty-day notice. Locate-me uses
+the existing foreground permission/settings flow and shared location source, with inline feedback.
+
+## Live day-map display (#385)
+
+P9 and P10 share `useM06` subscriptions to bundle, sync and committed local SQL
+changes. The passive database observer runs after successful capture/outbox writes;
+it adds no polling, writer or transport. `DayViewController` keeps its existing
+latest-read and revocation guards. Capture-start code is unchanged.
+
+The local-work reader takes one SQLite snapshot of open drafts and immutable
+M08/lifecycle/release captures, preserving archived finding labels and time.
+Lifecycle/release origins must match the current owner context. Exact task IDs
+win; point/action/week links retain the existing unique-task rule. A nonrejected
+local void removes its source from the display overlay; a rejected void restores
+that source. Server completion remains the only progress authority. Map delivery
+is separate and uses `maps/task-map-presentation.ts`.
+
+`day-map-live.test.ts` verifies real committed start/save/receipt/void updates,
+rollback silence, unsubscribe, observer-failure isolation and release owner/task
+isolation. These Node SQLite checks do not certify native MapLibre, GPS or S24
+accessibility/layout.
+
 ## Sample capture prerequisites (#139)
 
 The existing full bootstrap transaction retains the typed optional `sample_capture`
