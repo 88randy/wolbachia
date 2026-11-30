@@ -421,6 +421,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.lifecycle.noCamera": "Camera unavailable. Keep the draft and retry on an enabled device.",
   "mobile.lifecycle.noReasons": "The reason list is missing. Download it before continuing.",
 
+  "mobile.ovitrap.catalogUnavailable": "You need a signal once to download the capture options.",
   "mobile.ovitrap.pendingDraft":
     "Another capture draft is pending. Resume it before switching ovitraps.",
   // M-08: P13, P14 and P21

@@ -1,6 +1,13 @@
 import { parseQr } from "./domain.ts";
 import type { FieldEventEnvelope } from "../../outbox/outbox-event.ts";
 import type { Draft } from "./types.ts";
+/** No catalog and rules on the phone and none could be downloaded: no draft is created. */
+export class CatalogUnavailableError extends Error {
+  constructor(cause?: unknown) {
+    super("The capture catalog is not on this phone and could not be downloaded.", { cause });
+    this.name = "CatalogUnavailableError";
+  }
+}
 export class PendingDraftError extends Error {
   constructor() {
     super("A different capture draft is pending.");

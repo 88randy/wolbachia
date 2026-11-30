@@ -9,11 +9,10 @@ import { SecondaryButton } from "../../ui/SecondaryButton.tsx";
 import { DISCARD_REMEDY } from "./discard-remedy.ts";
 import type { CaptureProps } from "./model.ts";
 
-/** "Descartar captura" right under the error, with an inline confirmation (no native alert). */
-export function DiscardCaptureBanner({ model, draft }: CaptureProps) {
+/** "Descartar captura" with an inline confirmation (no native alert). */
+export function DiscardCapture({ model, draft }: CaptureProps) {
   const t = useT();
   const [isConfirming, setConfirming] = useState(false);
-  if (model.errorKey === null || !DISCARD_REMEDY.includes(model.errorKey)) return null;
   if (!isConfirming)
     return (
       <SecondaryButton
@@ -47,4 +46,11 @@ export function DiscardCaptureBanner({ model, draft }: CaptureProps) {
       />
     </View>
   );
+}
+
+/** Under the error, only when discarding is the one remedy. */
+export function DiscardCaptureBanner(props: CaptureProps) {
+  const { errorKey } = props.model;
+  if (errorKey === null || !DISCARD_REMEDY.includes(errorKey)) return null;
+  return <DiscardCapture {...props} />;
 }
