@@ -265,6 +265,9 @@ export const field = {
   "field.open.recoveryHint":
     "Enter that shift’s closing odometer. The close is saved on your phone before you open the next shift.",
   "field.open.recoveryOdometer": "Closing odometer (km, required)",
+  "field.open.recoveryStart": "Opened with {km} km",
+  "field.open.recoveryOdometerLow":
+    "The closing reading is below the opening kilometers. Check the number to continue.",
   "field.open.recoveryGate": "Close the previous shift before opening a new one.",
   "field.open.deliverySent": "Sent to the office.",
   "field.open.faultMinor": "Minor fault: I can go out",

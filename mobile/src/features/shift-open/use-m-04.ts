@@ -143,6 +143,13 @@ export function useM04() {
     ...edits,
     service: shiftOpen,
     ...actions,
+    recover: () =>
+      actions.run(async () => {
+        const recovered = await shiftOpen.recover();
+        const shiftId = recovered.draft?.recovery?.shiftId;
+        if (shiftId && recovered.recoveryShift?.shift_id !== shiftId)
+          buffer.completeRecovery(shiftId);
+      }),
     errorKey: actions.errorKey ?? readError,
   };
 }

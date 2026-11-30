@@ -267,6 +267,9 @@ export const field = {
   "field.open.recoveryHint":
     "Captura el odómetro de cierre de esa jornada. El cierre queda guardado en tu teléfono antes de abrir la siguiente.",
   "field.open.recoveryOdometer": "Odómetro de cierre (km, obligatorio)",
+  "field.open.recoveryStart": "Abrió con {km} km",
+  "field.open.recoveryOdometerLow":
+    "El cierre es menor que el kilometraje de apertura. Revisa el número para continuar.",
   "field.open.recoveryGate": "Cierra la jornada anterior para abrir una nueva.",
   "field.open.deliverySent": "Enviada a la oficina.",
   "field.open.faultMinor": "Falla leve: puedo salir",

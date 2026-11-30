@@ -19,7 +19,7 @@ const SOURCE = `FROM (SELECT 1) singleton
   LEFT JOIN kv q ON q.key='${OPEN_SHIFT_KEY}'`;
 const RECOVERY_ID = "json_extract(q.value,'$.snapshot.shift_id')";
 const RECOVERY_CLOSE = `(SELECT id FROM outbox_event WHERE type='shift.close' AND shift_id=${RECOVERY_ID}
-  AND local_status IN ('pending','sending','error','sent') ORDER BY seq LIMIT 1)`;
+  AND local_status IN ('pending','sending','sent') ORDER BY seq LIMIT 1)`;
 const FACTS = [
   ["s.draft", "shift_draft"],
   ["s.opening_event_id", "state_opening_id"],

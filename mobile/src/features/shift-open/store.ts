@@ -115,6 +115,13 @@ export class ShiftOpenStore {
       ? uuid()
       : previous;
   }
+  async parkedRecoveryClose(shiftId: string): Promise<OutboxEvent | null> {
+    const [row] = await this.#db.query(
+      "SELECT * FROM outbox_event WHERE type='shift.close' AND shift_id=? AND local_status='error' ORDER BY seq LIMIT 1",
+      [shiftId],
+    );
+    return row ? toOutboxEvent(row) : null;
+  }
   async openingTime(now: Date, openingEventId: string): Promise<string> {
     const saved = await this.#kv.get("shift_recovery_boundary");
     const boundary =

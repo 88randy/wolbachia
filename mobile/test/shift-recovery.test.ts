@@ -11,11 +11,13 @@ import { RECEIPT_PROFILE } from "./support/m-05-fixtures.ts";
 import { DraftBuffer } from "../src/features/shift-open/draft-buffer.ts";
 import type { TestStores } from "./support/factories.ts";
 import { KvStore } from "../src/db/kv-store.ts";
-import { OutboxRepository } from "../src/outbox/outbox-repository.ts";
+import { OutboxRepository, OutboxWriteError } from "../src/outbox/outbox-repository.ts";
 import { openTestDatabase } from "./support/sqlite-executor.ts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
+import { componentHarness } from "./support/m-09-render.ts";
+import type { M04Model } from "../src/features/shift-open/use-m-04.ts";
 
 const SERVER_SHIFT = {
   shift_id: "33333333-3333-4333-8333-333333333333",
@@ -25,6 +27,45 @@ const SERVER_SHIFT = {
   current_start_km: 12000,
 };
 let sequence = 0;
+function holdRulesVersion(store: ShiftOpenStore) {
+  let started: () => void = () => undefined,
+    release: () => void = () => undefined;
+  const reading = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const original = store.rulesVersion.bind(store);
+  store.rulesVersion = async () => {
+    started();
+    await held;
+    return original();
+  };
+  return { reading, release };
+}
+function recoveryHook(service: ShiftOpenService, buffer: DraftBuffer): M04Model {
+  const renderer = componentHarness({
+    locale: "es-MX",
+    scheme: "light",
+    fontScale: 1.3,
+    stubs: {
+      react: {
+        useCallback: (callback: unknown) => callback,
+        useEffect: () => undefined,
+        useRef: (current: unknown) => ({ current }),
+        useState: (initial: unknown) => [initial, () => undefined],
+      },
+      "services-context.ts": { useServices: () => ({ shiftOpen: service }) },
+      "draft-buffer.ts": {
+        DraftBuffer: function () {
+          return buffer;
+        },
+      },
+    },
+  });
+  return renderer.invoke("mobile/src/features/shift-open/use-m-04.ts", "useM04", {}) as M04Model;
+}
 async function harness(existing?: TestStores, isRestored = false) {
   const stores = existing ?? (await createStores());
   await stores.kv.set("session_profile", JSON.stringify(RECEIPT_PROFILE));
@@ -121,20 +162,7 @@ void test("foreign open shift blocks opening until a durable ordinary server-id 
 void test("an open shift downloaded during opening capture rolls back the local opening", async () => {
   const local = await harness();
   await local.project(null);
-  let started: () => void = () => undefined,
-    release: () => void = () => undefined;
-  const reading = new Promise<void>((resolve) => {
-    started = resolve;
-  });
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const rulesVersion = local.store.rulesVersion.bind(local.store);
-  local.store.rulesVersion = async () => {
-    started();
-    await held;
-    return rulesVersion();
-  };
+  const { reading, release } = holdRulesVersion(local.store);
   const result = assert.rejects(local.service.open(), /could not be saved/);
   await reading;
   await local.project(SERVER_SHIFT);
@@ -233,6 +261,95 @@ void test("failed recovery input remains visible and retryable only for its orig
   assert.equal(buffer.merge(await local.service.read()).recoveryInput?.odometer, "");
   await assert.rejects(buffer.persist(local.service), /could not be saved/);
   assert.equal((await local.service.read()).draft?.recovery?.odometer, "12479");
+});
+void test("an edit queued while recovery finishes cannot poison later buffered actions", async () => {
+  const local = await harness();
+  await local.service.updateRecovery({ shiftId: SERVER_SHIFT.shift_id, odometer: "12479" });
+  const buffer = new DraftBuffer();
+  const { reading, release } = holdRulesVersion(local.store);
+  const model = recoveryHook(local.service, buffer);
+  const recovery = model.recover();
+  await reading;
+  buffer.editRecovery({ shiftId: SERVER_SHIFT.shift_id, note: "Typed during saving" });
+  const lateEdit = buffer.persist(local.service);
+  const handledEdit = lateEdit.catch((error: unknown) => error);
+  release();
+  assert.equal(await recovery, true);
+  assert.equal(await handledEdit, undefined);
+  await buffer.persist(local.service);
+  buffer.edit({ note: "Next opening remains editable" });
+  await buffer.persist(local.service);
+  await local.service.open();
+  const events = await local.db.query("SELECT type,payload FROM outbox_event ORDER BY seq");
+  assert.deepEqual(
+    events.map((event) => event.type),
+    ["shift.close", "shift.open"],
+  );
+  const payload = JSON.parse(String(events[1]?.payload)) as Record<string, unknown>;
+  assert.equal(payload.note, "Next opening remains editable");
+});
+void test("a close immediately sent for review retains a late edit whose storage write failed", async () => {
+  const local = await harness();
+  await local.service.updateRecovery({ shiftId: SERVER_SHIFT.shift_id, odometer: "12479" });
+  const buffer = new DraftBuffer();
+  const { reading, release } = holdRulesVersion(local.store);
+  const readFacts = local.store.readGateFacts.bind(local.store);
+  local.store.readGateFacts = async () => {
+    const [close] = await local.outbox.claimPending(10);
+    if (close)
+      await local.outbox.settle([
+        { id: close.envelope.id, action: "review", result: { code: "clock_skew", params: {} } },
+      ]);
+    return readFacts();
+  };
+  await local.db.runAtomically([
+    {
+      sql: "CREATE TRIGGER fail_recovery BEFORE UPDATE ON shift_open_state BEGIN SELECT RAISE(ABORT,'SQLITE_FULL'); END",
+    },
+  ]);
+  const recovery = recoveryHook(local.service, buffer).recover();
+  await reading;
+  buffer.editRecovery({ shiftId: SERVER_SHIFT.shift_id, note: "Keep this failed note" });
+  const lateEdit = buffer.persist(local.service).catch((error: unknown) => error);
+  release();
+  assert.equal(await recovery, true);
+  assert.ok((await lateEdit) instanceof OutboxWriteError);
+  assert.equal(
+    buffer.merge(await local.service.read()).recoveryInput?.note,
+    "Keep this failed note",
+  );
+  await local.db.runAtomically([{ sql: "DROP TRIGGER fail_recovery" }]);
+  await buffer.persist(local.service);
+  assert.equal((await local.service.read()).draft?.recovery?.note, "Keep this failed note");
+});
+void test("recovery refuses a closing odometer below the downloaded opening reading", async () => {
+  const local = await harness();
+  await local.service.updateRecovery({ shiftId: SERVER_SHIFT.shift_id, odometer: "11999" });
+  await assert.rejects(local.service.recover(), /opening odometer/);
+  assert.equal((await local.db.query("SELECT id FROM outbox_event")).length, 0);
+  await local.service.updateRecovery({ shiftId: SERVER_SHIFT.shift_id, odometer: "12000" });
+  await local.service.recover();
+  assert.equal((await local.db.query("SELECT id FROM outbox_event")).length, 1);
+});
+void test("a completed buffered recovery can be edited again if its close needs review", async () => {
+  const local = await harness();
+  const buffer = new DraftBuffer();
+  buffer.editRecovery({ shiftId: SERVER_SHIFT.shift_id, odometer: "12479" });
+  await buffer.persist(local.service);
+  await local.service.recover();
+  buffer.completeRecovery(SERVER_SHIFT.shift_id);
+  const [close] = await local.outbox.claimPending(10);
+  assert.ok(close);
+  await local.outbox.settle([
+    { id: close.envelope.id, action: "review", result: { code: "clock_skew", params: {} } },
+  ]);
+  buffer.editRecovery({ shiftId: SERVER_SHIFT.shift_id, odometer: "12480", note: "Corrected" });
+  await buffer.persist(local.service);
+  assert.equal((await local.service.read()).draft?.recovery?.odometer, "12480");
+  await local.service.recover();
+  const events = await local.db.query("SELECT payload FROM outbox_event ORDER BY seq");
+  const payload = JSON.parse(String(events[1]?.payload)) as Record<string, unknown>;
+  assert.equal(payload.odometer_km, 12480);
 });
 void test("snapshot, recovery draft and the exact-next-opening time boundary survive a database restart", async () => {
   const directory = mkdtempSync(join(tmpdir(), "wolbachia-recovery-"));

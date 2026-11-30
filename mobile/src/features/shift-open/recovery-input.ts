@@ -8,3 +8,11 @@ export function recoveryInput(state: ShiftSnapshot): Pick<RecoveryDraft, "odomet
     ? saved
     : { odometer: "", note: "" };
 }
+export function hasRecoveryOdometerWarning(state: ShiftSnapshot): boolean {
+  const odometer = recoveryInput(state).odometer;
+  return Boolean(
+    state.recoveryShift &&
+    /^\d+$/.test(odometer) &&
+    Number(odometer) < state.recoveryShift.current_start_km,
+  );
+}

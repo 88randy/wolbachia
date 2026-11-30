@@ -17,8 +17,15 @@ The recovery notice shows the actual shift/motorcycle codes and opening date in
 the organization's time zone. A required closing odometer and optional note stay
 in the existing durable opening draft. Failed local writes retain visible input,
 bound to the original server shift identity. Recovery queues ordinary `shift.close`
-with the server UUID. Pending or accepted closes suppress the gate; rejected or
-reviewed closes permit a fresh recovery event while retaining original evidence.
+with the server UUID. The screen shows its downloaded opening odometer, warns on
+a decreased closing reading and blocks Continue until that reading is corrected.
+Inputs are disabled while saving. Only a successful close explicitly resolves
+buffered edits still targeting that recovery; removed or changed snapshots do not
+discard unsaved input. A close returned for review can still be edited and retried.
+Pending or accepted closes suppress the gate. An errored close offers retry of
+that exact immutable event through the existing outbox transition; unrelated
+parked events remain unchanged. Rejected or reviewed closes permit a fresh
+recovery event while retaining original evidence.
 
 The close and its next-opening time boundary commit together. That boundary names
 the exact opening event, survives restart and is consumed atomically by that open,
@@ -27,10 +34,20 @@ A background projection change invalidates the original opening/closing SQL guar
 `shift_already_open` uses explicit recovery: a successful full bootstrap precedes
 replacing its rejected draft; bootstrap failure preserves the original draft/event.
 
+Known limitation from review round 1: if the phone retains accepted opening A
+and downloads a different open shift B without a local close of A, Home offers
+recovery but the captured-slot SQLite trigger still prevents replacing A. Completing
+this case requires an approved additive SQLite migration; the current brief
+prohibits that migration. A's draft and all outbox work remain retained.
+
 `shift-recovery.test.ts` covers the gate/bypasses, server UUID and event ordering,
 deferred projection race, bootstrap failure/fallback, terminal-close retries,
 failed-input ownership and file-backed restart. Native rendering, TalkBack, Android
 force-stop and live-API/device qualification remain unrun.
+`shift-recovery-ui.test.ts` covers recovery precedence over a retained opening,
+read-only saving inputs and opening-odometer guidance/Continue gating in both
+languages and themes at 130% text. These are native host-prop checks, not device
+or visual qualification.
 
 ## Coherent gate read and original proof (#253)
 

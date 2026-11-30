@@ -92,6 +92,8 @@ function requireRecovery(state: ShiftSnapshot) {
     !Number.isSafeInteger(Number(recovery.odometer))
   )
     throw new Error("A whole nonnegative recovery odometer reading is required.");
+  if (Number(recovery.odometer) < shift.current_start_km)
+    throw new Error("The closing odometer cannot be below the opening odometer.");
   return { draft, recovery, shift };
 }
 function recoveryTarget(state: ShiftSnapshot, shiftId: string) {
@@ -194,17 +196,18 @@ export class ShiftOpenService {
     return this.#write(async () => {
       const { snapshot: state, recoveryGuard } = await this.#readWithRecovery();
       const { draft, recovery, shift } = requireRecovery(state);
-      const base = await this.#event(draft, state.catalog, this.#deps.now().toISOString());
-      const close: FieldEventEnvelope = {
-        ...base,
-        id: await this.#deps.store.recoveryEventId(recovery.closeEventId, this.#deps.uuid),
-        type: "shift.close",
-        shift_id: shift.shift_id,
-        payload: {
-          odometer_km: Number(recovery.odometer),
-          ...(recovery.note.trim() ? { note: recovery.note.trim() } : {}),
-        },
-      };
+      const parked = await this.#deps.store.parkedRecoveryClose(shift.shift_id);
+      if (parked) {
+        await this.#deps.engine.retryEvent(
+          parked.envelope.id,
+          this.#deps.store.recoveryStatements(recoveryGuard, {
+            openingEventId: draft.openingEventId,
+            closedAt: parked.envelope.device_time,
+          }),
+        );
+        return this.read();
+      }
+      const close = await this.#closeEvent(recovery, shift, state.catalog);
       await this.#deps.engine.enqueue(
         close,
         this.#deps.store.recoveryStatements(recoveryGuard, {
@@ -214,6 +217,28 @@ export class ShiftOpenService {
       );
       return this.read();
     });
+  }
+  async #closeEvent(
+    recovery: RecoveryDraft,
+    shift: OpenShiftSnapshot,
+    catalog: ChecklistCatalog | null,
+  ): Promise<FieldEventEnvelope> {
+    return {
+      id: await this.#deps.store.recoveryEventId(recovery.closeEventId, this.#deps.uuid),
+      type: "shift.close",
+      schema_version: 1,
+      device_time: this.#deps.now().toISOString(),
+      shift_id: shift.shift_id,
+      gps: null,
+      manual_capture: true,
+      voids_event_id: null,
+      rules_version: await this.#deps.store.rulesVersion(),
+      catalog_version: catalog?.version ?? "",
+      payload: {
+        odometer_km: Number(recovery.odometer),
+        ...(recovery.note.trim() ? { note: recovery.note.trim() } : {}),
+      },
+    };
   }
   async #newDraft(): Promise<OpenShiftDraft> {
     const catalog = await this.#deps.store.catalog();
@@ -320,14 +345,12 @@ export class ShiftOpenService {
   async #event(
     draft: OpenShiftDraft,
     catalog: ChecklistCatalog | null,
-    deviceTime?: string,
   ): Promise<FieldEventEnvelope> {
     return {
       id: draft.openingEventId,
       type: "shift.open",
       schema_version: 1,
-      device_time:
-        deviceTime ?? (await this.#deps.store.openingTime(this.#deps.now(), draft.openingEventId)),
+      device_time: await this.#deps.store.openingTime(this.#deps.now(), draft.openingEventId),
       shift_id: draft.clientShiftId,
       gps: null,
       manual_capture: true,

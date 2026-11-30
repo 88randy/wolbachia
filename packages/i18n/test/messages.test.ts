@@ -137,6 +137,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["field.open.checksMissing", ["count"]],
   ["field.open.odometerLast", ["km"]],
   ["field.open.recoveryNotice", ["code", "date", "motorcycle"]],
+  ["field.open.recoveryStart", ["km"]],
   ["field.open.summaryFaults", ["count"]],
   ["field.open.summaryMotorcycle", ["code"]],
   ["field.open.summaryOdometer", ["km"]],

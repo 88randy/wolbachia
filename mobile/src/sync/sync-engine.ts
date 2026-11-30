@@ -2,6 +2,7 @@ import type { SqlStatement } from "../db/sql.ts";
 import { KV_KEYS } from "../db/kv-store.ts";
 import type { FieldEventEnvelope } from "../outbox/outbox-event.ts";
 import type { InsertOptions } from "../outbox/outbox-repository.ts";
+import { OutboxWriteError } from "../outbox/outbox-repository.ts";
 import { backoffDelayMs } from "./backoff.ts";
 import { runSyncPass, SYNC_BATCH_SIZE } from "./sync-pass.ts";
 import type { PassOutcome, PassState, SyncPassDeps } from "./sync-pass.ts";
@@ -112,6 +113,20 @@ export class SyncEngine {
     this.#failuresInARow = 0;
     this.#forceOffline = true;
     await this.requestSync();
+  }
+  /** Explicitly retries one parked immutable event, committing its dependent state in the same write. */
+  async retryEvent(id: string, extra: readonly SqlStatement[]): Promise<void> {
+    try {
+      await this.#deps.pass.outbox.settle([{ id, action: "retryNow" }], extra);
+    } catch (error) {
+      throw new OutboxWriteError(error, extra);
+    }
+    try {
+      await this.#refresh({});
+    } catch (error) {
+      this.#deps.report(error);
+    }
+    void this.requestSync();
   }
 
   /** Starts a pass now (cancelling a scheduled retry), or asks the running one to repeat. Never rejects. */

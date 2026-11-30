@@ -70,6 +70,10 @@ function nativeRequire(name: string, options: Options): unknown {
 function node(type: RenderNode["type"], props: RenderNode["props"]): RenderNode {
   return { type, props };
 }
+function invokeExport(component: unknown, props: Record<string, unknown>): unknown {
+  if (typeof component !== "function") throw new Error("Missing component export.");
+  return (component as (props: Record<string, unknown>) => unknown)(props);
+}
 /** Executes the actual component modules with native host props; no renderer or device claim. */
 export function componentHarness(options: Options) {
   const cache = new Map<string, Record<string, unknown>>();
@@ -94,12 +98,12 @@ export function componentHarness(options: Options) {
     runInNewContext(compiled, { require, exports, module: { exports } }, { filename: absolute });
     return exports;
   };
+  const invoke = (path: string, name: string, props: Record<string, unknown>): unknown =>
+    invokeExport(load(path)[name], props);
   return {
-    render: (path: string, name: string, props: Record<string, unknown>) => {
-      const component = load(path)[name];
-      if (typeof component !== "function") throw new Error("Missing component export.");
-      return expand(node(component as RenderNode["type"], props));
-    },
+    invoke,
+    render: (path: string, name: string, props: Record<string, unknown>) =>
+      expand(invoke(path, name, props)),
   };
 }
 function expand(value: unknown): readonly RenderNode[] {
