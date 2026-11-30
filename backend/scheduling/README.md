@@ -107,8 +107,8 @@ optimization, screens, deployment or review acceptance is added.
    a returned optimistic token belongs to those rows. Reassignment accepts this
    PAGE schedule revision, distinct from per-task ownership revisions. Duplicate
    task_ids deduplicate, 1..200 input ids. It locks visible points in UUID order,
-   re-checks pending state and atomically appends owners. A recorded placement or
-   reading for that task's point/action/local date rejects the whole request,
+   re-checks pending state and atomically appends owners. A task already completed
+   by the shared completion projection (see "Integration and lock order") rejects the whole request,
    409 task_completed with only visible task ids/codes. Existing ownership rows
    remain. Stale writers get 409 stale_revision; contention/deadlock gives
    429 scheduling_in_progress and Retry-After: 1. Organization and point locks
@@ -163,8 +163,14 @@ no account locks or network/storage/mail occur beneath them. The one documented
 courier BatchContext helper has device=cast(Device, None): producer lock/append
 APIs use only organization/user and planning has no sending device.
 
-Completion retains the existing point/action/local-date projection used by GET
-/schedule/. Accepted place/check effects and voids publish assignments v3 task
+Completion (#374, ADR 180) is one projection shared by GET /schedule/, bootstrap,
+the feed and reassignment: an effective place/check capture with local date d
+completes the same point/action task when due_date <= d <= the last day of
+due_date's organization epi week (core.time convention). A capture belongs only to
+the latest such task due on or before d, so a capture on a task's own date always
+completes it and never completes two tasks; the feed emits for that one task.
+Weeks are 7-day buckets aligned on a core.time week start; a capture in the next
+epi week or before the due date completes nothing. Accepted place/check effects and voids publish assignments v3 task
 upserts inside their operational savepoint (#212), using the shared fan-out locks.
 The current explicit task owner receives its change only if already included in
 the captured active paired field.bootstrap scope. Capturing courier and quadrant
@@ -248,6 +254,16 @@ while rejecting task fields on quadrant assignments.
 | Review capture, void of review and reviewed void have no completion effects | review_capture_and_review_void_do_not_change_task_completion (place/check) |
 | Owner must have one paired bootstrap grant and active membership | task_completion_does_not_leak_to_an_unauthorized_owner (unpaired_scope/inactive/sync_only) |
 | Real owner-lock contention rolls back capture/void, both feeds and source marker; same UUID retries | busy_task_owner_rolls_back_effect_and_feed_until_same_uuid_retry (capture/void; Event barrier, two DB connections) |
+
+### Weekly completion (#374)
+
+Cases live in tests/test_task_week_completion_374.py, each for mmwr and iso.
+
+| Criterion | Regression (test_ prefix omitted) |
+| --- | --- |
+| Capture on due+2 completes in schedule, bootstrap and feed (one delta); replay idempotent; reassignment aborts; void reopens | later_capture_in_the_week_completes_and_void_reopens (place/check) |
+| Last day of the week completes; next week and before the due date do not | week_boundaries_follow_the_organization_convention |
+| Several same-week tasks: only the latest due on or before the capture completes; no extra queries | capture_completes_only_the_latest_task_due_on_or_before_it |
 
 ## Verified APIs (no added dependencies)
 
