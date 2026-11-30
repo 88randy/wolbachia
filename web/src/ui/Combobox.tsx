@@ -1,5 +1,5 @@
 import { Check, ChevronsUpDown, LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FocusEventHandler, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -51,6 +51,7 @@ export interface ComboboxProps {
 export function Combobox(props: ComboboxProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const popupId = useId();
   const [container, triggerRef] = useDialogContainer();
   const current = props.options.find((option) => option.value === props.value);
   const shown = current?.label ?? (props.value ? props.selectedLabel : undefined);
@@ -67,6 +68,7 @@ export function Combobox(props: ComboboxProps) {
           type="button"
           role="combobox"
           aria-expanded={isOpen}
+          aria-controls={isOpen ? popupId : undefined}
           aria-label={props.ariaLabel}
           aria-invalid={props.invalid || undefined}
           aria-describedby={props.describedBy}
@@ -85,6 +87,7 @@ export function Combobox(props: ComboboxProps) {
         </button>
       </PopoverTrigger>
       <PopoverContent
+        id={popupId}
         container={container}
         align="start"
         collisionPadding={16}

@@ -15,6 +15,11 @@ async function loadDecoder(): Promise<Decoder> {
   return module.loadDecoder();
 }
 
+/** A property read the compiler cannot narrow away: `isActive` flips while an await is pending. */
+function isLive(session: Session): boolean {
+  return session.isActive;
+}
+
 interface Session {
   isActive: boolean;
   stream: MediaStream | null;
@@ -31,7 +36,7 @@ function startLoop(
     if (!session.isActive) return;
     const code =
       video.readyState >= HAVE_FRAME ? await decoder.read(video).catch(() => null) : null;
-    if (!session.isActive) return;
+    if (!isLive(session)) return;
     if (code === null || code === "") {
       session.timer = window.setTimeout(() => void tick(), FRAME_INTERVAL_MS);
       return;
@@ -77,7 +82,7 @@ export function useCameraScanner(onCode: (code: string) => void, attempt: number
         video.srcObject = session.stream;
         await video.play().catch(() => undefined);
         const decoder = await loadDecoder();
-        if (!session.isActive) {
+        if (!isLive(session)) {
           stopStream(session.stream);
           return;
         }

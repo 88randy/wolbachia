@@ -36,3 +36,6 @@ backend/schema.yml
 test-results/
 playwright-report/
 backend/demo-credentials.local.md
+
+# TypeScript incremental build info
+*.tsbuildinfo
