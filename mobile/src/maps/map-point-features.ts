@@ -10,7 +10,11 @@ export function mapPointFeatures(
     type: "FeatureCollection",
     features: points.map((point) => ({
       type: "Feature",
-      properties: { id: point.id, color: theme.color.status[point.tone].fg },
+      properties: {
+        id: point.id,
+        color: theme.color.status[point.tone].fg,
+        status: point.status ?? "unknown",
+      },
       geometry: { type: "Point", coordinates: [point.lng, point.lat] },
     })),
   };

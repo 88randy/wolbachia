@@ -1,4 +1,5 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import * as Location from "expo-location";
 import { useServices } from "../../app/services-context.ts";
 import { useLocale, useT } from "../../i18n/I18nProvider.tsx";
 import { DEFAULT_TIME_ZONE } from "../../sync/format-time.ts";
@@ -7,15 +8,37 @@ import { calendarMapPoints, isMapDayKept } from "./calendar-map-points.ts";
 import { useCalendar } from "./use-calendar.ts";
 import { useDayLines } from "./use-day-lines.ts";
 import type { MapPoint } from "../../maps/map-types.ts";
-import { useDayLocation } from "../day/use-day-location.ts";
-import { currentLocation } from "../day/location.ts";
+import { useLocationGranted } from "../../maps/use-location-granted.ts";
+import { FIX_FRESHNESS_MS } from "../day/location.ts";
 
+async function cachedMapFix() {
+  const position = await Location.getLastKnownPositionAsync({ maxAge: FIX_FRESHNESS_MS });
+  return position ? { lat: position.coords.latitude, lng: position.coords.longitude } : null;
+}
+
+/** Historical distance may read a cached fix, but never prompts or starts a GPS watch. */
 function useCalendarMapFix(isKept: boolean) {
-  const { day, auth } = useServices();
+  const { auth } = useServices();
   const session = useSyncExternalStore(auth.subscribe, auth.getSnapshot);
-  const state = useDayLocation(day.location, isKept && session.phase === "unlocked");
-  const location = currentLocation(state, new Date());
-  return location.kind === "granted" ? location.fix : null;
+  const isGranted = useLocationGranted();
+  const canRead = isKept && isGranted && session.phase === "unlocked";
+  const [fix, setFix] = useState<Awaited<ReturnType<typeof cachedMapFix>>>(null);
+  useEffect(() => {
+    let isActive = true;
+    setFix(null);
+    if (canRead)
+      void cachedMapFix()
+        .then((next) => {
+          if (isActive) setFix(next);
+        })
+        .catch(() => {
+          if (isActive) setFix(null);
+        });
+    return () => {
+      isActive = false;
+    };
+  }, [canRead]);
+  return canRead ? fix : null;
 }
 
 function useMapSelection(points: readonly MapPoint[], key: string) {

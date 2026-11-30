@@ -1385,10 +1385,4 @@ export const mobile = {
   "mobile.map.statusSent": "Enviado",
   "mobile.map.statusInReview": "En revisión",
   "mobile.map.statusRejected": "Rechazado · corregir",
-  "mobile.map.actionPlace": "Colocar",
-  "mobile.map.actionCheck": "Revisar",
-  "mobile.map.actionRemove": "Retirar",
-  "mobile.map.actionRelease": "Liberar",
-  "mobile.map.actionReplace": "Reemplazar",
-  "mobile.map.actionRelocate": "Reubicar",
 } as const satisfies AreaCatalog<"mobile">;

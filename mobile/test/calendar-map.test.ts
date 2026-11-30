@@ -142,6 +142,11 @@ void test("P33b card includes straight-line distance only when a current foregro
   assert.equal(calendarMapPoints({ ...input, fix: { lat: 19, lng: -99 } })[0]?.distanceM, 0);
 });
 
+void test("P33b leaves a missing capture result unavailable instead of repeating delivery status", () => {
+  const [point] = points(view([entry({ observation: null, status: "sent" })]));
+  assert.equal(point?.lastCaptureResult, null);
+});
+
 void test("P33b scoped SQLite history retains original point facts and folded final receipt without event-GPS fallback", async (t) => {
   const local = await openTestDatabase(":memory:");
   t.after(local.close);

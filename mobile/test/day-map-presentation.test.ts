@@ -58,6 +58,10 @@ void test("all task actions have distinct glyphs; remove means retiring the trap
     "replace",
   ]);
   assert.equal(new Set(Object.values(MAP_ACTIONS).map((action) => action.icon)).size, 6);
+  const statusGlyphs = new Set(Object.values(MAP_STATUSES).map((status) => status.icon));
+  assert.equal(statusGlyphs.size, Object.keys(MAP_STATUSES).length);
+  for (const action of Object.values(MAP_ACTIONS)) assert.ok(!statusGlyphs.has(action.icon));
+  assert.notEqual(MAP_ACTIONS.release.icon, "cloudUp");
   assert.equal(messages["es-MX"][MAP_ACTIONS.remove.key], "Retirar");
   for (const locale of ["es-MX", "en"] as const)
     for (const action of Object.values(MAP_ACTIONS)) assert.ok(messages[locale][action.key]);

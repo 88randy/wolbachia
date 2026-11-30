@@ -80,17 +80,17 @@ export function calendarMapPoints(input: MapInput): readonly MapPoint[] {
         actionLabel: input.t(action.key),
         isStartable: false,
         distanceM: input.fix ? distanceToPoint(point, input.fix) : null,
-        ...captureDetails(entry, input.locale, input.t(state.key)),
+        ...captureDetails(entry, input.locale),
       },
     ];
   });
 }
 
-function captureDetails(entry: HistoryEntry, locale: Locale, fallback: string) {
+function captureDetails(entry: HistoryEntry, locale: Locale) {
   return {
     dueDate: entry.mapPoint?.dueDate,
     ovitrapCode: entry.mapPoint?.ovitrapCode,
     lastCaptureTime: entry.mapPoint?.captureTime,
-    lastCaptureResult: entry.observation?.[locale === "en" ? "en" : "es"] ?? fallback,
+    lastCaptureResult: entry.observation?.[locale === "en" ? "en" : "es"] ?? null,
   };
 }

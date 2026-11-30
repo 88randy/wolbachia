@@ -70,3 +70,7 @@ in es-MX/en, light/dark, at 130% host text settings. `calendar-map-owner-lines.t
 uses deferred reads with the actual hook to guard owner/session replacement.
 Native MapLibre rendering,
 TalkBack and physical phone layout still require device validation.
+
+Distance reads a fresh cached position only after foreground permission is already
+granted. Opening P33b never starts the day GPS source for distance or prompts for
+permission. Missing capture results remain explicitly unavailable, separate from status.

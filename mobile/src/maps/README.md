@@ -21,12 +21,15 @@ captures and receipts update. A single point opens at street zoom. The empty-day
 message is inline and remains visible before offline tiles finish loading.
 
 `task-map-presentation.ts` is the shared P10/P33b status and action vocabulary.
-Overview annotations use a 32 × 24 dp visual badge containing separate status and
-action glyphs inside a 48 dp touch target. Codes/status text appear when zoomed in
-or selected. This smaller overview avoids large label piles; Next point still
-reaches every identity, including two actions at the same location. The selected
-annotation renders last. Android annotation bitmaps explicitly refresh after
-same-size presentation changes; color alone never carries the status.
+Below zoom 15, only `MapPointDots` layers render: status color plus a ring (pending),
+bullseye (in progress), solid disk (phone saved), right dot (sent), top dot (in review),
+left and right dots (rejected), or bottom dot (unknown). These patterns distinguish
+statuses without color, fonts or native annotation views in a dense overview.
+At zoom 15 and above, only `ViewAnnotation` markers render, with separate status/action
+glyphs and code/status text. Selecting a point never stacks both representations.
+Next point still reaches every identity, including two actions at the same location;
+the selected street annotation renders last. Android annotation bitmaps explicitly
+refresh after same-size presentation changes. Action labels reuse Mi ruta's keys.
 
 The collapsible legend and point card use the same mapping. The card sits below
 the map, can scroll independently at large text sizes, announces the selected

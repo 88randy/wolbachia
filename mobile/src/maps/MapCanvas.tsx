@@ -1,4 +1,4 @@
-﻿import { Map } from "@maplibre/maplibre-react-native";
+import { Map } from "@maplibre/maplibre-react-native";
 import type { StyleSpecification } from "@maplibre/maplibre-react-native";
 import { MapCamera } from "./MapCamera.tsx";
 import { MapLayers } from "./MapLayers.tsx";
@@ -11,7 +11,7 @@ interface Props extends MapDisplayProps {
   readonly locateCenter?: LngLatPair | null;
 }
 
-/** Native boundary: selected labels remain readable while the overview uses glyph pairs. */
+/** Native boundary: overview layer dots give way to readable annotations at street zoom. */
 export function MapCanvas(props: Props) {
   const { map, view, zoom } = useMapCanvas(props);
   return (

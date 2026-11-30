@@ -10,7 +10,7 @@ interface Props {
   readonly onSelect: (id: string) => void;
 }
 
-/** Compact overview: status and action glyphs remain visible before labels fit. */
+/** Street annotation: status and action glyphs accompany the readable point label. */
 export function MapPointMarker({ point, isSelected, hasLabel = true, onSelect }: Props) {
   const marker = useMarkerRefresh(point, { isSelected, hasLabel });
   return (

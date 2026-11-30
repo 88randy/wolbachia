@@ -4,6 +4,7 @@ import { MapTrackLine } from "./MapTrackLine.tsx";
 import { MapUserLocation } from "./MapUserLocation.tsx";
 import { MapZoneLayers } from "./MapZoneLayers.tsx";
 import type { MapDisplayProps } from "./map-display-types.ts";
+import { POINT_LABEL_ZOOM } from "./map-zoom.ts";
 
 /** Share the point data across compact markers, selection and the readable labels. */
 export function MapLayers({
@@ -19,14 +20,11 @@ export function MapLayers({
     <>
       <MapZoneLayers zones={zones} zoom={zoom} />
       <MapTrackLine lines={lines} />
-      <MapPointDots points={points} onSelect={onSelectPoint} />
+      {zoom < POINT_LABEL_ZOOM ? <MapPointDots points={points} onSelect={onSelectPoint} /> : null}
       <MapUserLocation hasLocation={locate?.center != null} />
-      <MapPointMarkers
-        points={points}
-        zoom={zoom}
-        selectedId={selectedId}
-        onSelect={onSelectPoint}
-      />
+      {zoom >= POINT_LABEL_ZOOM ? (
+        <MapPointMarkers points={points} selectedId={selectedId} onSelect={onSelectPoint} />
+      ) : null}
     </>
   );
 }

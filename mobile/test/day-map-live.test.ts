@@ -53,47 +53,53 @@ async function readTask(db: ObservableSqlExecutor) {
   return task;
 }
 
-void test("day map follows committed start, save, receipt and void without reopening", async () => {
-  const db = new ObservableSqlExecutor(await createTestDatabase());
-  const captureStore = new OvitrapStore(db);
-  await publishSnapshots(captureStore, {
-    catalog: DRAFT.catalog,
-    rules: DRAFT.rules,
-    assignment: DRAFT.assignment,
-  });
-  await hydrateLifecycleCaptureFixture(db, DRAFT.assignment);
-  const outbox = new OutboxRepository(db, () => new Date(CAPTURE_TIME));
-  let nextRead: Promise<Awaited<ReturnType<typeof readTask>>> = readTask(db);
-  const stop = db.subscribeChanges(() => {
-    nextRead = readTask(db);
-  });
-  assert.equal((await nextRead).mapStatus, "pending");
-  await captureStore.begin(DRAFT);
-  assert.equal((await nextRead).mapStatus, "inProgress");
-  await outbox.enqueue(
-    captureEvent(DRAFT),
-    captureStore.commitStatements(DRAFT, (await captureStore.read()).draftVersion),
-  );
-  const saved = await nextRead;
-  assert.equal(saved.mapStatus, "done");
-  assert.equal(saved.lastCaptureTime, CAPTURE_TIME);
-  assert.deepEqual(saved.lastCaptureResult, { es: "Con agua", en: "Water present" });
-  for (const [receipt, expected] of [
-    ["sent", "sent"],
-    ["in_review", "inReview"],
-    ["rejected", "rejected"],
-  ] as const) {
-    await db.query("UPDATE outbox_event SET local_status=? WHERE id=?", [receipt, DRAFT.eventId]);
+for (const [ack, expected] of [
+  ["accept", "sent"],
+  ["review", "inReview"],
+  ["reject", "rejected"],
+] as const)
+  void test(`day map follows committed start, save, ${ack} and void without reopening`, async () => {
+    const db = new ObservableSqlExecutor(await createTestDatabase());
+    const captureStore = new OvitrapStore(db);
+    await publishSnapshots(captureStore, {
+      catalog: DRAFT.catalog,
+      rules: DRAFT.rules,
+      assignment: DRAFT.assignment,
+    });
+    await hydrateLifecycleCaptureFixture(db, DRAFT.assignment);
+    const outbox = new OutboxRepository(db, () => new Date(CAPTURE_TIME));
+    let nextRead: Promise<Awaited<ReturnType<typeof readTask>>> = readTask(db);
+    let notifications = 0;
+    const stop = db.subscribeChanges(() => {
+      notifications++;
+      nextRead = readTask(db);
+    });
+    assert.equal((await nextRead).mapStatus, "pending");
+    await captureStore.begin(DRAFT);
+    assert.equal((await nextRead).mapStatus, "inProgress");
+    await outbox.enqueue(
+      captureEvent(DRAFT),
+      captureStore.commitStatements(DRAFT, (await captureStore.read()).draftVersion),
+    );
+    const saved = await nextRead;
+    assert.equal(saved.mapStatus, "done");
+    assert.equal(saved.lastCaptureTime, CAPTURE_TIME);
+    assert.deepEqual(saved.lastCaptureResult, { es: "Con agua", en: "Water present" });
+    const beforeClaim = notifications;
+    const claimed = await outbox.claimPending(1, { fence: null, isFinal: false });
+    assert.equal(claimed[0]?.status, "sending");
+    assert.equal(notifications, beforeClaim + 1, "the real CTE claim notifies the day reader");
+    await outbox.settle([{ id: DRAFT.eventId, action: ack }]);
     assert.equal((await nextRead).mapStatus, expected);
-  }
-  await outbox.enqueue(
-    makeEnvelope({ id: "void-10", type: "record.void", voids_event_id: DRAFT.eventId }),
-  );
-  assert.equal((await nextRead).mapStatus, "pending");
-  await db.query("UPDATE outbox_event SET local_status='rejected' WHERE id='void-10'");
-  assert.equal((await nextRead).mapStatus, "rejected", "a rejected void does not hide its source");
-  stop();
-});
+    await outbox.enqueue(
+      makeEnvelope({ id: "void-10", type: "record.void", voids_event_id: DRAFT.eventId }),
+    );
+    assert.equal((await nextRead).mapStatus, "pending");
+    await outbox.claimPending(1, { fence: null, isFinal: false });
+    await outbox.settle([{ id: "void-10", action: "reject" }]);
+    assert.equal((await nextRead).mapStatus, expected, "a rejected void does not hide its source");
+    stop();
+  });
 
 void test("database notifications follow commit only and unsubscribe without polling", async () => {
   const db = new ObservableSqlExecutor(await createTestDatabase());

@@ -1,4 +1,4 @@
-﻿import { useMemo } from "react";
+import { useMemo } from "react";
 import { View } from "react-native";
 import { useLocale, useT } from "../i18n/I18nProvider.tsx";
 import { useOrganizationTimeZone } from "../sync/use-organization-time-zone.ts";

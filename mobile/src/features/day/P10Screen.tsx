@@ -12,12 +12,19 @@ import { RouteProblems } from "./RouteProblems.tsx";
 import { useM06 } from "./use-m-06.ts";
 import { todayMapTasks } from "./today-map-tasks.ts";
 
+function useTodayMapTasks(model: ReturnType<typeof useM06>) {
+  return useMemo(
+    () => todayMapTasks({ tasks: model.tasks, today: model.today, epiWeek: model.epiWeek }),
+    [model.tasks, model.today, model.epiWeek],
+  );
+}
+
 /** Day map: every point of the route with its state; tap one, then "Cómo llegar". No scrolling here. */
 export function P10Screen() {
   const model = useM06();
   const t = useT();
   const locale = useLocale();
-  const tasks = todayMapTasks(model);
+  const tasks = useTodayMapTasks(model);
   const points = useMemo(() => toMapPoints(tasks, t, locale), [tasks, t, locale]);
   const allZones = useFieldZones();
   const zones = useMemo(() => zonesOfTasks(allZones, tasks), [allZones, tasks]);

@@ -25,6 +25,7 @@ export function useLocateDay(model: M06Model) {
     if (!isFollowing || location.kind !== "granted") return;
     setCenter([location.fix.lng, location.fix.lat]);
     setFollowing(false);
+    setNoticeKind(null);
   }, [isFollowing, location]);
   const onLocate = () =>
     void locateDay({
@@ -33,7 +34,7 @@ export function useLocateDay(model: M06Model) {
       retryLocation: model.retryLocation,
       onCenter: setCenter,
       onNotice: (kind) => {
-        setNoticeKind(kind);
+        setNoticeKind(kind === "granted" ? null : kind);
         setFollowing(kind !== "granted" && kind !== "denied");
       },
     });

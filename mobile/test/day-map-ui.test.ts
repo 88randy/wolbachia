@@ -185,10 +185,10 @@ void test("point selection cycles co-located actions without map gestures; card 
     const t = createTranslate(locale);
     const points = [
       point({
-        actionLabel: t("mobile.map.actionPlace"),
+        actionLabel: t("field.day.actionPlace"),
         statusLabel: t("mobile.map.statusPending"),
       }),
-      point({ id: "task-check", actionLabel: t("mobile.map.actionCheck"), actionIcon: "search" }),
+      point({ id: "task-check", actionLabel: t("field.day.actionCheck"), actionIcon: "search" }),
     ];
     let selectedId: string | null = null;
     const started: string[] = [];
@@ -263,7 +263,7 @@ void test("point selection cycles co-located actions without map gestures; card 
   }
 });
 
-void test("compact status/action markers retain both glyphs and stop empty-map deselection", () => {
+void test("street markers retain status/action glyphs and stop empty-map deselection", () => {
   let selected: string | null = null;
   let stopped = false;
   const { render } = componentHarness({
@@ -278,7 +278,6 @@ void test("compact status/action markers retain both glyphs and stop empty-map d
   const target = point({ statusLabel: "Sent", tone: "success", icon: "cloudOk", status: "sent" });
   const nodes = render("mobile/src/maps/MapPointMarkers.tsx", "MapPointMarkers", {
     points: [target],
-    zoom: 12,
     selectedId: null,
     onSelect: (id: string) => {
       selected = id;
@@ -304,6 +303,87 @@ void test("compact status/action markers retain both glyphs and stop empty-map d
   });
   assert.equal(selected, target.id);
   assert.equal(stopped, true);
+});
+
+void test("overview draws only patterned layer dots, even for selected points; street zoom draws only annotations", () => {
+  const { render } = componentHarness({
+    locale: "en",
+    scheme: "dark",
+    fontScale: 1.3,
+    stubs: {
+      "MapZoneLayers.tsx": { MapZoneLayers: "Zones" },
+      "MapTrackLine.tsx": { MapTrackLine: "Tracks" },
+      "MapUserLocation.tsx": { MapUserLocation: "User" },
+      "MapPointDots.tsx": { MapPointDots: "Dots" },
+      "MapPointMarkers.tsx": { MapPointMarkers: "Markers" },
+    },
+  });
+  for (const zoom of [12, 14.99, 15, 16]) {
+    const nodes = render("mobile/src/maps/MapLayers.tsx", "MapLayers", {
+      points: [point()],
+      zones: [],
+      lines: [],
+      selectedId: "task-place",
+      zoom,
+      onSelectPoint: () => undefined,
+    });
+    assert.equal(
+      nodes.some((node) => node.type === "Dots"),
+      zoom < 15,
+    );
+    assert.equal(
+      nodes.some((node) => node.type === "Markers"),
+      zoom >= 15,
+    );
+  }
+});
+
+void test("overview layer patterns distinguish all statuses without relying on color in either theme", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    const { render } = componentHarness({
+      locale: "en",
+      scheme,
+      fontScale: 1.3,
+      stubs: {
+        react: REACT,
+        "@maplibre/maplibre-react-native": { Layer: "Layer", GeoJSONSource: "Source" },
+      },
+    });
+    const targets = Object.entries(MAP_STATUSES).map(([status, state]) =>
+      point({
+        id: status,
+        status: status as MapPoint["status"],
+        tone: state.tone,
+      }),
+    );
+    const nodes = render("mobile/src/maps/MapPointDots.tsx", "MapPointDots", { points: targets });
+    const source = nodes.find((node) => node.type === "Source");
+    const features = source?.props.data as {
+      features: { properties: { color: string; status: string } }[];
+    };
+    assert.deepEqual(
+      features.features.map((feature) => feature.properties.status),
+      Object.keys(MAP_STATUSES),
+    );
+    const patterns = targets.map((target) =>
+      nodes
+        .filter((node) => {
+          if (node.type !== "Layer" || node.props.filter === undefined) return false;
+          const filter = node.props.filter as [string, unknown, [string, string[]]];
+          return filter[2][1].includes(target.id);
+        })
+        .map((node) => (node.props.paint as Record<string, unknown>)["circle-translate"]),
+    );
+    // Pending is a ring and done is a disk, so their shared absence of extra dots remains distinct.
+    const signatures = patterns.map((marks, index) =>
+      JSON.stringify([targets[index]?.status === "done", marks]),
+    );
+    assert.equal(new Set(signatures).size, Object.keys(MAP_STATUSES).length);
+    assert.equal(
+      nodes.filter((node) => node.type === "Layer").every((node) => node.props.type === "circle"),
+      true,
+    );
+  }
 });
 
 void test("legend starts collapsed and explains each shared status/action in both themes and locales", () => {

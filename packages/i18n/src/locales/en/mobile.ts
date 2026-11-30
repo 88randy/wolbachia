@@ -1351,10 +1351,4 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.map.statusSent": "Sent",
   "mobile.map.statusInReview": "In review",
   "mobile.map.statusRejected": "Rejected · correct",
-  "mobile.map.actionPlace": "Place",
-  "mobile.map.actionCheck": "Check",
-  "mobile.map.actionRemove": "Remove",
-  "mobile.map.actionRelease": "Release",
-  "mobile.map.actionReplace": "Replace",
-  "mobile.map.actionRelocate": "Relocate",
 };

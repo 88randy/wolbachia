@@ -29,7 +29,7 @@ export function MapPointTitle({ point, onClose }: Props) {
       </AppText>
       {onClose ? (
         <IconButton
-          icon="ban"
+          icon="close"
           label={t("mobile.map.closePoint")}
           color={theme.color.actionStrong}
           onPress={onClose}
