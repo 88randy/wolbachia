@@ -15,6 +15,7 @@ from organizations.demo_seed.field import NAMESPACE
 from organizations.demo_seed.history import (
     MEAN_EGGS_BY_WEEK,
     SEED,
+    WEEKS,
     ZONE_FACTOR,
     hotspot_factor,
 )
@@ -26,6 +27,15 @@ from uploads.access import UploadActor
 HISTORY_BAG_PREFIX = "B-20"  # history codes look like B-2026W45-0001; phone bags are B-MER-NNN
 PENDING_COUNTS = 6  # received in the latest week but not counted: the count queue has work
 BAGS_PER_WEEK = 18  # each lab command takes seconds; this keeps the seed to a few minutes
+
+
+def weeks_ago_of(weeks: list[str], week: str) -> int:
+    """Rank counted back from the latest seeded week, within the weeks the seasonality defines.
+
+    A visit offset can straddle an epi-week boundary, so some dates seed WEEKS + 1 distinct weeks;
+    the oldest two then share the oldest mean.
+    """
+    return min(len(weeks) - weeks.index(week), WEEKS)
 
 
 def _egg_value(bag: Bag, weeks_ago: int) -> int:
@@ -67,7 +77,7 @@ def ensure_lab_history(organization: Organization, entomologist: UploadActor) ->
         if bag.pk in received_bags:
             per_week[bag.reading.epi_week] = per_week.get(bag.reading.epi_week, 0) + 1
     for bag in bags:
-        weeks_ago = len(weeks) - weeks.index(bag.reading.epi_week)
+        weeks_ago = weeks_ago_of(weeks, bag.reading.epi_week)
         if bag.pk in counted_bags or (bag.pk in received_bags and weeks_ago == 1):
             continue
         taken = per_week.get(bag.reading.epi_week, 0)
