@@ -279,12 +279,15 @@ export class OvitrapService {
    */
   async #ensureSnapshots(): Promise<void> {
     if (hasCaptureConfig(await this.#deps.store.snapshots())) return;
+    let cause: unknown;
     try {
       await this.#deps.refresh?.();
     } catch (error) {
       if (error instanceof RemoteSessionEnded) throw error;
+      cause = error;
     }
-    if (!hasCaptureConfig(await this.#deps.store.snapshots())) throw new CatalogUnavailableError();
+    if (!hasCaptureConfig(await this.#deps.store.snapshots()))
+      throw new CatalogUnavailableError(cause);
   }
   /**
    * A draft that lacks the lists its pages need takes the downloaded ones once and keeps its

@@ -3,8 +3,8 @@ import type { FieldEventEnvelope } from "../../outbox/outbox-event.ts";
 import type { Draft } from "./types.ts";
 /** No catalog and rules on the phone and none could be downloaded: no draft is created. */
 export class CatalogUnavailableError extends Error {
-  constructor() {
-    super("The capture catalog is not on this phone and could not be downloaded.");
+  constructor(cause?: unknown) {
+    super("The capture catalog is not on this phone and could not be downloaded.", { cause });
     this.name = "CatalogUnavailableError";
   }
 }

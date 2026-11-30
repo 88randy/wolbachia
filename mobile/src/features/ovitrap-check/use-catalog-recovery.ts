@@ -12,8 +12,7 @@ export function useCatalogRecovery({ model, draft }: CaptureProps): boolean {
     void model.run(() => model.service.rehydrateSnapshots(draft.eventId), {
       eventId: draft.eventId,
     });
-    // One automatic attempt per draft; the retry button is the courier's.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMissing, draft.eventId]);
+    // The `tried` ref keeps it to one automatic attempt per draft; retry is the courier's.
+  }, [isMissing, draft.eventId, model]);
   return isMissing;
 }
