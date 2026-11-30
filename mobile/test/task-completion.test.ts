@@ -30,6 +30,10 @@ import { parseBundle } from "../src/features/day/bundle-parser.ts";
 import { upsertTask } from "../src/features/day/projection-statements.ts";
 import { replaceSamplingPoints } from "../src/features/day/sampling-point-statements.ts";
 import { retainedCapture } from "./support/legacy-capture.ts";
+import { planDay } from "../src/features/day/day-plan.ts";
+import { todayMapTasks } from "../src/features/day/today-map-tasks.ts";
+import { toMapPoints } from "../src/features/day/map-points.ts";
+import { createTranslate } from "../src/i18n/translate.ts";
 import {
   accepted,
   answer,
@@ -234,6 +238,47 @@ void test("current same-owner completion reopens despite retained context and ol
   assert.deepEqual(
     (await events(local)).map((row) => row.id),
     [received.id, pending.id],
+  );
+});
+
+void test("reprogramming uses the current date for offering and P10 while pending evidence keeps its original date", async () => {
+  const local = await createStores();
+  const store = new DayStore(local.db);
+  const now = new Date("2026-11-30T11:00:00Z");
+  const clock = { now, timeZone: "America/Merida", epiWeek: "iso" };
+  const future = task({ date: "2026-12-02" });
+  await store.replace(bundle([future]), now);
+  const envelope = makeEnvelope({ payload: { task_id: TASK_ID } });
+  await local.outbox.enqueue(envelope);
+  const readPlan = async () =>
+    planDay(
+      buildDay({
+        ...(await store.read()),
+        work: [],
+        location: { kind: "unavailable" },
+        now,
+        epiWeek: "iso",
+      }).tasks,
+      clock,
+    );
+  await store.replace(bundle([task({ date: "2026-11-30" })]), now);
+  const plan = await readPlan();
+  assert.equal(plan.nextTask?.task.id, TASK_ID);
+  assert.equal(plan.offeredTasks.length, 1);
+  const points = toMapPoints(
+    todayMapTasks({ ...plan, today: "2026-11-30", epiWeek: "iso" }),
+    createTranslate("en"),
+  );
+  assert.equal(points[0]?.dueDate, "2026-11-30");
+  assert.equal(points[0].timingLabel, "Overdue 5 h");
+  assert.equal((await store.read()).tasks[0]?.task.date, "2026-12-02");
+  await store.replace(bundle([future]), now);
+  const postponed = await readPlan();
+  assert.equal(postponed.offeredTasks.length, 0);
+  assert.equal(todayMapTasks({ ...postponed, today: "2026-11-30", epiWeek: "iso" }).length, 0);
+  assert.deepEqual(
+    (await events(local)).map(({ id }) => id),
+    [envelope.id],
   );
 });
 

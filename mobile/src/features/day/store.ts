@@ -121,6 +121,7 @@ export class DayStore {
       tasks: tasks.map((row) => ({
         task: JSON.parse(readText(row, "payload")) as AssignedTask,
         isKept: row.kept === 1,
+        currentDate: typeof row.current_date === "string" ? row.current_date : null,
         ...(typeof row.ovitrap_code === "string" && row.ovitrap_code.length > 0
           ? { ovitrapCode: row.ovitrap_code }
           : {}),

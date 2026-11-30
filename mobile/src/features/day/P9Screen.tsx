@@ -1,5 +1,5 @@
 import { CalendarCheck, MapPin, RotateCw, Route } from "lucide-react-native";
-import { useT } from "../../i18n/I18nProvider.tsx";
+import { useLocale, useT } from "../../i18n/I18nProvider.tsx";
 import { useNavigation } from "../../navigation/NavigationProvider.tsx";
 import { AppHeader } from "../../ui/AppHeader.tsx";
 import { BigActionCard } from "../../ui/BigActionCard.tsx";
@@ -10,7 +10,7 @@ import { Skeleton } from "../../ui/Skeleton.tsx";
 import { UnfinishedNotice } from "../ovitrap-check/UnfinishedNotice.tsx";
 import { RouteCard } from "./RouteCard.tsx";
 import { displayPointCode } from "./point-code.ts";
-import { ACTION_KEYS } from "./presentation.ts";
+import { taskSummary } from "./presentation.ts";
 import { RouteProblems } from "./RouteProblems.tsx";
 import { RouteProgress } from "./RouteProgress.tsx";
 import { useM06 } from "./use-m-06.ts";
@@ -20,9 +20,10 @@ import { useStartTask } from "./use-start-task.ts";
 export function P9Screen() {
   const model = useM06();
   const t = useT();
+  const locale = useLocale();
   const { push } = useNavigation();
   const start = useStartTask();
-  const next = model.pendingTasks[0];
+  const next = model.nextTask;
   const isComplete = model.phase === "complete";
   const failedPoint =
     model.state?.navigation?.outcome && model.state.navigation.outcome !== "launched"
@@ -68,7 +69,7 @@ export function P9Screen() {
             <BigActionCard
               icon={Route}
               title={t("field.day.point", { code: displayPointCode(next.task.point_code) })}
-              body={t(ACTION_KEYS[next.task.action])}
+              body={taskSummary(next, { t, locale })}
               actionLabel={t("field.day.start")}
               onPress={() => {
                 start(next.task);

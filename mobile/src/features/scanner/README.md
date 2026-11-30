@@ -33,6 +33,25 @@ claim. P12 re-reads authority on sync/session changes and clears stale detail wh
 loading. Reporting opens the existing P23 incident flow; it does not manufacture a
 supply incident link or auto-submit a report.
 
+## Future-day warning (#388 part 1)
+
+Scanning an ovitrap whose pending check is scheduled for a future local day shows
+an informative warning before any capture draft is written. A current-week check
+due today or earlier takes precedence over a future check for the same point.
+Continue rechecks the current task/date, physical identity and interaction lease;
+Cancel returns to the scanner's origin without changing local work. Lock, token
+changes, backgrounding and unmount settle any outstanding choice as cancelled.
+Both camera and typed-code entry use this path; label binding and lifecycle flows
+retain their existing behavior. The warning adds no draft or event payload fields
+and promises no office review. The reason picker and server review are tracked
+separately in [#391](https://github.com/88randy/wolbachia/issues/391).
+
+`test/m-07-wiring.test.ts` covers warning/cancel, Continue with the unchanged
+payload, today's-task precedence and retirement/reprogramming while choosing.
+`test/m-07-ui.test.ts` checks localized text and the two large actions in both
+themes at 130% host font scale. Native camera, TalkBack and S24 layout remain
+unverified by these Node tests.
+
 ## Current producer limits and design deviations
 
 - `release-device` uses the actual permits2 capture projection and routes to

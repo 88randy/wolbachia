@@ -26,8 +26,41 @@ function scannerModel(read: (code: string, isManual: boolean) => Promise<void>) 
     start: () => Promise.resolve(),
     settings: noop,
     retry: noop,
+    future: { warning: null, continue: noop, cancel: noop },
   };
 }
+void test("P11 future warning gives only localized Continue and Cancel at 130 percent in both themes", () => {
+  for (const config of UI_CASES) {
+    const choices: boolean[] = [];
+    const nodes = componentHarness(config).render(
+      `${FEATURE}FutureTaskNotice.tsx`,
+      "FutureTaskNotice",
+      {
+        warning: { taskId: "future-task", dueDate: "2026-12-02" },
+        onContinue: () => choices.push(true),
+        onCancel: () => choices.push(false),
+      },
+    );
+    const weekday = config.locale === "en" ? "Wednesday" : "miércoles";
+    assert.ok(
+      texts(nodes).includes(
+        messages[config.locale]["field.scan.earlyWarning"].replace("{day}", weekday),
+      ),
+    );
+    for (const key of ["field.scan.continue", "field.action.cancel"] as const) {
+      const button = nodes.find(
+        ({ props }) => props.accessibilityLabel === messages[config.locale][key],
+      );
+      assert.ok(button && minHeightOf(button) >= 48);
+      (button.props.onPress as () => void)();
+    }
+    assert.deepEqual(choices, [true, false]);
+    assert.equal(
+      nodes.some(({ type }) => type === "TextInput"),
+      false,
+    );
+  }
+});
 void test("P11 a typed code is always offered, and a camera problem opens it by itself across locales/themes at 130 percent", () => {
   for (const config of UI_CASES) {
     const { locale } = config;

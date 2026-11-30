@@ -7,6 +7,7 @@ export const live = {
   "live.note":
     "Mostramos los cuadrantes que cada repartidor trabaja hoy. Cuando termina su jornada, desaparece de aquí.",
   "live.listTitle": "En campo",
+  "live.tasks.title": "Tareas de esta semana",
   "live.working": "Trabajando",
   "live.since": "Empezó a las {time}",
   "live.quadrants": "Cuadrantes: {list}",

@@ -1,5 +1,26 @@
 # Day projections and task locations
 
+## Day plan and lateness (#388 part 1)
+
+P9 offers only pending tasks due today or earlier in the current organization epi week.
+Its next task is strictly due today; future tasks stay visible with a localized weekday
+and no Start. P10 uses the same timing/action mapping for its current-week points.
+The existing display clock recomputes the plan every second without a network read.
+
+Lateness starts at **00:00 of the due date in the organization's time zone**. It shows
+whole elapsed hours, then whole days from 24 hours onward. At the next epi week
+(ISO Monday, MMWR Sunday), unfinished tasks say Not done and stop counting.
+Only authoritative assignment completion removes the counter; local delivery, review
+and rejected captures never complete an assignment. Shift opening/closing is unchanged.
+The current projection date is read beside completion, so rescheduling updates the
+offer, next task and P10 immediately after sync while retained capture context keeps
+its original date. Removed tasks cannot become offered from retained evidence.
+
+`day-plan.test.ts` covers today/overdue/future offering, next-today, both locale counters,
+completion, epi-week boundaries and the due date's DST offset. `day-plan-ui.test.ts`
+covers the route/P10 rendering in both themes and locales at 130% host text settings.
+Native layout, TalkBack and the S24 remain unverified by these Node tests.
+
 P10 limits map points to today's organization-local operational epi week using the existing
 task-week matcher; future feed tasks never affect its camera or empty-day notice. Locate-me uses
 the existing foreground permission/settings flow and shared location source, with inline feedback.

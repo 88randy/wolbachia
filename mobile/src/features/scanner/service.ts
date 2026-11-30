@@ -12,6 +12,7 @@ import type { ScannerInput, ScannerResult } from "./domain.ts";
 import type { ScannerResource } from "./resource-source.ts";
 import type { BagEntry } from "./bag-entry.ts";
 import type { Route } from "../../navigation/routes.ts";
+import type { FutureTaskWarning } from "./future-task.ts";
 
 interface Dependencies {
   readonly sample?: (
@@ -26,16 +27,22 @@ interface Dependencies {
     "startCheck" | "enterBag" | "bindLabel" | "usedPointCode" | "draftBuffer" | "update"
   >;
   readonly lifecycle?: LifecycleService;
+  readonly futureTask?: (
+    resource: ScannerResource,
+    turn: LifecycleSourceTurn,
+  ) => Promise<FutureTaskWarning | null>;
 }
 interface OpenInput {
   readonly input: ScannerInput;
   readonly eventId: string | null;
   readonly isCurrent: () => boolean;
+  readonly confirmFuture?: (warning: FutureTaskWarning) => Promise<boolean>;
 }
 export type ScannerDestination =
   | { readonly route: Route }
   /** Done: return to the screen that opened the scanner. */
   | { readonly back: true }
+  | { readonly cancelled: true }
   | { readonly error: import("./domain.ts").ScannerError; readonly pointCode?: string | null };
 /** What the scanner says for each refused replacement label. */
 export const REPLACEMENT_SCAN_ERRORS: Readonly<
@@ -76,7 +83,8 @@ export class ScannerService {
       ? this.#enterBag(request)
       : this.#openResource(request).catch(refusedWithoutCatalog);
   }
-  async #openResource({ input, eventId, isCurrent }: OpenInput): Promise<ScannerDestination> {
+  async #openResource(request: OpenInput): Promise<ScannerDestination> {
+    const { input, isCurrent } = request;
     const sample = await this.#deps.sample?.(input, isCurrent);
     if (sample) return sample;
     const result = await this.resolve(input);
@@ -85,12 +93,51 @@ export class ScannerService {
     const { resource, manualCapture } = result;
     const readRoute = readOnlyRoute(resource, manualCapture);
     if (readRoute) return { route: readRoute };
+    const refused = await this.#confirmFuture(request, resource);
+    if (refused) return refused;
+    return this.#continueCapture(request, resource, manualCapture);
+  }
+  async #continueCapture(
+    request: OpenInput,
+    resource: ScannerResource,
+    manualCapture: boolean,
+  ): Promise<ScannerDestination> {
+    const { input, eventId, isCurrent } = request;
     await this.#deps.ovitrap.draftBuffer.persist(this.#deps.ovitrap, eventId);
     if (!isCurrent() || !(await this.#startCapture(resource, eventId, manualCapture)))
       return { error: "unavailable" };
     const current = await this.resolve(input);
     return isCurrent() && stillMatches(current, resource)
       ? { route: { name: "ovitrapCapture" } }
+      : { error: "unavailable" };
+  }
+  async #futureTask(resource: ScannerResource) {
+    return this.#inTurn((turn) => this.#deps.futureTask?.(resource, turn) ?? Promise.resolve(null));
+  }
+  async #confirmFuture(
+    request: OpenInput,
+    resource: ScannerResource,
+  ): Promise<ScannerDestination | null> {
+    const warning = await this.#futureTask(resource);
+    if (warning && "error" in warning) return warning;
+    if (!warning) return null;
+    if (!request.isCurrent()) return { error: "unavailable" };
+    if (!(await request.confirmFuture?.(warning))) return { cancelled: true };
+    return this.#recheckFuture(request, { warning, resource });
+  }
+  async #recheckFuture(
+    request: OpenInput,
+    original: { readonly warning: FutureTaskWarning; readonly resource: ScannerResource },
+  ): Promise<ScannerDestination | null> {
+    const { warning, resource } = original;
+    if (!request.isCurrent()) return { error: "unavailable" };
+    const current = await this.#futureTask(resource);
+    if (current && "error" in current) return current;
+    if (current && (current.taskId !== warning.taskId || current.dueDate !== warning.dueDate))
+      return { error: "unavailable" };
+    const resolved = await this.resolve(request.input);
+    return request.isCurrent() && stillMatches(resolved, resource)
+      ? null
       : { error: "unavailable" };
   }
   /** A new trap is not downloaded yet, so its label is not looked up: it only has to be a free ovitrap label. */

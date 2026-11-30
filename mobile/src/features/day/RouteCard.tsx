@@ -11,6 +11,7 @@ import { distanceMessage } from "./format-distance.ts";
 import type { DayTask } from "./domain.ts";
 import { displayPointCode } from "./point-code.ts";
 import { ACTION_KEYS, markerState } from "./presentation.ts";
+import { timingMessage } from "./task-timing.ts";
 
 interface Props {
   readonly row: DayTask;
@@ -19,6 +20,9 @@ interface Props {
   readonly onDirections: () => void;
   readonly onStart: () => void;
 }
+function canStartTask(row: DayTask): boolean {
+  return row.timing?.canStart ?? row.completion !== "complete";
+}
 
 /** One point of the route: what to do, its state, how far it is, and the two things you can do. */
 export function RouteCard({ row, isActing, navigationFailed, onDirections, onStart }: Props) {
@@ -26,7 +30,8 @@ export function RouteCard({ row, isActing, navigationFailed, onDirections, onSta
   const locale = useLocale();
   const distance = row.distanceM === null ? null : distanceMessage(row.distanceM, locale);
   const state = markerState(row);
-  const isDone = row.completion === "complete";
+  const canStart = canStartTask(row);
+  const timing = timingMessage(row, locale);
   return (
     <View className="gap-3 rounded-card border border-line bg-surface p-4" style={kitShadow.card}>
       <View className="flex-row items-start justify-between gap-3">
@@ -47,7 +52,10 @@ export function RouteCard({ row, isActing, navigationFailed, onDirections, onSta
         <Badge tone="critical" icon="alert" label={t("mobile.day.highRisk")} />
       ) : null}
       {row.task.reference ? <AppText tone="secondary">{row.task.reference}</AppText> : null}
-      {isDone ? null : (
+      {timing && timing.key !== state.key ? (
+        <Badge tone="warning" icon="clock" label={t(timing.key, timing.params)} />
+      ) : null}
+      {!canStart ? null : (
         <View className="gap-3">
           <SecondaryButton
             icon={Navigation}

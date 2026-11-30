@@ -27,13 +27,14 @@ export interface ScheduleFilter {
   week: string;
   day?: string;
   courier?: string;
+  page?: number;
   pageSize: number;
 }
 
 /** Tasks of a week (or a day) with the load per courier. Server-side filters only. */
 export function scheduleOptions(client: ApiClient, identity: SessionIdentity, f: ScheduleFilter) {
   const options = orgScopedQueryOptions(identity, {
-    key: ["schedule", "list", f.week, f.day ?? "", f.courier ?? "", f.pageSize],
+    key: ["schedule", "list", f.week, f.day ?? "", f.courier ?? "", f.pageSize, f.page ?? 1],
     queryFn: async ({ signal }) =>
       unwrap(
         await client.GET("/api/v1/schedule/", {
@@ -41,6 +42,7 @@ export function scheduleOptions(client: ApiClient, identity: SessionIdentity, f:
             query: {
               week: f.week,
               page_size: f.pageSize,
+              ...(f.page ? { page: f.page } : {}),
               ...(f.day ? { day: f.day } : {}),
               ...(f.courier ? { courier: f.courier } : {}),
             },

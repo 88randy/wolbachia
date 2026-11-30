@@ -7,6 +7,7 @@ import { useDayLocation } from "./use-day-location.ts";
 import { useDayRefresh } from "./use-day-refresh.ts";
 import { captureLocalDate } from "./capture-local-date.ts";
 import { DEFAULT_TIME_ZONE } from "../../sync/format-time.ts";
+import { planDay } from "./day-plan.ts";
 
 function useDayView() {
   const { day, engine, auth } = useServices();
@@ -69,6 +70,7 @@ function dayCalendarContext(
 ) {
   return {
     today: captureLocalDate(now.toISOString(), organization?.timezone ?? DEFAULT_TIME_ZONE),
+    timeZone: organization?.timezone ?? DEFAULT_TIME_ZONE,
     epiWeek: organization?.epi_week ?? null,
   };
 }
@@ -84,7 +86,8 @@ function useDayProgress(state: DayState, location: ReturnType<typeof useDayLocat
     epiWeek: calendar.epiWeek,
   });
   const selected = progress.tasks.find((row) => row.task.id === state?.navigation?.pointId) ?? null;
-  return { ...progress, selected, ...calendar };
+  const plan = planDay(progress.tasks, { ...calendar, now });
+  return { ...progress, ...plan, selected, ...calendar };
 }
 
 /** Auth owns lock visibility; cached content survives refresh without claiming a successful read. */

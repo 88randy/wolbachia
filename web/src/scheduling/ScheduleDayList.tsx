@@ -17,6 +17,8 @@ import { CenterChip } from "./CenterChip";
 import { ScheduleLegend } from "./ScheduleLegend";
 import { useQuadrantCodes } from "./use-directories";
 import type { Plan } from "./use-plan";
+import { TaskLateness } from "./TaskLateness";
+import { useTaskClock } from "./use-task-clock";
 
 type Task = Schemas["Task"];
 
@@ -55,6 +57,7 @@ export function ScheduleDayList({
   const can = useCan();
   const formatDay = useFormatCalendarDate();
   const codeOf = useQuadrantCodes();
+  const clock = useTaskClock();
   const groups = groupByQuadrant(tasks, codeOf);
   const hasNoRisk = groups.length > 0 && groups.every((group) => group.risk === "none");
   if (plan.courier === undefined) {
@@ -117,6 +120,10 @@ export function ScheduleDayList({
                 <span className="text-xs text-ink-2">
                   <Reason group={group} />
                 </span>
+                <TaskLateness
+                  task={{ date: group.date, is_completed: group.done === group.total }}
+                  clock={clock}
+                />
               </span>
               <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink tabular-nums">
                 {ACTION_ORDER.filter((action) => (group.actions[action] ?? 0) > 0).map((action) => {

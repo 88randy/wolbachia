@@ -7,14 +7,17 @@ import { ScannerSession } from "./scanner-session.ts";
  * Lock and background hide the camera; any session or token change only retires the scan in
  * flight (the camera keeps reading, so nothing is lost silently). Unmount retires everything.
  */
-export function useScannerLifecycle() {
+export function useScannerLifecycle(onRetire?: () => void) {
   const { auth, tokens } = useServices();
   const session = useRef(new ScannerSession()).current;
   const revision = useRef(0);
+  const retireWarning = useRef(onRetire);
+  retireWarning.current = onRetire;
   const [isCameraVisible, setCamera] = useState(false);
   const retire = useCallback(() => {
     revision.current++;
     session.cancel();
+    retireWarning.current?.();
   }, [session]);
   const stop = useCallback(() => {
     retire();

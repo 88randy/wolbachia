@@ -2,6 +2,13 @@
 import type { AreaCatalog } from "../area.ts";
 
 export const field = {
+  "field.day.overdueHours": "Atrasada {count} h",
+  "field.day.overdueDays": "Atrasada {count} días",
+  "field.day.overdueDaysOne": "Atrasada {count} día",
+  "field.day.scheduledFor": "Programado para el {day}",
+  "field.scan.earlyWarning":
+    "Esta revisión está programada para el {day}. Si la capturas hoy no cuenta como la tarea de la semana.",
+  "field.scan.continue": "Continuar",
   "field.action.cancel": "Cancelar",
   "field.action.done": "Listo",
   "field.action.next": "Siguiente",

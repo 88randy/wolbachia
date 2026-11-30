@@ -9,6 +9,7 @@ import { readScannerResources } from "./resource-source.ts";
 import { resolveBagEntry } from "./bag-entry.ts";
 import type { SampleService } from "../samples/service.ts";
 import { sampleScannerRoute } from "./sample-route.ts";
+import { readFutureTask } from "./future-task.ts";
 
 export function createScanner(
   db: SqlExecutor,
@@ -17,6 +18,7 @@ export function createScanner(
     readonly ovitrapCheck: OvitrapService;
     readonly ovitrapLifecycle?: LifecycleService;
     readonly samples?: SampleService;
+    readonly now?: () => Date;
   },
 ) {
   const { ovitrapCheck: ovitrap, ovitrapLifecycle: lifecycle, samples } = captures;
@@ -28,6 +30,8 @@ export function createScanner(
     read: () => bundle.captureLifecycleSource(),
     resources: async (turn) => withPoolCodes(await readScannerResources(db, turn), labels),
     bag: (input, turn) => resolveBagEntry(db, turn, input),
+    futureTask: (resource, turn) =>
+      readFutureTask({ db, turn, resource, now: (captures.now ?? (() => new Date()))() }),
     ovitrap,
     lifecycle,
   });
