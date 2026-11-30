@@ -6,6 +6,7 @@ import { writeErrorKey } from "../../outbox/write-error-key.ts";
 import { DraftBuffer } from "./draft-buffer.ts";
 import type { DraftPatch } from "./draft-buffer.ts";
 import type { ShiftOpenService, ShiftSnapshot } from "./service.ts";
+import type { RecoveryDraft } from "./domain.ts";
 
 /** A monotonic request sequence prevents stale reads from publishing after refresh or unmount. */
 export class ShiftSnapshotReader {
@@ -102,29 +103,53 @@ function useShiftActions(buffer: DraftBuffer, refresh: () => Promise<void>) {
   );
   return { errorKey, isBusy, run, setError };
 }
+function useBufferEdits(
+  buffer: DraftBuffer,
+  snapshot: ReturnType<typeof useShiftSnapshot>,
+  setError: (key: MessageKey) => void,
+) {
+  const { shiftOpen } = useServices();
+  const persist = () => {
+    snapshot.setState((current) => (current === null ? null : buffer.merge(current)));
+    void buffer
+      .persist(shiftOpen)
+      .then(snapshot.refresh)
+      .catch(() => {
+        setError("mobile.storage.saveFailed");
+      });
+  };
+  const edit = (patch: DraftPatch) => {
+    buffer.edit(patch);
+    persist();
+  };
+  const editRecovery = (patch: Partial<Pick<RecoveryDraft, "odometer" | "note">>) => {
+    const shiftId = snapshot.state?.recoveryShift?.shift_id;
+    if (!shiftId) return;
+    buffer.editRecovery({ shiftId, ...patch });
+    persist();
+  };
+  return { edit, editRecovery };
+}
 /** Persist every edit; buffer failed writes until an explicit retry or the next successful action. */
 export function useM04() {
   const { shiftOpen } = useServices();
   const buffer = useRef(new DraftBuffer()).current;
   const [readError, setReadError] = useState<MessageKey | null>(null);
-  const { state, setState, refresh } = useShiftSnapshot(buffer, setReadError);
-  const actions = useShiftActions(buffer, refresh);
-  const edit = (patch: DraftPatch) => {
-    buffer.edit(patch);
-    setState((current) => (current === null ? null : buffer.merge(current)));
-    void buffer
-      .persist(shiftOpen)
-      .then(refresh)
-      .catch(() => {
-        actions.setError("mobile.storage.saveFailed");
-      });
-  };
+  const snapshot = useShiftSnapshot(buffer, setReadError);
+  const actions = useShiftActions(buffer, snapshot.refresh);
+  const edits = useBufferEdits(buffer, snapshot, actions.setError);
   return {
-    state,
-    edit,
-    refresh,
+    ...snapshot,
+    ...edits,
     service: shiftOpen,
     ...actions,
+    recover: () =>
+      actions.run(async () => {
+        const recovered = await shiftOpen.recover();
+        const shiftId = recovered.draft?.recovery?.shiftId;
+        if (shiftId && recovered.recoveryShift?.shift_id !== shiftId)
+          buffer.completeRecovery(shiftId);
+      }),
     errorKey: actions.errorKey ?? readError,
   };
 }

@@ -1,4 +1,4 @@
-import { KvStore, setStatement } from "../../db/kv-store.ts";
+import { KvStore, setStatement, removeStatement } from "../../db/kv-store.ts";
 import type { SqlExecutor, SqlStatement } from "../../db/sql.ts";
 import { readText } from "../../db/sql.ts";
 import { toOutboxEvent } from "../../outbox/outbox-event.ts";
@@ -76,13 +76,59 @@ export class ShiftOpenStore {
       },
     ]);
   }
-  openStatements(draft: OpenShiftDraft): readonly SqlStatement[] {
+  openStatements(draft: OpenShiftDraft, guard: SqlStatement): readonly SqlStatement[] {
     return [
       {
-        sql: "UPDATE shift_open_state SET draft = ?, opening_event_id = ? WHERE slot = 1 AND opening_event_id IS NULL",
-        params: [JSON.stringify(draft), draft.openingEventId],
+        sql: `UPDATE shift_open_state SET draft = (SELECT ? WHERE EXISTS(${guard.sql})), opening_event_id = ? WHERE slot = 1 AND opening_event_id IS NULL`,
+        params: [JSON.stringify(draft), ...(guard.params ?? []), draft.openingEventId],
+      },
+      removeStatement("shift_recovery_boundary"),
+    ];
+  }
+  recoveryStatements(
+    guard: SqlStatement,
+    boundary: { readonly openingEventId: string; readonly closedAt: string },
+  ): readonly SqlStatement[] {
+    return [
+      {
+        sql: `INSERT INTO kv(key,value) VALUES('shift_recovery_boundary',
+      (SELECT ? WHERE EXISTS(${guard.sql}))) ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+        params: [JSON.stringify(boundary), ...(guard.params ?? [])],
       },
     ];
+  }
+  async saveRecoveryDraft(draft: OpenShiftDraft, guard: SqlStatement): Promise<void> {
+    await this.#db.runAtomically([
+      {
+        sql: `UPDATE shift_open_state SET draft=(SELECT ? WHERE EXISTS(${guard.sql}))
+      WHERE slot=1 AND opening_event_id IS NULL`,
+        params: [JSON.stringify(draft), ...(guard.params ?? [])],
+      },
+    ]);
+  }
+  async recoveryEventId(previous: string | undefined, uuid: () => string): Promise<string> {
+    if (!previous) return uuid();
+    const [row] = await this.#db.query("SELECT local_status FROM outbox_event WHERE id=?", [
+      previous,
+    ]);
+    return row?.local_status === "rejected" || row?.local_status === "in_review"
+      ? uuid()
+      : previous;
+  }
+  async parkedRecoveryClose(shiftId: string): Promise<OutboxEvent | null> {
+    const [row] = await this.#db.query(
+      "SELECT * FROM outbox_event WHERE type='shift.close' AND shift_id=? AND local_status='error' ORDER BY seq LIMIT 1",
+      [shiftId],
+    );
+    return row ? toOutboxEvent(row) : null;
+  }
+  async openingTime(now: Date, openingEventId: string): Promise<string> {
+    const saved = await this.#kv.get("shift_recovery_boundary");
+    const boundary =
+      saved === null ? null : (JSON.parse(saved) as { openingEventId: string; closedAt: string });
+    const previous =
+      boundary?.openingEventId === openingEventId ? Date.parse(boundary.closedAt) + 1 : 0;
+    return new Date(Math.max(now.getTime(), previous)).toISOString();
   }
   async catalog(): Promise<ChecklistCatalog | null> {
     const value = await this.#kv.get(CATALOG_KEY);

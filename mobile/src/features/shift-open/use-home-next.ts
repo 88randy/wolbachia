@@ -4,6 +4,9 @@ import { homeLock, lockReasonKey } from "./home-lock.ts";
 import { homeNext } from "./home-next.ts";
 import type { HomeNext } from "./home-next.ts";
 import type { M04Model } from "./use-m-04.ts";
+import type { TranslateParams } from "../../i18n/translate.ts";
+import type { Route } from "../../navigation/routes.ts";
+import { useRecoveryParams } from "./use-recovery-params.ts";
 
 export interface HomeNextModel {
   readonly next: HomeNext;
@@ -11,10 +14,27 @@ export interface HomeNextModel {
   readonly go: (() => void) | null;
   /** The real reason when the next step is a blocker; replaces the card body. */
   readonly reasonKey: MessageKey | null;
+  readonly reasonParams?: TranslateParams;
+  readonly actionKey?: MessageKey;
 }
 
 function blockedReason(next: HomeNext, model: M04Model): MessageKey | null {
-  return next === "blocked" ? lockReasonKey(homeLock(model.state)) : null;
+  if (next !== "blocked") return null;
+  return model.state?.gate === "recover"
+    ? "field.open.recoveryBlocked"
+    : lockReasonKey(homeLock(model.state));
+}
+
+function blockedAction(model: M04Model, push: (route: Route) => void): (() => void) | null {
+  if (model.state?.gate === "recover")
+    return () => {
+      push({ name: "closeShift" });
+    };
+  if (model.state?.gate === "map")
+    return () => {
+      void model.run(() => model.service.prepareMap());
+    };
+  return null;
 }
 
 function useOpeningStarter(model: M04Model): (isRejected: boolean) => void {
@@ -32,31 +52,28 @@ function useOpeningStarter(model: M04Model): (isRejected: boolean) => void {
 export function useHomeNext(model: M04Model): HomeNextModel {
   const { push } = useNavigation();
   const next = homeNext(model.state);
+  const reasonParams = useRecoveryParams(model.state?.recoveryShift);
   const startOpening = useOpeningStarter(model);
+  const start = () => {
+    startOpening(false);
+  };
+  const retry = () => {
+    startOpening(true);
+  };
   const actions: Readonly<Record<HomeNext, (() => void) | null>> = {
-    openShift: () => {
-      startOpening(false);
-    },
-    resume: () => {
-      startOpening(false);
-    },
-    retry: () => {
-      startOpening(true);
-    },
-    // Only a missing map can be fixed from home; any other blocker has no button.
-    blocked:
-      model.state?.gate === "map"
-        ? () => {
-            void model.run(() => model.service.prepareMap());
-          }
-        : null,
+    openShift: start,
+    resume: start,
+    retry,
+    recover: retry,
+    blocked: blockedAction(model, push),
     route: () => {
       push({ name: "day" });
     },
     loading: null,
-    closed: () => {
-      startOpening(false);
-    },
+    closed: start,
   };
-  return { next, go: actions[next], reasonKey: blockedReason(next, model) };
+  const reasonKey = blockedReason(next, model);
+  const actionKey =
+    reasonKey === "field.open.recoveryBlocked" ? "courier.tile.closeDay" : undefined;
+  return { next, go: actions[next], reasonKey, reasonParams, actionKey };
 }

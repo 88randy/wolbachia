@@ -10,12 +10,7 @@ import { DepartureSummary } from "./DepartureSummary.tsx";
 import { SaveFeedback } from "./SaveFeedback.tsx";
 import type { ShiftSnapshot } from "./service.ts";
 import type { M04Model } from "./use-m-04.ts";
-
-function deliveryKey(status: string) {
-  if (status === "sent") return "field.open.deliverySent";
-  if (status === "in_review") return "field.open.deliveryReview";
-  return "field.open.deliverySaved";
-}
+import { deliveryKey } from "./domain.ts";
 
 /** After "Salir": the shift is open on the phone. One button leads to the route. */
 export function OpenedShift({
@@ -37,7 +32,11 @@ export function OpenedShift({
         isRejected ? (
           <PrimaryButton
             icon={PencilLine}
-            label={t("field.open.fix")}
+            label={t(
+              opening.result?.code === "shift_already_open"
+                ? "field.open.recoveryTitle"
+                : "field.open.fix",
+            )}
             disabled={model.isBusy}
             onPress={() => {
               void model.run(() => model.service.restartRejected());
@@ -61,7 +60,7 @@ export function OpenedShift({
         title={t(isRejected ? "field.open.rejectedTitle" : "field.open.openedTitle")}
         body={t(isRejected ? "field.open.rejectedBody" : "field.open.openedBody")}
       />
-      <InfoNotice tone={isRejected ? "danger" : "info"} message={t(deliveryKey(opening.status))} />
+      <InfoNotice tone={isRejected ? "danger" : "info"} message={t(deliveryKey(opening))} />
       <DepartureSummary state={state} />
     </ScreenScaffold>
   );

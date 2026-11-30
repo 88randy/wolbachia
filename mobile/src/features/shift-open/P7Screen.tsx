@@ -42,7 +42,12 @@ export function P7Screen({ model }: { readonly model: M04Model }) {
       <StepQuestion title={t("field.open.readyQuestion")} hint={t("field.open.readyHint")} />
       <DepartureSummary state={state} />
       {isSevere ? <InfoNotice tone="danger" message={t("field.open.severeNotice")} /> : null}
-      {isBlocked ? <InfoNotice tone="warning" message={t(`field.open.gate.${gate}`)} /> : null}
+      {isBlocked ? (
+        <InfoNotice
+          tone="warning"
+          message={t(gate === "recover" ? "field.open.recoveryGate" : `field.open.gate.${gate}`)}
+        />
+      ) : null}
       {isMapFailed ? (
         <SecondaryButton
           icon={RotateCw}

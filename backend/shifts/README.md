@@ -1,5 +1,35 @@
 # shifts
 
+## Lost-shift recovery (#383)
+
+Bootstrap and every normal sync changes page carry optional nullable root
+`open_shift: {shift_id, code, motorcycle_code, opened_at_device, current_start_km}`.
+The reader registered from `ShiftsConfig.ready()` returns only the requesting
+courier's OPEN Shift in the authenticated organization under the existing courier
+lock. `field_sync` imports no shift domain code. Revoked/final no-pull pages
+return null. The snapshot participates in bootstrap content/ETag hashing; opening
+and closing change it. This follows `sample_capture`: root contract version 2
+and BundleProducer versions stay unchanged for additive optional metadata.
+
+Recovery queues an ordinary `shift.close` with the server Shift UUID, required
+odometer and optional note before the new opening. `close_shift` authorizes the
+courier and organization, regardless of opening device. `Shift.device` keeps the
+opening device and `closed_event.device` records the closing device, including
+same-courier device replacement. No force-close endpoint, permission or new event
+is added. The phone stores the snapshot in KV, gates foreign-to-local openings
+unless a local close is pending, and re-bootstraps on `shift_already_open`.
+
+Review preparation and execution dispatch exact `shift.open`/`shift.close` types;
+unknown types raise instead of falling through to close. Regression coverage:
+`tests/test_shift_review_dispatch_383.py` and the open-shift recovery tests.
+
+If a fresh recovery close ends a shift while an earlier close remains in review,
+the earlier item's inspection reports `can_accept=false` with `shift_not_open`.
+Acceptance returns `409 review_blocked`; the supervisor can resolve that item with
+the existing explicit void action (`201`, terminal `voided`). The immutable
+original event remains `in_review`, without an effect receipt, and the recovery
+close keeps its closing event, odometer and provenance.
+
 ## Review integration (#113)
 
 NEW in_review open/close creates no Shift/check/block or lifecycle change. Severe

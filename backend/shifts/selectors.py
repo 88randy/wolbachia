@@ -5,9 +5,29 @@ from uuid import UUID
 
 from django.db.models import Max, QuerySet
 
+from field_sync.envelope import BatchContext
 from organizations.models import Organization
 from shifts.extensions import ODOMETER_READERS
-from shifts.models import Motorcycle, Shift
+from shifts.models import Motorcycle, Shift, ShiftStatus
+
+
+def open_shift_snapshot(batch: BatchContext) -> dict[str, Any] | None:
+    """Read only this courier's open shift while sync/bootstrap holds its courier lock."""
+    shift = (
+        Shift.objects.for_org(batch.organization)
+        .filter(courier=batch.user, status=ShiftStatus.OPEN)
+        .select_related("motorcycle")
+        .first()
+    )
+    if shift is None:
+        return None
+    return {
+        "shift_id": str(shift.pk),
+        "code": shift.code,
+        "motorcycle_code": shift.motorcycle.code,
+        "opened_at_device": shift.opened_at_device.isoformat(),
+        "current_start_km": shift.odometer_open_km,
+    }
 
 
 @dataclass(frozen=True)

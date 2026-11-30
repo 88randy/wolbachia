@@ -21890,6 +21890,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/SampleCaptureSnapshot'
           nullable: true
+        open_shift:
+          allOf:
+          - $ref: '#/components/schemas/OpenShiftSnapshot'
+          nullable: true
         cursor:
           type: string
         catalog_version:
@@ -22698,6 +22702,10 @@ components:
         sample_capture:
           allOf:
           - $ref: '#/components/schemas/SampleCaptureSnapshot'
+          nullable: true
+        open_shift:
+          allOf:
+          - $ref: '#/components/schemas/OpenShiftSnapshot'
           nullable: true
         assignments:
           type: array
@@ -30552,6 +30560,30 @@ components:
     NullEnum:
       enum:
       - null
+    OpenShiftSnapshot:
+      type: object
+      description: Self-owned open shift for recovery through the ordinary shift.close
+        event.
+      properties:
+        shift_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        motorcycle_code:
+          type: string
+        opened_at_device:
+          type: string
+          format: date-time
+        current_start_km:
+          type: integer
+          minimum: 0
+      required:
+      - code
+      - current_start_km
+      - motorcycle_code
+      - opened_at_device
+      - shift_id
     OperationalDevice:
       type: object
       properties:

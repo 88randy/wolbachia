@@ -47,6 +47,12 @@ import {
 } from "../samples/projection.ts";
 import type { LifecycleSourceRequest } from "../ovitrap-lifecycle/types.ts";
 import type { EvidenceIdentity } from "../../attachments/evidence-session.ts";
+import {
+  openShiftStatements,
+  clearOpenShift,
+  invalidateOpenShift,
+  needsOpenShiftBootstrap,
+} from "../shift-open/recovery-projection.ts";
 import { LOCATED_ASSIGNMENTS } from "./task-locations.ts";
 import { INVALIDATE_ATTACHMENTS } from "../../attachments/schema.ts";
 import { setStatement, removeStatement, KV_KEYS } from "../../db/kv-store.ts";
@@ -66,6 +72,7 @@ import {
   removeMissingTasks,
   upsertManifest,
   removeManifest,
+  removeMissingManifests,
 } from "./projection-statements.ts";
 import type { AssignedTask, BundleMeta, DayCache, MapManifest, ProjectionChange } from "./types.ts";
 import {
@@ -181,16 +188,14 @@ export class DayStore {
       INVALIDATE_ATTACHMENTS,
       removeMissingTasks(bundle.tasks.map((task) => task.id)),
       ...bundle.tasks.map((task) => upsertTask(task)),
-      {
-        sql: "UPDATE day_map_manifest SET removed=1 WHERE id NOT IN (SELECT value FROM json_each(?))",
-        params: [JSON.stringify(bundle.manifests.map((manifest) => manifest.asset_id))],
-      },
+      removeMissingManifests(bundle.manifests.map((manifest) => manifest.asset_id)),
       ...bundle.manifests.map((manifest) => upsertManifest(manifest)),
       bundleMetadata(bundle.meta),
       ...courierBundleStatements(body),
       ...supplyBundleStatements(body, handle),
       ...releaseBundleStatements(body, handle),
       ...sampleBundleStatements(body, handle),
+      ...openShiftStatements(body, handle, "bootstrap"),
       ...trainingBundleStatements(body, handle),
       ...publishCaptureContext(body, handle, "bootstrap"),
       suppliesBootstrapReadiness(body),
@@ -219,6 +224,7 @@ export class DayStore {
       ...supplyChangeStatements(body, handle),
       ...releaseChangeStatements(body, handle),
       ...sampleChangeStatements(body, handle),
+      ...openShiftStatements(body, handle, "changes"),
       ...trainingChangeStatements(body, handle),
       ...publishCaptureContext(body, handle, "changes"),
     ];
@@ -232,6 +238,7 @@ export class DayStore {
       invalidateSupplyProjection,
       invalidateReleaseProjection,
       invalidateSampleProjection,
+      invalidateOpenShift,
       invalidateTrainingProjection,
       revokeCaptureScope(),
     ]);
@@ -243,12 +250,14 @@ export class DayStore {
       invalidateSupplyProjection,
       invalidateReleaseProjection,
       invalidateSampleProjection,
+      invalidateOpenShift,
       invalidateTrainingProjection,
       INVALIDATE_ATTACHMENTS,
     ]);
   }
   /** Missing supply readiness also covers upgrades without changing released migrations. */
   async needsBootstrap(includeLifecycle = true): Promise<boolean> {
+    if (includeLifecycle && (await needsOpenShiftBootstrap(this.#db))) return true;
     if (includeLifecycle && (await needsTrainingBootstrap(this.#db))) return true;
     const rows = await this.#db.query(
       `SELECT 1 FROM kv WHERE key IN (?,?,?) AND value='true'
@@ -280,6 +289,7 @@ export class DayStore {
       ...clearSupplyProjection,
       ...clearReleaseProjection,
       ...clearSampleProjection,
+      clearOpenShift,
       ...clearTrainingProjection,
       removeStatement("history_projection_ready"),
       ...invalidateCaptureContext,

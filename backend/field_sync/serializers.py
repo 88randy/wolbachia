@@ -199,6 +199,16 @@ class CaptureContextSerializer(serializers.Serializer[Any]):
     grants = MeScopeSerializer(many=True)
 
 
+class OpenShiftSnapshotSerializer(serializers.Serializer[Any]):
+    """Self-owned open shift for recovery through the ordinary shift.close event."""
+
+    shift_id = serializers.UUIDField()
+    code = serializers.CharField()
+    motorcycle_code = serializers.CharField()
+    opened_at_device = serializers.DateTimeField()
+    current_start_km = serializers.IntegerField(min_value=0)
+
+
 class ChangesSerializer(serializers.Serializer[Any]):
     cursor = serializers.CharField(allow_null=True)
     reviews = ReviewChangeSerializer(many=True)
@@ -208,6 +218,7 @@ class ChangesSerializer(serializers.Serializer[Any]):
     next_change_at = serializers.DateTimeField(allow_null=True)
     capture_context = CaptureContextSerializer(required=False, allow_null=True)
     sample_capture = SampleCaptureSnapshotSerializer(required=False, allow_null=True)
+    open_shift = OpenShiftSnapshotSerializer(required=False, allow_null=True)
     assignments = ProducerChangeSerializer(many=True)
     supplies = SupplyChangeSerializer(many=True)
     permits = PermitChangeSerializer(many=True)
@@ -232,6 +243,7 @@ class BootstrapSerializer(serializers.Serializer[Any]):
     scope_revision = serializers.CharField()
     capture_context = CaptureContextSerializer(required=False, allow_null=True)
     sample_capture = SampleCaptureSnapshotSerializer(required=False, allow_null=True)
+    open_shift = OpenShiftSnapshotSerializer(required=False, allow_null=True)
     cursor = serializers.CharField()
     catalog_version = serializers.CharField()
     rules_version = serializers.CharField()

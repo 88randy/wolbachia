@@ -28,7 +28,7 @@ from rest_framework import serializers
 
 from accounts.models import Device, User
 from field_sync.codes import UNSUPPORTED_EVENT_TYPE, UNSUPPORTED_SCHEMA_VERSION
-from field_sync.envelope import EventEnvelope
+from field_sync.envelope import BatchContext, EventEnvelope
 from field_sync.exceptions import EventNeedsReview, EventRejected
 from field_sync.models import FieldEvent
 from organizations.models import Organization
@@ -119,6 +119,22 @@ def register(handler: EventHandler) -> None:
 type EnvelopeCheck = Callable[[Organization, User, EventEnvelope], EventNeedsReview | None]
 
 ENVELOPE_CHECKS: list[EnvelopeCheck] = []
+
+type OpenShiftReader = Callable[[BatchContext], dict[str, Any] | None]
+
+OPEN_SHIFT_READERS: list[OpenShiftReader] = []
+
+
+def register_open_shift_reader(reader: OpenShiftReader) -> None:
+    """Register the shift owner's read-only self snapshot reader from AppConfig.ready()."""
+    if OPEN_SHIFT_READERS:
+        raise ImproperlyConfigured("An open shift reader is already registered.")
+    OPEN_SHIFT_READERS.append(reader)
+
+
+def read_open_shift(batch: BatchContext) -> dict[str, Any] | None:
+    """Read the self snapshot under the caller's existing courier transaction lock."""
+    return OPEN_SHIFT_READERS[0](batch) if OPEN_SHIFT_READERS else None
 
 
 def register_envelope_check(check: EnvelopeCheck) -> None:

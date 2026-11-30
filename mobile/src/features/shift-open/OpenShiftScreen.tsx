@@ -8,10 +8,14 @@ import { P6Screen } from "./P6Screen.tsx";
 import { P7Screen } from "./P7Screen.tsx";
 import { useM04 } from "./use-m-04.ts";
 import type { M04Model } from "./use-m-04.ts";
+import { RecoveryShiftScreen } from "./RecoveryShiftScreen.tsx";
 
 function stepScreen(model: M04Model) {
-  if (model.state?.opening) return <P7Screen model={model} />;
-  switch (model.state?.draft?.step) {
+  const state = model.state;
+  if (!state) return null;
+  if (state.recoveryShift && !state.opening) return <RecoveryShiftScreen model={model} />;
+  if (state.opening) return <P7Screen model={model} />;
+  switch (state.draft?.step) {
     case "motorcycle":
       return <P4Screen model={model} />;
     case "checklist":

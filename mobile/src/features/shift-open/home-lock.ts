@@ -22,5 +22,6 @@ export function lockReasonKey(lock: HomeLock): MessageKey | null {
   if (lock.kind === "none") return null;
   if (lock.kind === "noShift") return "courier.home.needsShift";
   if (lock.gate === "severe") return "courier.home.lockSevere";
+  if (lock.gate === "recover") return "field.open.recoveryGate";
   return `field.open.gate.${lock.gate}`;
 }

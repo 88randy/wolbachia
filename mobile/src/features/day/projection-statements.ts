@@ -62,3 +62,9 @@ export function removeManifest(change: ProjectionChange): SqlStatement {
     params: [change.resource_id, change.resource_version, change.sequence],
   };
 }
+export function removeMissingManifests(ids: readonly string[]): SqlStatement {
+  return {
+    sql: "UPDATE day_map_manifest SET removed=1 WHERE id NOT IN (SELECT value FROM json_each(?))",
+    params: [JSON.stringify(ids)],
+  };
+}

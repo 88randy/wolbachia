@@ -5,6 +5,55 @@ checklist, odometer/map preparation and departure gate. See `mobile/README.md`
 for the existing behavior, unavailable production map/photo seams and device limits.
 An opening stored on the phone is distinct from server receipt or review.
 
+## Recover an open shift after phone data loss (#383)
+
+Bootstrap and every changes page publish optional `open_shift` metadata through
+the existing DayStore transaction. Its KV snapshot is owner/session/scope bound;
+a full bootstrap hydrates this consumer after an upgrade, and revocation clears
+only the downloaded snapshot. No SQLite schema or transport changes are needed.
+
+An own server shift that differs from the local opening blocks the opening wizard.
+The recovery notice shows the actual shift/motorcycle codes and opening date in
+the organization's time zone. A required closing odometer and optional note stay
+in the existing durable opening draft. Failed local writes retain visible input,
+bound to the original server shift identity. Recovery queues ordinary `shift.close`
+with the server UUID. The screen shows its downloaded opening odometer, warns on
+a decreased closing reading and blocks Continue until that reading is corrected.
+Inputs are disabled while saving. Only a successful close explicitly resolves
+buffered edits still targeting that recovery; removed or changed snapshots do not
+discard unsaved input. A close returned for review can still be edited and retried.
+Pending or accepted closes suppress the gate. An errored close offers retry of
+that exact immutable event through the existing outbox transition; unrelated
+parked events remain unchanged. Rejected or reviewed closes permit a fresh
+recovery event while retaining original evidence.
+
+The close and its next-opening time boundary commit together. That boundary names
+the exact opening event, survives restart and is consumed atomically by that open,
+whose `device_time` is strictly later even with an unchanged/corrected device clock.
+A background projection change invalidates the original opening/closing SQL guard.
+`shift_already_open` uses explicit recovery: a successful full bootstrap precedes
+replacing its rejected draft; bootstrap failure preserves the original draft/event.
+
+If the phone retains a non-rejected opening A and downloads a different open
+shift B, Home blocks recovery until A is locally closed. The notice names B and
+offers only "Close day" for A; the opening wizard never exposes an editable
+recovery form while A retains the local slot. A queued or sent local close takes
+precedence over the recovery gate on Home. Starting again then releases A's slot
+through the existing local-close path, allowing ordinary recovery of B. Superseding
+A without a local close remains deferred to #393; no SQLite migration is added.
+
+`shift-recovery.test.ts` covers the gate/bypasses, server UUID and event ordering,
+deferred projection race, bootstrap failure/fallback, terminal-close retries,
+failed-input ownership and file-backed restart. Native rendering, TalkBack, Android
+force-stop and live-API/device qualification remain unrun.
+`shift-recovery-superseded.test.ts` covers the retained-opening blocker and the
+local-close/start/recover/reopen journey with B's server UUID.
+`shift-recovery-ui.test.ts` covers the blocker copy and single close-day action,
+the absence of a recovery form for a retained opening,
+read-only saving inputs and opening-odometer guidance/Continue gating in both
+languages and themes at 130% text. These are native host-prop checks, not device
+or visual qualification.
+
 ## Coherent gate read and original proof (#253)
 
 `ShiftOpenService.read()` preserves its public ShiftSnapshot result. It delegates

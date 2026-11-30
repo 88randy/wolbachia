@@ -9,6 +9,7 @@ export interface Check {
 }
 export type Step = "motorcycle" | "checklist" | "odometer" | "maps";
 export interface OpenShiftDraft {
+  readonly recovery?: RecoveryDraft;
   readonly clientShiftId: string;
   readonly openingEventId: string;
   readonly catalogVersion: string;
@@ -19,6 +20,12 @@ export interface OpenShiftDraft {
   readonly photoRefs: readonly string[];
   readonly note: string;
   readonly step: Step;
+}
+export interface RecoveryDraft {
+  readonly shiftId: string;
+  readonly closeEventId: string;
+  readonly odometer: string;
+  readonly note: string;
 }
 export type ChecklistItem = Pick<
   Schemas["SnapshotItem"],
@@ -106,6 +113,7 @@ export function isMapReady(map: MapPreparation | null): boolean {
   );
 }
 export type Gate =
+  | "recover"
   | "closed"
   | "motorcycle"
   | "unconfigured"

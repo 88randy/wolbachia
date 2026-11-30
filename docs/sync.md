@@ -136,6 +136,7 @@ subject/provenance does not reconstruct a dissociated Session.user.
 - `results` has one entry per event, **in request order**. `code` is `accepted` for accepted events. The phone shows plain-language text from `packages/i18n` (keys `sync.result.<camelCase code>`); the API never returns user-facing text.
 - `changes.reviews` are the courier's own review items (rejected or in-review events) after `cursor`. Send the returned `cursor` in the next request. `has_more: true` means "pull again now" (a long backlog is paged, `API_CURSOR_PAGE_SIZE`, default 100). **Deviation from the issue contract:** `has_more` was added; without it the phone cannot tell a full page from the end.
 - `changes.catalog_version` and `changes.rules_version` are the `version` hashes of `/field/catalog/` and `/field/rules/`. When one differs from the phone's, it downloads that snapshot (`If-None-Match`).
+- Every normal page repeats the optional nullable root `changes.open_shift`, including empty pages; see [lost-shift recovery](#lost-shift-recovery-383). Final/revoked no-pull pages return null.
 - The nine domain arrays and root `changes.capture_context` are specified in [bootstrap and projection recovery](#bootstrap-and-projection-recovery-b-13-110) and [paired current capture context](#paired-current-capture-context-289); they do not change event verdicts.
 - The phone validates the 200 shape before applying it. A malformed response retries with backoff; missing per-event results become transient failures, while valid results and cursor bookkeeping commit atomically.
 - A **final upload** (below) answers with `X-Session-Revoked: true` and an empty `changes` (`cursor`, versions `null`).
@@ -410,6 +411,40 @@ A shift is the courier's day. The phone generates the shift UUID and sends it as
 
 **`shift.close`** (schema 1): `shift_id` required; payload `{odometer_km: int, note?: str}`. `shift_not_open` when the shift does not exist, is another courier's or another organization's (the same answer) or is already closed. An odometer below the open reading retains the source `in_review` (`odometer_decreased`) without closing the Shift; the immutable captured values are not lost. The threshold is "any decrease" [ASSUMPTION; a rule parameter if the client wants a tolerance].
 
+#### Lost-shift recovery (#383)
+
+Bootstrap and every normal changes page expose optional nullable root `open_shift`:
+`{shift_id: UUID, code: str, motorcycle_code: str, opened_at_device: datetime,
+current_start_km: int} | null`. It is the requesting courier's own OPEN Shift in
+the authenticated organization, observed under the request's existing courier
+lock. Null means no open shift; legacy omission is unavailable. No other courier's
+or organization's shift is exposed. Final/revoked no-pull pages return null.
+
+`ShiftsConfig.ready()` registers the reader through a field-sync hook, following
+the `sample_capture` ownership pattern; `field_sync` does not import `shifts`.
+This is root metadata, not a BundleProducer or CourierChange kind. The root
+`BOOTSTRAP_SCHEMA_VERSION` stays 2 and producer versions stay unchanged: the
+optional additive field preserves existing decoders and cursor contracts, as
+with `sample_capture` (#139). Its actual content participates in `bundle_version`
+and the ETag, so opening or closing a shift changes both.
+
+The phone persists the snapshot in KV in its existing projection transaction;
+there is no SQLite migration. Before opening, a snapshot that does not match the
+phone's own local opening requires recovery unless a local close of that shift
+is pending. The notice identifies the shift code, motorcycle and opening date.
+The courier supplies the required close odometer and an optional note, then the
+phone queues an ordinary `shift.close` with the server `shift_id` and a
+`device_time` strictly before the new `shift.open`. Existing validation and review
+rules still apply. A `shift_already_open` rejection requests a full bootstrap and
+returns to the same recovery instead of repeating the correction loop. Rejected
+events show rejection copy rather than promising automatic delivery.
+
+Closing is authorized by organization and courier, not opening-device identity:
+another device of the same courier can close the shift. The original opening
+device stays on `Shift.device`; the closing device is retained on
+`Shift.closed_event.device`. No new event, permission, office close or automatic
+close is introduced. #389 motorcycle changes remain outside this contract.
+
 **Events that name a shift.** Every other event with a `shift_id` (except `record.void`, which may correct an event of any day) is checked first: a shift that does not exist, is another courier's or another organization's is `rejected` `shift_not_open`; a closed shift accepts events whose `device_time` is not after `closed_at_device` (offline work often reaches the server after the close) and stores later ones `in_review` `captured_after_shift_close` (no operational effects, `ctx.review_code` set). `shift_not_open` is only ever a rejection. The check is a registered envelope check (`field_sync.registry.register_envelope_check`, registered by `shifts` in `AppConfig.ready()`); with none registered the pipeline validates nothing. Handlers that must not run outside a shift (`track.segment`, #370) also require `shift_id`, which the pipeline cannot know.
 
 **Ordering.** Inside one batch events are processed by `(device_time, id)`, so an open and its close work in any array order. Across batches the phone sends its outbox in order. A close/child with a proven owned pending typed parent is retained `in_review` with `causal_parent_pending`; unknown/foreign/ambiguous parents keep the existing safe denial. No parent row/FK or automatic child replay is invented. Two events with the same `device_time` are ordered by id, which is arbitrary: the app must not stamp an open and its close with the same instant.
@@ -639,7 +674,8 @@ administrator's later revocation. Admin includes it for explicit delegation.
 
 Response fields are `bundle_version`, `schema_version`, `generated_at`,
 `scope_revision`, `cursor`, `catalog_version`, `rules_version`, `next_change_at`,
-`map_manifest_ready`, `capture_context` (#289), followed by these fixed sections in order: `assignments`,
+`map_manifest_ready`, `capture_context` (#289), optional nullable `sample_capture`
+(#139) and `open_shift` (#383), followed by these fixed sections in order: `assignments`,
 `supplies`, `permits`, `eligibility`, `history`, `map_manifests`, `quadrants`,
 `sampling_points`, `ovitraps`. Every section is
 present as a list, even when its dependency has no producer. Catalog/rules versions,
@@ -669,7 +705,7 @@ tests the recovery contract, not actual phone storage.
 
 A revoked phone still has only its explicitly authorized one final sync upload:
 it gets empty reviews and all nine typed arrays, null cursor/configuration versions
-and next_change_at/capture_context, and false has_more. Bootstrap never consumes or grants that
+and next_change_at/capture_context/open_shift, and false has_more. Bootstrap never consumes or grants that
 upload. No new operational effects are applied to in_review events here;
 authorized acceptance and applying supported effects once are implemented by #113.
 
