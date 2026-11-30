@@ -49,6 +49,7 @@ from scheduling.permissions import SCHEDULE_READ
 
 DEFAULT_DAILY_TARGET = 40
 DAYS_PER_WEEK = 7
+COMPLETING_ACTIONS = ("place", "check")
 # Any date before the planning window (2020..2100) keeps week indexes positive.
 WEEK_ANCHOR = date(2000, 1, 5)
 
@@ -188,7 +189,7 @@ def _week_index(day: F, anchor: date) -> Func:
     return Func(
         day,
         Value(anchor, output_field=DateField()),
-        template="((%(expressions)s) / 7)",
+        template=f"((%(expressions)s) / {DAYS_PER_WEEK})",
         arg_joiner=" - ",
         output_field=IntegerField(),
     )
@@ -460,22 +461,54 @@ def _courier_task_rows(
     return rows
 
 
+def capture_day(point: SamplingPoint, event: EventEnvelope | FieldEvent) -> date:
+    """The organization-local date a capture is attributed to."""
+    return event.device_time.astimezone(ZoneInfo(point.organization.timezone)).date()
+
+
+def _week_tasks(organization: Organization, start: date) -> QuerySet[Any]:
+    return ScheduledTask.objects.filter(
+        organization=organization,
+        due_date__gte=start,
+        due_date__lt=start + timedelta(days=DAYS_PER_WEEK),
+    )
+
+
+def completion_group(organization: Organization, tasks: Iterable[ScheduledTask]) -> list[Any]:
+    """Tasks whose completion a change to `tasks` can move: same point/action in the epi week.
+
+    A new task can take over a capture from an earlier sibling (#374), so publishers of new
+    tasks feed this to `task_feed_rows`. One query per distinct epi week.
+    """
+    by_week: dict[date, list[ScheduledTask]] = {}
+    for task in tasks:
+        by_week.setdefault(week_start(organization, task.due_date), []).append(task)
+    group: list[Any] = []
+    for start, members in by_week.items():
+        completing = [task for task in members if task.action in COMPLETING_ACTIONS]
+        group.extend(task for task in members if task.action not in COMPLETING_ACTIONS)
+        if completing:
+            group.extend(
+                _week_tasks(organization, start).filter(
+                    point_id__in={task.point_id for task in completing},
+                    action__in={task.action for task in completing},
+                )
+            )
+    return group
+
+
 def completion_task_rows(
     point: SamplingPoint, event: EventEnvelope | FieldEvent
 ) -> list[dict[str, Any]]:
-    """Project the one task the source capture's local date completes (see `_completing_captures`).
+    """Project every same point/action task of the capture's epi week (see `_completing_captures`).
 
-    Current task owners are independent of the capturing courier or quadrant allocation.
-    The fan-out publisher enforces each owner's captured paired download scope.
+    Only one of them is completed by the capture, but a void or a later-created task can move
+    completion between siblings, so the whole group is published. Current task owners are
+    independent of the capturing courier or quadrant allocation; the fan-out publisher
+    enforces each owner's captured paired download scope.
     """
-    day = event.device_time.astimezone(ZoneInfo(point.organization.timezone)).date()
-    start = week_start(point.organization, day)
-    candidates = ScheduledTask.objects.filter(
-        organization=point.organization,
-        point=point,
-        action=event.type.removeprefix("ovitrap."),
-        due_date__gte=start,
-        due_date__lte=day,
-    ).order_by("-due_date")
-    tasks = ScheduledTask.objects.filter(pk__in=candidates.values("pk")[:1])
+    start = week_start(point.organization, capture_day(point, event))
+    tasks = _week_tasks(point.organization, start).filter(
+        point=point, action=event.type.removeprefix("ovitrap.")
+    )
     return task_rows(_task_projection(tasks, point.organization, start), {})

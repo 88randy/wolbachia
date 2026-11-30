@@ -2,14 +2,18 @@
 
 from dataclasses import replace
 from datetime import UTC, date, datetime, time
+from types import SimpleNamespace
 
 import pytest
-from django.db import connection
-from django.test.utils import CaptureQueriesContext
+from django.db import transaction
 from django.utils import timezone
 
+from field_sync import producers
+from field_sync.exceptions import InvalidCursorError
 from field_sync.models import FieldEvent
-from field_sync.services import bootstrap_bundle
+from field_sync.services import FanoutScope, bootstrap_bundle, fanout_courier_changes
+from geography.decisions.tasks import publish_new_task
+from ovitraps.permissions import RELOCATION_DECIDE
 from scheduling.exceptions import SchedulingConflictError
 from scheduling.models import ScheduledTask, TaskOwnership
 from scheduling.permissions import SCHEDULE_MANAGE, SCHEDULE_READ
@@ -25,7 +29,7 @@ MONDAY = date(2026, 2, 2)  # inside the same mmwr (Sun 1..Sat 7) and iso (Mon 2.
 def clock(monkeypatch):
     def set_day(field, day):
         # 18:00 UTC is noon in America/Mexico_City: the local date is `day` itself.
-        instant = datetime.combine(day, time(18), UTC)
+        instant = day if isinstance(day, datetime) else datetime.combine(day, time(18), UTC)
         monkeypatch.setattr(timezone, "now", lambda: instant)
         field.batch = replace(field.batch, sent_at=instant, received_at=instant)
         return instant
@@ -35,7 +39,12 @@ def clock(monkeypatch):
 
 def week_field(convention):
     field = setup_field()
-    field.profile.permission_codes += ["field.bootstrap", SCHEDULE_READ, SCHEDULE_MANAGE]
+    field.profile.permission_codes += [
+        "field.bootstrap",
+        SCHEDULE_READ,
+        SCHEDULE_MANAGE,
+        RELOCATION_DECIDE,
+    ]
     field.profile.save(update_fields=["permission_codes"])
     organization = field.batch.organization
     organization.epi_week = convention
@@ -106,53 +115,164 @@ def test_later_capture_in_the_week_completes_and_void_reopens(clock, convention,
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    ("convention", "day", "completes"),
+    ("convention", "day", "completes", "published"),
     [
-        ("mmwr", date(2026, 2, 7), True),  # Saturday: last mmwr day
-        ("mmwr", date(2026, 2, 8), False),  # Sunday: next mmwr week
-        ("mmwr", date(2026, 2, 1), False),  # same mmwr week, before the due date
-        ("iso", date(2026, 2, 8), True),  # Sunday: last iso day
-        ("iso", date(2026, 2, 9), False),  # Monday: next iso week
-        ("iso", date(2026, 2, 1), False),  # before the due date (previous iso week)
+        ("mmwr", date(2026, 2, 7), True, True),  # Saturday: last mmwr day
+        ("mmwr", date(2026, 2, 8), False, False),  # Sunday: next mmwr week
+        ("mmwr", date(2026, 2, 1), False, True),  # same mmwr week, before the due date
+        ("iso", date(2026, 2, 8), True, True),  # Sunday: last iso day
+        ("iso", date(2026, 2, 9), False, False),  # Monday: next iso week
+        ("iso", date(2026, 2, 1), False, False),  # before the due date (previous iso week)
     ],
 )
-def test_week_boundaries_follow_the_organization_convention(clock, convention, day, completes):
+def test_week_boundaries_follow_the_organization_convention(
+    clock, convention, day, completes, published
+):
     field = week_field(convention)
     owner = second_courier(field)
     task = owned_task(field, owner, "place", MONDAY)
     clock(field, MONDAY)
     before = bootstrap_bundle(owner)
     capture(field, clock, "place", day)
-    delivered = task_changes(owner, before["cursor"])
-    assert [row["data"]["is_completed"] for row in delivered] == ([True] if completes else [])
+    # The capture's epi week group is republished, so a same-week task shows its stored state.
+    assert completion_by_task(task_changes(owner, before["cursor"])) == (
+        {str(task.pk): completes} if published else {}
+    )
     assert schedule_completed(field, task) is completes
     assert bootstrap_completed(owner, task) is completes
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("convention", ["mmwr", "iso"])
-def test_capture_completes_only_the_latest_task_due_on_or_before_it(clock, convention):
+@pytest.mark.parametrize(
+    ("capture_day", "completed"),
+    [(date(2026, 2, 3), "monday"), (date(2026, 2, 5), "wednesday")],  # Tue -> Mon, Thu -> Wed
+)
+def test_capture_completes_only_the_latest_task_due_on_or_before_it(
+    clock, convention, capture_day, completed
+):
     field = week_field(convention)
     owner = second_courier(field)
-    monday = owned_task(field, owner, "place", MONDAY)
-    wednesday = owned_task(field, owner, "place", date(2026, 2, 4))
+    tasks = {
+        "monday": owned_task(field, owner, "place", MONDAY),
+        "wednesday": owned_task(field, owner, "place", date(2026, 2, 4)),
+    }
     clock(field, MONDAY)
     before = bootstrap_bundle(owner)
-    sent = capture(field, clock, "place", date(2026, 2, 5))
-    delivered = task_changes(owner, before["cursor"])
-    assert [(row["resource_id"], row["data"]["is_completed"]) for row in delivered] == [
-        (str(wednesday.pk), True)
-    ]
+    capture(field, clock, "place", capture_day)
+    # The whole point/action week is published, with the capture on exactly one task.
+    assert completion_by_task(task_changes(owner, before["cursor"])) == {
+        str(task.pk): name == completed for name, task in tasks.items()
+    }
+    assert {name: schedule_completed(field, task) for name, task in tasks.items()} == {
+        name: name == completed for name in tasks
+    }
+
+
+def completion_by_task(rows):
+    return {row["resource_id"]: row["data"]["is_completed"] for row in rows}
+
+
+def publish_created(field, task):
+    """The B33 publisher, inside its own fan-out transaction."""
+    quadrant = field.point.block.quadrant
+    scope = FanoutScope(field.batch.organization, quadrant.center_id, quadrant.pk)
+    with transaction.atomic(), fanout_courier_changes(scope) as emit:
+        publish_new_task(SimpleNamespace(task=task), field.membership, emit)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("convention", ["mmwr", "iso"])
+def test_a_task_created_after_a_capture_republishes_the_task_it_displaces(clock, convention):
+    field = week_field(convention)
+    capture(field, clock, "place", MONDAY)
+    owner = second_courier(field)
+    monday = owned_task(field, owner, "check", MONDAY)
+    clock(field, MONDAY)
+    cursor = bootstrap_bundle(owner)["cursor"]
+    sent = capture(field, clock, "check", date(2026, 2, 4))  # Wednesday
+    assert completion_by_task(task_changes(owner, cursor)) == {str(monday.pk): True}
+
+    wednesday = owned_task(field, owner, "check", date(2026, 2, 4))
+    publish_created(field, wednesday)
+    # The Wednesday task takes the capture; Monday must not stay completed on the phone.
+    assert completion_by_task(task_changes(owner, cursor)) == {
+        str(monday.pk): False,
+        str(wednesday.pk): True,
+    }
     assert (schedule_completed(field, monday), schedule_completed(field, wednesday)) == (
         False,
         True,
     )
+    assert (bootstrap_completed(owner, monday), bootstrap_completed(owner, wednesday)) == (
+        False,
+        True,
+    )
+
+    clock(field, date(2026, 2, 5))
+    assert ingest(field, void_event(field, sent)).status == "accepted"
+    assert completion_by_task(task_changes(owner, cursor)) == {
+        str(monday.pk): False,
+        str(wednesday.pk): False,
+    }
+    assert (schedule_completed(field, monday), schedule_completed(field, wednesday)) == (
+        False,
+        False,
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("convention", "instant", "completes"),
+    [
+        ("mmwr", datetime(2026, 2, 8, 5, 30, tzinfo=UTC), True),  # Sat 23:30 local, UTC is Sunday
+        ("mmwr", datetime(2026, 2, 8, 6, 0, tzinfo=UTC), False),  # Sun 00:00 local
+        ("iso", datetime(2026, 2, 9, 5, 30, tzinfo=UTC), True),  # Sun 23:30 local, UTC is Monday
+        ("iso", datetime(2026, 2, 9, 6, 0, tzinfo=UTC), False),  # Mon 00:00 local
+    ],
+)
+def test_week_boundary_is_the_organization_local_midnight(clock, convention, instant, completes):
+    field = week_field(convention)
+    owner = second_courier(field)
+    task = owned_task(field, owner, "place", MONDAY)
+    clock(field, MONDAY)
+    before = bootstrap_bundle(owner)
+    capture(field, clock, "place", instant)
+    assert completion_by_task(task_changes(owner, before["cursor"])) == (
+        {str(task.pk): True} if completes else {}
+    )
+    assert schedule_completed(field, task) is completes
+
+
+@pytest.mark.django_db
+def test_completion_projection_adds_one_rule_read_per_group_task(clock, django_assert_num_queries):
+    """Master's single-task call costs 3 (organization, tasks, rules); task_rows reads the
+    daily target once per row, so a week group of at most 7 tasks adds one query per extra task."""
+    field = week_field("mmwr")
+    owner = second_courier(field)
+    owned_task(field, owner, "place", MONDAY)
+    sent = capture(field, clock, "place", date(2026, 2, 2))
     stored = FieldEvent.objects.get(pk=sent.id)
-    on_due_date = replace(sent, device_time=datetime.combine(date(2026, 2, 4), time(18), UTC))
-    with CaptureQueriesContext(connection) as later:
-        assert [row["id"] for row in completion_task_rows(field.point, stored)] == [
-            str(wednesday.pk)
-        ]
-    with CaptureQueriesContext(connection) as exact:
-        completion_task_rows(field.point, on_due_date)
-    assert len(later.captured_queries) == len(exact.captured_queries)
+    point = type(field.point).objects.get(pk=field.point.pk)
+    with django_assert_num_queries(3):
+        assert len(completion_task_rows(point, stored)) == 1
+    owned_task(field, owner, "place", date(2026, 2, 4))
+    point = type(field.point).objects.get(pk=field.point.pk)
+    with django_assert_num_queries(4):
+        assert len(completion_task_rows(point, stored)) == 2
+
+
+@pytest.mark.django_db
+def test_a_phone_holding_the_previous_assignments_projection_must_bootstrap_again(monkeypatch):
+    """Rows downloaded under the old exact-date rule would keep is_completed=false for good."""
+    field = week_field("mmwr")
+    owner = second_courier(field)
+    current = producers.PRODUCERS["assignments"]
+    assert current.schema_version == 5
+    previous = replace(current, schema_version=current.schema_version - 1)
+    with monkeypatch.context() as old_server:
+        old_server.setitem(producers.PRODUCERS, "assignments", previous)
+        cursor = bootstrap_bundle(owner)["cursor"]
+    with pytest.raises(InvalidCursorError):
+        task_changes(owner, cursor)
+    assert task_changes(owner, bootstrap_bundle(owner)["cursor"]) == []

@@ -25,6 +25,7 @@ from organizations.models import Membership, Organization
 from scheduling.csv_import import SOURCES
 from scheduling.models import AssignmentVersion, ScheduledTask
 from scheduling.selectors import (
+    capture_day,
     completion_task_rows,
     courier_current_rows,
     task_query,
@@ -178,13 +179,20 @@ def emit_task_completion(
     """Publish to each current, authorized owner inside the effect's locked transaction.
 
     A validated capture's envelope precedes FieldEvent insertion, so include that pending
-    effect explicitly. Void receives the original stored event after its void marker and
-    recomputes completion from remaining effects, never from the correcting event's date.
+    effect explicitly: it completes the latest task due on or before its date, and the other
+    tasks of that point/action epi week are republished with their stored state. Void receives
+    the original stored event after its void marker and recomputes completion from remaining
+    effects, never from the correcting event's date.
     """
-    for row in completion_task_rows(point, event):
+    rows = completion_task_rows(point, event)
+    completed = None
+    if isinstance(event, EventEnvelope):
+        day = capture_day(point, event).isoformat()
+        completed = max((row["date"] for row in rows if row["date"] <= day), default=None)
+    for row in rows:
         if row["courier"]:
             payload = task_payload(row)
-            if isinstance(event, EventEnvelope):
+            if row["date"] == completed:
                 payload["is_completed"] = True
             emit(_change_input(payload, "upsert"), courier_id=UUID(row["courier"]))
 

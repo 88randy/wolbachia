@@ -168,7 +168,16 @@ the feed and reassignment: an effective place/check capture with local date d
 completes the same point/action task when due_date <= d <= the last day of
 due_date's organization epi week (core.time convention). A capture belongs only to
 the latest such task due on or before d, so a capture on a task's own date always
-completes it and never completes two tasks; the feed emits for that one task.
+completes it and never completes two tasks. Accepted cost: once a later same-week task
+is due, an earlier task can no longer be completed by captures on or after that date.
+The feed republishes EVERY same point/action task of the capture's epi week (not just
+the completed one), and so does each path that creates a place/check task after captures
+may exist (`completion_group` in `publish_new_task`, B33): a new task can take over a
+capture and the displaced sibling must reopen on the phone. generate_schedule and
+release planning need no group publish: generation never adds a place/check task for a
+week that already has that capture, and release tasks are not completed by captures.
+Assignments producer version 5 changes `is_completed` semantics, so phones that
+downloaded version 4 rows get invalid_cursor and bootstrap again (outbox kept).
 Weeks are 7-day buckets aligned on a core.time week start; a capture in the next
 epi week or before the due date completes nothing. Accepted place/check effects and voids publish assignments v3 task
 upserts inside their operational savepoint (#212), using the shared fan-out locks.
@@ -263,7 +272,11 @@ Cases live in tests/test_task_week_completion_374.py, each for mmwr and iso.
 | --- | --- |
 | Capture on due+2 completes in schedule, bootstrap and feed (one delta); replay idempotent; reassignment aborts; void reopens | later_capture_in_the_week_completes_and_void_reopens (place/check) |
 | Last day of the week completes; next week and before the due date do not | week_boundaries_follow_the_organization_convention |
-| Several same-week tasks: only the latest due on or before the capture completes; no extra queries | capture_completes_only_the_latest_task_due_on_or_before_it |
+| Several same-week tasks: only the latest due on or before the capture completes; the group is published | capture_completes_only_the_latest_task_due_on_or_before_it (Tue -> Monday, Thu -> Wednesday) |
+| Week boundary is organization-local midnight, not UTC | week_boundary_is_the_organization_local_midnight |
+| A task created after a capture republishes the sibling it displaces; void reopens both | a_task_created_after_a_capture_republishes_the_task_it_displaces |
+| completion_task_rows costs master's 3 queries (organization, tasks, rules) for one task, plus one daily-target rule read per extra group task (at most 6) | completion_projection_adds_one_rule_read_per_group_task |
+| Old projection version forces a new bootstrap | a_phone_holding_the_previous_assignments_projection_must_bootstrap_again |
 
 ## Verified APIs (no added dependencies)
 
