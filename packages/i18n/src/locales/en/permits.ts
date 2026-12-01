@@ -85,6 +85,16 @@ export const permits: Record<keyof typeof source, string> = {
   "permits.zone.longitude": "Longitude",
   "permits.zone.latitude": "Latitude",
   "permits.zone.none": "No zone recorded.",
+  "permits.zone.invalid":
+    "The recorded zone is not a valid polygon, so it cannot be drawn. Review the permit's version.",
+  "permits.zone.viewLabel": "Map of the permit's official zone",
+  "permits.zone.viewHint": "The table below lists the same vertices.",
+  "permits.zone.recenter": "Center on the zone",
+  "permits.zone.viewUnavailable":
+    "The map is not available right now. The table below lists the vertices of the zone.",
+  "permits.zone.legendLabel": "Permit zone",
+  "permits.zone.legendSolid": "Solid outline: valid",
+  "permits.zone.legendDashed": "Dashed outline: blocked",
   "permits.document.title": "Official document",
   "permits.document.download": "Download official document",
   "permits.document.failed": "We could not download the document. Try again.",

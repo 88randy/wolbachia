@@ -232,6 +232,12 @@ export const web = {
   focus: {
     ring: { width: 2, offset: 2, halo: { spread: 5, color: "rgba(26, 93, 255, 0.22)" } },
   },
+  /**
+   * Zone outline drawn over the base map (permit zone, `B06-Liberaciones` design): stroke width in
+   * px, dash and gap in multiples of the stroke width (MapLibre `line-dasharray`), fill opacity,
+   * and the length in px of the legend's line sample.
+   */
+  mapZone: { strokeWidth: 3, dash: [3, 2], fillOpacity: 0.14, sampleLength: 20 },
   motion: { fast: "150ms", normal: "200ms", easing: "ease-out", exitEasing: "ease-in" },
   chartGeometry: {
     width: 640,

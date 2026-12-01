@@ -46,3 +46,22 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
   );
   expect(overflow).toBe(0);
 }
+
+/** Lengthens every text of `main` and of the dialogs by 30 % and checks nothing overflows (WCAG 1.4.10). */
+export async function expectExpandedTextReflow(page: Page): Promise<void> {
+  await expectNoHorizontalScroll(page);
+  await page.locator('main, [role="dialog"]').evaluateAll((surfaces) => {
+    surfaces.forEach((surface) => {
+      const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? "";
+        if (text.trim()) node.textContent = `${text}${text.slice(0, Math.ceil(text.length * 0.3))}`;
+      }
+    });
+  });
+  await expectNoHorizontalScroll(page);
+  const sheet = page.getByRole("dialog");
+  if (await sheet.isVisible()) {
+    expect(await sheet.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  }
+}
