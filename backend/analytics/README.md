@@ -12,9 +12,11 @@ covers the retained sample and its genuine Reading/Lot/Release source with a
 complete paired grant. The same classified SQL population powers the compatible
 `/wolbachia-samples/?dashboard=prevalence` drill-down before filtering and paging.
 
-The response contains a total `metric` and `series:[{period,metric}]` over
-inclusive organization-local dates, grouped by day or ISO/MMWR week. Every figure
-includes percent value, positive/tested numerator/denominator, `n`, explicit
+The response contains a total `metric` and `series:[{period,epi_week?,metric}]`
+over inclusive organization-local dates, grouped by day or ISO/MMWR week. Weekly
+items include `epi_week` (`YYYY-Www`) for their period under the organization's
+ISO/MMWR convention; daily items omit it. Every figure includes percent value,
+positive/tested numerator/denominator, `n`, explicit
 exclusions, neutral empty bands, partial state, observation cutoff, exact source
 filters, Wilson 95% bounds and the informational OP10 80% target. Empty buckets
 are unknown; valid negatives produce real zero. A repeat uses only its current

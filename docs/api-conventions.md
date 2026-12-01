@@ -12,9 +12,11 @@ Organization comes from the current membership. Unauthorized area filters are
 Filters are inclusive organization-local `date_from`/`date_to` (at most 366
 days, default 84 days ending today), `granularity=day|week` (default week), and
 optional scoped UUID `center`/`quadrant`. The response is
-`{cutoff,filters,metric,series:[{period,metric}]}`. Periods are local dates or
-organization ISO/MMWR week-start dates, including empty buckets. This projection
-uses collection time, not result-entry time, and current result revisions.
+`{cutoff,filters,metric,series:[{period,epi_week?,metric}]}`. Periods are local dates
+or organization ISO/MMWR week-start dates, including empty buckets. Weekly items
+include `epi_week` (`YYYY-Www`) for that period under the organization's ISO/MMWR
+convention; daily items omit it. This projection uses collection time, not
+result-entry time, and current result revisions.
 Calendar limits that cannot represent a complete local week/next-day UTC bound
 (`date_from` before `0001-01-08`, or `date_to=9999-12-31`) return coded `400`.
 
@@ -49,12 +51,14 @@ as-of replay guarantee. Current results may change between requests.
 Send each metric's exact `link_filters` to `/api/v1/wolbachia-samples/` for its
 denominator, or `numerator_link_filters` for its numerator. These contain
 `dashboard=prevalence`, the inclusive dates and area filters, and
-`result_status=valid|positive`. The list rechecks both source-aware permissions.
-For exclusion records use the same filter set with `result_status` set to the
-exclusion key; `negative` and omitted status (all cohort records) are supported.
-These date/result filters require the dashboard flag and cannot be mixed with
-`pending_result=true` or `include_voided=true`. The explicit `voided` facet owns
-that cohort. Existing sample list commands and ordinary reads retain their wire.
+`cohort_status=valid|positive`. The list rechecks both source-aware permissions.
+For exclusion records use the same filter set with `cohort_status` set to the
+exclusion key; `negative` is also supported. For #169 consumers,
+`dashboard=prevalence` without `cohort_status` intentionally includes all cohort
+records, including voided rows. These date/cohort filters require the dashboard
+flag and cannot be mixed with `pending_result=true` or `include_voided=true`.
+The explicit `voided` facet owns that cohort. Existing sample list commands and
+ordinary reads retain their wire.
 
 This is a partial B-26 contract for #169. Operations/comparison, release and
 intervention context, frozen reports and historical bands remain. W53 #409 is

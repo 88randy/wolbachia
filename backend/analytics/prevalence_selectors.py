@@ -11,7 +11,7 @@ from django.db.models.functions import TruncDate
 
 from analytics.charts import percent, wilson_interval
 from analytics.filters import DashboardFilters
-from core.time import epi_week_start
+from core.time import epi_week_label, epi_week_start
 from lab.samples.prevalence import PREVALENCE_STATUSES, VALID_STATUSES, prevalence_samples
 from organizations.models import Membership
 from uploads.access import UploadActor
@@ -47,8 +47,8 @@ def _metric(counts: dict[str, int], filters: DashboardFilters, now: datetime) ->
         "bands": [],
         "partial": filters.date_to >= now.date(),
         "cutoff": now,
-        "link_filters": {**links, "result_status": "valid"},
-        "numerator_link_filters": {**links, "result_status": "positive"},
+        "link_filters": {**links, "cohort_status": "valid"},
+        "numerator_link_filters": {**links, "cohort_status": "positive"},
         "confidence_interval": {
             "method": "wilson",
             "level": 0.95,
@@ -121,7 +121,17 @@ def prevalence_dashboard(
                 or window.date_from != period
                 or (window.date_to - period).days != 6,
             }
-        series.append({"period": period, "metric": metric})
+        series.append(
+            {
+                "period": period,
+                **(
+                    {"epi_week": epi_week_label(period, organization.epi_week)}
+                    if filters.granularity == "week"
+                    else {}
+                ),
+                "metric": metric,
+            }
+        )
     return {
         "cutoff": now,
         "filters": filters.echo(),

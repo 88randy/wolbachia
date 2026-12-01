@@ -9216,6 +9216,12 @@ export interface components {
          * @enum {string}
          */
         CodeEnum: "incident_conflict";
+        /**
+         * @description * `valid` - valid
+         *     * `positive` - positive
+         * @enum {string}
+         */
+        CohortStatusEnum: "valid" | "positive";
         Column: {
             key: string;
             label: components["schemas"]["Label"];
@@ -15189,14 +15195,8 @@ export interface components {
             center?: string;
             /** Format: uuid */
             quadrant?: string;
-            result_status: components["schemas"]["PrevalenceLinksResultStatusEnum"];
+            cohort_status: components["schemas"]["CohortStatusEnum"];
         };
-        /**
-         * @description * `valid` - valid
-         *     * `positive` - positive
-         * @enum {string}
-         */
-        PrevalenceLinksResultStatusEnum: "valid" | "positive";
         PrevalenceMetric: {
             /** Format: double */
             value: number | null;
@@ -15218,6 +15218,7 @@ export interface components {
         PrevalencePeriod: {
             /** Format: date */
             period: string;
+            epi_week?: string;
             metric: components["schemas"]["PrevalenceMetric"];
         };
         PrevalenceTarget: {
@@ -16565,6 +16566,15 @@ export interface components {
             readonly voided_by_name?: string | null;
         };
         /**
+         * @description * `missing` - missing
+         *     * `invalid` - invalid
+         *     * `disputed` - disputed
+         *     * `positive` - positive
+         *     * `negative` - negative
+         * @enum {string}
+         */
+        ResultStatusEnum: "missing" | "invalid" | "disputed" | "positive" | "negative";
+        /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
          *     Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
@@ -17207,19 +17217,10 @@ export interface components {
             receipt: components["schemas"]["SampleReceipt"] | null;
             attempts: components["schemas"]["SampleAttempt"][];
             selected_valid_result: components["schemas"]["SampleAttempt"] | null;
-            result_status: components["schemas"]["SampleSnapshotResultStatusEnum"];
+            result_status: components["schemas"]["ResultStatusEnum"];
             numerator_eligible: boolean;
             denominator_eligible: boolean;
         };
-        /**
-         * @description * `missing` - missing
-         *     * `invalid` - invalid
-         *     * `disputed` - disputed
-         *     * `positive` - positive
-         *     * `negative` - negative
-         * @enum {string}
-         */
-        SampleSnapshotResultStatusEnum: "missing" | "invalid" | "disputed" | "positive" | "negative";
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -33815,6 +33816,18 @@ export interface operations {
                 center?: string;
                 /** @description Exact human code of the resource (for example `OV-010`); returns 0 or 1 results. Blank values are rejected. */
                 code?: string;
+                /**
+                 * @description * `valid` - valid
+                 *     * `positive` - positive
+                 *     * `negative` - negative
+                 *     * `invalid` - invalid
+                 *     * `disputed` - disputed
+                 *     * `unreceived` - unreceived
+                 *     * `missing_result` - missing_result
+                 *     * `voided` - voided
+                 *     * `unapplied` - unapplied
+                 */
+                cohort_status?: "valid" | "positive" | "negative" | "invalid" | "disputed" | "unreceived" | "missing_result" | "voided" | "unapplied";
                 /** @description * `prevalence` - prevalence */
                 dashboard?: "prevalence";
                 date_from?: string;
@@ -33828,18 +33841,6 @@ export interface operations {
                 page_size?: number;
                 pending_result?: boolean;
                 quadrant?: string;
-                /**
-                 * @description * `valid` - valid
-                 *     * `positive` - positive
-                 *     * `negative` - negative
-                 *     * `invalid` - invalid
-                 *     * `disputed` - disputed
-                 *     * `unreceived` - unreceived
-                 *     * `missing_result` - missing_result
-                 *     * `voided` - voided
-                 *     * `unapplied` - unapplied
-                 */
-                result_status?: "valid" | "positive" | "negative" | "invalid" | "disputed" | "unreceived" | "missing_result" | "voided" | "unapplied";
                 /** @description Case-insensitive search across: code. */
                 search?: string;
             };

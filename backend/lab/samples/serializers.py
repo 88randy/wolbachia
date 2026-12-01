@@ -19,10 +19,10 @@ class SampleQuerySerializer(serializers.Serializer[Any]):
     dashboard = serializers.ChoiceField(choices=["prevalence"], required=False)
     date_from = serializers.DateField(required=False)
     date_to = serializers.DateField(required=False)
-    result_status = serializers.ChoiceField(choices=["valid", *PREVALENCE_STATUSES], required=False)
+    cohort_status = serializers.ChoiceField(choices=["valid", *PREVALENCE_STATUSES], required=False)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        advanced = {"date_from", "date_to", "result_status"} & attrs.keys()
+        advanced = {"date_from", "date_to", "cohort_status"} & attrs.keys()
         if advanced and attrs.get("dashboard") != "prevalence":
             raise FieldValidationError("dashboard", "required")
         if attrs.get("dashboard") == "prevalence":

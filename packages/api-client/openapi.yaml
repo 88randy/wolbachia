@@ -20695,6 +20695,31 @@ paths:
           type: string
           maxLength: 50
       - in: query
+        name: cohort_status
+        schema:
+          enum:
+          - valid
+          - positive
+          - negative
+          - invalid
+          - disputed
+          - unreceived
+          - missing_result
+          - voided
+          - unapplied
+          type: string
+          minLength: 1
+        description: |-
+          * `valid` - valid
+          * `positive` - positive
+          * `negative` - negative
+          * `invalid` - invalid
+          * `disputed` - disputed
+          * `unreceived` - unreceived
+          * `missing_result` - missing_result
+          * `voided` - voided
+          * `unapplied` - unapplied
+      - in: query
         name: dashboard
         schema:
           enum:
@@ -20747,31 +20772,6 @@ paths:
         schema:
           type: string
           format: uuid
-      - in: query
-        name: result_status
-        schema:
-          enum:
-          - valid
-          - positive
-          - negative
-          - invalid
-          - disputed
-          - unreceived
-          - missing_result
-          - voided
-          - unapplied
-          type: string
-          minLength: 1
-        description: |-
-          * `valid` - valid
-          * `positive` - positive
-          * `negative` - negative
-          * `invalid` - invalid
-          * `disputed` - disputed
-          * `unreceived` - unreceived
-          * `missing_result` - missing_result
-          * `voided` - voided
-          * `unapplied` - unapplied
       - name: search
         required: false
         in: query
@@ -23697,6 +23697,14 @@ components:
       - incident_conflict
       type: string
       description: '* `incident_conflict` - incident_conflict'
+    CohortStatusEnum:
+      enum:
+      - valid
+      - positive
+      type: string
+      description: |-
+        * `valid` - valid
+        * `positive` - positive
     Column:
       type: object
       properties:
@@ -36853,21 +36861,13 @@ components:
         quadrant:
           type: string
           format: uuid
-        result_status:
-          $ref: '#/components/schemas/PrevalenceLinksResultStatusEnum'
+        cohort_status:
+          $ref: '#/components/schemas/CohortStatusEnum'
       required:
+      - cohort_status
       - dashboard
       - date_from
       - date_to
-      - result_status
-    PrevalenceLinksResultStatusEnum:
-      enum:
-      - valid
-      - positive
-      type: string
-      description: |-
-        * `valid` - valid
-        * `positive` - positive
     PrevalenceMetric:
       type: object
       properties:
@@ -36929,6 +36929,8 @@ components:
         period:
           type: string
           format: date
+        epi_week:
+          type: string
         metric:
           $ref: '#/components/schemas/PrevalenceMetric'
       required:
@@ -40206,6 +40208,20 @@ components:
       - void_reason_code
       - voided_at
       - voided_by
+    ResultStatusEnum:
+      enum:
+      - missing
+      - invalid
+      - disputed
+      - positive
+      - negative
+      type: string
+      description: |-
+        * `missing` - missing
+        * `invalid` - invalid
+        * `disputed` - disputed
+        * `positive` - positive
+        * `negative` - negative
     RetainedLocation:
       type: object
       description: |-
@@ -41718,7 +41734,7 @@ components:
           - $ref: '#/components/schemas/SampleAttempt'
           nullable: true
         result_status:
-          $ref: '#/components/schemas/SampleSnapshotResultStatusEnum'
+          $ref: '#/components/schemas/ResultStatusEnum'
         numerator_eligible:
           type: boolean
         denominator_eligible:
@@ -41750,20 +41766,6 @@ components:
       - server_received_at
       - source_provenance
       - voided
-    SampleSnapshotResultStatusEnum:
-      enum:
-      - missing
-      - invalid
-      - disputed
-      - positive
-      - negative
-      type: string
-      description: |-
-        * `missing` - missing
-        * `invalid` - invalid
-        * `disputed` - disputed
-        * `positive` - positive
-        * `negative` - negative
     SamplingPoint:
       type: object
       description: |-

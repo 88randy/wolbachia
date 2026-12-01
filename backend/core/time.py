@@ -44,15 +44,22 @@ def epi_week_start(day: date, convention: str) -> date:
     return day - timedelta(days=(day.weekday() + offset) % 7)
 
 
+def _mmwr_year_start_ordinal(year: int) -> int:
+    # Week one can start before date.min; ordinals preserve that boundary.
+    anchor = date(year, 1, 4)
+    return anchor.toordinal() - (anchor.weekday() + 1) % 7
+
+
 def epi_week_label(day: date, convention: str) -> str:
     """ISO/MMWR week with at least four days in week one (shared capture/planning rule)."""
     if convention == "iso":
         year, week, _day = day.isocalendar()
         return f"{year:04d}-W{week:02d}"
     year = day.year
-    if day < epi_week_start(date(year, 1, 4), convention):
+    ordinal = day.toordinal()
+    if ordinal < _mmwr_year_start_ordinal(year):
         year -= 1
-    elif day >= epi_week_start(date(year + 1, 1, 4), convention):
+    elif year < date.max.year and ordinal >= _mmwr_year_start_ordinal(year + 1):
         year += 1
-    week = (day - epi_week_start(date(year, 1, 4), convention)).days // 7 + 1
+    week = (ordinal - _mmwr_year_start_ordinal(year)) // 7 + 1
     return f"{year:04d}-W{week:02d}"

@@ -13,7 +13,7 @@ class PrevalenceLinksSerializer(serializers.Serializer[Any]):
     date_to = serializers.DateField()
     center = serializers.UUIDField(required=False)
     quadrant = serializers.UUIDField(required=False)
-    result_status = serializers.ChoiceField(choices=["valid", "positive"])
+    cohort_status = serializers.ChoiceField(choices=["valid", "positive"])
 
 
 class PrevalenceExclusionsSerializer(serializers.Serializer[Any]):
@@ -58,6 +58,7 @@ class PrevalenceMetricSerializer(serializers.Serializer[Any]):
 
 class PrevalencePeriodSerializer(serializers.Serializer[Any]):
     period = serializers.DateField()
+    epi_week = serializers.CharField(required=False)
     metric = PrevalenceMetricSerializer()
 
 

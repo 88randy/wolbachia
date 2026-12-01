@@ -27,7 +27,7 @@ FILTERS = {
     ("values", "field", "code"),
     [
         ({"date_from": "2026-02-04"}, "dashboard", "required"),
-        ({"result_status": "valid"}, "dashboard", "required"),
+        ({"cohort_status": "valid"}, "dashboard", "required"),
         ({"dashboard": "prevalence"}, "date_from", "required"),
         ({**FILTERS, "date_to": "2026-02-03"}, "date_from", "after_date_to"),
         ({**FILTERS, "date_to": "2027-02-05"}, "date_to", "range_too_long"),
@@ -77,12 +77,10 @@ def test_prevalence_list_facets_keep_valid_population_and_bounded_queries(
     assert len(many_queries) == len(one_queries)
     assert len(many_queries) <= 20
     for status, expected in (
-        ("valid", {"P122-POSITIVE", "P122-NEGATIVE"}),
-        ("positive", {"P122-POSITIVE"}),
         ("invalid", {"P122-INVALID"}),
         ("unreceived", {"P122-UNRECEIVED"}),
     ):
-        response = api_client.get(URL, {**FILTERS, "result_status": status})
+        response = api_client.get(URL, {**FILTERS, "cohort_status": status})
         assert response.status_code == 200
         assert {row["code"] for row in response.json()["results"]} == expected
     assert (

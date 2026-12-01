@@ -50,7 +50,7 @@ VALID_STATUSES = ("positive", "negative")
 
 class PrevalenceProjection(TypedDict):
     cohort_status: str
-    has_effective_source: bool
+    event_is_effective: bool
     selected_status: str | None
     selected_result: str | None
 
@@ -118,7 +118,7 @@ def prevalence_samples(
             **{f"{name}_id": values[name] for name in ("center", "quadrant") if values.get(name)}
         )
         .annotate(
-            has_effective_source=Exists(
+            event_is_effective=Exists(
                 effective_effects(FieldEvent.objects.filter(pk=OuterRef("event_id")))
             ),
             selected_status=Subquery(latest.values("status")[:1]),
@@ -127,7 +127,7 @@ def prevalence_samples(
         .annotate(
             cohort_status=Case(
                 When(event__voided_at__isnull=False, then=Value("voided")),
-                When(has_effective_source=False, then=Value("unapplied")),
+                When(event_is_effective=False, then=Value("unapplied")),
                 When(receipt__isnull=True, then=Value("unreceived")),
                 When(selected_status="valid", then=F("selected_result")),
                 When(selected_status__in=("invalid", "disputed"), then=F("selected_status")),
@@ -136,7 +136,7 @@ def prevalence_samples(
             )
         )
     )
-    status = values.get("result_status")
+    status = values.get("cohort_status")
     if status is None:
         return cast("QuerySet[WithAnnotations[WolbachiaSample, PrevalenceProjection]]", rows)
     return cast(

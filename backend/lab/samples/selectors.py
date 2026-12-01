@@ -193,9 +193,10 @@ def sample_snapshot(sample: WolbachiaSample) -> dict[str, Any]:
     attempts = [attempt_snapshot(attempt) for attempt in sample.attempts.all()]
     latest = attempts[-1] if attempts else None
     selected = latest if latest is not None and latest["status"] == "valid" else None
-    source_is_effective = getattr(sample, "has_effective_source", None)
+    # Prevalence lists precompute event effectiveness to avoid a query per snapshot.
+    event_is_effective = getattr(sample, "event_is_effective", None)
     eligible = selected is not None and (
-        source_is_effective if source_is_effective is not None else is_effective(sample.event)
+        event_is_effective if event_is_effective is not None else is_effective(sample.event)
     )
     receipt = getattr(sample, "receipt", None)
     result_status = (

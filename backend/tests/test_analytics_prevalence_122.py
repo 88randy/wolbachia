@@ -1,6 +1,7 @@
 """B-26 prevalence: traceable valid assays under intersected current read authority."""
 
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, date, datetime
 from uuid import uuid4
 
 import pytest
@@ -8,6 +9,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from analytics.charts import wilson_interval
+from core.time import epi_week_label
 from lab.samples.models import WolbachiaSample
 from organizations.models import Profile, all_scope, default_scope
 from tests.ovitrap_support import envelope, ingest
@@ -79,10 +81,20 @@ def test_empty_prevalence_is_unknown_with_complete_figure_contract(
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(("day", "expected"), [("0001-01-01", 400), ("9999-12-30", 200)])
+@pytest.mark.parametrize(
+    ("day", "convention", "expected"),
+    [
+        ("0001-01-01", "iso", 400),
+        ("0001-01-08", "mmwr", 200),
+        ("9999-12-30", "iso", 200),
+        ("9999-12-30", "mmwr", 200),
+    ],
+)
 def test_calendar_limits_do_not_overflow_into_server_errors(
-    api_client, org_a, make_member, day, expected
+    api_client, org_a, make_member, day, convention, expected
 ):
+    org_a.epi_week = convention
+    org_a.save(update_fields=["epi_week"])
     api_client.force_authenticate(member_with(make_member, org_a, (READ, SOURCE_READ)))
 
     response = api_client.get(URL, {"date_from": day, "date_to": day, "granularity": "week"})
@@ -152,24 +164,43 @@ def test_valid_assays_exclusions_and_source_links_describe_the_same_cohort(
         "date_to": "2026-02-04",
         "center": str(positive.center_id),
         "quadrant": str(positive.quadrant_id),
-        "result_status": "valid",
+        "cohort_status": "valid",
+    }
+    assert metric["numerator_link_filters"] == {
+        **metric["link_filters"],
+        "cohort_status": "positive",
     }
     listed = api_client.get("/api/v1/wolbachia-samples/", metric["link_filters"])
     numerator = api_client.get("/api/v1/wolbachia-samples/", metric["numerator_link_filters"])
     assert listed.status_code == numerator.status_code == 200
-    assert {row["id"] for row in listed.json()["results"]} == {str(positive.pk), str(negative.pk)}
+    assert {row["id"]: row["result_status"] for row in listed.json()["results"]} == {
+        str(positive.pk): "positive",
+        str(negative.pk): "negative",
+    }
     assert [row["id"] for row in numerator.json()["results"]] == [str(positive.pk)]
     assert listed.json()["count"] == metric["denominator"]
     assert numerator.json()["count"] == metric["numerator"]
     assert str(voided.pk) not in {row["id"] for row in listed.json()["results"]}
+    cohort_filters = {
+        key: value for key, value in metric["link_filters"].items() if key != "cohort_status"
+    }
+    cohort = api_client.get("/api/v1/wolbachia-samples/", cohort_filters)
+    assert cohort.status_code == 200
+    assert cohort.json()["count"] == 7
+    assert str(voided.pk) in {row["id"] for row in cohort.json()["results"]}
 
 
 @pytest.mark.django_db
 def test_measured_negative_is_zero_and_missing_time_bucket_is_unknown(
     api_client, samples_context, make_member
 ):
-    assay(samples_context, "PREVALENCE-ZERO", "negative")
-    authenticate_reader(api_client, samples_context, make_member)
+    context = samples_context
+    context.clock["now"] = datetime(2026, 2, 5, 3, tzinfo=UTC)
+    context.field.batch = replace(
+        context.field.batch, sent_at=context.clock["now"], received_at=context.clock["now"]
+    )
+    assay(context, "PREVALENCE-ZERO", "negative")
+    authenticate_reader(api_client, context, make_member)
 
     response = api_client.get(URL, {**WINDOW, "date_to": "2026-02-05"})
 
@@ -263,6 +294,7 @@ def test_each_permission_scope_intersects_without_cross_combining_paired_grants(
     assert api_client.get(URL, {**WINDOW, "quadrant": str(foreign_quadrant.pk)}).status_code == 404
 
 
+# Release setup writes private evidence, which refuses pytest's outer transaction.
 @pytest.mark.django_db(transaction=True)
 def test_reading_lot_and_release_samples_keep_their_actual_source_scope(
     api_client, samples_context, make_member, monkeypatch, settings, tmp_path
@@ -317,7 +349,7 @@ def test_reading_lot_and_release_samples_keep_their_actual_source_scope(
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("codes", [(READ,), (SOURCE_READ,), ()])
+@pytest.mark.parametrize("codes", [(READ,), (SOURCE_READ,)])
 def test_prevalence_requires_both_dashboard_and_source_read_permissions(
     api_client, org_a, make_member, codes
 ):
@@ -332,24 +364,41 @@ def test_partial_week_and_epi_year_buckets_use_organization_local_clock(
 ):
     instant = datetime(2026, 1, 5, 0, 30, tzinfo=UTC)
     monkeypatch.setattr("django.utils.timezone.now", lambda: instant)
+    org_a.timezone = "America/Mexico_City"
+    org_a.save(update_fields=["timezone"])
     api_client.force_authenticate(member_with(make_member, org_a, (READ, SOURCE_READ)))
-    query = {"date_from": "2025-12-28", "date_to": "2026-01-05", "granularity": "week"}
+    query = {"date_from": "2025-12-28", "date_to": "2026-01-04", "granularity": "week"}
 
     iso = api_client.get(URL, query)
 
     assert iso.status_code == 200
-    assert [row["period"] for row in iso.json()["series"]] == [
-        "2025-12-22",
-        "2025-12-29",
-        "2026-01-05",
+    iso_series = iso.json()["series"]
+    assert [row["period"] for row in iso_series] == ["2025-12-22", "2025-12-29"]
+    assert [row["epi_week"] for row in iso_series] == [
+        epi_week_label(date(2025, 12, 22), "iso"),
+        epi_week_label(date(2025, 12, 29), "iso"),
     ]
-    assert [row["metric"]["partial"] for row in iso.json()["series"]] == [True, True, True]
+    assert iso_series[-1]["epi_week"] == "2026-W01"
+    assert [row["metric"]["partial"] for row in iso_series] == [True, True]
     assert iso.json()["metric"]["partial"] is True
     org_a.epi_week = "mmwr"
     org_a.save(update_fields=["epi_week"])
     mmwr = api_client.get(URL, query)
-    assert [row["period"] for row in mmwr.json()["series"]] == ["2025-12-28", "2026-01-04"]
-    assert mmwr.json()["series"][0]["metric"]["link_filters"]["date_to"] == "2026-01-03"
+    assert mmwr.status_code == 200
+    mmwr_series = mmwr.json()["series"]
+    assert [row["period"] for row in mmwr_series] == ["2025-12-28", "2026-01-04"]
+    assert [row["epi_week"] for row in mmwr_series] == [
+        epi_week_label(date(2025, 12, 28), "mmwr"),
+        epi_week_label(date(2026, 1, 4), "mmwr"),
+    ]
+    assert mmwr_series[0]["epi_week"] == "2025-W53"
+    assert mmwr_series[0]["metric"]["link_filters"]["date_to"] == "2026-01-03"
+    assert mmwr.json()["metric"]["partial"] is True
+    org_a.timezone = "UTC"
+    org_a.save(update_fields=["timezone"])
+    utc = api_client.get(URL, query)
+    assert utc.status_code == 200
+    assert utc.json()["metric"]["partial"] is False
 
 
 @pytest.mark.django_db

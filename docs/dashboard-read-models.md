@@ -19,23 +19,6 @@ merged W53 PR #409 (#38), #411, #414 and the consumer contract in #169.
 This is a coherent partial delivery, **Refs #122**. It does not complete B-26 or
 unblock every W54-W56 requirement of #169. No web screens or schema migrations.
 
-## Implementation plan
-
-1. Add failing prevalence contract and source-list tests using genuine B-21 facts.
-2. Share one SQL cohort selector between the new dashboard and the compatible
-   sample list. Intersect both analytics and source-list authority over retained
-   and actual source context; never combine center/quadrant pairs across grants.
-3. Add the typed prevalence route with the existing Wilson calculation and
-   organization-local date/week buckets. Return empty buckets as unknown.
-4. Validate focused PostgreSQL suites, Ruff, format, mypy, migration drift,
-   schema/client regeneration twice, pre-commit and high-risk review.
-5. Commit and open the authorized PR with the remaining criteria explicit.
-
-Prefer reuse of canonical sample/result facts over materialized snapshots here:
-there is no frozen-report consumer in this slice. A second bands store would
-conflict with #411. Extending the legacy chart response would also affect existing
-clients without providing a typed figure contract for #169.
-
 ## Prevalence contract
 
 The API contract and consumer limitations are documented in

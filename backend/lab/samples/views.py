@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.db.models import Exists, OuterRef, QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -13,6 +13,7 @@ from core.filters import CodeLookupFilter
 from core.pagination import StandardPagination
 from core.table_filters import TableOrderingFilter, TableSearchFilter
 from core.views import OrgScopedViewSetMixin
+from field_sync.models import FieldEvent
 from lab.samples.models import WolbachiaSample
 from lab.samples.payloads import SampleCommandSerializer, SampleResultSerializer
 from lab.samples.prevalence import prevalence_samples
@@ -23,6 +24,7 @@ from lab.samples.serializers import (
     SampleSnapshotSerializer,
 )
 from lab.samples.services import SampleCommand, execute_sample_command
+from reviews.effect_receipts import effective_effects
 from uploads.access import actor_from_request
 
 
@@ -66,8 +68,8 @@ class SampleViewSet(
             return (
                 rows.filter(pk__in=cohort.values("pk"))
                 .annotate(
-                    has_effective_source=Exists(
-                        cohort.filter(Q(has_effective_source=True), pk=OuterRef("pk"))
+                    event_is_effective=Exists(
+                        effective_effects(FieldEvent.objects.filter(pk=OuterRef("event_id")))
                     )
                 )
                 .select_related("reading__bag")

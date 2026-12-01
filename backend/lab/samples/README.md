@@ -74,7 +74,7 @@ filters intersect. Both `sample.read` and `analytics.wolbachia.read` must cover 
 retained sample and its real reading, lot or release source; each action needs one
 complete paired grant. Foreign or inaccessible area filters return `404`.
 
-The optional `result_status` facet accepts `valid`, `positive`, `negative`,
+The optional `cohort_status` facet accepts `valid`, `positive`, `negative`,
 `invalid`, `disputed`, `unreceived`, `missing_result`, `voided` and `unapplied`.
 `valid` contains positive and negative samples only. Source void/unapplied states
 take precedence; among effective samples, absence of reception precedes attempt
@@ -82,7 +82,7 @@ classification. The latest explicit attempt supplies the result. Missing attempt
 invalid and disputed results enter neither numerator nor denominator. Omitting the
 facet includes the entire authorized cohort, including disclosed exclusions.
 
-These date/result filters require the explicit dashboard flag and cannot combine
+These date/cohort filters require the explicit dashboard flag and cannot combine
 with `pending_result=true` or `include_voided=true`. Ordinary sample reads retain
 their existing filters, permissions and response shape. Drill-downs retain normal
 code/search/ordering and page filters; these additional user filters narrow the
