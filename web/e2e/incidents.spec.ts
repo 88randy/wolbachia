@@ -1,8 +1,11 @@
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/test";
 import {
   THEMES,
   LANGUAGES,
   rememberPreferences,
+  animationsSettled,
   expectNoAxeViolations,
   expectNoHorizontalScroll,
 } from "./fixtures/a11y";
@@ -13,46 +16,53 @@ const MOBILE_WIDTH = 320;
 const MOBILE_HEIGHT = 800;
 const DESKTOP_WIDTH = 1280;
 const DESKTOP_HEIGHT = 1800;
+async function mockIncidentWorkspace(
+  page: Page,
+  theme: (typeof THEMES)[number],
+  language: (typeof LANGUAGES)[number],
+): Promise<void> {
+  const record = incident({
+    action_permissions: {
+      comment: true,
+      reassign: false,
+      change_severity: false,
+      close: true,
+      void: false,
+    },
+    evidence: [
+      {
+        id: PROOF,
+        is_readable: true,
+        is_verified: true,
+        verified_at: event.created_at,
+        content_type: "image/png",
+        size_bytes: 20,
+      },
+    ],
+  });
+  await rememberPreferences(page, theme, language);
+  await mockApi(page, {
+    me: makeMe({
+      permissions: ["incident.read", "incident.create", "incident.close", "field.upload"],
+      scope: { centers: { mode: "all", ids: [] }, quadrants: { mode: "all", ids: [] } },
+    }),
+  });
+  await page.route("**/api/v1/incident-types/**", (route) =>
+    route.fulfill({ json: { count: 0, next: null, previous: null, results: [] } }),
+  );
+  await page.route("**/api/v1/incidents/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === `/api/v1/incidents/${ID}/`) return route.fulfill({ json: record });
+    const results = path.endsWith("/context-options/") ? [] : [record];
+    return route.fulfill({
+      json: { count: results.length, next: null, previous: null, results },
+    });
+  });
+}
 for (const theme of THEMES) {
   for (const language of LANGUAGES) {
     test(`W6/W7 accessible journey: ${theme}, ${language}`, async ({ page }, testInfo) => {
-      const record = incident({
-        action_permissions: {
-          comment: true,
-          reassign: false,
-          change_severity: false,
-          close: true,
-          void: false,
-        },
-        evidence: [
-          {
-            id: PROOF,
-            is_readable: true,
-            is_verified: true,
-            verified_at: event.created_at,
-            content_type: "image/png",
-            size_bytes: 20,
-          },
-        ],
-      });
-      await rememberPreferences(page, theme, language);
-      await mockApi(page, {
-        me: makeMe({
-          permissions: ["incident.read", "incident.create", "incident.close", "field.upload"],
-          scope: { centers: { mode: "all", ids: [] }, quadrants: { mode: "all", ids: [] } },
-        }),
-      });
-      await page.route("**/api/v1/incident-types/**", (route) =>
-        route.fulfill({ json: { count: 0, next: null, previous: null, results: [] } }),
-      );
-      await page.route("**/api/v1/incidents/**", (route) => {
-        const path = new URL(route.request().url()).pathname;
-        if (path === `/api/v1/incidents/${ID}/`) return route.fulfill({ json: record });
-        const results = path.endsWith("/context-options/") ? [] : [record];
-        return route.fulfill({
-          json: { count: results.length, next: null, previous: null, results },
-        });
-      });
+      await mockIncidentWorkspace(page, theme, language);
       await page.setViewportSize({ width: MOBILE_WIDTH, height: MOBILE_HEIGHT });
       await page.goto("/incidents");
       await expect(page.getByRole("link", { name: "I-0033", exact: true })).toBeVisible();
@@ -110,6 +120,50 @@ for (const theme of THEMES) {
         }
       });
       await expectNoHorizontalScroll(page);
+    });
+
+    test(`W7 close confirmation is audited only after its fade ends: ${theme}, ${language}`, async ({
+      page,
+    }) => {
+      await mockIncidentWorkspace(page, theme, language);
+      await page.goto("/incidents/I-0033");
+      await page
+        .getByRole("textbox", {
+          name: language === "es-MX" ? "Motivo de cierre" : "Closing reason",
+        })
+        .fill("Resolved with verified evidence");
+      // Hold every CSS animation paused at its start, so the dialog fade is frozen at a known progress.
+      await page.addStyleTag({
+        content:
+          "*, ::before, ::after { animation-duration: 600s !important; animation-play-state: paused !important; }",
+      });
+      await page
+        .getByRole("button", {
+          name: language === "es-MX" ? "Cerrar incidente" : "Close incident",
+          exact: true,
+        })
+        .click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await page.evaluate(() => {
+        document.getAnimations().forEach((animation) => {
+          animation.currentTime = 240_000;
+        });
+      });
+      // 40% faded: the colors axe measures are blended with the backdrop, which is the #328 failure
+      // (e.g. #b84c52 on #e4d7d8, 3.57:1, on the close button in light).
+      await expect(dialog).not.toHaveCSS("opacity", "1");
+      const midFade = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      expect(midFade.violations.map((violation) => violation.id)).toEqual(["color-contrast"]);
+      expect(await page.evaluate(animationsSettled)).toBe(false);
+      await page.evaluate(() => {
+        document.getAnimations().forEach((animation) => {
+          animation.finish();
+        });
+      });
+      await expect(dialog).toHaveCSS("opacity", "1");
+      expect(await page.evaluate(animationsSettled)).toBe(true);
+      await expectNoAxeViolations(page);
     });
   }
 }

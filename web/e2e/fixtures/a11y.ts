@@ -23,19 +23,24 @@ export async function rememberPreferences(
   );
 }
 
+/**
+ * True when no finite animation is pending, running or paused. Infinite ones (skeleton, spinner)
+ * never settle and do not change the final colors. Runs in the page, so it must stay self-contained.
+ */
+export const animationsSettled = (): boolean =>
+  document
+    .getAnimations()
+    .every(
+      (animation) =>
+        animation.effect?.getComputedTiming().iterations === Infinity ||
+        animation.playState === "finished" ||
+        animation.playState === "idle",
+    );
+
 /** axe against WCAG 2.0, 2.1 and 2.2 level A and AA. */
 export async function expectNoAxeViolations(page: Page): Promise<void> {
   // Sample final rendered colors, not intermediate dialog/backdrop opacity.
-  // Infinite skeleton/spinner motion must not prevent an accessibility audit.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (animation) =>
-          animation.playState !== "running" ||
-          animation.effect?.getComputedTiming().iterations === Infinity,
-      ),
-  );
+  await page.waitForFunction(animationsSettled);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(results.violations).toEqual([]);
 }
