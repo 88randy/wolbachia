@@ -60,7 +60,6 @@ Rules:
 
 ## Field work
 
-
 | Spanish | English name in code | API / field form | Notes |
 | --- | --- | --- | --- |
 | ovitrampa | ovitrap | `ovitrap` | Trap that holds the egg paddle. Models `Ovitrap`, `OvitrapReading`; sync events `ovitrap.place|check|replace|relocate|remove`. |

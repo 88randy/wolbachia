@@ -13,10 +13,12 @@ from rest_framework.negotiation import DefaultContentNegotiation
 from rest_framework.renderers import BaseRenderer, JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle, ScopedRateThrottle
 
 from core.pagination import StandardPagination
 from core.views import OrgScopedViewSetMixin
 from reporting.models import LabelPrintReceipt
+from reporting.permissions import LABEL_PERMISSIONS
 from reporting.selectors import label_prints
 from reporting.serializers import LabelPrintReceiptSerializer, LabelQuerySerializer
 from reporting.services import LabelOptions, LabelTarget, request_label_pdf
@@ -61,7 +63,16 @@ class LabelViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[LabelPrintRece
     http_method_names = ["get", "options"]
     renderer_classes = [PDFRenderer]
     content_negotiation_class = LabelNegotiation
+    throttle_scope = "labels"
     kind = ""
+
+    @property
+    def required_permissions(self) -> dict[str, str]:
+        permission = LABEL_PERMISSIONS[self.kind]
+        return {"labels": permission, "prints": permission}
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        return [*super().get_throttles(), ScopedRateThrottle()]
 
     def finalize_response(
         self, request: Request, response: Response, *args: object, **kwargs: object
@@ -109,24 +120,19 @@ class LabelViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[LabelPrintRece
 
 class LotLabelViewSet(LabelViewSet):
     kind = "lot"
-    required_permissions = {"labels": "lot.label", "prints": "lot.label"}
 
 
 class OvitrapLabelViewSet(LabelViewSet):
     kind = "ovitrap"
-    required_permissions = {"labels": "ovitrap.label", "prints": "ovitrap.label"}
 
 
 class BagLabelViewSet(LabelViewSet):
     kind = "bag"
-    required_permissions = {"labels": "bag.label", "prints": "bag.label"}
 
 
 class ReleaseDeviceLabelViewSet(LabelViewSet):
     kind = "release-device"
-    required_permissions = {"labels": "release_device.label", "prints": "release_device.label"}
 
 
 class SampleLabelViewSet(LabelViewSet):
     kind = "sample"
-    required_permissions = {"labels": "sample.label", "prints": "sample.label"}

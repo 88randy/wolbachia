@@ -31,7 +31,8 @@ dev = [
   "mypy==2.4.1",
   "django-stubs>=6.1.2,<6.2",
   "djangorestframework-stubs>=3.18.2,<3.19",
-  "pymupdf==2.2",
+  "pypdfium2==5.15.2",
+  "types-reportlab==5.1.0.20261104",
   "zxing-cpp==3.2.0.post1",
 ]
 
@@ -104,7 +105,7 @@ django_settings_module = "config.settings.test"
 
 # Third-party packages without type information.
 [[tool.mypy.overrides]]
-module = ["celery.*", "environ.*", "factory.*", "shapely.*", "reportlab.*"]
+module = ["celery.*", "environ.*", "factory.*", "shapely.*"]
 ignore_missing_imports = true
 
 # `strict = true` cannot be set per module, so the strict flags are listed one by one.

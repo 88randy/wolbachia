@@ -5,13 +5,13 @@ from typing import Any
 from rest_framework import serializers
 
 from core.serializers import OrgScopedModelSerializer
-from reporting.models import LabelPrintReceipt
+from reporting.models import MAX_QUANTITY, PAPERS, LabelPrintReceipt
 
 
 class LabelQuerySerializer(serializers.Serializer[Any]):
     format = serializers.ChoiceField(choices=["pdf"], default="pdf")
-    quantity = serializers.IntegerField(min_value=1, max_value=200, default=1)
-    paper = serializers.ChoiceField(choices=["label", "letter"], default="label")
+    quantity = serializers.IntegerField(min_value=1, max_value=MAX_QUANTITY, default=1)
+    paper = serializers.ChoiceField(choices=PAPERS, default="label")
 
 
 class LabelPrintReceiptSerializer(OrgScopedModelSerializer):

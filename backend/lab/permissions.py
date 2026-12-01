@@ -1,5 +1,6 @@
 """Action codes; profile names never authorize a lab operation."""
 
+SAMPLE_READ = "sample.read"
 BAG_RECEIVE = "bag.receive"
 COUNT_CREATE = "egg_count.create"
 COUNT_READ = "egg_count.read"
@@ -13,7 +14,7 @@ RECOUNT_ADJUDICATE = "recount.adjudicate"
 PADDLE_REUSE = "egg_paddle.reuse"
 ANNOTATION_EXPORT = "egg_annotation.export"
 ENTOMOLOGIST_CODES = (
-    "sample.read",
+    SAMPLE_READ,
     "sample.receive",
     "sample.result_create",
     BAG_RECEIVE,

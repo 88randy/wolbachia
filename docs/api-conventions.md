@@ -898,7 +898,11 @@ credentials. Human codes print separately below the QR. The organization name,
 sanitized stored PNG and configured phone supply branding. Bag labels contain
 only actual paddle presence and nullable Yes/No egg observations, never a field
 egg count or collector identity. Missing values are not fabricated. Minimum font
-size is 7 pt; content that cannot fit returns coded `label_content_too_large`.
+size is 7 pt. Only the identity (QR and human code) is mandatory: organization name,
+phone, logo and notices are cut with an ellipsis or omitted when they do not fit, and a glyph
+the embedded font lacks is replaced by `?`, never rejected. An identity that cannot fit its
+fixed label size returns `409 label_identity_too_large` with `blocked_by`. Label requests
+share the scoped throttle `labels` (`THROTTLE_LABELS_RATE`, default `30/min` per user).
 
 `paper=label` produces one actual-size label per page; `letter` uses a grid on
 US Letter pages. Every successful PDF generation appends an immutable

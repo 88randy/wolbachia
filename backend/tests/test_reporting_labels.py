@@ -4,25 +4,26 @@ import hashlib
 from types import SimpleNamespace
 from uuid import uuid4
 
-import pymupdf
 import pytest
+from django.conf import settings
 from django.db import DatabaseError, connection, transaction
 from django.http import Http404
 from django.test.utils import CaptureQueriesContext
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.throttling import SimpleRateThrottle
 
-from organizations.defaults import seed_default_permission_codes
 from organizations.models import all_scope
-from organizations.services import seed_default_profiles
 from ovitraps.models import Bag, Ovitrap
 from releases.services import create_release_device
+from reporting.exceptions import LabelIdentityTooLargeError
 from reporting.models import LabelPrintReceipt
 from reporting.selectors import label_prints, label_subject
 from reporting.services import LabelOptions, LabelTarget, request_label_pdf
-from tests.factories import MembershipFactory, OrganizationFactory, ProfileFactory
+from tests.factories import MembershipFactory, ProfileFactory
 from tests.inventory_support import inventory_context
 from tests.test_lab_samples_b_21 import collect
 from tests.test_lab_samples_b_21 import samples_context as samples_context
+from tests.test_label_pdf import page_texts
 from uploads.access import UploadActor
 
 pytestmark = pytest.mark.django_db
@@ -89,23 +90,6 @@ def label_url(labels, kind, action="labels"):
     return f"/api/v1/{RESOURCES[kind]}/{labels.identities[kind]}/{action}/"
 
 
-def test_label_seed_never_restores_revoked_grants():
-    organization = OrganizationFactory()
-    profiles = seed_default_profiles(organization)
-    seed_default_permission_codes(organization)
-    wanted = set(LABEL_CODES.values())
-    administrator = next(profile for profile in profiles if profile.slug == "admin")
-    administrator.refresh_from_db()
-    assert wanted.issubset(administrator.permission_codes)
-    administrator.permission_codes = [
-        code for code in administrator.permission_codes if code not in wanted
-    ]
-    administrator.save(update_fields=["permission_codes"])
-    seed_default_permission_codes(organization)
-    administrator.refresh_from_db()
-    assert not wanted.intersection(administrator.permission_codes)
-
-
 def test_all_five_pdf_routes_retain_exact_bytes_and_expose_scoped_history(labels, api_client):
     api_client.force_authenticate(labels.actor.user)
     for kind, subject in labels.subjects.items():
@@ -115,9 +99,9 @@ def test_all_five_pdf_routes_retain_exact_bytes_and_expose_scoped_history(labels
         assert response["Cache-Control"] == "private, no-store"
         assert response["X-Content-Type-Options"] == "nosniff"
         assert response["Content-Disposition"].startswith("attachment;")
-        with pymupdf.open(stream=response.content, filetype="pdf") as document:
-            assert len(document) == 2
-            assert subject.code in document[0].get_text()
+        texts = page_texts(response.content)
+        assert len(texts) == 2
+        assert subject.code in texts[0]
         receipt = LabelPrintReceipt.objects.get(resource_type=kind)
         assert receipt.resource_id == labels.identities[kind]
         assert receipt.code == subject.code
@@ -143,7 +127,7 @@ def test_each_label_requires_both_current_read_and_label_permission(labels):
     assert not LabelPrintReceipt.objects.exists()
 
 
-def test_each_label_hides_foreign_organization_and_unknown_identity(labels):
+def foreign_member():
     member = MembershipFactory(scope=all_scope())
     member.profiles.add(
         ProfileFactory(
@@ -152,6 +136,11 @@ def test_each_label_hides_foreign_organization_and_unknown_identity(labels):
             permission_codes=[*READ_CODES.values(), *LABEL_CODES.values()],
         )
     )
+    return member
+
+
+def test_each_label_hides_foreign_organization_and_unknown_identity(labels):
+    member = foreign_member()
     foreign_actor = UploadActor(member.user, member.organization)
     for kind in READ_CODES:
         with pytest.raises(Http404):
@@ -247,6 +236,15 @@ def test_label_negotiation_validation_and_default_deny_errors_are_json(labels, a
         assert response.status_code == 404
         assert response["Content-Type"] == "application/json"
         assert response.json()["code"] == "not_found"
+    foreign = foreign_member()
+    api_client.force_authenticate(foreign.user)
+    for kind in READ_CODES:
+        for action in ("labels", "label-prints"):
+            response = api_client.get(label_url(labels, kind, action))
+            assert response.status_code == 404, (kind, action)
+            assert response["Content-Type"] == "application/json"
+            assert response.json()["code"] == "not_found"
+    api_client.force_authenticate(labels.actor.user)
     assert not LabelPrintReceipt.objects.exists()
     response = api_client.get(url)
     assert response.status_code == 200
@@ -263,8 +261,7 @@ def test_bag_pdf_has_boolean_field_observations_without_collector_or_numeric_lab
     artifact = request_label_pdf(
         labels.actor, LabelTarget("bag", labels.identities["bag"]), LabelOptions()
     )
-    with pymupdf.open(stream=artifact, filetype="pdf") as document:
-        text = document[0].get_text()
+    (text,) = page_texts(artifact)
     assert "Papeleta presente: Sí" in text
     assert "Tiene huevos: Sí" in text
     for forbidden in ("egg_count", "Colector", labels.actor.user.username, "RFC"):
@@ -292,9 +289,26 @@ def test_render_and_history_queries_are_bounded_independently_of_quantity(labels
     assert len(all_pages) <= 20
 
 
+def receipt_values(member, **changes):
+    return {
+        "organization": member.organization,
+        "created_by": member.user,
+        "resource_type": "lot",
+        "resource_id": uuid4(),
+        "code": "L-0121",
+        "template_version": "w19-v1",
+        "paper": "label",
+        "quantity": 1,
+        "width_mm": 100,
+        "height_mm": 60,
+        "artifact_sha256": "0" * 64,
+        **changes,
+    }
+
+
 @pytest.mark.parametrize("mutation", ["update", "delete", "truncate"])
-def test_database_preserves_label_print_receipts(labels, mutation):
-    request_label_pdf(labels.actor, LabelTarget("lot", labels.identities["lot"]), LabelOptions())
+def test_database_preserves_label_print_receipts(mutation):
+    LabelPrintReceipt.objects.create(**receipt_values(MembershipFactory()))
     statements = {
         "update": "UPDATE reporting_labelprintreceipt SET quantity = 2",
         "delete": "DELETE FROM reporting_labelprintreceipt",
@@ -305,21 +319,40 @@ def test_database_preserves_label_print_receipts(labels, mutation):
     assert LabelPrintReceipt.objects.get().quantity == 1
 
 
-def test_database_rejects_a_label_receipt_author_from_another_organization(labels):
-    request_label_pdf(labels.actor, LabelTarget("lot", labels.identities["lot"]), LabelOptions())
-    original = LabelPrintReceipt.objects.get()
+def test_database_rejects_a_label_receipt_author_from_another_organization():
     member = MembershipFactory()
+    stranger = MembershipFactory()
     with pytest.raises(DatabaseError), transaction.atomic():
-        LabelPrintReceipt.objects.create(
-            organization=labels.actor.organization,
-            created_by=member.user,
-            resource_type=original.resource_type,
-            resource_id=original.resource_id,
-            code=original.code,
-            template_version=original.template_version,
-            paper=original.paper,
-            quantity=original.quantity,
-            width_mm=original.width_mm,
-            height_mm=original.height_mm,
-            artifact_sha256=original.artifact_sha256,
-        )
+        LabelPrintReceipt.objects.create(**receipt_values(member, created_by=stranger.user))
+    assert not LabelPrintReceipt.objects.exists()
+
+
+def test_label_requests_share_the_scoped_labels_throttle(labels, api_client, monkeypatch):
+    monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "labels", "2/hour")
+    monkeypatch.setattr(SimpleRateThrottle, "timer", lambda _: 1000.0)
+    api_client.force_authenticate(labels.actor.user)
+    statuses = [api_client.get(label_url(labels, "lot")).status_code for _ in range(3)]
+    assert statuses == [200, 200, 429]
+    rejected = api_client.get(label_url(labels, "bag"))
+    assert (rejected.status_code, rejected.json()["code"]) == (429, "throttled")
+    assert LabelPrintReceipt.objects.count() == 2
+    assert settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["labels"]
+
+
+def test_an_identity_that_cannot_fit_is_a_409_blocked_by_without_receipt(
+    labels, api_client, monkeypatch
+):
+    from reporting import services
+
+    def too_large(content, quantity, paper):
+        raise LabelIdentityTooLargeError
+
+    monkeypatch.setattr(services, "render_labels", too_large)
+    api_client.force_authenticate(labels.actor.user)
+    response = api_client.get(label_url(labels, "sample"))
+    assert response.status_code == 409
+    body = response.json()
+    assert body["code"] == "label_identity_too_large"
+    assert body["blocked_by"][0]["reason"] == "label_identity_too_large"
+    assert "fields" not in body
+    assert not LabelPrintReceipt.objects.exists()

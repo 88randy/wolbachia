@@ -56,11 +56,12 @@ Python 3.13 and installation/API references were checked against
 [official installation documentation](https://docs.reportlab.com/install/open_source_installation/)
 and the [official QR implementation](https://hg.reportlab.com/hg-public/reportlab/file/tip/src/reportlab/graphics/barcode/qr.py).
 
-PyMuPDF and zxing-cpp are development-only verification dependencies: PDF
-measurement/rasterization/text extraction and an independent QR decoder. Their
-supported Python/platform wheels and image APIs are documented by
-[PyMuPDF](https://pymupdf.readthedocs.io/en/latest/installation.html) and
-[zxing-cpp](https://pypi.org/project/zxing-cpp/).
+pypdfium2 5.15.2 (BSD-3-Clause or Apache-2.0, no Python dependencies; it bundles PDFium) and
+zxing-cpp 3.2.0.post1 (Apache-2.0) are development-only verification dependencies: PDF
+measurement/rasterization/text extraction and an independent QR decoder; `types-reportlab`
+supplies the type stubs. PyMuPDF was dropped: it is AGPL-3.0 or commercial and pulled
+onnxruntime and other packages into the dev image and CI. See
+[pypdfium2](https://pypi.org/project/pypdfium2/) and [zxing-cpp](https://pypi.org/project/zxing-cpp/).
 
 [ASSUMPTION] `paper=label|letter` names the two W19 printing modes; the API did
 not previously define their wire values. `w19-v1` identifies this server label

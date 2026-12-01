@@ -5,6 +5,9 @@ from django.db import models
 from core.models import ImmutableMixin, OrgScopedModel
 from reporting.permissions import LABEL_PERMISSIONS
 
+MAX_QUANTITY = 200
+PAPERS = ("label", "letter")
+
 
 class LabelPrintReceipt(ImmutableMixin, OrgScopedModel):
     resource_type = models.CharField(
@@ -13,7 +16,7 @@ class LabelPrintReceipt(ImmutableMixin, OrgScopedModel):
     resource_id = models.UUIDField()
     code = models.CharField(max_length=50)
     template_version = models.CharField(max_length=32)
-    paper = models.CharField(max_length=6, choices=[("label", "label"), ("letter", "letter")])
+    paper = models.CharField(max_length=6, choices=[(paper, paper) for paper in PAPERS])
     quantity = models.PositiveSmallIntegerField()
     width_mm = models.PositiveSmallIntegerField()
     height_mm = models.PositiveSmallIntegerField()
@@ -32,7 +35,7 @@ class LabelPrintReceipt(ImmutableMixin, OrgScopedModel):
                 condition=models.Q(created_by__isnull=False), name="reporting_label_author"
             ),
             models.CheckConstraint(
-                condition=models.Q(quantity__gte=1, quantity__lte=200),
+                condition=models.Q(quantity__gte=1, quantity__lte=MAX_QUANTITY),
                 name="reporting_label_quantity",
             ),
             models.CheckConstraint(
@@ -40,7 +43,7 @@ class LabelPrintReceipt(ImmutableMixin, OrgScopedModel):
                 name="reporting_label_kind",
             ),
             models.CheckConstraint(
-                condition=models.Q(paper__in=["label", "letter"]), name="reporting_label_paper"
+                condition=models.Q(paper__in=list(PAPERS)), name="reporting_label_paper"
             ),
             models.CheckConstraint(
                 condition=models.Q(width_mm__gt=0, height_mm__gt=0),

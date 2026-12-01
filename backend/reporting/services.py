@@ -7,11 +7,11 @@ from uuid import UUID
 from django.db import DatabaseError, transaction
 from rest_framework.exceptions import PermissionDenied
 
-from core.exceptions import FieldValidationError
 from field_sync.services import RETRYABLE_SQLSTATES, set_batch_lock_timeout
 from organizations.exceptions import AdministrationBusyError
 from organizations.models import Organization
 from ovitraps.models import Bag
+from reporting import copy
 from reporting.models import LabelPrintReceipt
 from reporting.pdf import LABEL_SIZES, TEMPLATE_VERSION, LabelContent, render_labels
 from reporting.selectors import label_subject
@@ -30,24 +30,20 @@ class LabelTarget:
     identity: UUID
 
 
+def _yes_no(value: bool) -> str:
+    return copy.YES if value else copy.NO
+
+
 def request_label_pdf(actor: UploadActor, target: LabelTarget, options: LabelOptions) -> bytes:
     kind, identity = target.kind, target.identity
-    if type(options.quantity) is not int or not 1 <= options.quantity <= 200:
-        raise FieldValidationError("quantity", "invalid")
-    if options.paper not in {"label", "letter"}:
-        raise FieldValidationError("paper", "invalid_choice")
     subject = label_subject(actor, kind, identity)
     fields: tuple[tuple[str, str], ...] = ()
     if isinstance(subject, Bag):
         fields = (
-            ("Papeleta presente", "Sí" if subject.reading.paddle_present else "No"),
+            (copy.PADDLE_PRESENT, _yes_no(subject.reading.paddle_present)),
             (
-                "Tiene huevos",
-                ""
-                if subject.reading.has_eggs is None
-                else "Sí"
-                if subject.reading.has_eggs
-                else "No",
+                copy.HAS_EGGS,
+                "" if subject.reading.has_eggs is None else _yes_no(subject.reading.has_eggs),
             ),
         )
     organization = Organization.objects.get(pk=actor.organization.pk)

@@ -12,11 +12,16 @@ on the real retained domain context. Samples retain the source-aware selector.
 Missing actions return 403; unknown, foreign or unscoped subjects return 404.
 Only Admin receives the five new label permissions by once-only default seeding.
 
-Query: `format=pdf`, `quantity=1..200` (default1), `paper=label|letter` (default
+Query: `format=pdf`, `quantity=1..200` (default 1), `paper=label|letter` (default
 label). Rendering uses canonical ASCII QR values and separate human codes, sanitized
 organization branding and its configured phone. Bag labels retain only paddle
 presence/Yes-No observations, never field egg counts or personal details.
 Errors retain the shared coded JSON envelope even when PDF was requested.
+Only the identity (QR + human code) is mandatory: other text is cut with an ellipsis or
+omitted, unsupported glyphs become `?`, and an identity that cannot fit is `409
+label_identity_too_large` with `blocked_by`. The label is drawn once as a PDF form and
+repeated, so cost does not grow with the QR per copy. Requests use the `labels` throttle
+scope. Label copy (es-MX, an [ASSUMPTION]) lives in `reporting/copy.py`.
 
 Rendering takes no SQL locks or storage/network I/O. Before dispatch, the current
 actor is pinned in User -> Device -> Session -> Pair order, followed by the
