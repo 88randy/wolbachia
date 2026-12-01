@@ -16,5 +16,7 @@ export interface MapChromeNotices {
   /** The highest tone among the notices: warning only for real warnings. */
   readonly tone: "info" | "warning";
   readonly signature: string;
+  /** Changes when the courier asked for something that needs an answer (a locate tap that failed): the pill opens. */
+  readonly reveal: number;
   readonly children: ReactNode;
 }

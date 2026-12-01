@@ -16,6 +16,8 @@ interface Input {
   readonly notes: readonly string[];
   readonly locateNotice: ReturnType<typeof locationMessage> | null;
   readonly isOutside: boolean;
+  /** Locate taps while a location notice is showing; 0 otherwise. */
+  readonly reveal: number;
 }
 
 /** Every notice P10 used to stack above the map, counted for the pill and kept in full for its expansion. */
@@ -41,6 +43,7 @@ export function useP10Notices(input: Input): MapChromeNotices {
       hasLocate: locateNotice !== null,
     }),
     signature: active.join("|"),
+    reveal: input.reveal,
     children: <P10NoticeBody {...input} />,
   };
 }
@@ -70,4 +73,11 @@ function P10NoticeBody({ model, notes, locateNotice, isOutside }: Input) {
       {isOutside ? <InfoNotice tone="info" message={t("mobile.map.outsideQuadrant")} /> : null}
     </View>
   );
+}
+
+/** What P10 floats over the map: Mi ruta's progress and every notice in the pill. */
+export function useP10Chrome(input: Omit<Input, "reveal"> & { readonly locateTaps: number }) {
+  const reveal = input.locateNotice === null ? 0 : input.locateTaps;
+  const notices = useP10Notices({ ...input, reveal });
+  return { completed: input.model.completed, total: input.model.total, notices };
 }

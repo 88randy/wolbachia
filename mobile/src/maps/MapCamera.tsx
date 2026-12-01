@@ -1,32 +1,23 @@
 import { Camera } from "@maplibre/maplibre-react-native";
 import type { CameraRef, InitialViewState } from "@maplibre/maplibre-react-native";
-import { useEffect, useRef } from "react";
-import { SINGLE_POINT_ZOOM } from "./map-geo.ts";
+import { useRef } from "react";
 import type { LngLatPair } from "./map-types.ts";
+import { useFocusMove, useInitialFit, useLocateMove } from "./use-camera-moves.ts";
+import type { CameraFocus } from "./use-camera-moves.ts";
 
-/** Fit once when tasks arrive. Later receipts update markers without moving the user's camera. */
-export function MapCamera({
-  view,
-  hasFitTargets,
-  locateCenter,
-}: {
+interface Props {
   readonly view: InitialViewState;
   readonly hasFitTargets: boolean;
   readonly locateCenter?: LngLatPair | null;
-}) {
+  readonly focus?: CameraFocus | null;
+  readonly zoom: number;
+}
+
+/** Initial fit, "my location" and "next point" moves; nothing else moves the courier's camera. */
+export function MapCamera({ view, hasFitTargets, locateCenter, focus = null, zoom }: Props) {
   const camera = useRef<CameraRef>(null);
-  const hasFitted = useRef(false);
-  useEffect(() => {
-    if (!hasFitTargets || hasFitted.current) return;
-    hasFitted.current = true;
-    if ("bounds" in view && view.bounds)
-      camera.current?.fitBounds(view.bounds, { padding: view.padding, duration: 0 });
-    else if ("center" in view && view.center)
-      camera.current?.jumpTo({ center: view.center, zoom: view.zoom });
-  }, [view, hasFitTargets]);
-  useEffect(() => {
-    if (locateCenter)
-      camera.current?.easeTo({ center: [...locateCenter], zoom: SINGLE_POINT_ZOOM, duration: 0 });
-  }, [locateCenter]);
+  useInitialFit(camera, view, hasFitTargets);
+  useLocateMove(camera, locateCenter);
+  useFocusMove(camera, focus, zoom);
   return <Camera ref={camera} initialViewState={view} />;
 }

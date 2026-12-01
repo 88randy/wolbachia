@@ -22,6 +22,8 @@ export function MapCanvas(props: Props) {
           view={view}
           hasFitTargets={props.fitToPoints === true && props.points.length > 0}
           locateCenter={props.locateCenter}
+          focus={focusOf(props)}
+          zoom={zoom}
         />
       ) : null}
       <MapLayers
@@ -35,4 +37,10 @@ export function MapCanvas(props: Props) {
       />
     </Map>
   );
+}
+
+/** The camera target of a "next point" request, as coordinates. */
+function focusOf({ focus, points }: Pick<Props, "focus" | "points">) {
+  const point = focus ? points.find((candidate) => candidate.id === focus.id) : undefined;
+  return focus && point ? { center: [point.lng, point.lat] as const, nonce: focus.nonce } : null;
 }

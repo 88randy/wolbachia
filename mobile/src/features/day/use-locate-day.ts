@@ -25,6 +25,7 @@ export function useLocateDay(model: M06Model) {
   const [center, setCenter] = useState<LngLatPair | null>(null);
   const [isFollowing, setFollowing] = useState(false);
   const [noticeKind, setNoticeKind] = useState<string | null>(null);
+  const [taps, setTaps] = useState(0);
   const location = model.location;
   useEffect(() => {
     if (!isFollowing || location.kind !== "granted") return;
@@ -32,7 +33,8 @@ export function useLocateDay(model: M06Model) {
     setFollowing(false);
     setNoticeKind(null);
   }, [isFollowing, location]);
-  const onLocate = () =>
+  const onLocate = () => {
+    setTaps((count) => count + 1);
     void locateDay({
       requestPermission: requestLocationPermission,
       location,
@@ -43,5 +45,6 @@ export function useLocateDay(model: M06Model) {
         setFollowing(kind !== "granted" && kind !== "denied");
       },
     });
-  return { center, onLocate, notice: locateNotice(model, noticeKind) };
+  };
+  return { center, onLocate, taps, notice: locateNotice(model, noticeKind) };
 }

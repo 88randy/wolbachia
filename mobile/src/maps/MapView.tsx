@@ -92,6 +92,7 @@ function viewportOf(
     ...display,
     points: model.points,
     selectedId: model.point?.id ?? null,
+    focus: model.focus,
     onSelectPoint: model.select,
     onDeselect: model.close,
     emptyMessage: display.points.length === 0 ? display.emptyMessage : undefined,
