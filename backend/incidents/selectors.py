@@ -24,7 +24,7 @@ from organizations.models import Center, Membership, Organization
 from organizations.scope import EffectiveScope
 from organizations.selectors import filter_by_effective_scope
 from ovitraps.lifecycle.models import OvitrapIncidentLink
-from shifts.models import Motorcycle, Shift
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 
 
 def current_event(incident: Incident) -> IncidentEvent:
@@ -76,6 +76,38 @@ def scoped_incidents(member: Membership, permission: str) -> QuerySet[Incident]:
         Center.objects.filter(organization=member.organization), member, permission
     )
     return query.filter(Q(pk__in=full.values("pk")) | Q(quadrant__isnull=True, center__in=centers))
+
+
+def motorcycle_use_incident_codes(
+    member: Membership, shift: Shift, uses: list[ShiftMotorcycleUse]
+) -> dict[UUID, list[str]]:
+    """Codes of the readable, non-voided incidents reported about each use's motorcycle.
+
+    The link is the immutable capture of `incident.report`: same shift, `resource_ref` of kind
+    motorcycle and that motorcycle, `device_time` within the use (both ends inclusive, because the
+    phone sends the report atomically with the change). Unreadable incidents are left out.
+    """
+    rows = list(
+        scoped_incidents(member, "incident.read")
+        .filter(
+            source_event__shift_id=shift.pk,
+            source_event__payload__resource_ref__kind="motorcycle",
+            source_event__payload__resource_ref__id__in=[str(use.motorcycle_id) for use in uses],
+        )
+        .exclude(state="voided")  # type: ignore[misc]  # annotated by projected_incidents
+        .order_by("device_time", "pk")
+        .values_list("code", "device_time", "source_event__payload__resource_ref__id")
+    )
+    return {
+        use.pk: [
+            code
+            for code, at, motorcycle_id in rows
+            if motorcycle_id == str(use.motorcycle_id)
+            and use.started_at_device <= at
+            and (use.ended_at_device is None or at <= use.ended_at_device)
+        ]
+        for use in uses
+    }
 
 
 def latest_types(organization: Organization) -> QuerySet[IncidentTypeVersion]:
