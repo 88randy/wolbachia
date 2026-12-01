@@ -39,8 +39,11 @@ facts BEFORE removing constraints or data. With one matching use per Shift and
 only opening checks, it restores the old uniques and removes only the derived
 schema; original shifts/events/checks remain byte-for-byte equivalent.
 
-Tests: `test_motorcycle_use_model_389.py`, `test_motorcycle_use_migration_389.py`,
-`test_motorcycle_use_attribution_389.py`, `test_motorcycle_use_readers_389.py`.
+Tests: `test_motorcycle_use_model_389.py`, `test_motorcycle_use_attribution_389.py`
+and `test_motorcycle_use_readers_389.py`. Migration coverage stays in the registered
+`test_review_migrations_113.py` owner:
+`test_migration_backfills_open_and_closed_shifts_and_roundtrip_retains_original_provenance`
+and `test_migration_reverse_refuses_discarding_new_use_facts`.
 Migration APIs follow [Django 5.2 migration operations](https://docs.djangoproject.com/en/5.2/ref/migration-operations/);
 guards follow [PostgreSQL 18 triggers](https://www.postgresql.org/docs/18/sql-createtrigger.html).
 
