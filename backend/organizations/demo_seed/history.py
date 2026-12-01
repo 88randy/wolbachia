@@ -32,7 +32,7 @@ from organizations.demo_seed.field import demo_id
 from organizations.models import Membership, Organization
 from ovitraps.models import Bag, Ovitrap, OvitrapReading, PlacementAttempt
 from rules.selectors import list_parameters_with_current, to_number
-from shifts.models import Motorcycle, Shift
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 
 WEEKS = 8  # weeks of readings before the current week
 SEED = 358
@@ -232,6 +232,27 @@ class _Writer:
         for shift, code in zip(ordered, codes, strict=True):
             shift.code = code
         Shift.objects.bulk_create(ordered)
+        ShiftMotorcycleUse.objects.bulk_create(
+            [
+                ShiftMotorcycleUse(
+                    id=demo_id(f"hist:shift-use:{shift.pk}"),
+                    organization_id=shift.organization_id,
+                    created_by_id=shift.created_by_id,
+                    shift_id=shift.pk,
+                    motorcycle_id=shift.motorcycle_id,
+                    sequence=1,
+                    started_event_id=shift.opened_event_id,
+                    started_at_device=shift.opened_at_device,
+                    start_km=shift.odometer_open_km,
+                    reason_code="",
+                    note=shift.open_note,
+                    ended_event_id=shift.closed_event_id,
+                    ended_at_device=shift.closed_at_device,
+                    end_km=shift.odometer_close_km,
+                )
+                for shift in ordered
+            ]
+        )
         FuelLoad.objects.bulk_create(self.fuel_loads)
 
 

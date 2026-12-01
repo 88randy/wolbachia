@@ -12,8 +12,8 @@ from reviews.effect_receipts import effective_effects
 from rules.selectors import list_parameters_with_current, to_number
 from shifts.access import lock_motorcycle
 from shifts.codes import MOTORCYCLE_UNKNOWN, ODOMETER_DECREASED, SHIFT_NOT_OPEN
-from shifts.models import Motorcycle, Shift
-from shifts.selectors import highest_recorded_km
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
+from shifts.selectors import highest_recorded_km, motorcycle_use_at
 
 MIN_KEY = "fuel_efficiency_min_km_l"
 MAX_KEY = "fuel_efficiency_max_km_l"
@@ -34,9 +34,10 @@ def apply_fuel_load(ctx: EventContext, values: dict[str, Any]) -> None:
         ).first()
         if shift is None:
             raise EventRejected(SHIFT_NOT_OPEN)
-        if shift.motorcycle_id != locked.pk:
+        use = motorcycle_use_at(shift, ctx.envelope.device_time)
+        if use is None or use.motorcycle_id != locked.pk:
             raise EventRejected(FUEL_MOTORCYCLE_MISMATCH)
-        review_signal = _insert_fuel(ctx, shift, values)
+        review_signal = _insert_fuel(ctx, use, values)
     # Leave the lock's nested savepoint normally so sync can keep provisional evidence.
     if review_signal is not None:
         raise review_signal
@@ -109,11 +110,11 @@ def _comparable_baseline(
 
 
 def _insert_fuel(
-    ctx: EventContext, shift: Shift, values: dict[str, Any]
+    ctx: EventContext, use: ShiftMotorcycleUse, values: dict[str, Any]
 ) -> EventNeedsReview | None:
     thresholds = _thresholds(ctx)
-    baseline = _comparable_baseline(ctx, shift.motorcycle, values)
-    previous_km = highest_recorded_km(shift.motorcycle)
+    baseline = _comparable_baseline(ctx, use.motorcycle, values)
+    previous_km = highest_recorded_km(use.motorcycle)
     if ctx.review_authorization is not None:
         from fleet.review_facts import frozen_comparison
 
@@ -139,7 +140,7 @@ def _insert_fuel(
     from fleet.review_facts import calculation_facts
 
     ctx.observed_facts.update(
-        deepcopy(calculation_facts(ctx, shift.motorcycle, (baseline, thresholds, previous_km)))
+        deepcopy(calculation_facts(ctx, use.motorcycle, (baseline, thresholds, previous_km)))
     )
     ctx.observed_facts["fuel_assessment"] = {
         "efficiency_km_l": None if efficiency is None else str(efficiency),
@@ -150,8 +151,8 @@ def _insert_fuel(
         organization=ctx.organization,
         created_by=ctx.user,
         event_id=ctx.envelope.id,
-        shift=shift,
-        motorcycle=shift.motorcycle,
+        shift=use.shift,
+        motorcycle=use.motorcycle,
         **{key: value for key, value in values.items() if key != "motorcycle_id"},
         receipt_pending=values["receipt_upload_id"] is None,
         efficiency_km_l=efficiency,

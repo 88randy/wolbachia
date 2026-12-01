@@ -130,6 +130,8 @@ def test_two_couriers_opening_the_same_motorcycle_at_once_leave_exactly_one_open
 def test_the_database_lets_only_one_of_two_racing_open_shifts_of_a_motorcycle_in(
     org_a: Organization,
 ) -> None:
+    from shifts.models import ShiftMotorcycleUse
+
     template = ShiftFactory(organization=org_a, is_closed=True)
     couriers = [UserFactory(), UserFactory()]
     events = [
@@ -140,7 +142,7 @@ def test_the_database_lets_only_one_of_two_racing_open_shifts_of_a_motorcycle_in
     def insert_open_shift(courier: Any, opened_event: Any) -> Any:  # noqa: ANN401
         try:
             with transaction.atomic():
-                return Shift.objects.create(
+                shift = Shift.objects.create(
                     code=f"JOR-{uuid.uuid4().hex[:8]}",
                     organization=org_a,
                     courier=courier,
@@ -150,6 +152,17 @@ def test_the_database_lets_only_one_of_two_racing_open_shifts_of_a_motorcycle_in
                     opened_event_id=opened_event.pk,
                     odometer_open_km=1,
                 )
+                ShiftMotorcycleUse.objects.create(
+                    organization=org_a,
+                    created_by=courier,
+                    shift=shift,
+                    motorcycle=template.motorcycle,
+                    sequence=1,
+                    started_event=opened_event,
+                    started_at_device=shift.opened_at_device,
+                    start_km=shift.odometer_open_km,
+                )
+                return shift
         finally:
             connection.close()
 

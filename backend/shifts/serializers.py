@@ -29,6 +29,10 @@ class ShiftSerializer(OrgScopedModelSerializer):
     (`opened_event`, `closed_event`) carry the server receipt time. No user-facing text."""
 
     motorcycle_code = serializers.CharField(source="motorcycle.code", read_only=True)
+    # Keep the existing schema default after moving the conditional uniqueness off Shift.
+    status = serializers.ChoiceField(
+        choices=ShiftStatus.choices, read_only=True, default=ShiftStatus.OPEN
+    )
     checks = MotorcycleCheckSerializer(many=True, read_only=True)
 
     class Meta:

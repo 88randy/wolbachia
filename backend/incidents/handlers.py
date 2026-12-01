@@ -99,7 +99,9 @@ def _require_source_evidence(ctx: EventContext, data: dict[str, Any], minimum: i
 
 def _source_context(ctx: EventContext, data: dict[str, Any]) -> ResourceContext:
     try:
-        return resource_context(ctx.organization, data, ctx.envelope.shift_id)
+        return resource_context(
+            ctx.organization, data, ctx.envelope.shift_id, device_time=ctx.envelope.device_time
+        )
     except Http404:
         # Supplied foreign references must not be disguised as ambiguous local captures.
         if data.get("scope") or data.get("resource_ref"):

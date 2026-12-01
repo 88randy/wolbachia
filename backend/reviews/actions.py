@@ -154,7 +154,9 @@ def reference_sources(source: FieldEvent) -> set[UUID]:
         from incidents.selectors import resource_context
 
         try:
-            context = resource_context(source.organization, source.payload, source.shift_id)
+            context = resource_context(
+                source.organization, source.payload, source.shift_id, device_time=source.device_time
+            )
         except Http404:
             context = None
         if context is not None and context.marker is not None:
@@ -310,7 +312,10 @@ def _require_incident_accept_scope(actor: UploadActor, item: ReviewItem, kind: s
 
         try:
             source_context = resource_context(
-                actor.organization, item.field_event.payload, item.field_event.shift_id
+                actor.organization,
+                item.field_event.payload,
+                item.field_event.shift_id,
+                device_time=item.field_event.device_time,
             )
         except Http404:
             raise ReviewBlockedError(("source_scope_unavailable",)) from None

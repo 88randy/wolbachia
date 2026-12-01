@@ -18,6 +18,7 @@ from field_sync.exceptions import EventNeedsReview, EventRejected
 from organizations.models import Organization
 from shifts.codes import CAPTURED_AFTER_SHIFT_CLOSE, SHIFT_NOT_OPEN
 from shifts.models import Shift, ShiftStatus
+from shifts.selectors import motorcycle_use_at
 
 
 def check_event_shift(
@@ -31,16 +32,27 @@ def check_event_shift(
     shift = Shift.objects.for_org(organization).filter(pk=shift_id, courier=user).first()
     if shift is None:
         raise EventRejected(SHIFT_NOT_OPEN, {"shift_id": str(shift_id)})
+    use = motorcycle_use_at(shift, envelope.device_time)
+    if (
+        use is None
+        and shift.closed_at_device is not None
+        and envelope.device_time > shift.closed_at_device
+    ):
+        # The established safety verdict still precedes the after-close review.
+        use = shift.motorcycle_uses.select_related("motorcycle").order_by("-sequence").first()
+    if use is None:
+        raise EventRejected(SHIFT_NOT_OPEN, {"shift_id": str(shift_id)})
+    motorcycle = use.motorcycle
     from fleet.selectors import active_blocks
     from incidents.selectors import active_blockers
     from reviews.safety import has_pending_severe
 
     if (
-        has_pending_severe(shift.motorcycle_id)
-        or shift.motorcycle.is_blocked
-        or active_blocks(shift.motorcycle)
+        has_pending_severe(motorcycle.pk)
+        or motorcycle.is_blocked
+        or active_blocks(motorcycle)
         or active_blockers(organization)
-        .filter(resource_kind="motorcycle", resource_id=shift.motorcycle_id, kind="dispatch")
+        .filter(resource_kind="motorcycle", resource_id=motorcycle.pk, kind="dispatch")
         .exists()
     ):
         return EventNeedsReview(MOTORCYCLE_SAFETY_HOLD, {"shift_id": str(shift_id)})

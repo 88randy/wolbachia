@@ -70,7 +70,9 @@ def envelope_of_source(source: FieldEvent, snapshot: ReviewSourceSnapshot | None
 def inspect_shift(source: FieldEvent, envelope: EventEnvelope) -> ExistingEffect:
     from shifts.models import MotorcycleBlockEvent, Shift
 
-    field_name = "opened_event" if source.type == "shift.open" else "closed_event"
+    field_name = {"shift.open": "opened_event", "shift.close": "closed_event"}.get(source.type)
+    if field_name is None:
+        raise ValueError(f"Unsupported shift review event type: {source.type}")
     rows = Shift.objects.filter(**{field_name: source}).select_related("motorcycle")
     shift = rows.first()
     if shift is None:
@@ -84,23 +86,35 @@ def inspect_shift(source: FieldEvent, envelope: EventEnvelope) -> ExistingEffect
         and shift.courier_id == source.created_by_id
     )
     if source.type == "shift.close":
+        use = shift.motorcycle_uses.filter(ended_event=source).first()
         valid &= (
             shift.status == "closed"
             and shift.closed_at_device == source.device_time
             and shift.odometer_close_km == data.get("odometer_km")
             and shift.close_note == data.get("note", "")
+            and use is not None
+            and use.ended_at_device == source.device_time
+            and use.end_km == data.get("odometer_km")
         )
     else:
         checks = sorted(
             (line["item"], line["result"], line.get("note", "")) for line in data.get("checks", [])
         )
-        real = sorted(shift.checks.values_list("item__code", "result", "note"))
+        use = shift.motorcycle_uses.filter(sequence=1).first()
+        real = sorted(
+            shift.checks.filter(use__isnull=True).values_list("item__code", "result", "note")
+        )
         valid &= (
             shift.device_id == source.device_id
             and shift.motorcycle.code == data.get("motorcycle_code")
             and shift.opened_at_device == source.device_time
             and shift.odometer_open_km == data.get("odometer_km")
             and shift.open_note == data.get("note", "")
+            and use is not None
+            and use.motorcycle_id == shift.motorcycle_id
+            and use.started_event_id == source.pk
+            and use.started_at_device == source.device_time
+            and use.start_km == data.get("odometer_km")
             and checks == real
         )
         blocks = MotorcycleBlockEvent.objects.filter(field_event=source)

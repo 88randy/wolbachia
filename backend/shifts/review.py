@@ -2,13 +2,14 @@
 
 from typing import Any
 
-from field_sync.exceptions import EventNeedsReview, EventRejected
+from field_sync.exceptions import EventNeedsReview, EventRejected, SyncInProgressError
 from field_sync.models import FieldEvent
 from field_sync.registry import EventContext
 from reviews.contracts import ReviewAdapter
 from reviews.inspection import ExistingEffect, inspect_shift
 from shifts.codes import MOTORCYCLE_UNKNOWN, SHIFT_NOT_OPEN
 from shifts.models import Motorcycle, Shift, ShiftStatus
+from shifts.selectors import shift_motorcycle_use_ids, shift_motorcycles
 
 
 class ShiftReviewAdapter(ReviewAdapter):
@@ -62,16 +63,23 @@ class ShiftReviewAdapter(ReviewAdapter):
         )
         if candidate is None:
             raise EventRejected(SHIFT_NOT_OPEN)
-        if not _has_motorcycle_scope(ctx, candidate.motorcycle):
+        use_ids = shift_motorcycle_use_ids(candidate)
+        candidates = shift_motorcycles(candidate)
+        if not all(_has_motorcycle_scope(ctx, row) for row in candidates):
             raise EventRejected(MOTORCYCLE_UNKNOWN)
-        motorcycle = Motorcycle.objects.select_for_update(nowait=True).get(
-            pk=candidate.motorcycle_id
+        identifiers = {row.pk for row in candidates}
+        motorcycles = list(
+            Motorcycle.objects.filter(organization=ctx.organization, pk__in=identifiers)
+            .order_by("pk")
+            .select_for_update(nowait=True)
         )
-        if not _has_motorcycle_scope(ctx, motorcycle):
+        if not all(_has_motorcycle_scope(ctx, row) for row in motorcycles):
             raise EventRejected(MOTORCYCLE_UNKNOWN)
         locked = Shift.objects.select_for_update(nowait=True).get(pk=candidate.pk)
-        if locked.courier_id != ctx.user.pk or locked.motorcycle_id != motorcycle.pk:
+        if locked.courier_id != ctx.user.pk or locked.motorcycle_id != candidate.motorcycle_id:
             raise EventRejected(SHIFT_NOT_OPEN)
+        if shift_motorcycle_use_ids(locked) != use_ids:
+            raise SyncInProgressError
         _ensure_odometer_in_range(data["odometer_km"])
 
     def inspect_existing(self, source: FieldEvent, ctx: EventContext) -> ExistingEffect:

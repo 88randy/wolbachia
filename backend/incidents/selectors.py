@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, TypedDict, cast
 from uuid import UUID
 
@@ -129,8 +130,12 @@ class ResourceContext:
     marker: OvitrapIncidentLink | None = None
 
 
-def resource_context(
-    organization: Organization, data: dict[str, Any], shift_id: UUID | None = None
+def resource_context(  # noqa: PLR0913 -- optional shift capture context, never a client-supplied scope
+    organization: Organization,
+    data: dict[str, Any],
+    shift_id: UUID | None = None,
+    *,
+    device_time: datetime | None = None,
 ) -> ResourceContext:
     explicit = _explicit_scope(organization, data.get("scope"))
     reference = data.get("resource_ref")
@@ -143,14 +148,17 @@ def resource_context(
         return context
     if explicit:
         return explicit
-    if shift_id:
+    if shift_id and device_time is not None:
+        from shifts.selectors import motorcycle_use_at
+
         shift = (
             Shift.objects.select_related("motorcycle")
             .filter(organization=organization, pk=shift_id)
             .first()
         )
-        if shift and shift.motorcycle.center_id:
-            return ResourceContext(shift.motorcycle.center_id)
+        use = None if shift is None else motorcycle_use_at(shift, device_time)
+        if use is not None and use.motorcycle.center_id:
+            return ResourceContext(use.motorcycle.center_id)
     raise Http404
 
 

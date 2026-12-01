@@ -375,7 +375,9 @@ def _void_subject(organization: Organization, envelope: EventEnvelope) -> Subjec
 def _incident_subject(organization: Organization, envelope: EventEnvelope) -> SubjectFacts:
     from incidents.selectors import resource_context
 
-    context = resource_context(organization, envelope.payload, envelope.shift_id)
+    context = resource_context(
+        organization, envelope.payload, envelope.shift_id, device_time=envelope.device_time
+    )
     kind, resource_id = context.resource_kind or "", context.resource_id
     if (
         not kind
@@ -384,10 +386,12 @@ def _incident_subject(organization: Organization, envelope: EventEnvelope) -> Su
         and not envelope.payload.get("resource_ref")
     ):
         from shifts.models import Shift
+        from shifts.selectors import motorcycle_use_at
 
         shift = Shift.objects.filter(organization=organization, pk=envelope.shift_id).first()
-        if shift is not None:
-            kind, resource_id = "motorcycle", shift.motorcycle_id
+        use = None if shift is None else motorcycle_use_at(shift, envelope.device_time)
+        if use is not None:
+            kind, resource_id = "motorcycle", use.motorcycle_id
     return SubjectFacts(
         True,
         (
@@ -405,6 +409,7 @@ def _motorcycle_subject(
     organization: Organization, envelope: EventEnvelope, data: dict[str, Any]
 ) -> SubjectFacts:
     from shifts.models import Motorcycle, Shift
+    from shifts.selectors import motorcycle_use_at
 
     motorcycle = None
     if envelope.type in {"shift.open", "fuel.load"}:
@@ -416,7 +421,14 @@ def _motorcycle_subject(
             .select_related("motorcycle")
             .first()
         )
-        motorcycle = None if shift is None else shift.motorcycle
+        use = (
+            None
+            if shift is None
+            else motorcycle_use_at(
+                shift, envelope.device_time, is_closing=envelope.type == "shift.close"
+            )
+        )
+        motorcycle = None if use is None else use.motorcycle
     if motorcycle is None:
         return SubjectFacts()
     return SubjectFacts(

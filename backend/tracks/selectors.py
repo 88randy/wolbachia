@@ -2,11 +2,12 @@
 
 from typing import Any
 
-from django.db.models import QuerySet
+from django.db.models import Prefetch, QuerySet
 
 from field_sync.models import EventStatus, FieldEvent
 from reviews.models import ReviewDecision
-from shifts.models import Shift
+from shifts.models import Shift, ShiftMotorcycleUse
+from shifts.selectors import motorcycle_use_at
 from tracks.codes import TRACK_SEGMENT_EVENT_TYPE
 from tracks.models import TrackSegment
 
@@ -17,7 +18,7 @@ def effective_segments() -> QuerySet[TrackSegment]:
 
 
 def last_positions(shifts: QuerySet[Shift]) -> list[dict[str, Any]]:
-    """The last stored position of each shift of `shifts` that has one (one query).
+    """The last stored position of each shift of `shifts` that has one (bounded queries).
 
     A subquery picks the latest segment id per shift (`DISTINCT ON` over ids only, no JSON in
     the sort), then only those rows are loaded with their positions.
@@ -29,18 +30,28 @@ def last_positions(shifts: QuerySet[Shift]) -> list[dict[str, Any]]:
         .distinct("shift_id")
         .values("id")
     )
-    latest = TrackSegment.objects.filter(pk__in=latest_ids).select_related(
-        "shift__motorcycle", "field_event"
+    latest = (
+        TrackSegment.objects.filter(pk__in=latest_ids)
+        .select_related("shift__motorcycle", "field_event")
+        .prefetch_related(
+            Prefetch(
+                "shift__motorcycle_uses",
+                queryset=ShiftMotorcycleUse.objects.select_related("motorcycle"),
+            )
+        )
     )
     rows = []
     for segment in latest:
+        use = motorcycle_use_at(segment.shift, segment.ended_at_device)
+        if use is None:
+            continue
         _, lat, lng, accuracy_m = segment.positions[-1]
         rows.append(
             {
                 "shift_id": segment.shift_id,
                 "shift_code": segment.shift.code,
                 "courier": segment.courier_id,
-                "motorcycle_code": segment.shift.motorcycle.code,
+                "motorcycle_code": use.motorcycle.code,
                 "lat": lat,
                 "lng": lng,
                 "accuracy_m": accuracy_m,

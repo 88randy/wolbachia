@@ -11,6 +11,7 @@ from typing import Any
 from uuid import UUID
 
 from django.db.models import Max
+from django.db.models.functions import Greatest
 from django.utils import timezone
 
 from accounts.models import Device, User
@@ -30,7 +31,7 @@ from inventory.transfers.services import dispatch_transfer, prepare_transfer, re
 from organizations.demo_seed import people, training
 from organizations.demo_seed.field import demo_id
 from organizations.models import Membership, Organization
-from shifts.models import Motorcycle, Shift
+from shifts.models import Motorcycle, ShiftMotorcycleUse
 from uploads.access import UploadActor
 
 CANCEL_REASON_CODE = "data-entry-error"
@@ -189,9 +190,9 @@ def ensure_fleet_services(organization: Organization, admin: Membership) -> None
     """Service history per motorcycle: routine, repair and inspection; one due soon, one overdue."""
     today = local_today(organization.timezone, timezone.now())
     last = dict(
-        Shift.objects.filter(organization=organization)
+        ShiftMotorcycleUse.objects.filter(organization=organization)
         .values_list("motorcycle__code")
-        .annotate(top=Max("odometer_close_km"))
+        .annotate(top=Greatest(Max("start_km"), Max("end_km")))
     )
     plan = (  # code, kind, days ago, km before the last odometer, interval days, note
         ("M-DEMO-01", "routine", 30, 300, 90, "Cambio de aceite y revisión de frenos."),

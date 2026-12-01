@@ -35,6 +35,7 @@ def require_event_evidence(ctx: EventContext, references: list[str]) -> None:
         created_by=ctx.user,
         device=ctx.device,
         type=ctx.envelope.type,
+        device_time=ctx.envelope.device_time,
         shift_id=ctx.envelope.shift_id,
         payload=ctx.envelope.payload,
     )

@@ -8,25 +8,82 @@ from django.db.models import Max, QuerySet
 from field_sync.envelope import BatchContext
 from organizations.models import Organization
 from shifts.extensions import ODOMETER_READERS
-from shifts.models import Motorcycle, Shift, ShiftStatus
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse, ShiftStatus
+
+
+def _motorcycle_uses(shift: Shift) -> list[ShiftMotorcycleUse]:
+    uses = shift.motorcycle_uses.all()
+    if "motorcycle_uses" not in getattr(shift, "_prefetched_objects_cache", {}):
+        uses = uses.select_related("motorcycle")
+    return list(uses)
+
+
+def motorcycle_use_at(
+    shift: Shift, device_time: datetime, *, is_closing: bool = False
+) -> ShiftMotorcycleUse | None:
+    """Resolve capture identity; changes use [start, end), final closure includes its instant.
+
+    A single-use shift keeps its established attribution despite an inaccurate device clock.
+    A close retains the final use from its start, even after a recovery ended that use.
+    """
+    uses = _motorcycle_uses(shift)
+    if len(uses) == 1:
+        return uses[0]
+    if is_closing and uses and device_time >= uses[-1].started_at_device:
+        return uses[-1]
+    return max(
+        (
+            use
+            for use in uses
+            if use.started_at_device <= device_time
+            and (
+                use.ended_at_device is None
+                or device_time < use.ended_at_device
+                or (
+                    device_time == use.ended_at_device == shift.closed_at_device
+                    and use.ended_event_id == shift.closed_event_id
+                )
+            )
+        ),
+        key=lambda use: use.sequence,
+        default=None,
+    )
+
+
+def shift_motorcycles(shift: Shift) -> list[Motorcycle]:
+    """Every historical motorcycle plus the compatibility reference, in global lock order."""
+    motorcycles = {use.motorcycle_id: use.motorcycle for use in _motorcycle_uses(shift)}
+    if shift.motorcycle_id not in motorcycles:
+        motorcycles[shift.motorcycle_id] = shift.motorcycle
+    return [motorcycles[identifier] for identifier in sorted(motorcycles)]
+
+
+def shift_motorcycle_use_ids(shift: Shift) -> list[UUID]:
+    """Read fresh use identities before preparing motorcycles and after retaining Shift."""
+    return list(shift.motorcycle_uses.order_by("sequence", "pk").values_list("pk", flat=True))
 
 
 def open_shift_snapshot(batch: BatchContext) -> dict[str, Any] | None:
     """Read only this courier's open shift while sync/bootstrap holds its courier lock."""
-    shift = (
-        Shift.objects.for_org(batch.organization)
-        .filter(courier=batch.user, status=ShiftStatus.OPEN)
-        .select_related("motorcycle")
+    current_use = (
+        ShiftMotorcycleUse.objects.for_org(batch.organization)
+        .filter(
+            shift__courier=batch.user,
+            shift__status=ShiftStatus.OPEN,
+            ended_at_device__isnull=True,
+        )
+        .select_related("shift", "motorcycle")
         .first()
     )
-    if shift is None:
+    if current_use is None:
         return None
+    shift = current_use.shift
     return {
         "shift_id": str(shift.pk),
         "code": shift.code,
-        "motorcycle_code": shift.motorcycle.code,
+        "motorcycle_code": current_use.motorcycle.code,
         "opened_at_device": shift.opened_at_device.isoformat(),
-        "current_start_km": shift.odometer_open_km,
+        "current_start_km": current_use.start_km,
     }
 
 
@@ -59,14 +116,13 @@ def list_shifts(scoped: QuerySet[Any], filters: ShiftFilters) -> QuerySet[Shift]
 
 
 def highest_recorded_km(motorcycle: Motorcycle) -> int | None:
-    """The highest odometer reading ever recorded for the motorcycle (open or close, of any of its
-    shifts), or `None` for a motorcycle with no shift yet (reads, one aggregate).
+    """The highest odometer reading from any use or registered fleet reader, or `None`.
 
     An odometer only goes up, so the maximum is the reference. It needs no ordering of shifts:
     the events of one batch share one receipt time and the phone's clock cannot be trusted.
     """
-    readings = Shift.objects.filter(motorcycle=motorcycle).aggregate(
-        highest_open=Max("odometer_open_km"), highest_close=Max("odometer_close_km")
+    readings = ShiftMotorcycleUse.objects.filter(motorcycle=motorcycle).aggregate(
+        highest_start=Max("start_km"), highest_end=Max("end_km")
     )
     values = [value for value in readings.values() if value is not None]
     values.extend(value for reader in ODOMETER_READERS if (value := reader(motorcycle)) is not None)
