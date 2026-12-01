@@ -48,14 +48,22 @@ def _open(phone: Phone, evidence: list[Any]) -> FieldEvent:
     return FieldEvent.objects.get(pk=sent["id"])
 
 
+@pytest.mark.parametrize("motorcycle_code", ["M-03", " M-03 "])
 def test_a_declared_own_photo_is_linked_to_the_opening(
-    phone: Phone, motorcycle: Motorcycle, check_items: dict[str, CatalogItem]
+    phone: Phone,
+    motorcycle: Motorcycle,
+    check_items: dict[str, CatalogItem],
+    motorcycle_code: str,
 ) -> None:
     upload = verified_upload(
         phone.organization, phone.user, device=Device.objects.get(pk=phone.device_id)
     )
-    event = _open(phone, [str(upload.public_id)])
+    sent = open_event(motorcycle_code, payload_evidence_ids=[str(upload.public_id)])
+    response = phone.sync([sent])
+    assert response.data["results"][0]["status"] == "accepted"
+    event = FieldEvent.objects.get(pk=sent["id"])
     assert declared_upload_ids(event) == {upload.public_id}
+    assert AttachmentLink.objects.filter(upload=upload, field_event=event).exists()
     assert AttachmentLink.objects.get(upload=upload).field_event_id == event.pk
 
 

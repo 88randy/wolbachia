@@ -10,6 +10,7 @@ import { W53LoadState } from "../W53LoadState";
 import { ComparisonChart } from "../comparison/ComparisonChart";
 import { METRIC_LABELS } from "./figure-metrics";
 import type { useW56Page } from "./use-w56-page";
+import { useFigureFormat } from "./use-figure-format";
 import { W56Table } from "./W56Table";
 
 type Page = ReturnType<typeof useW56Page>;
@@ -17,11 +18,13 @@ type Page = ReturnType<typeof useW56Page>;
 export function W56Results({ query, page, go }: Pick<Page, "query" | "page" | "go">) {
   const { t } = useTranslation();
   const range = useFormatCalendarRange();
+  const format = useFigureFormat();
   const retry = () => {
     void query.refetch();
   };
   const comparison = query.data;
   if (!comparison) return <W53LoadState isError={query.isError} retry={retry} />;
+  const unit = comparison.results[0]?.figure.unit ?? "count";
   const title = t(
     comparison.group_by === "quadrant"
       ? "comparison.chart.titleQuadrant"
@@ -46,8 +49,9 @@ export function W56Results({ query, page, go }: Pick<Page, "query" | "page" | "g
             {bars.some((bar) => bar.value !== null) && (
               <ComparisonChart
                 rows={bars.filter((bar) => bar.value !== null)}
-                unit={comparison.results[0]?.figure.unit ?? "count"}
+                unit={unit}
                 ariaLabel={t("comparison.chart.aria", { title })}
+                formatLabel={(value) => format.value({ value, unit })}
               />
             )}
             <W56Table comparison={comparison} caption={title} />

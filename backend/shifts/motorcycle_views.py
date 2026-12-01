@@ -35,8 +35,8 @@ from shifts.services import (
     update_motorcycle,
     void_motorcycle,
 )
-from shifts.validation import readable_shifts
-from uploads.access import actor_from_request
+from shifts.validation import readable_shift_candidates, readable_shifts
+from uploads.access import actor_from_request, current_scope
 
 
 class MotorcycleViewSet(
@@ -169,8 +169,9 @@ class MotorcycleViewSet(
         resolved like the fleet detail; only segments of shifts the caller may read (`shift.read`
         and its scope) are returned."""
         motorcycle = self.get_object()
-        shifts = readable_shifts(
-            actor_from_request(request),
+        actor = actor_from_request(request)
+        shifts = readable_shift_candidates(
+            current_scope(actor),
             Shift.objects.filter(
                 organization=request.organization,  # type: ignore[attr-defined]
                 motorcycle_uses__motorcycle=motorcycle,
@@ -182,10 +183,21 @@ class MotorcycleViewSet(
             .select_related("shift", "motorcycle")
             .order_by("-started_at_device", "-pk")
         )
-        page = self.paginate_queryset(rows)
+        page = self.paginate_queryset(rows) or []
+        # Original work envelopes and the combined assignment vector use the canonical Python
+        # resolver. Bound it to this SQL page; totals/links describe candidates (see README).
+        visible = set(
+            readable_shifts(
+                actor,
+                shifts.filter(pk__in={row.shift_id for row in page}).distinct(),
+                SHIFT_READ,
+            ).values_list("pk", flat=True)
+        )
         return self.get_paginated_response(
             MotorcycleUseHistorySerializer(
-                page, many=True, context=self.get_serializer_context()
+                [row for row in page if row.shift_id in visible],
+                many=True,
+                context=self.get_serializer_context(),
             ).data
         )
 

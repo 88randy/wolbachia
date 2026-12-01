@@ -632,6 +632,18 @@ void test("AC evidence dependency: signature and nested shrinkage evidence hold 
     }),
     true,
   );
+  assert.deepEqual(
+    await outbox.claimPending(50, { fence, isFinal: false }),
+    [],
+    "verified evidence still waits for the opening receipt",
+  );
+  await outbox.settle(
+    selected.map((event) => ({
+      id: event.envelope.id,
+      action: "accept" as const,
+      result: { code: "accepted", params: {} },
+    })),
+  );
   const released = await outbox.claimPending(50, { fence, isFinal: false });
   assert.deepEqual(
     released.map((event) => event.envelope.type),

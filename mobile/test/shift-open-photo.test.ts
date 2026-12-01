@@ -9,6 +9,7 @@ import { ShiftOpenStore } from "../src/features/shift-open/store.ts";
 import { SyncEngine } from "../src/sync/sync-engine.ts";
 import { deferred } from "./support/auth-fakes.ts";
 import { attachmentHarness, EVIDENCE_ID, NOW, OWNER } from "./support/attachment-fixtures.ts";
+import { makeEnvelope } from "./support/factories.ts";
 
 type Harness = Awaited<ReturnType<typeof attachmentHarness>>;
 const ITEM = {
@@ -99,6 +100,52 @@ void test("an opening without a photo keeps its payload unchanged", async (test)
   assert.equal("evidence_ids" in (opened.opening?.envelope.payload ?? {}), false);
 });
 
+for (const type of ["ovitrap.check", "shift.close"]) {
+  void test(`pending opening evidence holds later ${type} until the opening receipt`, async (test) => {
+    const h = await attachmentHarness(test);
+    const { service } = await shiftOn(h);
+    assert.equal(await service.capturePhoto(new AbortController().signal), "captured");
+    const { opening } = await service.open();
+    assert.ok(opening);
+    const later = makeEnvelope({ type, shift_id: opening.envelope.shift_id, payload: {} });
+    await h.outbox.enqueue(later);
+    const selection = await h.session.selection();
+    assert.deepEqual(await h.outbox.claimPending(50, selection), []);
+
+    const unrelated = makeEnvelope();
+    await h.outbox.enqueue(unrelated);
+    assert.deepEqual(
+      (await h.outbox.claimPending(50, selection)).map((event) => event.envelope.id),
+      [unrelated.id],
+    );
+    const fence = await h.session.capture();
+    const attemptVersion = await h.store.beginAttempt(EVIDENCE_ID, fence);
+    assert.ok(attemptVersion);
+    assert.equal(
+      await h.store.saveProgress({
+        id: EVIDENCE_ID,
+        fence,
+        state: "verified",
+        verifiedAt: NOW.toISOString(),
+        attemptVersion,
+      }),
+      true,
+    );
+    assert.deepEqual(
+      (await h.outbox.claimPending(50, selection)).map((event) => event.envelope.id),
+      [opening.envelope.id],
+    );
+    assert.deepEqual(await h.outbox.claimPending(50, selection), []);
+    await h.outbox.settle([
+      { id: opening.envelope.id, action: "accept", result: { code: "accepted", params: {} } },
+    ]);
+    assert.deepEqual(
+      (await h.outbox.claimPending(50, selection)).map((event) => event.envelope.id),
+      [later.id],
+    );
+  });
+}
+
 void test("a camera result cannot join a draft whose motorcycle was replaced while the camera was open", async (test) => {
   const h = await attachmentHarness(test);
   const shot = deferred<{ id: string; fileRef: string }>();
@@ -116,6 +163,35 @@ void test("a camera result cannot join a draft whose motorcycle was replaced whi
   assert.equal(await capture, "cancelled");
   assert.deepEqual((await service.read()).draft?.photoRefs, []);
   assert.deepEqual(await h.db.query("SELECT id FROM attachment_file"), []);
+});
+
+void test("an adopted odometer photo is cancelled when its actor is invalidated before draft publication", async (test) => {
+  const h = await attachmentHarness(test);
+  const publication = deferred<undefined>();
+  const resume = deferred<undefined>();
+  const { service } = await shiftOn({
+    ...h,
+    db: {
+      ...h.db,
+      runAtomically: async (statements) => {
+        if (statements.some(({ sql }) => sql.includes("json_insert(draft, '$.photoRefs[#]'"))) {
+          publication.resolve(undefined);
+          await resume.promise;
+        }
+        await h.db.runAtomically(statements);
+      },
+    },
+  });
+  const capture = service.capturePhoto(new AbortController().signal);
+  await publication.promise;
+  h.setIdentity(null);
+  await h.session.selection();
+  resume.resolve(undefined);
+  assert.equal(await capture, "cancelled");
+  assert.deepEqual((await service.read()).draft?.photoRefs, []);
+  const [file] = await h.db.query("SELECT id,state FROM attachment_file");
+  assert.deepEqual([file?.id, file?.state], [EVIDENCE_ID, "ready"]);
+  assert.deepEqual(await h.db.query("SELECT evidence_id FROM attachment_event"), []);
 });
 
 void test("without the evidence journal the photo is unavailable, and old camera URIs never count", async (test) => {

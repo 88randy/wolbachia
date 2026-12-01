@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from django.db.models import Max, Prefetch, QuerySet
+from django.db.models import Exists, Max, OuterRef, Prefetch, QuerySet
 from django.http import Http404
 
 from core.snapshots import snapshot_hash
@@ -12,6 +12,7 @@ from core.void_reason import validate_void_reason
 from field_sync.exceptions import SyncInProgressError
 from field_sync.models import FieldEvent
 from organizations.scope import EffectiveScope
+from organizations.selectors import filter_by_scope
 from reviews.effect_receipts import is_effective
 from reviews.exceptions import ReviewBlockedError, ReviewConflictError
 from reviews.models import ReviewDecision, ReviewEffectReceipt, ReviewItem, ShiftDecision
@@ -176,30 +177,33 @@ def require_shift_scope(actor: UploadActor, shift: Shift, permission: str) -> No
         raise Http404
 
 
+def readable_shift_candidates(
+    scope: EffectiveScope, shifts: QuerySet[Shift], permission: str
+) -> QuerySet[Shift]:
+    """SQL-only necessary scope over every motorcycle; work/assignments still need exact checks.
+
+    `shifts` must already be organization-scoped. Reuse the canonical center predicate rather
+    than project paired grants into a new scope. This queryset remains lazy for count/pagination.
+    """
+    motorcycles = filter_by_scope(Motorcycle.objects.all(), scope, permission)
+    outside = ShiftMotorcycleUse.objects.filter(shift_id=OuterRef("pk")).exclude(
+        motorcycle__in=motorcycles
+    )
+    return shifts.filter(motorcycle__in=motorcycles).filter(~Exists(outside))
+
+
 def readable_shifts(
     actor: UploadActor, shifts: QuerySet[Shift], permission: str
 ) -> QuerySet[Shift]:
-    """The shifts of `shifts` the actor may read, keeping its ordering and prefetches.
+    """Keep ordering/prefetches and the exact whole-shift vector after SQL candidate filtering.
 
-    An organization-wide grant (all centers and all quadrants) reads every shift, as it reads an
-    unresolved review subject (`reviews.actions`). A scoped reader keeps the exact per-row subject
-    vector, but SQL first drops the shifts whose motorcycle center no grant contains: that center
-    is always part of the vector, so the exact check only runs on rows that can pass.
+    An organization-wide grant also reads unresolved subjects. Other readers still resolve the
+    original work envelopes and complete supply vector; callers can bound that work to one page.
     """
     scope = current_scope(actor)
     if unresolved_scope_allows(scope, permission):
         return shifts
-    grants = [grant for codes, grant in scope.grants if permission in codes]
-    if not grants:
-        return shifts.none()
-    if all(grant["centers"]["mode"] != "all" for grant in grants):
-        centers = {
-            identifier
-            for grant in grants
-            if grant["centers"]["mode"] == "selected"
-            for identifier in grant["centers"]["ids"]
-        }
-        shifts = shifts.filter(motorcycle__center_id__in=centers)
+    shifts = readable_shift_candidates(scope, shifts, permission)
     visible = [
         shift.pk
         for shift in shifts.select_related("motorcycle", "organization").prefetch_related(

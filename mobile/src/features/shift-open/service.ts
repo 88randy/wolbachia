@@ -381,8 +381,14 @@ export class ShiftOpenService {
         guard: context,
       });
       if (photo === null) return "cancelled";
-      await this.#write(() => store.addPhoto(draft, photo.id, photo.authority));
-      return "captured";
+      const hasPublishedPhoto = await this.#write(async () => {
+        await store.addPhoto(draft, photo.id, photo.authority);
+        const { draft: current } = await store.read();
+        return (
+          current?.openingEventId === draft.openingEventId && current.photoRefs.includes(photo.id)
+        );
+      });
+      return hasPublishedPhoto ? "captured" : "cancelled";
     } catch (error) {
       // A stale draft or an aborted request only cancels; anything else (permission, camera) is unavailable.
       return error instanceof EvidenceError || signal.aborted ? "cancelled" : "unavailable";

@@ -2,12 +2,15 @@
 
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
+from field_sync.envelope import describe_payload
+from geography.models import Quadrant
 from incidents.models import Incident, IncidentEvent, IncidentTypeVersion
 from organizations.models import Center
 from shifts.models import ShiftMotorcycleUse
@@ -240,3 +243,79 @@ def test_the_history_query_count_is_constant(org_a, make_member):
         body = client.get(f"/api/v1/motorcycles/{many.first.pk}/uses/").data
     assert body["count"] == 4
     assert len(after) <= len(before) + 1
+
+
+def test_a_scoped_history_page_does_not_load_every_shift(org_a, make_member):
+    frame = build_shift(org_a, suffix="paged")
+    user, membership = make_member(org_a, ("motorcycle.read", "shift.read"))
+    scope = {
+        "centers": {"mode": "selected", "ids": [str(frame.center.pk)]},
+        "quadrants": {"mode": "all", "ids": []},
+    }
+    membership.scope = scope
+    membership.save(update_fields=["scope"])
+    for profile in membership.profiles.all():
+        profile.scope = scope
+        profile.save(update_fields=["scope"])
+    client = APIClient()
+    client.force_authenticate(user)
+    path = f"/api/v1/motorcycles/{frame.first.pk}/uses/?page_size=1"
+    with CaptureQueriesContext(connection) as few:
+        first_page = client.get(path)
+    for _ in range(3):
+        ShiftFactory(organization=org_a, motorcycle=frame.first, is_closed=True)
+    with CaptureQueriesContext(connection) as many:
+        response = client.get(path)
+
+    assert first_page.status_code == response.status_code == 200
+    assert response.data["count"] == 4
+    assert len(response.data["results"]) == 1
+    assert len(many) <= len(few) + 1
+
+
+def test_history_hides_a_use_when_the_shifts_work_is_outside_scope(org_a, make_member):
+    frame = build_shift(org_a, suffix="work")
+    quadrant = Quadrant.objects.create(organization=org_a, center=frame.center, code="HIDDEN")
+    user, membership = make_member(org_a, ("motorcycle.read", "shift.read"))
+    scope = {
+        "centers": {"mode": "selected", "ids": [str(frame.center.pk)]},
+        "quadrants": {"mode": "none", "ids": []},
+    }
+    membership.scope = scope
+    membership.save(update_fields=["scope"])
+    for profile in membership.profiles.all():
+        profile.scope = scope
+        profile.save(update_fields=["scope"])
+    client = APIClient()
+    client.force_authenticate(user)
+    path = f"/api/v1/motorcycles/{frame.first.pk}/uses/?page_size=1"
+    assert len(client.get(path).data["results"]) == 1
+    payload = {
+        "type_id": str(uuid4()),
+        "description": "Work in a quadrant the reader cannot access",
+        "scope": {"center_id": str(frame.center.pk), "quadrant_id": str(quadrant.pk)},
+    }
+    FieldEventFactory(
+        organization=org_a,
+        created_by=frame.shift.courier,
+        device=frame.shift.device,
+        shift_id=frame.shift.pk,
+        type="incident.report",
+        payload=payload,
+        payload_sha256=describe_payload(payload).sha256,
+    )
+    older = ShiftFactory(
+        organization=org_a,
+        motorcycle=frame.first,
+        is_closed=True,
+        opened_at_device=START - timedelta(hours=1),
+    )
+
+    assert client.get(f"/api/v1/shifts/{frame.shift.pk}/").status_code == 404
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.data["count"] == 2
+    assert response.data["results"] == []
+    assert response.data["next"] is not None
+    following = client.get(response.data["next"])
+    assert [row["shift"] for row in following.data["results"]] == [older.pk]

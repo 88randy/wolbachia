@@ -14,10 +14,11 @@ interface ComparisonChartProps {
   rows: readonly BarRow[];
   unit: string;
   ariaLabel: string;
+  formatLabel?: (value: number) => string;
 }
 
 /** Horizontal bars, highest first. Rows with no value are left out (they show in the table). */
-export function ComparisonChart({ rows, unit, ariaLabel }: ComparisonChartProps) {
+export function ComparisonChart({ rows, unit, ariaLabel, formatLabel }: ComparisonChartProps) {
   const format = useFormatNumber();
   const colors = centerColors(rows);
   const data = rows
@@ -27,8 +28,10 @@ export function ComparisonChart({ rows, unit, ariaLabel }: ComparisonChartProps)
       value: row.value,
       fill: colors.get(row.center_id) ?? "var(--web-chart-1)",
     }));
-  const text = (value: unknown) =>
-    typeof value === "number" ? `${format(value)}${unit === "percent" ? " %" : ""}` : "";
+  const text = (value: unknown) => {
+    if (typeof value !== "number") return "";
+    return formatLabel?.(value) ?? `${format(value)}${unit === "percent" ? " %" : ""}`;
+  };
   return (
     <ChartContainer
       config={{ value: { label: ariaLabel, color: "var(--web-chart-1)" } }}
