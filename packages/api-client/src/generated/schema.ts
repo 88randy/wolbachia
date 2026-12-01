@@ -17530,7 +17530,7 @@ export interface components {
             frame: components["schemas"]["SupplyFrame"] | null;
             /** Format: uuid */
             discrepancy_id: string | null;
-            discrepancy_code: string | null;
+            discrepancy_code?: string | null;
             justification_ids: string[];
         };
         SupplyRelease: {

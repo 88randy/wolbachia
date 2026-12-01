@@ -13,6 +13,17 @@ from tests.test_inventory_allocations_b_10 import allocation as allocation_fixtu
 allocation = allocation_fixture
 
 
+def test_reconciliation_code_is_optional_for_existing_projection_consumers():
+    from drf_spectacular.generators import SchemaGenerator
+
+    schemas = SchemaGenerator(urlconf="config.urls").get_schema(public=True)["components"][
+        "schemas"
+    ]
+    reconciliation = schemas["SupplyReconciliation"]
+    assert reconciliation["properties"]["discrepancy_code"]["nullable"] is True
+    assert "discrepancy_code" not in reconciliation["required"]
+
+
 @pytest.fixture
 def write_off(org_a, make_member, void_catalog):
     from tests.inventory_support import inventory_context

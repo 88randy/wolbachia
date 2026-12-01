@@ -444,7 +444,7 @@ class SupplyReconciliationSerializer(serializers.Serializer[Any]):
     frame_id = serializers.UUIDField(allow_null=True)
     frame = SupplyFrameSerializer(allow_null=True)
     discrepancy_id = serializers.UUIDField(allow_null=True)
-    discrepancy_code = serializers.CharField(allow_null=True)
+    discrepancy_code = serializers.CharField(allow_null=True, required=False)
     justification_ids = serializers.ListField(child=serializers.UUIDField())
 
 

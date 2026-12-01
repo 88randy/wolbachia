@@ -1905,6 +1905,11 @@ real reconciliation case. No Transfer, receipt or discrepancy identity is
 fabricated. Closed cases remain readable; the existing transfer collection and
 resolution workflow retain their contract.
 
+The additive `discrepancy_code` field is optional and nullable in OpenAPI so
+existing retained mobile projections remain valid generated-client values. New
+reconciliation reads always populate it with the actual code or null; clients
+without it keep their existing behavior, and the web explains the unavailable link.
+
 `POST /write-offs/{id}/void/?kind=lot|bag` takes
 `{command_id, reason_code, reason}`. The existing `inventory.write_off` and
 `bag.dispose` permissions apply to their respective real source and current full
