@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { apiError, makeMe } from "../test/fake-api";
+import { pinToday } from "../test/pin-today";
 import {
   ALLOWED,
   GET,
@@ -26,6 +27,7 @@ import { createApiClient } from "@wolbachia/api-client";
 import { createHash } from "node:crypto";
 import { uploadFleetEvidence } from "./fleet-evidence";
 import type { FleetEvidence } from "./fleet-evidence";
+pinToday();
 const VOID = `POST /api/v1/motorcycles/${motorcycle().id}/void/`;
 const REASON = "Wrong registration confirmed";
 

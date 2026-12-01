@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { makeMe, makeOrganization, apiError } from "../test/fake-api";
+import { pinToday } from "../test/pin-today";
 import { fakePassword } from "../test/fake-credentials";
 import {
   ALLOWED,
@@ -32,6 +33,7 @@ function deferred<T = Response>() {
   return { promise, release };
 }
 
+pinToday();
 describe("fleet session isolation", () => {
   test.each(["expired", "lost"] as const)(
     "a %s service reply preserves its capture without automatic replay",
