@@ -13,6 +13,11 @@ from inventory.transfers.models import (
     Discrepancy,
     Transfer,
     TransferEvent,
+    TransferLine,
+)
+from inventory.transfers.presentation import (
+    piece_ordinal_expression,
+    transfer_lifecycle_annotations,
 )
 from inventory.transfers.scope import visible_transfers
 from inventory.transfers.serializers import TransferQuerySerializer
@@ -37,10 +42,22 @@ def with_transfer_projection(rows: QuerySet[Any], prefix: str = "") -> QuerySet[
     """Everything `TransferSerializer` reads, loaded once for the page. `prefix` is the path to the
     transfer when the rows are not transfers (e.g. `transfer__` for discrepancies)."""
     events = TransferEvent.objects.select_related(
-        "stock_operation", "resolution", "discrepancy"
+        "stock_operation",
+        "resolution",
+        "discrepancy",
+        "source_link__source_event__review_effect_receipt",
+        "source_link__source_event__voided_by",
+        "void_audit",
     ).prefetch_related("receipt_lines")
+    lines = TransferLine.objects.annotate(piece_ordinal=piece_ordinal_expression()).select_related(
+        "lot",
+        "piece__egg_paddle",
+        "unit_version",
+        "origin_version__location",
+        "destination_version__location",
+    )
     return rows.prefetch_related(
-        f"{prefix}lines__lot",
+        Prefetch(f"{prefix}lines", queryset=lines),
         Prefetch(f"{prefix}events", queryset=events),
         f"{prefix}discrepancies__resolution__outcomes__line",
     )
@@ -52,6 +69,7 @@ def transfer_rows(actor: UploadActor, permission: str) -> QuerySet[Transfer]:
     query = (
         visible_transfers(actor, permission)
         .annotate(
+            **transfer_lifecycle_annotations(),
             _received=Exists(events.filter(kind="receive")),
             _dispatched=Exists(events.filter(kind="dispatch")),
             _open=Exists(discrepancies.filter(resolution__isnull=True)),
@@ -76,8 +94,18 @@ def discrepancy_rows(actor: UploadActor, permission: str) -> QuerySet[Discrepanc
         Discrepancy.objects.filter(
             organization=actor.organization, transfer__in=visible_transfers(actor, permission)
         )
-        .select_related("transfer", "receipt_event", "resolution__event__stock_operation")
-        .prefetch_related("lines", "holds__lot", "holds__resolution")
+        .select_related("receipt_event", "resolution__event__stock_operation")
+        .prefetch_related(
+            Prefetch(
+                "transfer",
+                queryset=Transfer.objects.annotate(
+                    **transfer_lifecycle_annotations()
+                ).select_related("origin", "destination"),
+            ),
+            "lines",
+            "holds__lot",
+            "holds__resolution",
+        )
         .annotate(
             current_status=Case(
                 When(resolution__isnull=False, then=Value("closed")),

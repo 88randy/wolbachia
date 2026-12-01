@@ -332,6 +332,7 @@ SPECTACULAR_SETTINGS = {
         "LegacyEffectStateEnum": ["none", "complete_owned", "partial", "ambiguous", "unavailable"],
         "InventoryLocationKindEnum": ["biofactory", "warehouse", "center"],
         "InventoryLotStatusEnum": ["draft", "available", "blocked"],
+        "TransferCodeResolutionStatusEnum": ["expected", "ambiguous", "unknown"],
         "IncidentStateEnum": ["open", "closed", "voided"],
         "StateEnum": ["authorized", "received", "verified", "failed"],
         "CourierChangeActionEnum": ["upsert", "remove"],

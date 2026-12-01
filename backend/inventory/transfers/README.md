@@ -145,3 +145,41 @@ both-endpoint whole-vector scope, source proof, manifests, replay and compensati
 remain unchanged. Courier receipt consumes the reservation while moving the exact
 origin debit to its explicit Assignment custodian; no parallel ledger is created.
 The B10 owner runs real release-versus-dispatch barrier winner orders in PostgreSQL.
+
+## Action-scoped preparation and physical manifests (#337)
+
+`GET /transfers/preparation-locations/` and `/preparation-stock/` take the target
+`action=create|dispatch`. One contributing action binding must cover the complete
+origin/destination vector; unrelated directory reads and split grants do not
+participate. Locations have a real distinct authorized counterpart. Collections
+scope before search/count/page and expose only a bounded server page. Stock groups
+the existing signed movements by exact lot/piece/unit version and subtracts the
+same released minus cancelled minus credited reservation facts as B10. The bounded
+page uses the canonical batch safety evaluator, including the actual destination's
+requirements. No independent balance or stock reservation is written.
+
+These new reads finish under `inventory_transaction`: fresh identity then the
+Organization NOWAIT arbiter, current action scope, projection, response. This
+prevents mixed stock/configuration/authority observations and retains bounded 429
+contention. The result is advisory; the existing dispatch command still rechecks
+stock, safety, revision and complete authority atomically.
+
+`GET /transfers/{id}/resolve-code/?code=...&expected_revision=...` needs the whole
+current `transfer.receive` vector. It examines only that manifest and uses the
+existing lot UUID and EggPaddle human-code QR parsers or exact bare human codes.
+No global lookup or new label grammar exists. Multiple matches remain ambiguous;
+unknown and foreign codes return the same empty unknown result and convey no
+custody. The existing `unidentified_extra` command remains the only unproven-code
+receipt representation. Piece codes are actual EggPaddle codes when present;
+unlabelled Pieces use a stable presentation ordinal, never a fabricated physical
+code or an operator-facing UUID.
+
+Manifest projections add retained location/unit labels and lot/piece human
+identities. Source lifecycle and operational phase are independent: original
+ingest review status, canonical effective receipt and actual void facts stay
+distinct. Existing signed JSON/hashes and write/retry payloads are unchanged.
+No new void HTTP action is introduced. See the generated contracts and
+[decision 182](../../../docs/decisions.md).
+
+Official primitives: [Django expressions](https://docs.djangoproject.com/en/5.2/ref/models/expressions/)
+and [DRF pagination](https://www.django-rest-framework.org/api-guide/pagination/).

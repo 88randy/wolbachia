@@ -214,6 +214,20 @@ mistaking page read context for capture authority.
 
 Machine access via API keys (W66) uses the same `/portal/` endpoints, limited by the key's scope and rate limit. **[PENDING]** Confirm.
 
+## W12/W13 transfer preparation and physical labels (#337)
+
+The generated B-09 contract now includes action-scoped
+`/transfers/preparation-locations/` and `/transfers/preparation-stock/`, plus
+`/transfers/{id}/resolve-code/` under current whole receiving authority. W12
+selects real human-labelled places and exact lot/piece/unit choices with server
+search/paging and advisory availability; it does not require inventory directory
+grants. W13 resolves only labels proven by its manifest and requires an explicit
+choice when ambiguous. Unknown/foreign labels remain uncredited observations.
+Retained source review/void lifecycle is distinct from operational phase.
+The exact authority, fields, opaque errors and unchanged signed command bodies
+are defined in [API conventions](api-conventions.md#transfer-preparation-and-manifest-labels-337).
+No new custody grant, ledger, QR grammar or HTTP void action is implied.
+
 ## W-03 web consumption limits (#147)
 
 The merged B-01 serializers are authoritative: country is read-only; profile scope applies to its whole permission bundle. `Profile` lacks a fixed/external discriminator and a permission catalog. W65 conservatively locks empty/portal-only bundles without branching on names; explicit fixed metadata is required to distinguish a revoked internal bundle from a fixed external one. No per-action scopes, export/void endpoints, revision history or effective timestamps are projected. Memberships expose ids without user labels. The current logo validator accepts restricted PNG only; W68 normalizes all PNG/JPEG/WebP raster input through browser decoding and canvas to bounded RGB/RGBA PNG before multipart upload. Organization-global settings, roles and memberships have no center filter parameter; the shell selection is only applicable to resources declaring that parameter.

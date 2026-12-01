@@ -12,6 +12,18 @@ from rest_framework.response import Response
 from core.filters import CodeLookupFilter
 from core.table_filters import TableOrderingFilter, TableSearchFilter
 from core.views import OrgScopedViewSetMixin
+from inventory.transactions import inventory_transaction
+from inventory.transfers.choice_selectors import (
+    preparation_locations,
+    preparation_stock,
+    project_stock_choices,
+)
+from inventory.transfers.choice_serializers import (
+    TransferPreparationLocationQuerySerializer,
+    TransferPreparationLocationSerializer,
+    TransferPreparationStockQuerySerializer,
+    TransferPreparationStockSerializer,
+)
 from inventory.transfers.commands import (
     DispatchTransferCommand,
     PrepareTransferCommand,
@@ -19,6 +31,11 @@ from inventory.transfers.commands import (
     ResolutionCommand,
 )
 from inventory.transfers.models import Discrepancy, Transfer
+from inventory.transfers.presentation import resolve_manifest_code
+from inventory.transfers.presentation_serializers import (
+    TransferCodeQuerySerializer,
+    TransferCodeResolutionSerializer,
+)
 from inventory.transfers.selectors import (
     TransferTableFilter,
     discrepancy_rows,
@@ -58,6 +75,11 @@ class TransferViewSet(
         "create": "transfer.create",
         "dispatch_custody": "transfer.dispatch",
         "receive": "transfer.receive",
+        "resolve_code": "transfer.receive",
+    }
+    required_any_permissions = {
+        "preparation_locations": ("transfer.create", "transfer.dispatch"),
+        "preparation_stock": ("transfer.create", "transfer.dispatch"),
     }
     filter_backends = [
         CodeLookupFilter,
@@ -84,7 +106,59 @@ class TransferViewSet(
         rows = transfer_rows(
             actor_from_request(self.request), self.required_permissions[self.action]
         )
-        return with_transfer_projection(rows) if self.action in {"list", "retrieve"} else rows
+        return (
+            with_transfer_projection(rows)
+            if self.action in {"list", "retrieve", "resolve_code"}
+            else rows
+        )
+
+    @extend_schema(
+        parameters=[TransferPreparationLocationQuerySerializer],
+        responses=TransferPreparationLocationSerializer(many=True),
+        filters=False,
+    )
+    @action(detail=False, methods=["get"], url_path="preparation-locations")
+    def preparation_locations(self, request: Request) -> Response:
+        body = TransferPreparationLocationQuerySerializer(data=request.query_params)
+        body.is_valid(raise_exception=True)
+        actor = actor_from_request(request)
+        with inventory_transaction(actor):
+            rows = preparation_locations(actor, dict(body.validated_data))
+            page = self.paginate_queryset(rows)
+            return self.get_paginated_response(
+                TransferPreparationLocationSerializer(page, many=True).data
+            )
+
+    @extend_schema(
+        parameters=[TransferPreparationStockQuerySerializer],
+        responses=TransferPreparationStockSerializer(many=True),
+        filters=False,
+    )
+    @action(detail=False, methods=["get"], url_path="preparation-stock")
+    def preparation_stock(self, request: Request) -> Response:
+        body = TransferPreparationStockQuerySerializer(data=request.query_params)
+        body.is_valid(raise_exception=True)
+        actor, values = actor_from_request(request), dict(body.validated_data)
+        with inventory_transaction(actor):
+            page = self.paginate_queryset(preparation_stock(actor, values))
+            choices = project_stock_choices(actor, list(page or []), values)
+            return self.get_paginated_response(
+                TransferPreparationStockSerializer(choices, many=True).data
+            )
+
+    @extend_schema(
+        parameters=[TransferCodeQuerySerializer],
+        responses=TransferCodeResolutionSerializer,
+        filters=False,
+    )
+    @action(detail=True, methods=["get"], url_path="resolve-code")
+    def resolve_code(self, request: Request, pk: str | None = None) -> Response:
+        body = TransferCodeQuerySerializer(data=request.query_params)
+        body.is_valid(raise_exception=True)
+        with inventory_transaction(actor_from_request(request)):
+            parent = self.get_object()
+            result = resolve_manifest_code(parent, dict(body.validated_data))
+            return Response(TransferCodeResolutionSerializer(result).data)
 
     @extend_schema(
         request=PrepareTransferSerializer,
