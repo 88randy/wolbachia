@@ -4,7 +4,12 @@ import pytest
 from django.db import DatabaseError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 
-from tests.test_geography_decisions_b_33 import REASON, field, lifecycle, proposal  # noqa: F401 -- shared authored fixture is collected here
+from tests.test_geography_decisions_b_33 import (  # noqa: F401 -- shared authored fixture is collected here
+    REASON,
+    field,
+    lifecycle,
+    proposal,
+)
 
 
 @pytest.mark.django_db
@@ -105,6 +110,9 @@ def test_additive_upgrade_keeps_legacy_decision_unknown_audit_and_protects_new_p
                 "UPDATE geography_nextdaytask SET created_at=created_at WHERE id=%s",
                 [result.next_day_task.pk],
             )
+        executor = MigrationExecutor(connection)
+        # Unwind #357's concurrent index before the owner's rollback-only transaction.
+        executor.migrate([("inventory", "0015_allocation_followups")])
         executor = MigrationExecutor(connection)
         applied = set(executor.recorder.applied_migrations())
         # A protected reverse rolls back preceding dependent DDL and recorder writes.

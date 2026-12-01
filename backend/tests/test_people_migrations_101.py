@@ -86,6 +86,14 @@ ANNOTATION_PCR_ADDITIVE_TRIGGERS = {
     "uploads_sanitization_failure_insert",
 }
 
+# Explicit #357 inventory corrections restored through People's Lab dependents.
+WRITE_OFF_ADDITIVE_TRIGGERS = {
+    "inventory_writeoffvoid_guard",
+    "inventory_writeoffvoid_complete",
+    "inventory_writeoffvoid_operation_complete",
+    "inventory_writeoffvoid_movement_complete",
+}
+
 
 def trigger_definitions():
     with connection.cursor() as cursor:
@@ -187,6 +195,7 @@ def test_people_upgrade_retains_legacy_and_raw_guards_preserve_real_private_chai
             }
             | SHIPMENT_ADDITIVE_TRIGGERS
             | ANNOTATION_PCR_ADDITIVE_TRIGGERS
+            | WRITE_OFF_ADDITIVE_TRIGGERS
         )
         assert set(upgraded) - set(baseline) == additions
         assert Training.objects.count() == Certification.objects.count() == 0
@@ -435,6 +444,9 @@ def test_people_upgrade_retains_legacy_and_raw_guards_preserve_real_private_chai
         )
         assert CertificationRevocation.objects.count() == EvaluationVoid.objects.count() == 1
         retained = Certification.objects.filter(pk=certificate.pk).values().get()
+        executor = MigrationExecutor(connection)
+        # Unwind #357's concurrent index before the owner's rollback-only transaction.
+        executor.migrate([("inventory", "0015_allocation_followups")])
         executor = MigrationExecutor(connection)
         applied = set(executor.recorder.applied_migrations())
         # Keep the refused multi-migration downgrade and dependent DDL in one rollback.

@@ -177,6 +177,9 @@ def test_legacy_upgrade_preserves_signed_inventory_and_all_four_evidence_parents
             connection.check_constraints()
         assert not unreceived.event.transfer.events.filter(kind="receive").exists()
         executor = MigrationExecutor(connection)
+        # Unwind #357's concurrent index before the owner's rollback-only transaction.
+        executor.migrate([("inventory", "0015_allocation_followups")])
+        executor = MigrationExecutor(connection)
         applied = set(executor.recorder.applied_migrations())
         # A protected reverse rolls back preceding dependent DDL and recorder writes.
         with pytest.raises(IrreversibleError), transaction.atomic():

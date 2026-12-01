@@ -175,6 +175,14 @@ ANNOTATION_ADDITIVE_TRIGGERS = {
     ("uploads_uploadsanitizationfailure", "uploads_uploadsanitizationfailure_guard"),
 }
 
+# Explicit #357 inventory corrections restored with the Lab-dependent schema.
+WRITE_OFF_ADDITIVE_TRIGGERS = {
+    ("inventory_writeoffvoid", "inventory_writeoffvoid_guard"),
+    ("inventory_writeoffvoid", "inventory_writeoffvoid_complete"),
+    ("inventory_stockoperation", "inventory_writeoffvoid_operation_complete"),
+    ("inventory_stockmovement", "inventory_writeoffvoid_movement_complete"),
+}
+
 
 def insert_genuine_legacy_lab_observation(apps, context, bag):
     """Construct a real source/pins/command chain in the supplied model state.
@@ -435,6 +443,9 @@ def assert_legacy_sample_upgrade_retains_issued_shipment(context, bag, method):
         assert not sample.attempts.exists()
         assert UiebShipment.objects.filter(pk=shipment.pk).values().get() == original
         executor = MigrationExecutor(connection)
+        # Unwind #357's concurrent index before the owner's rollback-only transaction.
+        executor.migrate([("inventory", "0015_allocation_followups")])
+        executor = MigrationExecutor(connection)
         applied = set(executor.recorder.applied_migrations())
         with pytest.raises(IrreversibleError), transaction.atomic():
             executor.migrate([("lab", "0007_shipment_fact_guards")])
@@ -560,6 +571,7 @@ def test_lab_upgrade_preserves_real_legacy_sources_and_reverse_never_deletes_aud
             | RELEASE_ADDITIVE_TRIGGERS
             | SHIPMENT_ADDITIVE_TRIGGERS
             | ANNOTATION_ADDITIVE_TRIGGERS
+            | WRITE_OFF_ADDITIVE_TRIGGERS
         )
         assert legacy_before == [
             type(row).objects.filter(pk=row.pk).values().get() for row in legacy
@@ -665,6 +677,9 @@ def test_lab_upgrade_preserves_real_legacy_sources_and_reverse_never_deletes_aud
         )
         assert exposed_attempt.body["code"] == "lab_recount_disclosed"
         assert execute_lab_command(attester, attestation_command).body == attested.body
+        executor = MigrationExecutor(connection)
+        # Unwind #357's concurrent index before the owner's rollback-only transaction.
+        executor.migrate([("inventory", "0015_allocation_followups")])
         executor = MigrationExecutor(connection)
         applied = set(executor.recorder.applied_migrations())
         with pytest.raises(IrreversibleError), transaction.atomic():
