@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "notifications",
     "privacy.apps.PrivacyConfig",
     "releases.apps.ReleasesConfig",
+    "reporting",
     "platform_admin.apps.PlatformAdminConfig",
 ]
 

@@ -52,7 +52,14 @@ Rules:
 - Do not invent synonyms (`bike`, `worker`, `egg paper`, `batch`...). If you find one in code or docs, fix it or open an issue.
 - Names are singular in code (`Quadrant`, `sampling_point`) and plural kebab-case in API routes (`/sampling-points/`), as in `docs/api-conventions.md`.
 
+## Server labels
+
+| Spanish | English name in code | Notes |
+| --- | --- | --- |
+| recibo de impresión | label print receipt (`LabelPrintReceipt`) | Immutable organization-scoped receipt of generated label PDF bytes, template, size, paper, quantity and author; not proof of physical printer completion. |
+
 ## Field work
+
 
 | Spanish | English name in code | API / field form | Notes |
 | --- | --- | --- | --- |

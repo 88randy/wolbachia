@@ -366,3 +366,13 @@ combined statement-coverage gate stays 85%.
 ## discovery (#123)
 
 Read-only home summary, grouped code search and unified record history (`/home/summary/`, `/search/`, `/records/{type}/{code}/history/`). `sources.py` is the registry of record types and reuses each domain's own visibility selector; `timeline.py` merges the append-only tables of one record with a stable (time, source type, id) cursor. No models. Contract: `docs/api-conventions.md`.
+
+## Server labels (#121, B-25 partial delivery)
+
+`reporting/` renders five canonical QR identity PDFs at W19 dimensions and
+retains immutable print/reprint receipts. Each route requires both current domain
+read and label authority; history never grants reprint access. PDFs are generated
+in memory and delivered privately after current authorization is rechecked.
+See [reporting](reporting/README.md) and the
+[B-25 audit](../docs/reports-exports-labels.md) for the simplified identity-template
+boundary and remaining regulatory/async export scope.
