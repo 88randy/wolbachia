@@ -134,9 +134,13 @@ for (const theme of THEMES) {
         })
         .fill("Resolved with verified evidence");
       // Hold every CSS animation paused at its start, so the dialog fade is frozen at a known progress.
-      await page.addStyleTag({
-        content:
+      // A constructed stylesheet goes through the CSSOM, so the container CSP (style-src 'self') allows it.
+      await page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(
           "*, ::before, ::after { animation-duration: 600s !important; animation-play-state: paused !important; }",
+        );
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
       });
       await page
         .getByRole("button", {
