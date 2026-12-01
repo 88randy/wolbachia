@@ -10,6 +10,7 @@ import { useDayLines } from "./use-day-lines.ts";
 import type { MapPoint } from "../../maps/map-types.ts";
 import { useLocationGranted } from "../../maps/use-location-granted.ts";
 import { FIX_FRESHNESS_MS } from "../day/location.ts";
+import { withRelativeMapDates } from "../../maps/map-relative-date.ts";
 
 async function cachedMapFix() {
   const position = await Location.getLastKnownPositionAsync({ maxAge: FIX_FRESHNESS_MS });
@@ -69,7 +70,13 @@ export function useCalendarMap(date: string) {
   const fix = useCalendarMapFix(isKept);
   const lines = useDayLines(isKept ? date : null, timeZone, view?.identityKey ?? null);
   const points = useMemo(
-    () => (view ? calendarMapPoints({ view, date, locale, t, fix }) : []),
+    () =>
+      view
+        ? withRelativeMapDates(calendarMapPoints({ view, date, locale, t, fix }), {
+            today: view.today,
+            locale,
+          })
+        : [],
     [view, date, locale, t, fix],
   );
   const format = useMemo(() => calendarFormat(locale, timeZone), [locale, timeZone]);

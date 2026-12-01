@@ -18,6 +18,7 @@ export function useMarkerRefresh(
     point.statusLabel,
     point.label,
     point.tone,
+    point.isNext,
     selection.isSelected,
     selection.hasLabel,
     theme,

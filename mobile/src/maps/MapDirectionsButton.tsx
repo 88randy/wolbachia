@@ -10,7 +10,7 @@ export function MapDirectionsButton({ point }: { readonly point: MapPoint }) {
   const uri = geoUri({ id: point.id, point_code: point.label, lat: point.lat, lng: point.lng });
   return (
     <Button
-      label={t("mobile.day.navigate")}
+      label={t("mobile.map.go")}
       variant="outline"
       icon="navigation"
       disabled={uri === null}

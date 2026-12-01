@@ -7,7 +7,7 @@ export const createMapStyles = (theme: Theme) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: theme.color.background },
     map: { flex: 1 },
-    centered: { flex: 1, justifyContent: "center", padding: spacing[3], gap: spacing[2] },
+    centered: { flexGrow: 1, justifyContent: "center", padding: spacing[2], gap: spacing[1] },
     marker: {
       minHeight: 32,
       minWidth: 48,

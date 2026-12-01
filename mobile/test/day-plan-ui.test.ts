@@ -8,6 +8,24 @@ import { createTranslate } from "../src/i18n/translate.ts";
 import { ICON_PATHS } from "../src/ui/icon-paths.ts";
 import { darkTheme, lightTheme } from "@wolbachia/tokens";
 import { componentHarness, flattenStyle } from "./support/m-09-render.ts";
+import type { RenderNode } from "./support/m-09-render.ts";
+
+function renderedText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(renderedText).join("");
+  if (!value || typeof value !== "object" || !("props" in value)) return "";
+  const element = value as RenderNode;
+  return typeof element.type === "function"
+    ? renderedText(element.type(element.props))
+    : renderedText(element.props.children);
+}
+function hasButton(nodes: readonly RenderNode[], label: string): boolean {
+  return nodes.some(
+    ({ type, props }) =>
+      type === "Pressable" &&
+      (props.accessibilityLabel === label || renderedText(props.children) === label),
+  );
+}
 
 const TASK: AssignedTask = {
   id: "task",
@@ -65,10 +83,10 @@ void test("Mi ruta's next card opens today's task and keeps its counter without 
   assert.ok(nodes.some(({ props }) => props.children === "Revisar ovitrampa · Atrasada 5 h"));
 });
 
-void test("route and P10 card render localized lateness, while a future route card offers no start", () => {
+void test("route and P10 cards render localized lateness, while future cards retain directions without Start", () => {
   for (const locale of ["es-MX", "en"] as const) {
     for (const scheme of ["light", "dark"] as const) {
-      const { render } = componentHarness({
+      const { render, invoke } = componentHarness({
         locale,
         scheme,
         fontScale: 1.3,
@@ -91,8 +109,33 @@ void test("route and P10 card render localized lateness, while a future route ca
       assert.ok(route.some(({ props }) => props.children === overdue));
       const point = toMapPoints([row], t, locale)[0];
       assert.ok(point);
-      const map = render("mobile/src/maps/MapPointDetails.tsx", "MapPointDetails", { point });
+      const map = render("mobile/src/maps/MapFooter.tsx", "MapFooter", {
+        point,
+        children: invoke("mobile/src/maps/MapPointActions.tsx", "MapPointActions", {
+          point,
+          showDirections: true,
+          onStart: noop,
+        }),
+      });
       assert.ok(map.some(({ props }) => props.children === overdue));
+      const futureRow = plan.tasks[1];
+      assert.ok(futureRow);
+      const futurePoint = toMapPoints([futureRow], t, locale)[0];
+      assert.ok(futurePoint);
+      const futureMap = render("mobile/src/maps/MapFooter.tsx", "MapFooter", {
+        point: futurePoint,
+        children: invoke("mobile/src/maps/MapPointActions.tsx", "MapPointActions", {
+          point: futurePoint,
+          showDirections: true,
+          onStart: noop,
+        }),
+      });
+      const scheduledLabel = t("field.day.scheduledFor", {
+        day: locale === "en" ? "Wednesday" : "miércoles",
+      });
+      assert.ok(futureMap.some(({ props }) => props.children === scheduledLabel));
+      assert.equal(hasButton(futureMap, t("field.day.start")), false);
+      assert.equal(hasButton(futureMap, t("mobile.map.go")), true);
       const future = render("mobile/src/features/day/RouteCard.tsx", "RouteCard", {
         row: plan.tasks[1],
         isActing: false,
@@ -100,13 +143,7 @@ void test("route and P10 card render localized lateness, while a future route ca
         onDirections: noop,
         onStart: noop,
       });
-      assert.ok(
-        future.some(
-          ({ props }) =>
-            props.children ===
-            t("field.day.scheduledFor", { day: locale === "en" ? "Wednesday" : "miércoles" }),
-        ),
-      );
+      assert.ok(future.some(({ props }) => props.children === scheduledLabel));
       assert.ok(!future.some(({ props }) => props.accessibilityLabel === t("field.day.start")));
       assert.ok(!future.some(({ props }) => props.children === t("mobile.day.pendingStatus")));
       assert.ok(

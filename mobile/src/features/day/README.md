@@ -326,3 +326,11 @@ latest due on or before the capture wins; equal identities stay unlinked. The ph
 `visibleTasks`, while the server considers every organization task, so the link can differ when the
 later task belongs to another courier. Local work still never decides completion: only
 `serverCompletion` does.
+
+## Map presentation (#395)
+
+The shared map now uses the S05 summary/segmented language, client-side status
+chips and a persistent peek/half/full sheet with pinned actions. Status pins and
+patterned overview dots retain the #385 vocabulary; #388 timing and capture-start
+authority remain unchanged. See [map presentation](../../maps/README.md) for the
+interaction contract, deterministic tests and native validation limits.

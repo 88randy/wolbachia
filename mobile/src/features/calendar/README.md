@@ -74,3 +74,11 @@ TalkBack and physical phone layout still require device validation.
 Distance reads a fresh cached position only after foreground permission is already
 granted. Opening P33b never starts the day GPS source for distance or prompts for
 permission. Missing capture results remain explicitly unavailable, separate from status.
+
+## Map presentation (#395)
+
+The shared map now uses the S05 summary/segmented language, client-side status
+chips and a persistent peek/half/full sheet with pinned actions. Status pins and
+patterned overview dots retain the #385 vocabulary; #388 timing and capture-start
+authority remain unchanged. See [map presentation](../../maps/README.md) for the
+interaction contract, deterministic tests and native validation limits.

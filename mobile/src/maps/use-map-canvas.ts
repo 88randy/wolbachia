@@ -19,6 +19,8 @@ export function useMapCanvas(props: MapDisplayProps) {
   const [zoom, setZoom] = useState(OVERVIEW_ZOOM);
   const map: Omit<MapProps, "mapStyle"> = {
     style: styles.map,
+    // Map contentInset updates Android's viewport; padding-only camera stops do not.
+    contentInset: { bottom: props.bottomPadding ?? 0 },
     accessibilityLabel: t("mobile.map.label"),
     attribution: false,
     logo: false,
