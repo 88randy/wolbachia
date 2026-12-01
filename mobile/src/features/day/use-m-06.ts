@@ -94,12 +94,7 @@ function useDayProgress(state: DayState, location: ReturnType<typeof useDayLocat
 export function useM06() {
   const { day, controller, snapshot, isUnlocked } = useDayView();
   const now = useDisplayClock();
-  const [locationRecheck, recheckLocation] = useState(0);
-  const location = useDayLocation(
-    day.location,
-    isUnlocked && isShiftOpen(snapshot.state),
-    locationRecheck,
-  );
+  const location = useDayLocation(day.location, isUnlocked && isShiftOpen(snapshot.state));
   useDayRefresh(controller.refresh, nextChangeAt(snapshot.state), isUnlocked);
   const progress = useDayProgress(snapshot.state, location, now);
   return {
@@ -111,9 +106,6 @@ export function useM06() {
     read: controller.load,
     retryMap: controller.retryMap,
     retryAction: controller.retryAction,
-    retryLocation: () => {
-      recheckLocation((revision) => revision + 1);
-    },
     select: (task: AssignedTask) => controller.run(() => day.select(task.id)),
     navigate: (task: AssignedTask) => controller.run(() => day.navigate(task.id)),
     clearSelection: () => controller.run(() => day.clearSelection()),

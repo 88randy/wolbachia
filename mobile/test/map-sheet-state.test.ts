@@ -8,17 +8,19 @@ import {
   transitionMapSheet,
 } from "../src/maps/map-sheet-state.ts";
 
-void test("point selection replaces the legend and close returns to its persistent peek", () => {
-  const legend = transitionMapSheet(INITIAL_MAP_SHEET, { type: "legend" });
-  assert.deepEqual(legend, { snap: "half", selectedId: null });
-  const card = transitionMapSheet(legend, { type: "select", id: "point-a" });
+void test("a selection opens at the requested detent and close returns to the persistent peek; the legend is not a sheet event", () => {
+  const card = transitionMapSheet(INITIAL_MAP_SHEET, { type: "select", id: "point-a" });
   assert.deepEqual(card, { snap: "peek", selectedId: "point-a" });
+  const half = transitionMapSheet(INITIAL_MAP_SHEET, { type: "select", id: "a", snap: "half" });
+  assert.deepEqual(half, { snap: "half", selectedId: "a" });
   assert.deepEqual(
     transitionMapSheet({ ...card, snap: "full" }, { type: "close" }),
     INITIAL_MAP_SHEET,
   );
-  assert.deepEqual(transitionMapSheet(card, { type: "legend" }), legend);
-  assert.deepEqual(transitionMapSheet(legend, { type: "legend" }), INITIAL_MAP_SHEET);
+  assert.deepEqual(transitionMapSheet(half, { type: "snap", snap: "full" }), {
+    snap: "full",
+    selectedId: "a",
+  });
 });
 
 void test("drag release and non-gesture controls reach three bounded detents after rotation or enlarged text", () => {

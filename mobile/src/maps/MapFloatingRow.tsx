@@ -1,7 +1,6 @@
 import { View } from "react-native";
 import { useStyles } from "../theme/ThemeProvider.tsx";
 import { MapFilterControl } from "./MapFilterControl.tsx";
-import { MapListToggle } from "./MapListToggle.tsx";
 import { SyncChip } from "../ui/SyncChip.tsx";
 import { MapProgressPill } from "./MapProgressPill.tsx";
 import { createMapChromeStyles, createMapPillButtonStyles } from "./map-chrome-styles.ts";
@@ -13,11 +12,10 @@ interface Props {
   readonly chrome: MapChrome;
   readonly model: TaskMapModel;
   readonly allPoints: readonly MapPoint[];
-  readonly onViewList?: () => void;
 }
 
 /** The control row wraps at large text instead of letting the pills overlap. */
-export function MapFloatingRow({ chrome, model, allPoints, onViewList }: Props) {
+export function MapFloatingRow({ chrome, model, allPoints }: Props) {
   const styles = useStyles(createMapChromeStyles);
   const pill = useStyles(createMapPillButtonStyles);
   return (
@@ -28,7 +26,6 @@ export function MapFloatingRow({ chrome, model, allPoints, onViewList }: Props) 
       <View style={pill.backing}>
         <SyncChip isCompact />
       </View>
-      {onViewList ? <MapListToggle onPress={onViewList} /> : null}
     </View>
   );
 }

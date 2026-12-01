@@ -1,30 +1,33 @@
 import type { LngLatPair } from "../../maps/map-types.ts";
-import type { LocationState } from "./location.ts";
+
+/** What a locate tap can report while it has no position: it never invents one. */
+export type LocateNotice = "denied" | "searching" | "noFix";
 
 interface LocateRequest {
   readonly requestPermission: () => Promise<boolean>;
-  readonly location: LocationState;
-  readonly retryLocation: () => void;
+  /** The same foreground reader the captures use: a fresh fix, or null after its own timeout. */
+  readonly locate: () => Promise<{ readonly lat: number; readonly lng: number } | null>;
   readonly onCenter: (center: LngLatPair) => void;
-  readonly onNotice: (kind: LocationState["kind"]) => void;
+  /** `null` clears the notice. */
+  readonly onNotice: (kind: LocateNotice | null) => void;
 }
 
 /**
- * Uses the existing permission and shared foreground source; missing fixes never block the map.
- * Any known fix centers the camera, including an old one (the phone idles past the 60 s freshness
- * window all the time) and one outside the quadrant: the courier asked where they are.
+ * Locate asks the phone for a position now, as every capture does. The day's own location state
+ * only follows an open shift, so it says "unavailable" on a closed one and cannot answer here.
+ * Any fix centers the camera, including one outside the quadrant.
  */
 export async function locateDay(request: LocateRequest): Promise<void> {
   if (!(await request.requestPermission())) {
     request.onNotice("denied");
     return;
   }
-  request.retryLocation();
-  const { location } = request;
-  if (location.kind === "granted" || location.kind === "stale") {
-    request.onNotice("granted");
-    request.onCenter([location.fix.lng, location.fix.lat]);
+  request.onNotice("searching");
+  const fix = await request.locate();
+  if (fix === null) {
+    request.onNotice("noFix");
     return;
   }
-  request.onNotice(location.kind === "denied" ? "searching" : location.kind);
+  request.onNotice(null);
+  request.onCenter([fix.lng, fix.lat]);
 }

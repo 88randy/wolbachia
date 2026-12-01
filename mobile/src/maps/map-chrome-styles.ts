@@ -20,6 +20,9 @@ export const PILL_HIT_SLOP = {
   right: mobileLayout.compactGap,
 } as const;
 
+/** Both rows of floating controls: status-bar gap, a pill row, a gap, a pill row, a gap. */
+export const TOP_CONTROLS_HEIGHT = spacing[1] + PILL_HEIGHT * 2 + spacing[1] * 2;
+
 const row = {
   flexDirection: "row",
   alignItems: "center",
@@ -45,6 +48,8 @@ export const createMapChromeStyles = (theme: Theme) =>
       boxShadow: pillShadow,
     },
     filterPill: { flexShrink: 1 },
+    secondRow: { ...row, alignItems: "flex-start" },
+    noticeSlot: { flex: 1 },
     label: { flexShrink: 1 },
     spacer: { flexGrow: 1 },
   });
@@ -52,7 +57,7 @@ export const createMapChromeStyles = (theme: Theme) =>
 /** The notice pill. */
 export const createMapNoticeStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: { paddingHorizontal: spacing[2], alignItems: "flex-start" },
+    row: { alignItems: "flex-start" },
     pill: {
       minHeight: PILL_HEIGHT,
       flexDirection: "row",

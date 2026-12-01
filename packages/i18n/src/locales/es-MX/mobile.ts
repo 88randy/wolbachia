@@ -1379,6 +1379,7 @@ export const mobile = {
   "mobile.map.sheetCollapse": "Contraer panel",
   "mobile.map.outsideQuadrant": "Estás fuera del cuadrante. Puedes seguir consultando tus puntos.",
   "mobile.map.legend": "Leyenda",
+  "mobile.map.legendClose": "Cerrar leyenda",
   "mobile.map.progressShort": "{completed}/{total}",
   "mobile.map.filterButton": "Filtrar por estado: {status}, {count}",
   "mobile.map.filterTitle": "Filtrar por estado",
