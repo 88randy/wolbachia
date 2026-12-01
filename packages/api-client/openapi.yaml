@@ -34411,22 +34411,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/IncidentContextOption'
-        dashboard_sources:
-          type: array
-          items:
-            type: object
-            required:
-            - id
-            - code
-            - state
-            properties:
-              id:
-                type: string
-                format: uuid
-              code:
-                type: string
-              state:
-                type: string
     PaginatedIncidentListItemList:
       type: object
       required:
@@ -34489,22 +34473,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/IncidentOwnerOption'
-        dashboard_sources:
-          type: array
-          items:
-            type: object
-            required:
-            - id
-            - code
-            - state
-            properties:
-              id:
-                type: string
-                format: uuid
-              code:
-                type: string
-              state:
-                type: string
     PaginatedIncidentTypeConfigurationOwnerOptionList:
       type: object
       required:

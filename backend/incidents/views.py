@@ -21,6 +21,7 @@ from analytics.operations_sources import (
 )
 from catalogs.models import CatalogItem
 from core.filters import CodeLookupFilter
+from core.pagination import StandardPagination
 from core.time import server_now
 from core.views import OrgScopedViewSetMixin
 from fleet.serializers import FleetIncidentFilterSerializer
@@ -197,7 +198,12 @@ class IncidentViewSet(FleetIncidentViewSet, mixins.RetrieveModelMixin, mixins.Cr
         responses=IncidentContextOptionSerializer(many=True),
         filters=False,
     )
-    @action(detail=False, methods=["get"], url_path="context-options")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="context-options",
+        pagination_class=StandardPagination,
+    )
     def context_options(self, request: Request) -> Response:
         query = IncidentContextQuerySerializer(
             data={key: value for key, value in request.query_params.items() if key != "format"}
@@ -213,7 +219,9 @@ class IncidentViewSet(FleetIncidentViewSet, mixins.RetrieveModelMixin, mixins.Cr
         responses=IncidentOwnerOptionSerializer(many=True),
         filters=False,
     )
-    @action(detail=True, methods=["get"], url_path="owner-options")
+    @action(
+        detail=True, methods=["get"], url_path="owner-options", pagination_class=StandardPagination
+    )
     def owner_options(self, request: Request, pk: str) -> Response:
         incident = self.get_object()
         query = IncidentOptionQuerySerializer(

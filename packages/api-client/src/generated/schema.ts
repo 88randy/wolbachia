@@ -13732,12 +13732,6 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["IncidentContextOption"][];
-            dashboard_sources?: {
-                /** Format: uuid */
-                id: string;
-                code: string;
-                state: string;
-            }[];
         };
         PaginatedIncidentListItemList: {
             /** @example 123 */
@@ -13774,12 +13768,6 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["IncidentOwnerOption"][];
-            dashboard_sources?: {
-                /** Format: uuid */
-                id: string;
-                code: string;
-                state: string;
-            }[];
         };
         PaginatedIncidentTypeConfigurationOwnerOptionList: {
             /** @example 123 */
