@@ -1,7 +1,7 @@
 """Thin read-only views: parse filters, delegate to selectors, answer with codes and params."""
 
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime
 from typing import Any, cast
 
 from drf_spectacular.utils import extend_schema
@@ -86,7 +86,7 @@ class AnalyticsViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
         member = cast(Membership, request.membership)  # type: ignore[attr-defined]
         now = server_now()
         last = data.get("date_to", local_today(member.organization.timezone, now))
-        first = data.get("date_from", last - timedelta(days=DEFAULT_DAYS - 1))
+        first = data.get("date_from", date.fromordinal(max(1, last.toordinal() - DEFAULT_DAYS + 1)))
         center = data.get("center")
         require_center(member, data["indicator"], center)
         body = compare(member, data["indicator"], data["group_by"], (first, last), center, now)

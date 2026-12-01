@@ -6,6 +6,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
+from analytics.operations_sources import OperationsTaskSourceSerializer
 from core.serializers import OrgScopedModelSerializer
 from scheduling.csv_import import SOURCES
 from scheduling.models import RiskCategoryVersion, RiskImport
@@ -183,6 +184,7 @@ class SchedulePageSerializer(serializers.Serializer[Any]):
     next = serializers.URLField(allow_null=True)
     previous = serializers.URLField(allow_null=True)
     results = TaskSerializer(many=True)
+    dashboard_sources = OperationsTaskSourceSerializer(many=True, required=False)
     revision = serializers.IntegerField()
     load = LoadSerializer(many=True)
     target = serializers.IntegerField(

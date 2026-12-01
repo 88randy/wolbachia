@@ -4,6 +4,7 @@ from typing import Any, cast
 
 from django.db.models import DateTimeField, Exists, OuterRef, QuerySet, Subquery
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import filters, mixins, status, viewsets
 from rest_framework.decorators import action
@@ -11,6 +12,12 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from accounts.models import User
+from analytics.operations_sources import (
+    OperationsSourceQuerySerializer,
+    classified_fuel,
+    fuel_sources,
+    source_filters,
+)
 from core.filters import CodeLookupFilter
 from core.views import OrgScopedViewSetMixin
 from core.void_reason import VoidSerializer
@@ -145,6 +152,16 @@ class FuelLoadViewSet(OrgScopedViewSetMixin, mixins.ListModelMixin, viewsets.Gen
     def get_queryset(self) -> QuerySet[Any]:
         if getattr(self, "swagger_fake_view", False):
             return super().get_queryset().none()
+        if self.request.query_params.get("dashboard") == "operations":
+            source_query = OperationsSourceQuerySerializer(data=self.request.query_params)
+            source_query.is_valid(raise_exception=True)
+            source_rows = fuel_sources(
+                self.request.membership,  # type: ignore[attr-defined]
+                source_filters(source_query.validated_data),
+            )
+            return classified_fuel(
+                source_rows, source_query.validated_data["cohort"]
+            ).select_related("event", "shift")
         query = FuelFilterSerializer(data=self.request.query_params)
         query.is_valid(raise_exception=True)
         lookups = {
@@ -161,7 +178,21 @@ class FuelLoadViewSet(OrgScopedViewSetMixin, mixins.ListModelMixin, viewsets.Gen
             .filter(**{lookups[key]: value for key, value in query.validated_data.items()})
         )
 
-    @extend_schema(parameters=[FuelFilterSerializer])
+    @extend_schema(
+        parameters=[
+            FuelFilterSerializer,
+            OperationsSourceQuerySerializer,
+            OpenApiParameter(
+                "date_from",
+                OpenApiTypes.STR,
+                description=(
+                    "Inclusive aware ISO 8601 datetime of fuel capture in the default mode; "
+                    "required organization-local YYYY-MM-DD shift opening date with "
+                    "dashboard=operations."
+                ),
+            ),
+        ]
+    )
     def list(self, request: Request, *args: object, **kwargs: object) -> Response:
         return super().list(request, *args, **kwargs)
 

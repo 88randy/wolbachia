@@ -1260,6 +1260,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboards/compare/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["dashboards_compare_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboards/entomology/": {
         parameters: {
             query?: never;
@@ -1278,6 +1304,32 @@ export interface paths {
          *     `APIView`s do not have.
          */
         get: operations["dashboards_entomology_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/operations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["dashboards_operations_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7108,16 +7160,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description In dashboard=operations mode, dashboard_sources and its pagination describe the source cohort. Ignore the retained planning revision, load and target fields. */
         get: operations["schedule_list"];
         put?: never;
         post?: never;
@@ -10398,7 +10441,7 @@ export interface components {
         EntomologyBandVersion: {
             /** Format: uuid */
             readonly id: string;
-            readonly metric: components["schemas"]["MetricEnum"];
+            readonly metric: components["schemas"]["EntomologyMetricEnum"];
             readonly revision: number;
             readonly protocol: string;
             readonly bounds: components["schemas"]["EntomologyBandBound"][];
@@ -10421,12 +10464,19 @@ export interface components {
          *     build with `ImproperlyConfigured`.
          */
         EntomologyBandVersionCreateRequest: {
-            metric: components["schemas"]["MetricEnum"];
+            metric: components["schemas"]["EntomologyMetricEnum"];
             protocol: string;
             bounds: components["schemas"]["EntomologyBandBoundRequest"][];
             /** Format: date */
             effective_from: string;
         };
+        /**
+         * @description * `icp` - Icp
+         *     * `irp` - Irp
+         *     * `breteau` - Breteau
+         * @enum {string}
+         */
+        EntomologyMetricEnum: "icp" | "irp" | "breteau";
         /**
          * @description * `iso` - iso
          *     * `mmwr` - mmwr
@@ -10829,6 +10879,68 @@ export interface components {
             id: string;
             code: string;
             ring: number[][];
+        };
+        Figure: {
+            /** Format: double */
+            value: number | null;
+            unit: string;
+            /** Format: double */
+            numerator: number | null;
+            /** Format: double */
+            denominator: number | null;
+            reason: string | null;
+            exclusions: {
+                [key: string]: number;
+            };
+            bands: unknown[];
+            partial: boolean;
+            /** Format: date-time */
+            cutoff: string;
+            link_filters: {
+                [key: string]: string;
+            };
+            numerator_link_filters?: {
+                [key: string]: string;
+            };
+            denominator_link_filters?: {
+                [key: string]: string;
+            };
+            source_endpoint?: string | null;
+            denominator_source_endpoint?: string;
+            temporal_basis?: string;
+            n?: number;
+            confidence_interval?: components["schemas"]["WilsonInterval"];
+            internal_target?: components["schemas"]["PrevalenceTarget"];
+        };
+        FigureComparison: {
+            /** Format: date-time */
+            cutoff: string;
+            metric: components["schemas"]["MetricEnum"];
+            group_by: components["schemas"]["GroupByEnum"];
+            filters: components["schemas"]["DashboardFilters"];
+            previous_filters: components["schemas"]["DashboardFilters"];
+            count: number;
+            /** Format: uri */
+            next: string | null;
+            /** Format: uri */
+            previous: string | null;
+            results: components["schemas"]["FigureComparisonRow"][];
+        };
+        FigureComparisonRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            center_id: string;
+            center_name: string;
+            /** Format: uuid */
+            quadrant_id: string | null;
+            quadrant_code: string | null;
+            figure: components["schemas"]["Figure"];
+            previous_figure: components["schemas"]["Figure"];
+            /** Format: double */
+            previous_value: number | null;
+            /** Format: double */
+            delta: number | null;
         };
         /**
          * @description * `coco` - coco
@@ -12605,12 +12717,19 @@ export interface components {
          */
         MethodEnum: "PUT";
         /**
-         * @description * `icp` - Icp
-         *     * `irp` - Irp
-         *     * `breteau` - Breteau
+         * @description * `prevalence` - prevalence
+         *     * `tasks_planned` - tasks_planned
+         *     * `tasks_done` - tasks_done
+         *     * `coverage` - coverage
+         *     * `couriers_in_field` - couriers_in_field
+         *     * `incidents_open` - incidents_open
+         *     * `incidents_closed` - incidents_closed
+         *     * `fuel_litres_per_km` - fuel_litres_per_km
+         *     * `supply` - supply
+         *     * `sync` - sync
          * @enum {string}
          */
-        MetricEnum: "icp" | "irp" | "breteau";
+        MetricEnum: "prevalence" | "tasks_planned" | "tasks_done" | "coverage" | "couriers_in_field" | "incidents_open" | "incidents_closed" | "fuel_litres_per_km" | "supply" | "sync";
         MissingAssertion: {
             /** Format: uuid */
             line_id: string;
@@ -13051,6 +13170,24 @@ export interface components {
             /** Format: date-time */
             valid_to: string;
             is_revoked: boolean;
+        };
+        OperationsDashboard: {
+            /** Format: date-time */
+            cutoff: string;
+            filters: components["schemas"]["DashboardFilters"];
+            figures: {
+                [key: string]: components["schemas"]["Figure"];
+            };
+        };
+        OperationsTaskSource: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            point: string;
+            /** Format: date */
+            date: string;
+            is_completed: boolean;
         };
         /**
          * @description * `created_at` - created_at
@@ -13746,6 +13883,12 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["IncidentListItem"][];
+            dashboard_sources?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                state: string;
+            }[];
         };
         PaginatedIncidentOwnerOptionList: {
             /** @example 123 */
@@ -14652,6 +14795,12 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Shift"][];
+            dashboard_sources?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                dashboard_km: number;
+            }[];
         };
         PaginatedShipmentProjectionList: {
             /** @example 123 */
@@ -17778,6 +17927,7 @@ export interface components {
             /** Format: uri */
             previous: string | null;
             results: components["schemas"]["Task"][];
+            dashboard_sources?: components["schemas"]["OperationsTaskSource"][];
             revision: number;
             load: components["schemas"]["Load"][];
             /** @description Daily target on the selected day or week start; task targets resolve their due dates. */
@@ -22027,6 +22177,67 @@ export interface operations {
             };
         };
     };
+    dashboards_compare_retrieve: {
+        parameters: {
+            query: {
+                center?: string;
+                date_from?: string;
+                date_to?: string;
+                /**
+                 * @description * `day` - day
+                 *     * `week` - week
+                 */
+                granularity?: "day" | "week";
+                /**
+                 * @description * `center` - center
+                 *     * `quadrant` - quadrant
+                 */
+                group_by?: "center" | "quadrant";
+                /**
+                 * @description * `prevalence` - prevalence
+                 *     * `tasks_planned` - tasks_planned
+                 *     * `tasks_done` - tasks_done
+                 *     * `coverage` - coverage
+                 *     * `couriers_in_field` - couriers_in_field
+                 *     * `incidents_open` - incidents_open
+                 *     * `incidents_closed` - incidents_closed
+                 *     * `fuel_litres_per_km` - fuel_litres_per_km
+                 *     * `supply` - supply
+                 *     * `sync` - sync
+                 */
+                metric: "prevalence" | "tasks_planned" | "tasks_done" | "coverage" | "couriers_in_field" | "incidents_open" | "incidents_closed" | "fuel_litres_per_km" | "supply" | "sync";
+                page?: number;
+                page_size?: number;
+                quadrant?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FigureComparison"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     dashboards_entomology_retrieve: {
         parameters: {
             query?: {
@@ -22051,6 +22262,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["W53Dashboard"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    dashboards_operations_retrieve: {
+        parameters: {
+            query?: {
+                center?: string;
+                date_from?: string;
+                date_to?: string;
+                /**
+                 * @description * `day` - day
+                 *     * `week` - week
+                 */
+                granularity?: "day" | "week";
+                quadrant?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationsDashboard"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -24237,9 +24489,26 @@ export interface operations {
     fuel_loads_list: {
         parameters: {
             query?: {
+                center?: string;
+                /**
+                 * @description * `planned` - planned
+                 *     * `done` - done
+                 *     * `open` - open
+                 *     * `closed` - closed
+                 *     * `fuel` - fuel
+                 *     * `kilometres` - kilometres
+                 *     * `voided` - voided
+                 *     * `unapplied` - unapplied
+                 *     * `provisional` - provisional
+                 */
+                cohort?: "planned" | "done" | "open" | "closed" | "fuel" | "kilometres" | "voided" | "unapplied" | "provisional";
                 courier?: string;
+                /** @description * `operations` - operations */
+                dashboard?: "operations";
                 date_before?: string;
+                /** @description Inclusive aware ISO 8601 datetime of fuel capture in the default mode; required organization-local YYYY-MM-DD shift opening date with dashboard=operations. */
                 date_from?: string;
+                date_to?: string;
                 /**
                  * @description * `unavailable` - Unavailable
                  *     * `ok` - Ok
@@ -24253,6 +24522,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                quadrant?: string;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
@@ -24596,6 +24866,22 @@ export interface operations {
                 center?: string;
                 /** @description Exact code in reported mode only; fleet mode retains its legacy filters. */
                 code?: string;
+                /**
+                 * @description * `planned` - planned
+                 *     * `done` - done
+                 *     * `open` - open
+                 *     * `closed` - closed
+                 *     * `fuel` - fuel
+                 *     * `kilometres` - kilometres
+                 *     * `voided` - voided
+                 *     * `unapplied` - unapplied
+                 *     * `provisional` - provisional
+                 */
+                cohort?: "planned" | "done" | "open" | "closed" | "fuel" | "kilometres" | "voided" | "unapplied" | "provisional";
+                /** @description * `operations` - operations */
+                dashboard?: "operations";
+                date_from?: string;
+                date_to?: string;
                 /**
                  * @description * `true` - true
                  *     * `false` - false
@@ -32525,17 +32811,35 @@ export interface operations {
     };
     schedule_list: {
         parameters: {
-            query: {
+            query?: {
+                center?: string;
                 /** @description Exact task code: point:action:YYYY-MM-DD. */
                 code?: string;
+                /**
+                 * @description * `planned` - planned
+                 *     * `done` - done
+                 *     * `open` - open
+                 *     * `closed` - closed
+                 *     * `fuel` - fuel
+                 *     * `kilometres` - kilometres
+                 *     * `voided` - voided
+                 *     * `unapplied` - unapplied
+                 *     * `provisional` - provisional
+                 */
+                cohort?: "planned" | "done" | "open" | "closed" | "fuel" | "kilometres" | "voided" | "unapplied" | "provisional";
                 courier?: string;
+                /** @description * `operations` - operations */
+                dashboard?: "operations";
+                date_from?: string;
+                date_to?: string;
                 day?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
                 quadrant?: string;
-                week: string;
+                /** @description Required in the default planning mode; omitted for dashboard=operations source cohorts. */
+                week?: string;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
@@ -32684,15 +32988,31 @@ export interface operations {
     shifts_list: {
         parameters: {
             query?: {
+                center?: string;
                 /** @description Exact human code of the resource (for example `OV-010`); returns 0 or 1 results. Blank values are rejected. */
                 code?: string;
+                /**
+                 * @description * `planned` - planned
+                 *     * `done` - done
+                 *     * `open` - open
+                 *     * `closed` - closed
+                 *     * `fuel` - fuel
+                 *     * `kilometres` - kilometres
+                 *     * `voided` - voided
+                 *     * `unapplied` - unapplied
+                 *     * `provisional` - provisional
+                 */
+                cohort?: "planned" | "done" | "open" | "closed" | "fuel" | "kilometres" | "voided" | "unapplied" | "provisional";
                 courier?: string;
+                /** @description * `operations` - operations */
+                dashboard?: "operations";
                 date_from?: string;
                 date_to?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                quadrant?: string;
                 /**
                  * @description * `open` - Open
                  *     * `closed` - Closed

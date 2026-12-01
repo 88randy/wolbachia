@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from django.db.models import Count, OuterRef, Q, QuerySet, Subquery, Sum
 from django.http import Http404
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
@@ -21,13 +22,17 @@ from analytics.charts import percent
 from analytics.filters import MAX_RANGE_DAYS, scoped
 from analytics.permissions import ENTOMOLOGY_READ, OPERATIONS_READ
 from core.exceptions import FieldValidationError
-from lab.models import LabResultRevision
+from lab.access import scoped_readings
+from lab.independent_qa.selectors import blind_visible_counts
+from lab.independent_qa.services import numeric_read_transaction, publish_inferred_counts
+from lab.models import EggCountAttempt, LabResultRevision
 from organizations.models import Center, Membership
 from organizations.services import effective_scope
 from ovitraps.models import OvitrapReading
 from reviews.effect_receipts import effective_effects
 from scheduling.models import ScheduledTask
 from scheduling.selectors import tasks_with_completion
+from uploads.access import UploadActor, current_scope
 
 INDICATORS = ("positive_index", "coverage", "eggs_per_ovitrap")
 GROUPS = ("quadrant", "center")
@@ -143,6 +148,23 @@ def _group_fields(prefix: str, group_by: str) -> list[str]:
     return fields
 
 
+def _visible_lab_readings(actor: UploadActor, readings: QuerySet[Any]) -> QuerySet[Any]:
+    current = LabResultRevision.objects.filter(
+        organization=actor.organization, bag__reading=OuterRef("pk")
+    ).order_by("-revision")
+    visible = blind_visible_counts(
+        actor, EggCountAttempt.objects.filter(organization=actor.organization)
+    )
+    return (
+        readings.filter(pk__in=scoped_readings(actor, ENTOMOLOGY_READ), paddle_present=True)
+        .annotate(
+            selected_count=Subquery(current.values("count_id")[:1]),
+            eggs=Subquery(current.values("count__value")[:1]),
+        )
+        .filter(Q(selected_count__isnull=True) | Q(selected_count__in=visible.values("pk")))
+    )
+
+
 def _totals(
     member: Membership,
     effective: Any,  # noqa: ANN401
@@ -169,13 +191,14 @@ def _totals(
                 "num": Count("pk", filter=Q(has_eggs=True, is_index_excluded=False)),
             }
         else:
-            current = (
-                LabResultRevision.objects.filter(bag__reading=OuterRef("pk"))
-                .order_by("-revision")
-                .values("count__value")[:1]
+            readings = _visible_lab_readings(
+                UploadActor(member.user, member.organization), readings
             )
-            readings = readings.annotate(eggs=Subquery(current))
-            aggregates = {"den": Count("pk", filter=Q(eggs__isnull=False)), "num": Sum("eggs")}
+            counted = Q(is_index_excluded=False, selected_count__isnull=False)
+            aggregates = {
+                "den": Count("pk", filter=counted),
+                "num": Sum("eggs", filter=counted, default=0),
+            }
         rows = readings.order_by().values(*_group_fields(prefix, group_by)).annotate(**aggregates)
     fields = _group_fields(prefix, group_by)
     by_quadrant = group_by == "quadrant"
@@ -209,14 +232,64 @@ def compare(
     center: Any,  # noqa: ANN401
     now: datetime,
 ) -> Comparison:
+    """Pin numeric reads and publish only the current/previous groups actually returned."""
+    if indicator != "eggs_per_ovitrap":
+        return _compare(member, indicator, group_by, window, center, now)
+    actor = UploadActor(member.user, member.organization)
+    with numeric_read_transaction(actor):
+        if not current_scope(actor).allows(ENTOMOLOGY_READ):
+            raise PermissionDenied
+        comparison = _compare(member, indicator, group_by, window, center, now)
+        _publish_comparison_counts(actor, member, comparison, center)
+        return comparison
+
+
+def _publish_comparison_counts(
+    actor: UploadActor,
+    member: Membership,
+    comparison: Comparison,
+    center: Any,  # noqa: ANN401
+) -> None:
+    if not comparison["rows"]:
+        return
+    readings = _visible_lab_readings(
+        actor,
+        _readings(
+            member,
+            current_scope(actor),
+            date.fromisoformat(comparison["previous_from"]),
+            date.fromisoformat(comparison["date_to"]),
+            center,
+        ),
+    ).filter(is_index_excluded=False)
+    group = f"{_READING}_id" if comparison["group_by"] == "quadrant" else f"{_READING}__center_id"
+    readings = readings.filter(**{f"{group}__in": [row["id"] for row in comparison["rows"]]})
+    counts = EggCountAttempt.objects.filter(
+        organization=actor.organization, pk__in=readings.values("selected_count")
+    )
+    publish_inferred_counts(actor, counts, ENTOMOLOGY_READ)
+
+
+def _compare(
+    member: Membership,
+    indicator: str,
+    group_by: str,
+    window: tuple[date, date],
+    center: Any,  # noqa: ANN401
+    now: datetime,
+) -> Comparison:
     """Rows sorted by value (highest first); groups with nothing counted keep a null value."""
     first, last = window
     if first > last:
         raise FieldValidationError("date_from", "after_date_to")
     if (last - first).days >= MAX_RANGE_DAYS:
         raise FieldValidationError("date_to", "range_too_long")
-    effective = effective_scope(member)
     length = (last - first).days + 1
+    if first.toordinal() <= length:
+        raise FieldValidationError("date_from", "out_of_range")
+    if last == date.max:
+        raise FieldValidationError("date_to", "out_of_range")
+    effective = effective_scope(member)
     previous_to = first - timedelta(days=1)
     previous_from = previous_to - timedelta(days=length - 1)
     current = _totals(member, effective, indicator, group_by, window, center)
