@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { InlineNotice } from "../../ui/InlineNotice";
 import { asPolygon } from "./permit-geometry";
 import type { PermitStatus } from "./permit-status";
+import { PermitZoneInvalid } from "./PermitZoneInvalid";
 import { PermitZoneMapView } from "./PermitZoneMapView";
 import { PermitZoneTable } from "./PermitZoneTable";
 import styles from "./permits.module.css";
@@ -18,8 +18,7 @@ export function PermitZone({ geometry, status }: { geometry: unknown; status: Pe
       </h2>
       <p className={styles.muted}>{t("permits.zone.hint")}</p>
       {polygon && <PermitZoneMapView polygon={polygon} status={status} />}
-      {isMalformed && <InlineNotice tone="warning">{t("permits.zone.invalid")}</InlineNotice>}
-      <PermitZoneTable geometry={geometry} />
+      {isMalformed ? <PermitZoneInvalid /> : <PermitZoneTable geometry={geometry} />}
     </section>
   );
 }

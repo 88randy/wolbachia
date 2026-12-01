@@ -5,7 +5,7 @@ import type { PolygonBody } from "./permit-geometry";
 import { isBlocked, STATUS_TONE } from "./permit-status";
 import type { PermitStatus } from "./permit-status";
 
-const FILL_OPACITY = 0.18;
+const { strokeWidth, dash: dashPattern, fillOpacity } = web.mapZone;
 
 /** Fill + outline in the status color; the outline is dashed when the permit blocks releases. */
 export function PermitZoneLayers({
@@ -17,7 +17,7 @@ export function PermitZoneLayers({
 }) {
   const colors = useMapTheme();
   const color = colors.status[STATUS_TONE[status]].fg;
-  const dash = isBlocked(status) ? { "line-dasharray": [web.icon.sm, web.focus.ring.width] } : {};
+  const dash = isBlocked(status) ? { "line-dasharray": [...dashPattern] } : {};
   return (
     <Source
       id="permit-zone"
@@ -27,12 +27,12 @@ export function PermitZoneLayers({
       <Layer
         id="permit-zone-fill"
         type="fill"
-        paint={{ "fill-color": color, "fill-opacity": FILL_OPACITY }}
+        paint={{ "fill-color": color, "fill-opacity": fillOpacity }}
       />
       <Layer
         id="permit-zone-line"
         type="line"
-        paint={{ "line-color": color, "line-width": web.focus.ring.width, ...dash }}
+        paint={{ "line-color": color, "line-width": strokeWidth, ...dash }}
       />
     </Source>
   );

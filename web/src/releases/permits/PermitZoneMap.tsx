@@ -13,6 +13,7 @@ import { polygonBounds } from "./permit-geometry";
 import type { PolygonBody } from "./permit-geometry";
 import type { PermitStatus } from "./permit-status";
 import { PermitZoneLayers } from "./PermitZoneLayers";
+import { PermitZoneLegend } from "./PermitZoneLegend";
 import { PermitZoneRecenter } from "./PermitZoneRecenter";
 
 /** A tiny or one-point zone must not zoom in past street level. */
@@ -36,6 +37,9 @@ export default function PermitZoneMap({ source, polygon, status, onFailure }: Pr
   const mapRef = useRef<MapRef>(null);
   const mapStyle = useBaseStyle(source);
   const bounds = polygonBounds(polygon);
+  const recenter = () => {
+    mapRef.current?.fitBounds(bounds, FIT);
+  };
   return (
     <div className="flex flex-col gap-2">
       <div className="h-72 overflow-hidden rounded-xl border border-line">
@@ -50,14 +54,11 @@ export default function PermitZoneMap({ source, polygon, status, onFailure }: Pr
           locale={{ "Map.Title": t("permits.zone.viewLabel") }}
         >
           <PermitZoneLayers polygon={polygon} status={status} />
+          <PermitZoneLegend status={status} />
           <MapAttribution source={source.attribution} />
         </Map>
       </div>
-      <PermitZoneRecenter
-        onRecenter={() => {
-          mapRef.current?.fitBounds(bounds, FIT);
-        }}
-      />
+      <PermitZoneRecenter onRecenter={recenter} />
     </div>
   );
 }

@@ -92,8 +92,9 @@ export const permits: Record<keyof typeof source, string> = {
   "permits.zone.recenter": "Center on the zone",
   "permits.zone.viewUnavailable":
     "The map is not available right now. The table below lists the vertices of the zone.",
-  "permits.zone.legendSolid": "Solid outline: the permit is valid.",
-  "permits.zone.legendDashed": "Dashed outline: the permit blocks releases in this zone.",
+  "permits.zone.legendLabel": "Permit zone",
+  "permits.zone.legendSolid": "Solid outline: valid",
+  "permits.zone.legendDashed": "Dashed outline: blocked",
   "permits.document.title": "Official document",
   "permits.document.download": "Download official document",
   "permits.document.failed": "We could not download the document. Try again.",

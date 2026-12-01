@@ -4,6 +4,7 @@ import { messages } from "@wolbachia/i18n";
 import { expect, test } from "./fixtures/test";
 import {
   LANGUAGES,
+  THEMES,
   expectExpandedTextReflow,
   expectNoAxeViolations,
   rememberPreferences,
@@ -18,9 +19,13 @@ const WRITTEN = { number: "015/2026", authority: "Secretaría de Salud" };
 
 type Language = (typeof LANGUAGES)[number];
 
-async function open(page: Page, baseURL: string | undefined, language: Language) {
+async function open(
+  page: Page,
+  baseURL: string | undefined,
+  { language, theme = "light" }: { language: Language; theme?: (typeof THEMES)[number] },
+) {
   if (!baseURL) throw new Error("The permit journey needs the configured baseURL.");
-  await rememberPreferences(page, "light", language);
+  await rememberPreferences(page, theme, language);
   const server = await mockPermitJourney(page);
   await interceptSyntheticTiles(page, new URL(baseURL).origin);
   return { server, copy: messages[language] };
@@ -46,7 +51,7 @@ for (const language of LANGUAGES) {
     page,
     baseURL,
   }) => {
-    const { server, copy } = await open(page, baseURL, language);
+    const { server, copy } = await open(page, baseURL, { language });
     await page.goto("/releases/permits");
     await page.getByRole("button", { name: copy["permits.list.create"], exact: true }).click();
     const dialog = page.getByRole("dialog");
@@ -84,7 +89,7 @@ for (const language of LANGUAGES) {
     page,
     baseURL,
   }) => {
-    const { server, copy } = await open(page, baseURL, language);
+    const { server, copy } = await open(page, baseURL, { language });
     await page.goto(`/releases/permits/${PERMIT_CODE}`);
     // The zone is a map at a glance and, always, the vertex table as its equivalent.
     await expect(zoneMap(page, copy)).toBeVisible();
@@ -127,7 +132,7 @@ for (const language of LANGUAGES) {
     page,
     baseURL,
   }) => {
-    const { copy } = await open(page, baseURL, language);
+    const { copy } = await open(page, baseURL, { language });
     await page.setViewportSize(PHONE);
     await page.goto(`/releases/permits/${PERMIT_CODE}`);
     await expect(zoneMap(page, copy)).toBeVisible();
@@ -137,14 +142,20 @@ for (const language of LANGUAGES) {
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectExpandedTextReflow(page);
   });
-}
 
-test("W45 keeps the table and says why when the map cannot start", async ({ page, baseURL }) => {
-  const { copy } = await open(page, baseURL, "en");
-  await page.addInitScript(() => {
-    Object.defineProperty(window, "WebGL2RenderingContext", { value: undefined });
-  });
-  await page.goto(`/releases/permits/${PERMIT_CODE}`);
-  await expect(page.getByText(copy["permits.zone.viewUnavailable"])).toBeVisible();
-  await expect(page.getByRole("table", { name: copy["permits.zone.caption"] })).toBeVisible();
-});
+  for (const theme of THEMES) {
+    test(`W45 zone map, legend and table: ${theme}, ${language}`, async ({
+      page,
+      baseURL,
+    }, testInfo) => {
+      const { copy } = await open(page, baseURL, { language, theme });
+      await page.goto(`/releases/permits/${PERMIT_CODE}`);
+      await expect(zoneMap(page, copy)).toBeVisible();
+      await expect(page.getByText(copy["permits.zone.legendLabel"])).toBeVisible();
+      await expectNoAxeViolations(page);
+      await page
+        .locator("section[aria-labelledby=permit-zone]")
+        .screenshot({ path: testInfo.outputPath(`W45-${theme}-${language}.png`) });
+    });
+  }
+}

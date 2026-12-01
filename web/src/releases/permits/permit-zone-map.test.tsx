@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { messages } from "@wolbachia/i18n";
+import { darkTheme, web } from "@wolbachia/tokens";
 import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -106,13 +107,31 @@ test("a blocked permit is drawn with a dashed outline and says so in the legend"
   await screen.findByRole("region", { name: "MapLibre boundary" });
   expect(lineLayer().paint).toHaveProperty("line-dasharray");
   expect(screen.getByText(copy["permits.zone.legendDashed"])).toBeDefined();
-  expect(screen.getByText(copy["permits.status.suspended"])).toBeDefined();
+  expect(screen.getByText(copy["permits.zone.legendLabel"])).toBeDefined();
+  expect(lineLayer().paint).toMatchObject({
+    "line-width": web.mapZone.strokeWidth,
+    "line-dasharray": web.mapZone.dash,
+  });
 });
 
-test("a malformed zone shows the notice and the table, without a map", async () => {
+test("the dark theme draws the zone with the dark status color", async () => {
+  document.documentElement.dataset["theme"] = "dark";
+  try {
+    await renderZone(POLYGON, "suspended");
+    await screen.findByRole("region", { name: "MapLibre boundary" });
+    expect(lineLayer().paint).toMatchObject({
+      "line-color": darkTheme.color.status.critical.fg,
+    });
+  } finally {
+    delete document.documentElement.dataset["theme"];
+  }
+});
+
+test("a malformed zone shows one coded notice, with no contradicting empty text and no map", async () => {
   await renderZone({ type: "Polygon", coordinates: [[[1, 2]]] });
   expect(screen.getByText(copy["permits.zone.invalid"])).toBeDefined();
-  expect(screen.getByText(copy["permits.zone.none"])).toBeDefined();
+  expect(screen.getByText("permit_zone_invalid")).toBeDefined();
+  expect(screen.queryByText(copy["permits.zone.none"])).toBeNull();
   expect(maps).toHaveLength(0);
 });
 

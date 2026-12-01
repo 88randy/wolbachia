@@ -5,7 +5,6 @@ import { CardSkeleton } from "../../ui/CardSkeleton";
 import { InlineNotice } from "../../ui/InlineNotice";
 import type { PolygonBody } from "./permit-geometry";
 import type { PermitStatus } from "./permit-status";
-import { PermitZoneLegend } from "./PermitZoneLegend";
 import { useZoneMapSource } from "./use-zone-map-source";
 
 const PermitZoneMap = lazy(() => import("./PermitZoneMap"));
@@ -35,7 +34,6 @@ export function PermitZoneMapView({
           }}
         />
       </Suspense>
-      <PermitZoneLegend status={status} />
     </MapBoundary>
   );
 }

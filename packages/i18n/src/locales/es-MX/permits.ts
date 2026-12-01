@@ -91,9 +91,9 @@ export const permits = {
   "permits.zone.recenter": "Centrar en la zona",
   "permits.zone.viewUnavailable":
     "El mapa no está disponible por ahora. La tabla de abajo lista los vértices de la zona.",
-  "permits.zone.legendSolid": "Contorno continuo: el permiso está vigente.",
-  "permits.zone.legendDashed":
-    "Contorno punteado: el permiso bloquea las liberaciones en esta zona.",
+  "permits.zone.legendLabel": "Zona del permiso",
+  "permits.zone.legendSolid": "Contorno continuo: vigente",
+  "permits.zone.legendDashed": "Contorno punteado: bloqueado",
   "permits.document.title": "Documento oficial",
   "permits.document.download": "Descargar documento oficial",
   "permits.document.failed": "No pudimos descargar el documento. Inténtalo de nuevo.",
