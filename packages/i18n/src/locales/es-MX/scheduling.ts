@@ -2,6 +2,53 @@
 import type { AreaCatalog } from "../area.ts";
 
 export const scheduling = {
+  "scheduling.assign.code": "Código exacto del cuadrante",
+  "scheduling.assign.quadrant": "Cuadrante",
+  "scheduling.assign.ordering": "Ordenar cuadrantes",
+  "scheduling.assign.orderCode": "Código, ascendente",
+  "scheduling.assign.orderCodeDesc": "Código, descendente",
+  "scheduling.assign.orderLoad": "Carga, ascendente",
+  "scheduling.assign.orderLoadDesc": "Carga, descendente",
+  "scheduling.assign.moveTitle": "Mover {code}",
+  "scheduling.assign.moveTo": "Repartidor de destino",
+  "scheduling.assign.moveConfirm": "Mover cuadrante",
+  "scheduling.assign.blocked":
+    "Este cuadrante está bloqueado. Actualiza la lista y consulta a quien administra la programación para revisar el motivo.",
+  "scheduling.assign.loadUnavailable":
+    "No se pudo consultar la carga. Reintenta antes de comparar con la meta.",
+  "scheduling.assign.scopeLoad":
+    "La carga corresponde a todo tu alcance autorizado; los filtros de cuadrantes sólo cambian las tarjetas.",
+  "scheduling.risk.source": "Fuente",
+  "scheduling.risk.originId": "Origen",
+  "scheduling.risk.revision": "Revisión",
+  "scheduling.risk.createdBy": "Autor",
+  "scheduling.risk.createdAt": "Creado",
+  "scheduling.risk.blockFilter": "Manzana",
+  "scheduling.risk.quadrantFilter": "Cuadrante",
+  "scheduling.import.invalidPreview":
+    "La vista previa recibida no se puede verificar. Vuelve a cargar el archivo.",
+  "scheduling.import.manualRetry":
+    "La sesión cambió durante el envío. Revisa los datos y vuelve a intentarlo.",
+  "scheduling.import.previewProvenance": "Vista previa {id}, revisión {revision} · {day}",
+  "scheduling.plan.taskCode": "Código exacto de tarea",
+  "scheduling.plan.serverOrder": "Orden del servidor: riesgo, fecha, código de punto y acción.",
+  "scheduling.plan.centerGap":
+    "La programación aún no puede filtrar por centro. Consulta todos tus centros autorizados para continuar o pide el filtro a quien administra la programación.",
+  "scheduling.reassign.owners": "Asignación actual",
+  "scheduling.reassign.review":
+    "La asignación cambió. Revisa quién tiene cada tarea y confirma de nuevo; conservamos tu destino.",
+  "scheduling.reassign.nonePending":
+    "No quedan tareas pendientes de esta selección. Las tareas terminadas no se reasignan.",
+  "scheduling.reassign.completed": "Terminada",
+  "scheduling.reassign.pending": "Pendiente",
+  "scheduling.error.completed":
+    "Una tarea ya se terminó. Actualiza y revisa las pendientes antes de reasignar.",
+  "scheduling.error.noRule":
+    "Falta configurar el intervalo de revisita. Pide a quien administra las reglas que lo configure y reintenta.",
+  "scheduling.error.importErrors":
+    "La importación tiene filas con errores. Corrige el archivo y genera otra vista previa.",
+  "scheduling.error.importScope":
+    "El alcance de la importación cambió. Carga el archivo otra vez dentro de tu alcance actual.",
   "scheduling.home.description":
     "Cada semana se arma en cinco pasos, en este orden. Aquí ves en qué paso vas y qué sigue.",
   "scheduling.home.hint":
@@ -242,7 +289,7 @@ export const scheduling = {
   "scheduling.assign.emptyHelp":
     "Los cuadrantes se crean en Geografía. Cuando existan, aquí los repartes entre los repartidores.",
   "scheduling.assign.emptyAction": "Ir a cuadrantes",
-  "scheduling.assign.columnSummary": "Cuadrantes: {count}",
+  "scheduling.assign.columnSummary": "Cuadrantes en esta página: {count}",
   "scheduling.assign.columnEmpty": "Sin cuadrantes. Arrastra uno aquí.",
   "scheduling.assign.columnDrop": "Suelta aquí para asignar",
   "scheduling.assign.loadPeak": "Día con más pendientes: {load} de {target}",
@@ -258,7 +305,8 @@ export const scheduling = {
   "scheduling.assign.drag": "Arrastra para mover",
   "scheduling.assign.saving": "Guardando…",
   "scheduling.assign.move": "Mover a…",
-  "scheduling.assign.moveAria": "Mover el cuadrante {code} a otro repartidor",
+  "scheduling.assign.moveAria": "Mover a… (cuadrante {code})",
+  "scheduling.plan.allCenters": "Ver todos mis centros",
   "scheduling.assign.unassign": "Dejar sin repartidor",
   "scheduling.assign.moved":
     "{code} ahora es de {name}. Los puntos ya programados esta semana siguen con su repartidor anterior.",

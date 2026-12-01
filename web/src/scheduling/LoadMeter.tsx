@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { useFormatNumber } from "../format/use-formatters";
+import { Skeleton } from "../ui/Skeleton";
 
 const NEAR = 0.85;
 
@@ -12,15 +13,27 @@ export function LoadMeter({
   peak,
   target,
   weekPending,
+  state = "ready",
 }: {
   name: string;
   /** Pending points of the busiest day. */
   peak: number;
   target: number;
   weekPending: number;
+  state?: "loading" | "error" | "ready";
 }) {
   const { t } = useTranslation();
   const formatNumber = useFormatNumber();
+  if (state === "error") return null;
+  if (state === "loading")
+    return (
+      <div className="flex flex-col gap-1.5" role="status" aria-label={t("common.table.loading")}>
+        <Skeleton />
+        <Skeleton />
+        <Skeleton />
+        <Skeleton />
+      </div>
+    );
   const ratio = target > 0 ? peak / target : 0;
   const isOver = ratio > 1;
   const isNear = !isOver && ratio >= NEAR;

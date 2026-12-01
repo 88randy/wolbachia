@@ -4,6 +4,7 @@ import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useGenerateWeek } from "./use-scheduling-writes";
 import { weekNumberOf } from "./week-dates";
+import { useMe } from "../session/use-me";
 
 /** "Armar la semana": says what will happen before doing it. */
 export function GenerateWeekButton({
@@ -15,9 +16,10 @@ export function GenerateWeekButton({
 }) {
   const { t } = useTranslation();
   const generate = useGenerateWeek();
+  const convention = useMe().organization?.epi_week ?? "iso";
   return (
     <ConfirmDialog
-      title={t("scheduling.generate.title", { week: weekNumberOf(week) })}
+      title={t("scheduling.generate.title", { week: weekNumberOf(week, convention) })}
       consequence={t("scheduling.generate.consequence")}
       actionLabel={t("scheduling.generate.confirm")}
       onConfirm={() => {

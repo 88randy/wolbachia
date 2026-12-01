@@ -426,6 +426,10 @@ Implement lazy MapLibre layers with patterns/list alternatives, version history,
 
 ### W-16 - Assignment, schedule and risk import
 
+Frontend reconciliation for #158: see [W25-W27 audit](web-w25-w27.md). Existing
+screens are retained; the missing schedule center-filter and historical-assignment
+read contracts remain with B-12 and do not become frontend approximations.
+
 Build courier load/target assignment with drag and keyboard alternatives, risk-sorted day/week schedule and preview/apply imports with provenance. Retain filters in URLs and handle concurrent reassignment.
 
 **Screens:** W25-W27. **Dependencies:** B-12, W-15, I-02. **Size:** L. **API change:** No.

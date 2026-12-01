@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import { cn } from "@/lib/utils";
 import { CenterChip } from "./CenterChip";
-import { SelectMenu } from "../ui/SelectMenu";
+import { MoveQuadrantDialog } from "./MoveQuadrantDialog";
+import { isAssignmentBlocked } from "./assignment-query";
 
 type Row = Schemas["Assignment"];
 
@@ -28,9 +29,11 @@ export function QuadrantCard({
   onMove: (courierId: string | null) => void;
 }) {
   const { t } = useTranslation();
+  const isBlocked = isAssignmentBlocked(row);
+  const canDrag = canMove && !isSaving && !isBlocked;
   return (
     <li
-      draggable={canMove && !isSaving}
+      draggable={canDrag}
       onDragStart={(event) => {
         event.dataTransfer.setData("text/plain", row.quadrant);
         event.dataTransfer.effectAllowed = "move";
@@ -39,12 +42,12 @@ export function QuadrantCard({
       onDragEnd={onDragEnd}
       className={cn(
         "flex flex-col gap-3 rounded-xl border border-line bg-surface p-3 shadow-card",
-        canMove && "cursor-grab active:cursor-grabbing",
+        canDrag && "cursor-grab active:cursor-grabbing",
         isDragging && "opacity-50",
       )}
     >
       <div className="flex items-start gap-2">
-        {canMove && (
+        {canDrag && (
           <GripVertical
             aria-hidden="true"
             className="mt-0.5 size-4 flex-none text-ink-3"
@@ -64,22 +67,19 @@ export function QuadrantCard({
           </span>
         )}
       </div>
-      <SelectMenu
-        id={`move-${row.quadrant}`}
-        value=""
-        ariaLabel={t("scheduling.assign.moveAria", { code: row.code })}
-        placeholder={t("scheduling.assign.move")}
-        disabled={!canMove || isSaving}
-        options={[
-          ...options,
-          ...(row.courier === null
-            ? []
-            : [{ value: "none", label: t("scheduling.assign.unassign") }]),
-        ]}
-        onValueChange={(value) => {
-          if (value !== "") onMove(value === "none" ? null : value);
-        }}
-      />
+      {isBlocked && <p className="m-0 text-xs text-warning-fg">{t("scheduling.assign.blocked")}</p>}
+      {row.blockers.some((blocker) => blocker.code === "unassigned") && (
+        <p className="m-0 text-xs text-warning-fg">{t("scheduling.assign.unassignedHelp")}</p>
+      )}
+      {canMove && (
+        <MoveQuadrantDialog
+          row={row}
+          options={options}
+          isDisabled={!canDrag}
+          isSaving={isSaving}
+          onMove={onMove}
+        />
+      )}
     </li>
   );
 }

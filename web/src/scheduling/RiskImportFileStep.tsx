@@ -21,7 +21,7 @@ export function RiskImportFileStep({ flow }: { flow: RiskImport }) {
   const [isOver, setIsOver] = useState(false);
   const blocks = useQuery(blocksDirectoryOptions(client, identity)).data ?? [];
   const pick = (file: File | undefined) => {
-    if (file) flow.setFile(file);
+    if (file && !flow.send.isPending) flow.setFile(file);
   };
   return (
     <div className="flex flex-col gap-4">
@@ -54,12 +54,17 @@ export function RiskImportFileStep({ flow }: { flow: RiskImport }) {
           accept=".csv,text/csv"
           className="sr-only"
           tabIndex={-1}
+          disabled={flow.send.isPending}
           aria-label={t("scheduling.import.file")}
           onChange={(event) => {
             pick(event.target.files?.[0]);
           }}
         />
-        <Button variant={flow.file ? "tertiary" : "primary"} onClick={() => input.current?.click()}>
+        <Button
+          variant={flow.file ? "tertiary" : "primary"}
+          disabled={flow.send.isPending}
+          onClick={() => input.current?.click()}
+        >
           {t(flow.file ? "scheduling.import.changeFile" : "scheduling.import.chooseFile")}
         </Button>
       </div>

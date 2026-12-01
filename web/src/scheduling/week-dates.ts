@@ -11,6 +11,20 @@ function toIso(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Invalid URL dates fall back to the organization's current calendar date. */
+export function planningWeek(
+  input: string | undefined,
+  fallback: string,
+  convention: string,
+): string {
+  const isValid =
+    input !== undefined &&
+    /^\d{4}-\d{2}-\d{2}$/.test(input) &&
+    Number.isFinite(toDate(input).getTime()) &&
+    toIso(toDate(input)) === input;
+  return weekStartOf(isValid ? input : fallback, convention);
+}
+
 export function addDays(iso: string, days: number): string {
   return toIso(new Date(toDate(iso).getTime() + days * DAY_MS));
 }
@@ -31,12 +45,10 @@ export function daysOfWeek(start: string): string[] {
   return Array.from({ length: WEEK_DAYS }, (_, index) => addDays(start, index));
 }
 
-/** ISO week number of the day, used as the "S45" style label. */
-export function weekNumberOf(iso: string): number {
-  const date = toDate(iso);
-  const thursday = new Date(date.getTime() + (3 - ((date.getUTCDay() + 6) % WEEK_DAYS)) * DAY_MS);
-  const firstThursday = new Date(Date.UTC(thursday.getUTCFullYear(), 0, 4));
-  const firstWeekStart =
-    firstThursday.getTime() - ((firstThursday.getUTCDay() + 6) % WEEK_DAYS) * DAY_MS;
-  return Math.round((thursday.getTime() - firstWeekStart) / (DAY_MS * WEEK_DAYS)) + 1;
+/** ISO/MMWR week one contains January 4; the week's middle day determines its year. */
+export function weekNumberOf(iso: string, convention = "iso"): number {
+  const start = weekStartOf(iso, convention);
+  const year = toDate(addDays(start, 3)).getUTCFullYear();
+  const first = weekStartOf(`${String(year)}-01-04`, convention);
+  return Math.round((toDate(start).getTime() - toDate(first).getTime()) / (DAY_MS * WEEK_DAYS)) + 1;
 }
