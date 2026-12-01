@@ -58,7 +58,11 @@ class DashboardFilters:
 
 def parse_filters(values: dict[str, Any], today: date, default_days: int) -> DashboardFilters:
     date_to = values.get("date_to", today)
-    date_from = values.get("date_from", date_to - timedelta(days=default_days - 1))
+    date_from = values.get("date_from")
+    if date_from is None:
+        date_from = date.fromordinal(
+            max(date.min.toordinal(), date_to.toordinal() - default_days + 1)
+        )
     if date_from > date_to:
         raise FieldValidationError("date_from", "after_date_to")
     if (date_to - date_from).days >= MAX_RANGE_DAYS:

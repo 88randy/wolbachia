@@ -1,6 +1,7 @@
 """fuel.load: immutable capture with review-only advisories and explicit provisional history."""
 
 from copy import deepcopy
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any, cast
 
@@ -12,7 +13,7 @@ from reviews.effect_receipts import effective_effects
 from rules.selectors import list_parameters_with_current, to_number
 from shifts.access import lock_motorcycle
 from shifts.codes import MOTORCYCLE_UNKNOWN, ODOMETER_DECREASED, SHIFT_NOT_OPEN
-from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse, ShiftStatus
 from shifts.selectors import highest_recorded_km, motorcycle_use_at
 
 MIN_KEY = "fuel_efficiency_min_km_l"
@@ -30,17 +31,29 @@ def apply_fuel_load(ctx: EventContext, values: dict[str, Any]) -> None:
         if ctx.envelope.shift_id is None:
             raise EventRejected(SHIFT_NOT_OPEN)
         shift = Shift.objects.filter(
-            pk=ctx.envelope.shift_id, organization=ctx.organization, courier=ctx.user, status="open"
+            pk=ctx.envelope.shift_id, organization=ctx.organization, courier=ctx.user
         ).first()
         if shift is None:
             raise EventRejected(SHIFT_NOT_OPEN)
         use = motorcycle_use_at(shift, ctx.envelope.device_time)
+        if shift.status != ShiftStatus.OPEN and (
+            use is None or not _is_reviewed_historical_use(ctx, use)
+        ):
+            raise EventRejected(SHIFT_NOT_OPEN)
         if use is None or use.motorcycle_id != locked.pk:
             raise EventRejected(FUEL_MOTORCYCLE_MISMATCH)
         review_signal = _insert_fuel(ctx, use, values)
     # Leave the lock's nested savepoint normally so sync can keep provisional evidence.
     if review_signal is not None:
         raise review_signal
+
+
+def _is_reviewed_historical_use(ctx: EventContext, use: ShiftMotorcycleUse) -> bool:
+    return (
+        ctx.review_authorization is not None
+        and use.ended_at_device is not None
+        and use.started_at_device <= ctx.envelope.device_time <= use.ended_at_device
+    )
 
 
 def _thresholds(ctx: EventContext) -> dict[str, Any]:
@@ -112,15 +125,7 @@ def _comparable_baseline(
 def _insert_fuel(
     ctx: EventContext, use: ShiftMotorcycleUse, values: dict[str, Any]
 ) -> EventNeedsReview | None:
-    thresholds = _thresholds(ctx)
-    baseline = _comparable_baseline(ctx, use.motorcycle, values)
-    previous_km = highest_recorded_km(use.motorcycle)
-    if ctx.review_authorization is not None:
-        from fleet.review_facts import frozen_comparison
-
-        original_maximum = frozen_comparison(ctx)["highest_recorded_km"]
-        readings = [value for value in (previous_km, original_maximum) if value is not None]
-        previous_km = max(readings) if readings else None
+    baseline, thresholds, previous_km = _comparison_readings(ctx, use.motorcycle, values)
     decreased = previous_km is not None and values["odometer_km"] < previous_km
     efficiency = (
         None
@@ -176,3 +181,27 @@ def _insert_fuel(
     if outside:
         return EventNeedsReview(FUEL_EFFICIENCY_REVIEW, params)
     return None
+
+
+def _comparison_readings(
+    ctx: EventContext, motorcycle: Motorcycle, values: dict[str, Any]
+) -> tuple[FuelLoad | None, dict[str, Any], int | None]:
+    from fleet.review_facts import (
+        causal_comparison_maximum,
+        frozen_comparison,
+        is_change_dependent_fuel,
+    )
+
+    is_causal = is_change_dependent_fuel(ctx)
+    comparison_ctx = replace(ctx, review_authorization=None) if is_causal else ctx
+    thresholds = _thresholds(comparison_ctx)
+    baseline = _comparable_baseline(comparison_ctx, motorcycle, values)
+    if is_causal:
+        previous_km = causal_comparison_maximum(ctx, motorcycle)
+    else:
+        previous_km = highest_recorded_km(motorcycle)
+        if ctx.review_authorization is not None:
+            original_maximum = frozen_comparison(ctx)["highest_recorded_km"]
+            readings = [value for value in (previous_km, original_maximum) if value is not None]
+            previous_km = max(readings) if readings else None
+    return baseline, thresholds, previous_km

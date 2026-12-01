@@ -17,7 +17,7 @@ from reviews.models import (
     ReviewSourceSnapshot,
 )
 from reviews.scope import vector_allows
-from shifts.models import Motorcycle, MotorcycleBlockEvent, Shift
+from shifts.models import Motorcycle, MotorcycleBlockEvent, Shift, ShiftMotorcycleUse
 from uploads.access import UploadActor, current_scope
 
 
@@ -86,12 +86,14 @@ def _require_new_unapplied(snapshot: ReviewSourceSnapshot) -> None:
     source = snapshot.source_event
     if (
         snapshot.policy_version != "reviews.v1"
-        or source.type != "shift.open"
+        or source.type not in {"shift.open", "shift.motorcycle_change"}
         or source.status != "in_review"
         or source.voided_at is not None
         or not snapshot.has_severe_observation
         or ReviewEffectReceipt.objects.filter(source_event=source).exists()
         or Shift.objects.filter(opened_event=source).exists()
+        or ShiftMotorcycleUse.objects.filter(started_event=source).exists()
+        or ShiftMotorcycleUse.objects.filter(ended_event=source).exists()
         or MotorcycleBlockEvent.objects.filter(field_event=source).exists()
     ):
         raise ReviewBlockedError(("safety_source_unavailable",))

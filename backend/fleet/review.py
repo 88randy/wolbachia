@@ -38,23 +38,49 @@ class FuelReviewAdapter(ReviewAdapter):
                     organization=ctx.organization, pk=ctx.envelope.shift_id, courier=ctx.user
                 ).select_for_update(nowait=True)
             )
-        from fleet.review_facts import validate_original_comparison
+        from fleet.review_facts import is_change_dependent_fuel, validate_original_comparison
 
         if ctx.review_authorization is not None:
-            if not FuelLoad.objects.filter(event_id=ctx.envelope.id).exists():
+            if not FuelLoad.objects.filter(
+                event_id=ctx.envelope.id
+            ).exists() and not is_change_dependent_fuel(ctx):
                 validate_original_comparison(ctx, motorcycle, data)
             return {}
         return {}
 
     def capture_observations(self, ctx: EventContext, data: dict[str, Any]) -> dict[str, Any]:
-        return dict(ctx.observed_facts) or {"fuel": {"version": 1, "available": False}}
+        if ctx.observed_facts:
+            return dict(ctx.observed_facts)
+        from fleet.review_facts import original_comparison
+        from reviews.dependencies import pending_shift_change
+        from reviews.effect_receipts import effective_effects
+
+        parent = pending_shift_change(ctx.organization, ctx.user, ctx.envelope)
+        if (
+            parent is not None
+            and ctx.envelope.shift_id is not None
+            and parent.payload.get("to_motorcycle_code") == data["motorcycle_id"]
+        ):
+            motorcycle = Motorcycle.objects.filter(
+                organization=ctx.organization, code=data["motorcycle_id"]
+            ).first()
+            shift_is_effective = effective_effects(
+                Shift.objects.filter(
+                    organization=ctx.organization, pk=ctx.envelope.shift_id, courier=ctx.user
+                ),
+                "opened_event",
+            ).exists()
+            if motorcycle is not None and shift_is_effective:
+                return original_comparison(ctx, motorcycle, data)
+        return {"fuel": {"version": 1, "available": False}}
 
     def inspect_existing(self, source: FieldEvent, ctx: EventContext) -> ExistingEffect:
         legacy = inspect_fuel(source, ctx.envelope)
         if legacy.state == "none":
-            from fleet.review_facts import frozen_comparison
+            from fleet.review_facts import frozen_comparison, is_change_dependent_fuel
 
-            frozen_comparison(ctx)
+            if not is_change_dependent_fuel(ctx):
+                frozen_comparison(ctx)
         return legacy
 
     def execute_review(self, ctx: EventContext, data: dict[str, Any]) -> dict[str, Any]:

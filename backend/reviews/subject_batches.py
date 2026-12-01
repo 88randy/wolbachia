@@ -17,12 +17,15 @@ from reviews.scope import (
     SubjectFacts,
     _payload,
     _release_subjects_many,
+    motorcycle_change_facts,
     subject_facts,
 )
 from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 from shifts.selectors import motorcycle_use_at
 
-MOTORCYCLE_TYPES = frozenset({"shift.open", "shift.close", "fuel.load", "track.segment"})
+MOTORCYCLE_TYPES = frozenset(
+    {"shift.open", "shift.close", "shift.motorcycle_change", "fuel.load", "track.segment"}
+)
 # Resolved through the shift they name, not a motorcycle code in the payload.
 SHIFT_SUBJECT_TYPES = frozenset({"shift.close", "track.segment"})
 
@@ -200,6 +203,12 @@ def _motorcycle_subjects_many(
         for row in sources
         if row.type not in SHIFT_SUBJECT_TYPES
     }
+    codes.update(
+        values[key]
+        for values in payloads.values()
+        for key in ("from_motorcycle_code", "to_motorcycle_code")
+        if key in values
+    )
     motorcycles = {
         row.code: row
         for row in Motorcycle.objects.filter(organization=organization, code__in=codes)
@@ -219,6 +228,9 @@ def _motorcycle_subjects_many(
     facts = {}
     for envelope in sources:
         values = payloads[envelope.id]
+        if envelope.type == "shift.motorcycle_change":
+            facts[envelope.id] = motorcycle_change_facts(motorcycles, values)
+            continue
         if envelope.type in SHIFT_SUBJECT_TYPES:
             shift = shifts.get(envelope.shift_id)
             use = (

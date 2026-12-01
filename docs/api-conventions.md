@@ -1,5 +1,70 @@
 # API conventions (mobile + web)
 
+## Prevalence read model (B-26, #122 partial delivery)
+
+`GET /api/v1/dashboards/prevalence/` requires both `analytics.wolbachia.read`
+and `sample.read`. Each action independently covers the retained sample and its
+actual Reading/Lot/Release source under one complete paired grant. Independent
+actions intersect; unrelated grants never create new center/quadrant pairs.
+Organization comes from the current membership. Unauthorized area filters are
+`404`; absent action permissions are `403`; a known empty scope yields no data.
+
+Filters are inclusive organization-local `date_from`/`date_to` (at most 366
+days, default 84 days ending today), `granularity=day|week` (default week), and
+optional scoped UUID `center`/`quadrant`. The response is
+`{cutoff,filters,metric,series:[{period,epi_week?,metric}]}`. Periods are local dates
+or organization ISO/MMWR week-start dates, including empty buckets. Weekly items
+include `epi_week` (`YYYY-Www`) for that period under the organization's ISO/MMWR
+convention; daily items omit it. This projection uses collection time, not
+result-entry time, and current result revisions.
+Calendar limits that cannot represent a complete local week/next-day UTC bound
+(`date_from` before `0001-01-08`, or `date_to=9999-12-31`) return coded `400`.
+
+Every metric has `value`, `unit`, `numerator`, `denominator`, `n`, `reason`,
+`exclusions`, `bands`, `partial`, `cutoff`, `link_filters`,
+`numerator_link_filters`, `confidence_interval` and `internal_target`.
+Numerator is current valid-positive samples; denominator and `n` are current
+valid-positive plus valid-negative samples. A repeat of an invalid/disputed
+attempt contributes only its current valid result. Counts are samples with a
+current valid attempt, never all historical attempts.
+`value` and Wilson interval bounds are percentages rounded to one decimal using
+the existing Wilson 95% helper (`z=1.96`). Interval metadata always contains
+`method:"wilson",level:0.95,lower,upper`. Denominator zero means null value and
+bounds with `reason:"zero_denominator"`; an observed negative is a measured zero.
+
+Exclusions are mutually exclusive counts: `voided`, `unapplied`, `unreceived`,
+`missing_result`, `invalid`, `disputed`, in that precedence order. Only effective
+collected samples enter assay classification. Missing laboratory receipt differs
+from a received sample with no attempt. No samples are fabricated for unapplied
+events; that exclusion only describes retained source rows if any exist.
+`bands:[]` is neutral, pending #411. The internal target is
+`{value:80,unit:"percent",informational:true,version:"OP10-v1"}`. This is the
+code-versioned OP10 display policy, not a stored organization protocol, a release
+stop rule or evidence of establishment. Historical policy storage is still open.
+
+`partial` marks an unfinished local date window. A weekly series bucket is also
+partial when the selected window clips either edge of its week. Bucket links
+retain those clipped dates, so they never include samples outside the selection.
+`cutoff` is the server observation time, not a frozen-report revision or an
+as-of replay guarantee. Current results may change between requests.
+
+Send each metric's exact `link_filters` to `/api/v1/wolbachia-samples/` for its
+denominator, or `numerator_link_filters` for its numerator. These contain
+`dashboard=prevalence`, the inclusive dates and area filters, and
+`cohort_status=valid|positive`. The list rechecks both source-aware permissions.
+For exclusion records use the same filter set with `cohort_status` set to the
+exclusion key; `negative` is also supported. For #169 consumers,
+`dashboard=prevalence` without `cohort_status` intentionally includes all cohort
+records, including voided rows. These date/cohort filters require the dashboard
+flag and cannot be mixed with `pending_result=true` or `include_voided=true`.
+The explicit `voided` facet owns that cohort. Existing sample list commands and
+ordinary reads retain their wire.
+
+This is a partial B-26 contract for #169. Operations/comparison, release and
+intervention context, frozen reports and historical bands remain. W53 #409 is
+preserved; #414 owns its full design. No larval/pupal source or pending formula
+is inferred. See [audit and delivery boundary](dashboard-read-models.md).
+
 ## Entomology dashboard (W53, #38)
 
 `GET /api/v1/dashboards/entomology/` requires `analytics.entomology.read` and
@@ -1153,6 +1218,14 @@ field sync; out-of-range week/day returns 400 out_of_range, never date overflow.
 
 See [sync.md](sync.md#bootstrap-and-projection-recovery-b-13-110) for version
 compatibility, producer registration, recovery and the existing error-code table.
+
+### Motorcycle change (#389 part 2)
+
+`shift.motorcycle_change` schema 1 uses the existing sync endpoint, UUID replay,
+double-time policy and result envelope. See [the payload and result contract](sync.md#shiftmotorcycle_change-389-part-2).
+`Shift.motorcycle` now identifies the current/final motorcycle; immutable use 1
+retains the original motorcycle and opening odometer. Own bootstrap/changes
+`open_shift` follows the active use without a shape or producer-version change.
 
 ### Own open-shift recovery (#383)
 
