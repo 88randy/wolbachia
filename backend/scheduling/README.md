@@ -315,3 +315,16 @@ field sync; out-of-range week/day returns 400 out_of_range, never date overflow.
   no model changes. PostgreSQL migration application/history remains unverified.
 - git diff --check passed. The lead must run the PostgreSQL suite and npm run
   api:generate in the integration PR; packages/api-client was not hand-edited.
+
+## Operations dashboard source mode (#122)
+
+The existing list accepts `dashboard=operations`, inclusive organization-local
+`date_from`/`date_to`, `center`, `quadrant` and `cohort=planned|done`. It rechecks
+both complete `analytics.operations.read` and `schedule.read` grants before
+filter/count/page and uses the same completion projection as the figure.
+This read does not enter the planning writer's NOWAIT lock. Default planning
+mode still requires `week` and retains its original DTO and revision behavior.
+In source mode, the ordinary page envelope retains `results: []`, revision,
+load and target; the additive `dashboard_sources` contains only the paged
+`id,code,point,date,is_completed` source rows. `count`/next/previous describe
+that source cohort; `load` is empty because no courier workload is disclosed.

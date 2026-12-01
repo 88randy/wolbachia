@@ -9,6 +9,12 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from analytics.operations_sources import (
+    OperationsFleetPagination,
+    OperationsShiftSourceSerializer,
+    OperationsSourceQuerySerializer,
+    selected_fleet_shifts,
+)
 from core.views import OrgScopedViewSetMixin
 from reviews.serializers import ShiftDecisionRequestSerializer, ShiftDecisionSerializer
 from shifts.models import Shift, ShiftStatus
@@ -35,6 +41,7 @@ class ShiftViewSet(
 
     queryset = Shift.objects.all()
     serializer_class = ShiftSerializer
+    pagination_class = OperationsFleetPagination
     http_method_names = ["get", "post", "head", "options"]
     required_permissions = {
         "list": SHIFT_READ,
@@ -77,8 +84,18 @@ class ShiftViewSet(
             ).prefetch_related("checks__item")
         return scoped
 
-    @extend_schema(parameters=[ShiftFilterSerializer])
+    @extend_schema(parameters=[ShiftFilterSerializer, OperationsSourceQuerySerializer])
     def list(self, request: Request, *args: object, **kwargs: object) -> Response:
+        if request.query_params.get("dashboard") == "operations":
+            source_query = OperationsSourceQuerySerializer(data=request.query_params)
+            source_query.is_valid(raise_exception=True)
+            source_rows = selected_fleet_shifts(request.membership, source_query.validated_data)  # type: ignore[attr-defined]
+            page = self.paginate_queryset(source_rows)
+            response = self.get_paginated_response([])
+            response.data["dashboard_sources"] = OperationsShiftSourceSerializer(
+                page, many=True
+            ).data
+            return response
         return super().list(request, *args, **kwargs)
 
     @extend_schema(responses=LastPositionSerializer(many=True))

@@ -219,3 +219,15 @@ no surrogate Bag, Reading, FieldEvent, upload or human report. The original sour
 collector and discrepancy author are prepared before Organization, even when they
 are different people. This adapter preserves the existing incident publication,
 scope, evidence, escalation and independent resolution owners.
+
+## Operations dashboard source mode (#122)
+
+The existing reported collection accepts `kind=reported&dashboard=operations`,
+figure `date_from`/`date_to`, center/quadrant and `cohort=open|closed`. Both
+analytics.operations.read and incident.read independently cover the actual pair
+before source count and paging. Open is the current all-time state; closed is
+current closed state among incidents RECEIVED in the selected organization-local
+date window, not an invented closure-time metric. In this explicit source mode
+`results` is empty and additive `dashboard_sources` contains only paged
+`id,code,state`; `count` and page links refer to that source cohort. The default
+fleet mode and existing reported workspace DTO remain unchanged.

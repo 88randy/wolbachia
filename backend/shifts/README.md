@@ -233,3 +233,21 @@ but never block close. Reviewed NEW close rolls back these effects. Post-store
 publishes the actual supply frame. Late real HTTP acceptance/justification adds
 authoritative frame facts to validation and invalidates an approval through its
 existing history publisher, without reopening Shift or manufacturing FieldEvents.
+
+## Operations dashboard source mode (#122)
+
+`GET /shifts/?dashboard=operations` accepts the exact figure date/center filters
+and `cohort=open|kilometres`. It is a minimal fleet observation, not whole-shift
+or work/quadrant authority. `results` stays an empty array of the original DTO;
+additive `dashboard_sources` holds paged `id,code,dashboard_km`. The standard
+count and page links describe those source rows. Default list/detail reads retain
+their existing whole-shift scope and original shape.
+
+Each action independently requires one complete grant covering the compatibility
+motorcycle and EVERY retained motorcycle-use center; split center grants cannot
+combine. The open fleet cohort requires analytics.operations.read plus shift.read;
+kilometres also requires motorcycle.read. An active use of an open shift counts
+at the current cutoff without a date window. Kilometres sum ended uses in the
+selected center whose shift opened in the local date window. Quadrant filters
+are not applicable and return a coded validation error; figures instead report
+quadrant_not_applicable with no source link. No work details are exposed.

@@ -1,10 +1,21 @@
 from django.urls import path
 
+from analytics.compare_views import FigureDashboardViewSet
 from analytics.entomology_views import W53DashboardViewSet
 from analytics.prevalence_views import PrevalenceDashboardViewSet
 from analytics.views import AnalyticsViewSet
 
 urlpatterns = [
+    path(
+        "dashboards/operations/",
+        FigureDashboardViewSet.as_view({"get": "operations"}),
+        name="dashboard-operations",
+    ),
+    path(
+        "dashboards/compare/",
+        FigureDashboardViewSet.as_view({"get": "compare"}),
+        name="dashboard-compare",
+    ),
     path(
         "dashboards/prevalence/",
         PrevalenceDashboardViewSet.as_view({"get": "prevalence"}),

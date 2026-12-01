@@ -237,6 +237,13 @@ Compute reviewed block/quadrant/epi-week indices, prevalence/confidence method, 
 
 **Proposed files:** proposed backend/analytics/. **Acceptance proof:** Worked examples, zero/excluded/partial states, epi-year boundary, aggregate equals filtered records. Apply the common engineering/test contract above.
 
+Delivered slices: #420 prevalence; follow-up operations and comparison figures
+share exact paged sources and explicit fleet/supply/sync availability. Remaining:
+MetricSnapshot/frozen reports, historical bands/policy (#411), B-23 larval/pupal
+sources, W53 trends/full design (#414), W53 uniform metadata/exact exclusion
+links, release/intervention context and the separate legacy entomology reader's
+blind-QA publication boundary. See [dashboard read models](dashboard-read-models.md).
+
 ### B-27 - Home, universal search and unified history
 
 Compose permission-scoped attention/critical home summaries, grouped code search including marked voids, and unified timelines linking field/lab/decision/incident/export history. Never leak inaccessible record existence or personal data; provide resolvable provenance and compatible filtered destinations.

@@ -1,5 +1,95 @@
 # API conventions (mobile + web)
 
+## Operations and comparison figures (B-26, #122 partial delivery)
+
+`GET /api/v1/dashboards/operations/` requires `analytics.operations.read`.
+Inclusive organization-local dates, granularity and scoped center/quadrant UUIDs
+use the prevalence filter conventions below, with a default window of 28 days.
+Response: `{cutoff,filters,figures:{<metric>:<figure>}}`. The existing
+`/analytics/operations/` chart/indicator response remains unchanged.
+
+Every figure has `value,unit,numerator,denominator,reason,exclusions,bands,
+partial,cutoff,link_filters`. Available sources add `source_endpoint`;
+coverage also supplies `numerator_link_filters`, and fuel supplies
+`denominator_source_endpoint` and `denominator_link_filters`.
+Unavailable figures have null value/numerator/denominator, empty links and a
+reason code: `source_permission_denied`, `quadrant_not_applicable` or
+`missing_source_endpoint`. No endpoint or operational data is fabricated for
+`supply` or `sync`. `bands:[]` is neutral pending #411.
+
+| Metric | Numerator / denominator and temporal basis | Existing source |
+| --- | --- | --- |
+| `tasks_planned` | Count of scheduled tasks due within the selected local dates | `/schedule/`, `cohort=planned` |
+| `tasks_done` | Count of those tasks completed through the canonical task projection | `/schedule/`, `cohort=done` |
+| `coverage` | Completed / planned tasks, percent rounded to one decimal | `/schedule/`, planned denominator and done numerator |
+| `couriers_in_field` | Count of current open shifts with an active motorcycle use; dates do not clip a current-state count | `/shifts/`, `cohort=open` |
+| `incidents_open` | Current open reported incidents, including records received before the date window | `/incidents/?kind=reported`, `cohort=open` |
+| `incidents_closed` | Currently closed reported incidents **received** within the date window; not a count by closing time | `/incidents/?kind=reported`, `cohort=closed` |
+| `fuel_litres_per_km` | Effective, nonprovisional fuel litres / sum of ended motorcycle-use end-minus-start km, by the shift's local opening date; rounded to four decimals | `/fuel-loads/`, `cohort=fuel`; `/shifts/`, `cohort=kilometres` |
+
+**[ASSUMPTION]** Pure counts describe exhaustive filtered stored sets: zero is a
+real count, numerator is that count and denominator is null because no ratio is
+defined. Coverage with no planned tasks and fuel with zero km return null and
+`reason:zero_denominator`. Fleet facts describe motorcycle use at center level,
+never quadrant work. Selecting/grouping by quadrant makes fleet figures
+unavailable; their links never claim quadrant filtering. `temporal_basis`
+explicitly identifies `current`, `due_date`, `received` or `shift_opened`.
+Fuel exclusions are mutually exclusive `voided`, `unapplied`, then `provisional`.
+The source fleet policy excludes provisional evidence from operational metrics;
+the legacy chart route retains its historical calculation.
+
+Send the exact flat `link_filters` to `source_endpoint`. They include
+`dashboard=operations,date_from,date_to,cohort` and applicable area filters.
+Each source independently checks its normal read action AND analytics authority
+before filtering/count/paging. A single complete paired grant must cover the
+actual source for each action; unrelated grants never combine. Fuel additionally
+requires both `motorcycle.read` and `shift.read`. Fleet source projections require
+one whole center grant per action covering every motorcycle retained by the
+shift. They grant no access to that shift's work facts or detail response.
+The dashboard validates selected areas against analytics authority: foreign or
+analytics-inaccessible references are 404. Missing source authority for an
+otherwise visible area makes only that figure unavailable with
+`reason:source_permission_denied` and no links. Actual source-list requests
+still validate their own authority and return 404 for inaccessible selected
+references; absent actions are 403.
+
+For operations mode only, schedule, shifts and reported incidents retain their
+legacy page envelope and `results:[]`, adding a typed `dashboard_sources` array
+with minimal source facts. `count,next,previous` page that array; count equals
+the figure's source count. This explicit projection avoids disclosing unrelated
+work/incident details or changing the generated types of existing result rows.
+Fuel uses its existing paged `results` because each returned FuelLoad is itself
+the authorized source. Fuel exclusion facets use the same links with
+`cohort=voided|unapplied|provisional`. Operations schedule reads acquire no
+planning writer lock; laboratory numeric reads use waiting locks, never NOWAIT.
+
+`GET /api/v1/dashboards/compare/?metric=&group_by=` accepts `prevalence` and
+all operations metric keys above, plus unavailable `supply`/`sync`.
+`group_by=center|quadrant` defaults to quadrant. Dates and area filters are the
+same; normal `page/page_size` (maximum 200) page real authorized groups ordered
+by code and UUID, including empty groups. Response:
+`{cutoff,metric,group_by,filters,previous_filters,count,next,previous,results}`.
+Each row has `id,center_id,center_name,quadrant_id,quadrant_code,figure,
+previous_figure,previous_value,delta`. The preceding window has equal length;
+dated figures reuse the source dashboard's exact rules, exclusions and links.
+Prevalence retains Wilson 95%, `n` and the informational target. Unknown ratios
+have null deltas. For `temporal_basis:current` (`couriers_in_field` and
+`incidents_open`), only `figure` is observed. Without a retained historical
+snapshot, `previous_figure` has null value/numerator/denominator,
+`reason:historical_snapshot_unavailable`, empty `link_filters` and null
+`source_endpoint`; `previous_value` and `delta` are null. Changing the date
+window does not manufacture past open incidents/shifts.
+Dates without representable previous windows return coded 400. There is no
+MetricSnapshot or as-of replay guarantee; cutoff is the observation instant.
+
+The old `/analytics/comparison/?indicator=` response shape remains. Its
+laboratory average now applies W53's blind visibility before grouping, counts
+only effective present nonexcluded paddles, and publishes disclosures for
+current/previous numeric facts actually returned under the same waiting
+transaction. The new comparison uses sample and operations sources only.
+W53 uniform metadata/exact exclusions, historical policy/frozen reports,
+larval/pupal surveys, release/intervention context and #414 remain separate.
+
 ## Prevalence read model (B-26, #122 partial delivery)
 
 `GET /api/v1/dashboards/prevalence/` requires both `analytics.wolbachia.read`
@@ -60,8 +150,8 @@ flag and cannot be mixed with `pending_result=true` or `include_voided=true`.
 The explicit `voided` facet owns that cohort. Existing sample list commands and
 ordinary reads retain their wire.
 
-This is a partial B-26 contract for #169. Operations/comparison, release and
-intervention context, frozen reports and historical bands remain. W53 #409 is
+This is a partial B-26 contract for #169. Release and intervention context,
+frozen reports and historical bands remain. W53 #409 is
 preserved; #414 owns its full design. No larval/pupal source or pending formula
 is inferred. See [audit and delivery boundary](dashboard-read-models.md).
 

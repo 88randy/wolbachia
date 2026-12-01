@@ -29,6 +29,40 @@ for the remaining B-26 scope. #411 owns persisted bands and #414 owns full W53;
 no parallel policy storage, B-23 data, larval index or pending pupal formula is added.
 The new contract does not replace existing legacy analytics response shapes.
 
+## B-26 operations and comparison (#122, partial delivery)
+
+`/dashboards/operations/` exposes the seven existing operations observations as
+uniform figures, plus explicit unavailable supply/sync. `/dashboards/compare/`
+pages center/quadrant groups for prevalence and each operations metric, including
+empty groups and equal-length preceding local-date windows. Grouped SQL keeps
+query counts independent of returned groups. Both preserve the legacy
+`/analytics/operations/` and `/analytics/comparison/` response shapes consumed by
+`web/src/dashboards/`.
+
+The existing source lists accept `dashboard=operations` and the exact figure
+filters. Schedule, shifts and reported incidents add `dashboard_sources` pages
+with minimal authorized facts while retaining the legacy `results` schema;
+fuel retains its normal rows. Source and analytics actions intersect separately,
+without combining split grants. Fleet projections cover every retained motorcycle
+center with one whole grant per action; they expose no shift work facts and never
+claim a quadrant cohort. Fuel additionally applies the fleet policy excluding
+provisional evidence. Null ratios have explicit reasons, and unavailable sources
+publish no invented links. Pure counts use null denominators, as the explicit
+**[ASSUMPTION]** in [API conventions](../../docs/api-conventions.md) records.
+
+The retained legacy laboratory comparison now filters blind current counts before
+grouping, uses effective present nonexcluded paddles and publishes only contributing
+counts for actually returned current/previous groups in the W53 waiting numeric
+transaction. No new laboratory reader or formula is introduced in the typed
+comparison. The separate legacy entomology chart reader is not reused here.
+
+Focused suites: `test_analytics_operations_122.py`, `test_analytics_compare_122.py`
+and `test_analytics_comparison_legacy_122.py`, plus the existing prevalence/W53 and
+source-domain regression suites. PostgreSQL project `wolbachia-122ops` uses verified
+loopback port `55612`; finish with `docker compose -p wolbachia-122ops -f
+backend/compose.yaml down -v`. No model, migration or index is added. Remaining
+B-26 work is listed in [dashboard read models](../../docs/dashboard-read-models.md).
+
 Focused tests: `test_analytics_prevalence_122.py` and
 `test_prevalence_samples_122.py`, together with existing W53, analytics and B-21
 tests. Use isolated compose project `wolbachia-122` and its verified free port;

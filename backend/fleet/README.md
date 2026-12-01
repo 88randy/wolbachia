@@ -241,3 +241,19 @@ list queryset, Incident serializer, permission, filters and ordering. Rich repor
 incidents require kind=reported; they do not replace MotorcycleBlockEvent history
 or clear inspection faults. Severe block creation publishes its existing immutable
 audit cause after commit; B-07 owns delivery. No fleet safety rule changes.
+
+## Operations dashboard source mode (#122)
+
+The existing `/fuel-loads/` list supports `dashboard=operations` and the figure's
+inclusive local-date `date_from`/`date_to`, optional `center`, and
+`cohort=fuel|voided|unapplied|provisional`. This explicit mode uses the SHIFT
+opening time, preserving the existing operations formula, rather than the default
+list's aware fuel-capture timestamp bounds. The ordinary FuelLoad page/DTO is
+retained. Analytics, motorcycle.read and shift.read independently cover the whole
+retained motorcycle-center vector of every included shift; no split grant union.
+Fuel quantities exclude sources in mutually exclusive order: voided, unapplied,
+then effective provisional. This follows the current fleet rule; the old analytics
+route's provisional inclusion is not carried into the new read model.
+Center-only fleet figures do not support quadrant filtering. The denominator
+links to `/shifts/?dashboard=operations&cohort=kilometres` and its minimal
+`dashboard_sources` facts, under the same complete center-vector authority.
