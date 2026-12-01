@@ -30,8 +30,8 @@ import {
   requestOf,
 } from "./comparison-query";
 
-/** W56: one indicator across quadrants or centers, as bars and the same data as a table. */
-export function W56Page() {
+/** W56 laboratory indicators (legacy `/analytics/comparison/`): one indicator across quadrants or centers, as bars and the same data as a table. */
+export function LaboratoryComparisonPage() {
   const { t } = useTranslation();
   const me = useMe();
   const client = useApiClient();
