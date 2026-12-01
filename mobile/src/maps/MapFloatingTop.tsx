@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useStyles } from "../theme/ThemeProvider.tsx";
 import { MapFloatingRow } from "./MapFloatingRow.tsx";
+import { MapListToggle } from "./MapListToggle.tsx";
 import { MapNoticePill } from "./MapNoticePill.tsx";
 import { createMapChromeStyles } from "./map-chrome-styles.ts";
 import type { MapChrome } from "./map-chrome-types.ts";
@@ -17,14 +18,19 @@ interface Props {
   readonly onViewList?: () => void;
 }
 
-/** Progress, one filter button and the list toggle float over the map; notices fold into a pill. */
+/** Row 1: progress, filter, sync. Row 2: the list toggle, then the notices pill. */
 export function MapFloatingTop({ chrome, model, allPoints, onViewList }: Props) {
   const styles = useStyles(createMapChromeStyles);
   const { top } = useSafeAreaInsets();
   return (
     <View style={[styles.overlay, { paddingTop: top + spacing[1] }]} pointerEvents="box-none">
-      <MapFloatingRow chrome={chrome} model={model} allPoints={allPoints} onViewList={onViewList} />
-      <MapNoticePill {...chrome.notices} />
+      <MapFloatingRow chrome={chrome} model={model} allPoints={allPoints} />
+      <View style={styles.secondRow} pointerEvents="box-none">
+        {onViewList ? <MapListToggle onPress={onViewList} /> : null}
+        <View style={styles.noticeSlot} pointerEvents="box-none">
+          <MapNoticePill {...chrome.notices} collapse={model.focus?.nonce ?? 0} />
+        </View>
+      </View>
     </View>
   );
 }

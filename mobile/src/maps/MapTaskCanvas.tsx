@@ -28,7 +28,7 @@ export function MapTaskCanvas({ model, display, chrome, allPoints, ...panel }: P
   const compact = useCompactSheet(chrome !== undefined);
   return (
     <View style={styles.canvas} onLayout={onLayout}>
-      <MapViewport {...display} bottomPadding={bottomPadding} />
+      <MapViewport {...display} bottomPadding={bottomPadding} topReserve={compact?.topReserve} />
       {chrome ? (
         <MapFloatingTop
           chrome={chrome}

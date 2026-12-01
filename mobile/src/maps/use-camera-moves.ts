@@ -1,7 +1,7 @@
 import type { CameraRef, InitialViewState } from "@maplibre/maplibre-react-native";
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
-import { SINGLE_POINT_ZOOM } from "./map-geo.ts";
+import { SINGLE_POINT_ZOOM, centerBelowTopControls } from "./map-geo.ts";
 import type { LngLatPair } from "./map-types.ts";
 import { POINT_LABEL_ZOOM } from "./map-zoom.ts";
 
@@ -11,6 +11,8 @@ export const CAMERA_MOVE_MS = 400;
 export interface CameraFocus {
   readonly center: LngLatPair;
   readonly nonce: number;
+  /** Height covered by the floating top controls. */
+  readonly topReserve: number;
 }
 
 type CameraHandle = RefObject<CameraRef | null>;
@@ -48,9 +50,10 @@ export function useFocusMove(camera: CameraHandle, focus: CameraFocus | null, zo
   useEffect(() => {
     const target = latest.current.focus;
     if (nonce === undefined || !target) return;
+    const zoom = Math.max(latest.current.zoom, POINT_LABEL_ZOOM);
     camera.current?.easeTo({
-      center: [...target.center],
-      zoom: Math.max(latest.current.zoom, POINT_LABEL_ZOOM),
+      center: [...centerBelowTopControls(target.center, zoom, target.topReserve)],
+      zoom,
       duration: CAMERA_MOVE_MS,
     });
   }, [camera, nonce]);

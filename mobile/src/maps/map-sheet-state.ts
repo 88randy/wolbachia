@@ -9,24 +9,19 @@ export interface MapSheetState {
 
 export type MapSheetEvent =
   | { readonly type: "select"; readonly id: string; readonly snap?: MapSheetSnap }
-  | { readonly type: "close" | "legend" }
+  | { readonly type: "close" }
   | { readonly type: "snap"; readonly snap: MapSheetSnap };
 
 export const INITIAL_MAP_SHEET: MapSheetState = { snap: "peek", selectedId: null };
 export const MAP_SHEET_SNAPS: readonly MapSheetSnap[] = ["peek", "half", "full"];
 
-/** Selection replaces the legend; dismissing never hides the persistent sheet. */
+/** Dismissing never hides the persistent sheet. The legend is not a sheet state. */
 export function transitionMapSheet(state: MapSheetState, event: MapSheetEvent): MapSheetState {
   switch (event.type) {
     case "select":
       return { snap: event.snap ?? "peek", selectedId: event.id };
     case "close":
       return INITIAL_MAP_SHEET;
-    case "legend":
-      return {
-        selectedId: null,
-        snap: state.selectedId !== null || state.snap === "peek" ? "half" : "peek",
-      };
     case "snap":
       return { ...state, snap: event.snap };
   }

@@ -84,3 +84,21 @@ export function dayInitialViewFor(
 
 /** At least street detail for a single task or an explicit locate request. */
 export const SINGLE_POINT_ZOOM = 16;
+
+/** Web-Mercator tile size in map units; one unit is one dp on screen. */
+const TILE_SIZE = 512;
+
+/**
+ * Camera center that puts `target` in the middle of the map area left free by the top controls.
+ * The bottom sheet is already handled by the map's content inset, so only the top needs a shift:
+ * the target sits half the reserved height below the screen center.
+ */
+export function centerBelowTopControls(
+  target: LngLatPair,
+  zoom: number,
+  topReserve: number,
+): LngLatPair {
+  const degreesPerUnit = 360 / (TILE_SIZE * 2 ** zoom);
+  const latitudeShift = (topReserve / 2) * degreesPerUnit * Math.cos((target[1] * Math.PI) / 180);
+  return [target[0], target[1] + latitudeShift];
+}

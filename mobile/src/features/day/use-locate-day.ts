@@ -1,49 +1,42 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useServices } from "../../app/services-context.ts";
 import type { LngLatPair } from "../../maps/map-types.ts";
 import { requestLocationPermission } from "../../system-settings/request-permission.ts";
+import { createForegroundGps } from "../ovitrap-lifecycle/create-foreground-gps.ts";
 import { locateDay } from "./locate-day.ts";
+import type { LocateNotice } from "./locate-day.ts";
 import { locationMessage } from "./location-presentation.ts";
 import type { M06Model } from "./use-m-06.ts";
 import { passiveMapLocationNotice } from "./day-map-location.ts";
 
-function locateNotice(model: M06Model, noticeKind: string | null) {
-  return noticeKind === null
-    ? passiveMapLocationNotice({
-        state: model.location,
-        now: model.now,
-        maxAccuracyM: model.state?.maxGpsAccuracyM ?? null,
-      })
-    : locationMessage({
-        state: noticeKind === "denied" ? { kind: "denied" } : model.location,
-        now: model.now,
-        maxAccuracyM: model.state?.maxGpsAccuracyM ?? null,
-      });
+function locateNotice(model: M06Model, kind: LocateNotice | null) {
+  const maxAccuracyM = model.state?.maxGpsAccuracyM ?? null;
+  return kind === null
+    ? passiveMapLocationNotice({ state: model.location, now: model.now, maxAccuracyM })
+    : locationMessage({ state: { kind }, now: model.now, maxAccuracyM });
 }
 
-/** A tap follows the next shared fix once; ordinary updates never move a courier's chosen camera. */
+/** The captures' foreground reader over the shared source, cancelled when the screen goes away. */
+function useForegroundGps() {
+  const { day } = useServices();
+  const gps = useMemo(() => createForegroundGps(day.location), [day]);
+  useEffect(() => gps.cancel, [gps]);
+  return gps;
+}
+
+/** A tap reads a fresh fix the way captures do and eases to it; ordinary updates never move the camera. */
 export function useLocateDay(model: M06Model) {
+  const gps = useForegroundGps();
   const [center, setCenter] = useState<LngLatPair | null>(null);
-  const [isFollowing, setFollowing] = useState(false);
-  const [noticeKind, setNoticeKind] = useState<string | null>(null);
+  const [noticeKind, setNoticeKind] = useState<LocateNotice | null>(null);
   const [taps, setTaps] = useState(0);
-  const location = model.location;
-  useEffect(() => {
-    if (!isFollowing || location.kind !== "granted") return;
-    setCenter([location.fix.lng, location.fix.lat]);
-    setFollowing(false);
-    setNoticeKind(null);
-  }, [isFollowing, location]);
   const onLocate = () => {
     setTaps((count) => count + 1);
     void locateDay({
       requestPermission: requestLocationPermission,
-      location,
-      retryLocation: model.retryLocation,
+      locate: async () => (await gps.locate()) ?? null,
       onCenter: setCenter,
-      onNotice: (kind) => {
-        setNoticeKind(kind === "granted" ? null : kind);
-        setFollowing(kind !== "granted" && kind !== "denied");
-      },
+      onNotice: setNoticeKind,
     });
   };
   return { center, onLocate, taps, notice: locateNotice(model, noticeKind) };

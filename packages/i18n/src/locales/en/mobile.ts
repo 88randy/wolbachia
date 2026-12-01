@@ -1345,6 +1345,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.map.sheetCollapse": "Collapse panel",
   "mobile.map.outsideQuadrant": "You are outside the quadrant. You can still view your points.",
   "mobile.map.legend": "Legend",
+  "mobile.map.legendClose": "Close legend",
   "mobile.map.progressShort": "{completed}/{total}",
   "mobile.map.filterButton": "Filter by status: {status}, {count}",
   "mobile.map.filterTitle": "Filter by status",
