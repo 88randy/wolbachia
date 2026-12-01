@@ -125,6 +125,30 @@ pair identifier, automatic incident type or photo reference contract is introduc
 The existing own `open_shift` snapshot follows the current use in both bootstrap
 and changes; its shape and producer versions remain unchanged.
 
+## Motorcycle use history pagination (#389, #437)
+
+`GET /motorcycles/{id}/uses/` retains the shift list's complete `shift.read`
+authorization, including all historical motorcycles, work and supply assignments.
+The shared `readable_shift_candidates` selector filters motorcycle centers in SQL;
+the uses reference that queryset through `shift__in`, ordered by descending device
+start time and UUID, with SQL count/limit/offset before materialization.
+
+The remaining rule cannot be translated narrowly to SQL: source subjects validate
+original envelope hashes/snapshots through registered payload serializers and may
+recursively resolve voided sources. Supply assignments also require one grant for
+the combined shift vector. The canonical `readable_shifts` check therefore runs
+only on the distinct shifts of the requested page, never the whole history.
+Its cost depends on that page's work and assignments, not earlier/later shifts.
+For scoped readers, `count`, `next` and `previous` describe SQL candidates; the
+final check can leave a short or empty page. Follow `next` even after an empty
+page. No unreadable use row is serialized, and pages are not backfilled by scanning
+additional history. Organization-wide readers retain exact totals and full pages.
+
+The subquery and slicing use the [Django QuerySet API](https://docs.djangoproject.com/en/5.2/ref/models/querysets/).
+Regression tests: `test_a_scoped_history_page_does_not_load_every_shift` and
+`test_history_hides_a_use_when_the_shifts_work_is_outside_scope` in
+`tests/test_motorcycle_use_api_389.py`.
+
 ## Lost-shift recovery (#383)
 
 Bootstrap and every normal sync changes page carry optional nullable root
