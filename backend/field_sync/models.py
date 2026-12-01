@@ -152,6 +152,7 @@ class CourierChange(ImmutableMixin, OrgScopedModel):
                         "eligibility",
                         "history",
                         "map_manifests",
+                        "notifications",
                         "quadrants",
                         "sampling_points",
                         "ovitraps",

@@ -663,6 +663,11 @@ class EventProcessor:
         from inventory.allocations.history import stored_source as stored_supply_source
 
         stored_supply_source(event)
+        if outcome.status == EventStatus.ACCEPTED:
+            from notifications.field_events import CRITICAL_TYPES, enqueue_field_event
+
+            if event.type in CRITICAL_TYPES:
+                enqueue_field_event(event)
 
     def _event_fields(self, envelope: EventEnvelope, outcome: Verdict) -> dict[str, Any]:
         batch, gps = self.batch, envelope.gps

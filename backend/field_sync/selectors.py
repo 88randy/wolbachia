@@ -98,6 +98,7 @@ class Changes:
     eligibility: list[dict[str, Any]] = field(default_factory=list)
     history: list[dict[str, Any]] = field(default_factory=list)
     map_manifests: list[dict[str, Any]] = field(default_factory=list)
+    notifications: list[dict[str, Any]] = field(default_factory=list)
     quadrants: list[dict[str, Any]] = field(default_factory=list)
     sampling_points: list[dict[str, Any]] = field(default_factory=list)
     ovitraps: list[dict[str, Any]] = field(default_factory=list)
@@ -269,12 +270,18 @@ def list_courier_changes(ctx: ProducerContext, after: int) -> tuple[list[Courier
     from django.db.models.functions import Cast
 
     from inventory.allocations.producers import current_supply_assignments
+    from notifications.producers import visible_notifications
     from people.projections import eligibility_change_filter
     from reviews.history_scope import visible_history_contexts
 
     history_ids = visible_history_contexts(ctx)
     supply_ids = (
         current_supply_assignments(ctx)
+        .annotate(_resource_id=Cast("pk", CharField()))
+        .values("_resource_id")
+    )
+    notification_ids = (
+        visible_notifications(ctx)
         .annotate(_resource_id=Cast("pk", CharField()))
         .values("_resource_id")
     )
@@ -291,7 +298,13 @@ def list_courier_changes(ctx: ProducerContext, after: int) -> tuple[list[Courier
                 Q(kind="supplies", resource_type="supply_assignment", resource_id__in=supply_ids)
                 & _change_scope_filter(ctx)
             )
-            | (~Q(kind__in=("history", "supplies", "eligibility")) & _change_scope_filter(ctx))
+            | Q(
+                kind="notifications", resource_type="notification", resource_id__in=notification_ids
+            )
+            | (
+                ~Q(kind__in=("history", "supplies", "eligibility", "notifications"))
+                & _change_scope_filter(ctx)
+            )
         )
         .filter(courier=ctx.user, sequence__gt=after)
         .order_by("sequence")[: settings.API_CURSOR_PAGE_SIZE + 1]
@@ -306,13 +319,18 @@ def _typed_changes(
 
     sections: dict[str, list[dict[str, Any]]] = {key: [] for key in SECTION_KEYS}
     from lab.independent_qa.services import publish_history_batch
+    from notifications.producers import project_changes
     from uploads.access import UploadActor
+
+    notification_payloads = project_changes(ctx, rows)
 
     publish_history_batch(
         UploadActor(ctx.user, ctx.organization),
         [row.payload for row in rows if row.kind == "history"],
     )
     for row in rows:
+        if row.kind == "notifications" and row.resource_id not in notification_payloads:
+            continue
         sections[row.kind].append(
             {
                 "sequence": row.sequence,
@@ -320,7 +338,9 @@ def _typed_changes(
                 "resource_type": row.resource_type,
                 "resource_id": row.resource_id,
                 "resource_version": row.resource_version,
-                "data": row.payload,
+                "data": notification_payloads[row.resource_id]
+                if row.kind == "notifications"
+                else row.payload,
             }
         )
     return sections

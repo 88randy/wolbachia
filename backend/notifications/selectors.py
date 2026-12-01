@@ -5,19 +5,29 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal, TypedDict, cast
 
-from django.db.models import DateTimeField, OuterRef, Q, QuerySet, Subquery
+from django.db.models import DateTimeField, Exists, F, OuterRef, Q, QuerySet, Subquery
 from django_stubs_ext import WithAnnotations
 from rest_framework.exceptions import PermissionDenied
 
-from notifications.models import Notification, NotificationRead, PreferenceVersion
+from notifications.models import (
+    Notification,
+    NotificationContext,
+    NotificationRead,
+    PreferenceVersion,
+)
 from notifications.permissions import NOTIFICATION_READ
 from organizations.models import Membership
-from organizations.scope import WorkScope
+from organizations.scope import EffectiveScope, WorkScope
 from organizations.services import effective_scope
 
 
 class InboxProjection(TypedDict):
     read_at: datetime | None
+
+
+def own_field_source_filter() -> Q:
+    """Only the actual source author may receive their verdict outside capture scope."""
+    return Q(field_source__field_event__created_by_id=F("recipient__user_id"))
 
 
 def usable_grants(member: Membership, permission: str) -> tuple[WorkScope, ...]:
@@ -44,7 +54,8 @@ def inbox_rows(member: Membership) -> QuerySet[WithAnnotations[Notification, Inb
         ("centers", "center_id"),
         ("quadrants", "quadrant_id"),
     )
-    for scope in usable_grants(member, NOTIFICATION_READ):
+    grants = usable_grants(member, NOTIFICATION_READ)
+    for scope in grants:
         grant = Q(pk__isnull=False)
         for name, lookup in lookups:
             dimension = scope[name]
@@ -52,12 +63,68 @@ def inbox_rows(member: Membership) -> QuerySet[WithAnnotations[Notification, Inb
                 grant &= Q(**{f"{lookup}__isnull": True}) | Q(**{f"{lookup}__in": dimension["ids"]})
         allowed |= grant
     read = NotificationRead.objects.filter(notification_id=OuterRef("pk"))
-    rows = (
-        Notification.objects.filter(organization_id=member.organization_id, recipient_id=member.pk)
-        .filter(allowed)
-        .annotate(read_at=Subquery(read.values("created_at")[:1], output_field=DateTimeField()))
-    )
+    effective = EffectiveScope(tuple((frozenset({NOTIFICATION_READ}), grant) for grant in grants))
+    rows = filter_source_scope(
+        Notification.objects.filter(
+            organization_id=member.organization_id, recipient_id=member.pk
+        ).filter(allowed | own_field_source_filter()),
+        effective,
+    ).annotate(read_at=Subquery(read.values("created_at")[:1], output_field=DateTimeField()))
     return cast("QuerySet[WithAnnotations[Notification, InboxProjection]]", rows)
+
+
+def _context_filter(scope: WorkScope) -> Q:
+    centers, quadrants = scope["centers"], scope["quadrants"]
+    allowed = Q(center_id__isnull=False)
+    if centers["mode"] == "all":
+        allowed |= Q(center_id__isnull=True, quadrant_id__isnull=True)
+    else:
+        allowed &= Q(center_id__in=centers["ids"])
+    if quadrants["mode"] != "all":
+        allowed &= Q(quadrant_id__isnull=True) | Q(quadrant_id__in=quadrants["ids"])
+    return allowed
+
+
+def filter_source_scope(
+    rows: QuerySet[Notification], scope: EffectiveScope, permission: str = NOTIFICATION_READ
+) -> QuerySet[Notification]:
+    """A retained field source needs current authority over its complete subject vector."""
+    contexts = NotificationContext.objects.filter(notification_id=OuterRef("pk"))
+    grants = [
+        grant
+        for codes, grant in scope.grants
+        if permission in codes
+        and all(
+            bound["mode"] == "all" or (bound["mode"] == "selected" and bool(bound["ids"]))
+            for bound in (grant["centers"], grant["quadrants"])
+        )
+    ]
+    covered = Q(pk__in=[])
+    same_grant = Q(pk__in=[])
+    for index, grant in enumerate(grants):
+        permitted = _context_filter(grant)
+        covered |= permitted
+        name = f"_notification_uncovered_{index}"
+        rows = rows.alias(**{name: Exists(contexts.exclude(permitted))})
+        same_grant |= Q(**{name: False})
+    rows = rows.alias(
+        _notification_has_context=Exists(contexts),
+        _notification_uncovered=Exists(contexts.exclude(covered)),
+        _notification_missing_center=Exists(contexts.filter(center_id__isnull=True)),
+    )
+    unrestricted = any(
+        grant["centers"]["mode"] == "all" and grant["quadrants"]["mode"] == "all"
+        for grant in grants
+    )
+    unresolved = Q(field_source__is_scope_resolved=False)
+    if not unrestricted:
+        unresolved &= Q(recipient__user_id=F("field_source__field_event__created_by_id"))
+    resolved = Q(field_source__is_scope_resolved=True, _notification_has_context=True)
+    resolved &= Q(field_source__requires_same_grant=False, _notification_uncovered=False) | (
+        Q(field_source__requires_same_grant=True, _notification_missing_center=False) & same_grant
+    )
+    own = own_field_source_filter() if grants else Q(pk__in=[])
+    return rows.filter(Q(field_source__isnull=True) | own | unresolved | resolved)
 
 
 def preference_rows(member: Membership) -> list[dict[str, Any]]:

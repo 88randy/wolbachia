@@ -23,6 +23,7 @@ from field_sync.projection_serializers import (
 )
 from inventory.allocations.serializers import SupplyBundleSerializer
 from lab.samples.capture_serializers import SampleCaptureSnapshotSerializer
+from notifications.producers import NotificationBundleSerializer
 from organizations.serializers import MeScopeSerializer
 from people.serializers import EligibilityBundleSerializer, EligibilityChangeSerializer
 from releases.projection_serializers import PermitBundleSerializer
@@ -188,6 +189,11 @@ class PermitChangeSerializer(ProducerChangeSerializer):
     data = PermitBundleSerializer()  # type: ignore[assignment]
 
 
+class NotificationChangeSerializer(ProducerChangeSerializer):
+    action = serializers.ChoiceField(choices=["upsert"])
+    data = NotificationBundleSerializer()  # type: ignore[assignment]
+
+
 class CaptureContextSerializer(serializers.Serializer[Any]):
     """Self current SYNC observation; no session secret or immutable source authority."""
 
@@ -225,6 +231,7 @@ class ChangesSerializer(serializers.Serializer[Any]):
     eligibility = EligibilityChangeSerializer(many=True)
     history = HistoryChangeSerializer(many=True)
     map_manifests = ProducerChangeSerializer(many=True)
+    notifications = NotificationChangeSerializer(many=True)
     quadrants = QuadrantChangeSerializer(many=True)
     sampling_points = SamplingPointChangeSerializer(many=True)
     ovitraps = OvitrapChangeSerializer(many=True)
@@ -255,6 +262,7 @@ class BootstrapSerializer(serializers.Serializer[Any]):
     eligibility = EligibilityBundleSerializer(many=True)
     history = CourierHistoryEntrySerializer(many=True)
     map_manifests = MapManifestSerializer(many=True)
+    notifications = NotificationBundleSerializer(many=True)
     quadrants = QuadrantReferenceSerializer(many=True)
     sampling_points = SamplingPointBundleSerializer(many=True)
     ovitraps = OvitrapBundleSerializer(many=True)

@@ -35,7 +35,7 @@ def create_review_item(event: FieldEvent) -> ReviewItem:
     if author is None:
         raise ValueError("A field event always has an author.")
     author_id = author.pk
-    return ReviewItem.objects.create(
+    item = ReviewItem.objects.create(
         organization_id=event.organization_id,
         created_by_id=author_id,
         field_event=event,
@@ -47,3 +47,7 @@ def create_review_item(event: FieldEvent) -> ReviewItem:
         courier_sequence=next_courier_sequence(event.organization, author),
         device_id=event.device_id,
     )
+    from notifications.field_events import enqueue_field_event
+
+    enqueue_field_event(event)
+    return item

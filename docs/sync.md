@@ -1,5 +1,23 @@
 # Field sync API (`POST /api/v1/field/sync/`)
 
+## Field event notifications (#49)
+
+Root bundle 3 adds `notifications` (producer schema 1) to bootstrap and changes.
+Bootstrap rows use the existing inbox projection (`id`, `kind`, `code`, `params`,
+`created_at`, `read_at`, `object_ref`). Deltas use the existing CourierChange wrapper
+with `resource_type=notification` and `action=upsert`, including new read receipts.
+The feed belongs only to the authenticated recipient and organization, applies current
+notification/capture paired grants before LIMIT and reauthorizes every source context.
+Messages and object references use the same batched safe projection as the web inbox.
+An authored out-of-scope rejection is still an owned coded verdict; its target identity
+is independently redacted. Notifications from other recipients never enter a page.
+
+Old-schema cursors require the existing `invalid_cursor` full bootstrap recovery;
+after upgrade, a cursor issued before a notification's commit receives that commit
+and subsequent read state through the recipient sequence. Final/no-pull has an empty
+notifications list. No new phone storage or screen is implemented by this contract.
+See [the source audit, generation and channels](field-event-notifications.md).
+
 Issue #5. The phone records events offline (decision 2) and uploads them in **sync batches**. One request uploads the batch and pulls what changed for the phone. Code: `backend/field_sync/` (pipeline, registry, `record.void`) and `backend/reviews/` (review items). Contract conventions: [`api-conventions.md`](api-conventions.md). Terms: [`glossary.md`](glossary.md).
 
 ## Wolbachia sample collection (#117 / B-21)

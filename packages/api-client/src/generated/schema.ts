@@ -8820,6 +8820,7 @@ export interface components {
             eligibility: components["schemas"]["EligibilityBundle"][];
             history: components["schemas"]["CourierHistoryEntry"][];
             map_manifests: components["schemas"]["MapManifest"][];
+            notifications: components["schemas"]["NotificationBundle"][];
             quadrants: components["schemas"]["QuadrantReference"][];
             sampling_points: components["schemas"]["SamplingPointBundle"][];
             ovitraps: components["schemas"]["OvitrapBundle"][];
@@ -9125,6 +9126,7 @@ export interface components {
             eligibility: components["schemas"]["EligibilityChange"][];
             history: components["schemas"]["HistoryChange"][];
             map_manifests: components["schemas"]["ProducerChange"][];
+            notifications: components["schemas"]["NotificationChange"][];
             quadrants: components["schemas"]["QuadrantChange"][];
             sampling_points: components["schemas"]["SamplingPointChange"][];
             ovitraps: components["schemas"]["OvitrapChange"][];
@@ -12445,8 +12447,33 @@ export interface components {
             readonly read_at: string | null;
             readonly object_ref: components["schemas"]["NotificationObjectReference"] | null;
         };
+        NotificationBundle: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["NotificationKindEnum"];
+            code: components["schemas"]["NotificationCodeEnum"];
+            params: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            read_at: string | null;
+            object_ref: components["schemas"]["NotificationObjectReference"] | null;
+        };
+        NotificationChange: {
+            sequence: number;
+            action: components["schemas"]["ProjectionUpsertActionEnum"];
+            resource_type: string;
+            resource_id: string;
+            resource_version: string;
+            data: components["schemas"]["NotificationBundle"];
+        };
         /**
-         * @description * `incident.created` - incident.created
+         * @description * `field.event_rejected` - field.event_rejected
+         *     * `field.event_in_review` - field.event_in_review
+         *     * `field.critical_event` - field.critical_event
+         *     * `incident.created` - incident.created
          *     * `incident.comment` - incident.comment
          *     * `incident.reassigned` - incident.reassigned
          *     * `incident.severity_changed` - incident.severity_changed
@@ -12460,7 +12487,7 @@ export interface components {
          *     * `notification.system` - notification.system
          * @enum {string}
          */
-        NotificationCodeEnum: "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system";
+        NotificationCodeEnum: "field.event_rejected" | "field.event_in_review" | "field.critical_event" | "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system";
         /**
          * @description * `critical` - Critical
          *     * `incident` - Incident

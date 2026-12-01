@@ -5,6 +5,9 @@ from uuid import UUID
 from core.exceptions import FieldValidationError
 
 CODE_KINDS = {
+    "field.event_rejected": "system",
+    "field.event_in_review": "system",
+    "field.critical_event": "critical",
     "incident.created": "incident",
     "incident.comment": "incident",
     "incident.reassigned": "incident",
@@ -18,7 +21,11 @@ CODE_KINDS = {
     "training.third_adverse": "training",
     "notification.system": "system",
 }
+MESSAGE_CODES = tuple(CODE_KINDS)
 PARAMS_BY_CODE = {
+    "field.event_rejected": {"review_item_id"},
+    "field.event_in_review": {"review_item_id"},
+    "field.critical_event": {"review_item_id"},
     **{
         code: {"incident_id", "event_id", "revision"}
         for code in CODE_KINDS
