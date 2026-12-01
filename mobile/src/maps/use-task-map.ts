@@ -11,11 +11,13 @@ interface Options {
   readonly onDeselect?: () => void;
   /** Detent a selected point opens at; the full-screen map opens details at half. */
   readonly selectSnap?: MapSheetSnap;
+  /** Filter applied on first render; P10 starts on pending work. */
+  readonly initialFilter?: MapStatusFilter;
 }
 
 /** Only presentation is local; capture and live data remain with the caller. */
 export function useTaskMap(options: Options) {
-  const [filter, setFilter] = useState<MapStatusFilter>("all");
+  const [filter, setFilter] = useState<MapStatusFilter>(options.initialFilter ?? "all");
   const points = useMemo(() => filterMapPoints(options.points, filter), [options.points, filter]);
   const point = points.find((candidate) => candidate.id === options.selectedId) ?? null;
   const { sheet, dispatch } = useSheetSelection({ ...options, pointId: point?.id ?? null });

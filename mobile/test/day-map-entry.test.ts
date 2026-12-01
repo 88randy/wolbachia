@@ -86,6 +86,7 @@ void test("P10 starts the exact selected task through Mi ruta's hook and keeps e
   assert.ok(node);
   assert.equal(node.props.emptyMessage, messages["es-MX"]["mobile.map.emptyDay"]);
   assert.equal(node.props.fitToPoints, true);
+  assert.equal(node.props.initialFilter, "pending", "P10 opens on pending work");
   assert.equal(node.props.isLoading, false);
   (node.props.onSelectPoint as (id: string) => void)(task.id);
   (node.props.onStart as (id: string) => void)(task.id);

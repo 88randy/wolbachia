@@ -215,7 +215,7 @@ void test("floating top controls carry progress, filter and list toggle and wrap
     locale: "es-MX",
     scheme: "dark",
     fontScale: 1.3,
-    stubs: { react: store.react },
+    stubs: { react: store.react, "SyncChip.tsx": { SyncChip: "SyncChip" } },
   });
   let listOpens = 0;
   const nodes = harness.render("mobile/src/maps/MapFloatingTop.tsx", "MapFloatingTop", {
@@ -235,6 +235,10 @@ void test("floating top controls carry progress, filter and list toggle and wrap
     { min: 0, max: 34, now: 1 },
   );
   assert.ok(nodes.some(({ props }) => props.children === "1/34"));
+  assert.ok(
+    nodes.some(({ type }) => type === "SyncChip"),
+    "the sync chip floats with the controls",
+  );
   const row = nodes.find(
     ({ props }) =>
       (props.style as { flexWrap?: string } | undefined)?.flexWrap === "wrap" &&
