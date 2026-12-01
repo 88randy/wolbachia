@@ -126,6 +126,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.swatchSolid,
+.swatchDashed {
+  display: inline-block;
+  width: var(--space-3);
+  border-top: var(--web-focus-ring-width) solid currentColor;
+}
+
+.swatchDashed {
+  border-top-style: dashed;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

@@ -19,7 +19,11 @@ resolved by `?code=` (an unknown, foreign or out-of-scope code is the same not-f
   `permit.suspend` (hidden without it) and is disabled with its reason once suspended.
 - The only requirement a type carries today is `max_gps_accuracy_m` (backend `validate_requirements`).
 - Zone: pasted GeoJSON Polygon from the official document (shape-checked in the browser, validated by
-  the backend). The record shows it as a vertex table; a map is not drawn yet.
+  the backend). The record shows it on a read-only map (`PermitZoneMap`, lazy; same tile source and
+  MapLibre stack as the zone editor; fitted to the polygon; fill + outline in the status color,
+  solid when valid and dashed when blocked, with a legend) and, always, as the vertex table. No tile
+  source, no WebGL2 or a tile/style error leaves a notice and the table; a malformed zone shows a
+  coded notice and the table. Tests: `permit-zone-map.test.tsx` and `e2e/w-27.spec.ts`.
 - Dates are typed in the organization's zone and sent as UTC instants (`permit-dates.ts`).
 - Suspension: reason (min 10, as the backend) plus `expected_revision`; a 409 refreshes the record and
   keeps the typed reason. The notice outcome per recipient kind comes from `suspension.notices`
