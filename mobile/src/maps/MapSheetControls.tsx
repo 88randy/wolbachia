@@ -21,7 +21,7 @@ export function MapSheetControls({ onLocate, onLegend, onNext }: Props) {
     color: theme.color.actionStrong,
   };
   const legendProps = {
-    icon: "list" as const,
+    icon: "layers" as const,
     label: t("mobile.map.legend"),
     color: theme.color.actionStrong,
   };

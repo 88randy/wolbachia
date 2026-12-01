@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { lightTheme } from "@wolbachia/tokens";
 import { createTranslate } from "../src/i18n/translate.ts";
 import {
   INITIAL_MAP_SHEET,
@@ -9,7 +10,7 @@ import {
 import type { MapStatusFilter } from "../src/maps/map-status-filter.ts";
 import type { MapPoint } from "../src/maps/map-types.ts";
 import { MAP_STATUSES } from "../src/maps/task-map-presentation.ts";
-import { componentHarness, minHeightOf } from "./support/m-09-render.ts";
+import { componentHarness, flattenStyle, minHeightOf } from "./support/m-09-render.ts";
 import type { RenderNode } from "./support/m-09-render.ts";
 
 const point = (id: string, extra: Partial<MapPoint> = {}): MapPoint => ({
@@ -181,6 +182,7 @@ void test("notice pill counts, expands to the full text and stays dismissed unti
     store.reset();
     return harness.render("mobile/src/maps/MapNoticePill.tsx", "MapNoticePill", {
       ...props,
+      tone: "warning",
       children: { type: "FullText", props: {} },
     });
   };
@@ -219,7 +221,11 @@ void test("floating top controls carry progress, filter and list toggle and wrap
   });
   let listOpens = 0;
   const nodes = harness.render("mobile/src/maps/MapFloatingTop.tsx", "MapFloatingTop", {
-    chrome: { completed: 1, total: 34, notices: { count: 0, signature: "", children: null } },
+    chrome: {
+      completed: 1,
+      total: 34,
+      notices: { count: 0, tone: "info", signature: "", children: null },
+    },
     allPoints: POINTS,
     model: { points: POINTS, filter: "all", onFilter: () => undefined },
     onViewList: () => (listOpens += 1),
@@ -268,4 +274,61 @@ void test("full-screen sheet: selecting opens half, closing returns to peek, and
   }
   const classic = mapSheetHeights(canvas, 1);
   assert.ok(classic.peek > mapSheetHeights(canvas, 1, { topReserve: 0 }).peek);
+});
+
+void test("the notice pill is info-styled for info notices and amber only for warnings", () => {
+  const harness = componentHarness({ locale: "es-MX", scheme: "light", fontScale: 1 });
+  const fill = (tone: "info" | "warning") =>
+    harness
+      .render("mobile/src/maps/MapNoticeSummary.tsx", "MapNoticeSummary", {
+        count: 1,
+        tone,
+        onExpand: () => undefined,
+        onDismiss: () => undefined,
+      })
+      .map(({ props }) => flattenStyle(props.style).backgroundColor);
+  assert.ok(fill("info").includes(lightTheme.color.status.info.bg));
+  assert.ok(!fill("info").includes(lightTheme.color.status.warning.bg));
+  assert.ok(fill("warning").includes(lightTheme.color.status.warning.bg));
+});
+
+void test("opening the map clears a restored selection once, after the day has loaded", () => {
+  let cleared = 0;
+  const ref = { current: false };
+  const harness = componentHarness({
+    locale: "es-MX",
+    scheme: "light",
+    fontScale: 1,
+    stubs: {
+      react: {
+        useRef: () => ref,
+        useEffect: (run: () => void) => {
+          run();
+        },
+      },
+    },
+  });
+  const model = {
+    clearSelection: () => {
+      cleared += 1;
+    },
+    state: null,
+    selected: { task: {} },
+  };
+  const run = (extra: Record<string, unknown>) =>
+    harness.invoke(
+      "mobile/src/features/day/use-clear-stale-selection.ts",
+      "useClearStaleSelection",
+      {
+        ...model,
+        ...extra,
+      },
+    );
+  // The hook takes the whole model; the harness passes its props object as that argument.
+  run({ state: null });
+  assert.equal(cleared, 0, "nothing is cleared before the day loads");
+  run({ state: {} });
+  assert.equal(cleared, 1);
+  run({ state: {} });
+  assert.equal(cleared, 1, "only the first load clears; a later tap selects normally");
 });

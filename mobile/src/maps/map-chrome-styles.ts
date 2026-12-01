@@ -61,9 +61,10 @@ export const createMapNoticeStyles = (theme: Theme) =>
       borderRadius: radius.full,
       borderWidth: 1,
       borderColor: theme.color.border.strong,
-      backgroundColor: theme.color.status.warning.bg,
       boxShadow: pillShadow,
     },
+    info: { backgroundColor: theme.color.status.info.bg },
+    warning: { backgroundColor: theme.color.status.warning.bg },
     button: { ...row, flexShrink: 1, minHeight: spacing[6], paddingHorizontal: 0 },
     text: { flexShrink: 1 },
   });

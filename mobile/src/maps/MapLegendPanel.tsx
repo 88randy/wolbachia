@@ -33,7 +33,7 @@ export function MapLegendPanel(props: Props) {
       {props.snap === "peek" ? (
         <Button
           variant="text"
-          icon="list"
+          icon="layers"
           label={t("mobile.map.legend")}
           onPress={props.onLegend}
         />

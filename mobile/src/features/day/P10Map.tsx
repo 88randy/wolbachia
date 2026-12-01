@@ -7,6 +7,7 @@ import { useOwnTrack } from "../track/use-own-track.ts";
 import type { useM06 } from "./use-m-06.ts";
 import { useStartTask } from "./use-start-task.ts";
 import { useLocateDay } from "./use-locate-day.ts";
+import { useClearStaleSelection } from "./use-clear-stale-selection.ts";
 import { useP10Notices } from "./use-p10-notices.tsx";
 import { useNavigation } from "../../navigation/NavigationProvider.tsx";
 import { isOutsideMapZones } from "../../maps/map-contains-point.ts";
@@ -42,6 +43,7 @@ function useTaskActions(model: ReturnType<typeof useM06>) {
 /** P10's map: route points, zones and the courier's own day track. */
 export function P10Map({ model, points, zones, isEmptyDay, notes }: Props) {
   const actions = useTaskActions(model);
+  useClearStaleSelection(model);
   const { locate, popToRoot, isOutside, markedPoints, lines, emptyMessage } = useP10Presentation({
     model,
     points,
