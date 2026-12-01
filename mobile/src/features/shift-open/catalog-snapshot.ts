@@ -46,6 +46,7 @@ function motorcycleOptions(motorcycles: unknown): readonly MotorcycleOption[] {
     isRecord(value) && typeof value.code === "string"
       ? [
           {
+            ...(typeof value.id === "string" ? { id: value.id } : {}),
             code: value.code,
             plate: typeof value.plate === "string" ? value.plate : "",
             isBlocked: value.is_blocked === true,
@@ -70,6 +71,7 @@ export function readCatalogSnapshot(value: unknown): ChecklistCatalog {
     blockedMotorcycles: blockedCodes(value.motorcycles),
     motorcycles: motorcycleOptions(value.motorcycles),
     sampleOrigins: readItems(value.catalogs, "sample-origin"),
+    changeReasons: readItems(value.catalogs, "motorcycle-change-reason"),
   };
 }
 export function readRulesSnapshot(value: unknown): {

@@ -27,8 +27,8 @@ async function fuelShift(shiftOpen: ShiftOpenService) {
   if (!id || !snapshot.draft) throw new FuelError("shift");
   return {
     id,
-    motorcycleCode: snapshot.draft.motorcycle_code,
-    odometer: Number(snapshot.draft.odometer_km),
+    motorcycleCode: snapshot.currentMotorcycle,
+    odometer: snapshot.currentStartKm,
     guard,
   };
 }

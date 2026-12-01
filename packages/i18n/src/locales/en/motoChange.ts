@@ -1,0 +1,62 @@
+import type { AreaCatalog } from "../area.ts";
+
+/** Courier app: change the motorcycle during a shift (#389). */
+export const motoChange = {
+  "motoChange.screen.title": "Change motorcycle",
+  "motoChange.reason.question": "Why are you changing motorcycles?",
+  "motoChange.reason.hint": "Pick the reason. If it is something else, tell us what happened.",
+  "motoChange.motorcycle.question": "Which motorcycle are you switching to?",
+  "motoChange.motorcycle.hint": "You are on {code} now. Pick the new motorcycle.",
+  "motoChange.odometer.question": "Kilometers of both motorcycles",
+  "motoChange.odometer.hint": "Enter what each odometer shows right now.",
+  "motoChange.checklist.question": "Check the new motorcycle",
+  "motoChange.checklist.hint": "The same safety check as when you started the day.",
+  "motoChange.incident.question": "Do you report the breakdown?",
+  "motoChange.incident.hint":
+    "The report goes out together with the change. Without signal it is saved and sent later.",
+  "motoChange.field.note": "Tell us what happened (required)",
+  "motoChange.field.current": "The motorcycle you have now",
+  "motoChange.field.noteOptional": "Note (optional)",
+  "motoChange.field.fromKm": "Final kilometers of {code}",
+  "motoChange.field.toKm": "Starting kilometers of {code}",
+  "motoChange.field.noMotorcycles": "This phone has no motorcycle list.",
+  "motoChange.field.noReasons": "This phone has no list of reasons.",
+  "motoChange.field.downloadHint": "Connect to the internet to download it and try again.",
+  "motoChange.warn.toBelowLast":
+    "It is lower than the last reading of this motorcycle. You can go on; your supervisor will review it.",
+  "motoChange.warn.severe":
+    "The new motorcycle has a severe fault. The change is saved and we tell your supervisor.",
+  "motoChange.action.start": "Start the change",
+  "motoChange.action.save": "Save change",
+  "motoChange.action.discard": "Discard this change",
+  "motoChange.action.reportIncident": "Yes, report the breakdown",
+  "motoChange.action.skipIncident": "Not now",
+  "motoChange.incident.incomplete": "Complete the report type and description, or choose Not now.",
+  "motoChange.issue.unconfigured": "The reason or check list is missing. Connect and try again.",
+  "motoChange.issue.reason": "Pick the reason for the change.",
+  "motoChange.issue.note": "Tell us what happened to continue.",
+  "motoChange.issue.motorcycle": "Pick the new motorcycle.",
+  "motoChange.issue.sameMotorcycle": "Pick a different motorcycle from the one you have.",
+  "motoChange.issue.motorcycleBlocked": "That motorcycle is blocked. Pick another.",
+  "motoChange.issue.fromOdometer": "Enter the final kilometers of the previous motorcycle.",
+  "motoChange.issue.fromOdometerLow":
+    "The final kilometers cannot be lower than it had when you started using it.",
+  "motoChange.issue.toOdometer": "Enter the starting kilometers of the new motorcycle.",
+  "motoChange.issue.checklist": "Answer every point of the check.",
+  "motoChange.issue.checklistNote": "A point that asks for a note is missing it.",
+  "motoChange.issue.catalogChanged":
+    "The check list changed and a point that no longer exists had a fault. Tell your supervisor.",
+  "motoChange.error.shift": "To change motorcycles you need an open, unblocked day.",
+  "motoChange.error.stale": "The motorcycle changed while you were filling this in. Start again.",
+  "motoChange.error.catalog": "The motorcycle list is not downloaded. Connect and try again.",
+  "motoChange.saved.title": "Change saved",
+  "motoChange.saved.change": "Motorcycle change",
+  "motoChange.saved.incident": "Breakdown report",
+  "motoChange.status.phone": "Saved on the phone. It goes out when there is signal.",
+  "motoChange.status.received": "The server received it.",
+  "motoChange.status.inReview": "Your supervisor will review it.",
+  "motoChange.status.rejected": "It was not accepted. You stay on {code}.",
+  "motoChange.status.rejectedIncident":
+    "The report was not accepted. The motorcycle change does not depend on it.",
+  "motoChange.saved.again": "Make another change",
+} as const satisfies AreaCatalog<"motoChange">;

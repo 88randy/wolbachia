@@ -1152,3 +1152,10 @@ states and the criterion-to-test map. P3 restores P26/P27 alongside P8 supply re
 Closure consumes #134's canonical downloaded receipt/frame data; missing reception/usage
 facts stay unavailable. Supply bootstrap readiness also recovers older valid cursors/ETags before
 acknowledging the new supply projection. Native/API/accessibility qualification remains pending.
+
+## Motorcycle change (#389)
+
+"Cambiar moto" swaps the motorcycle inside an open shift and, on a breakdown, saves the
+`incident.report` in the same local transaction. See the
+[feature contract, limits and criterion map](src/features/motorcycle-change/README.md).
+Native/API/accessibility qualification remains UNRUN; no phone install.

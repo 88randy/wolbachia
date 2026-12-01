@@ -835,6 +835,7 @@ export const mobile = {
   "mobile.eventType.recordVoid": "Anulaciones",
   "mobile.eventType.shiftOpen": "Aperturas de jornada",
   "mobile.eventType.shiftClose": "Cierres de jornada",
+  "mobile.eventType.shiftMotorcycleChange": "Cambios de moto",
   "mobile.eventType.locationPing": "Ubicaciones",
   "mobile.eventType.trackSegment": "Tramos de recorrido",
   "mobile.eventType.suppliesReceive": "Recepciones de insumos",

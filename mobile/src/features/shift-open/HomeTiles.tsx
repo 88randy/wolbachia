@@ -4,6 +4,7 @@ import {
   Fuel,
   Package,
   QrCode,
+  Repeat,
   Siren,
   TriangleAlert,
   Users,
@@ -60,6 +61,12 @@ const TILES: readonly TileSpec[] = [
     gate: "capture",
   },
   { icon: Fuel, labelKey: "courier.tile.fuel", route: { name: "fuel" }, gate: "capture" },
+  {
+    icon: Repeat,
+    labelKey: "courier.tile.changeMoto",
+    route: { name: "motorcycleChange" },
+    gate: "capture",
+  },
   {
     icon: TriangleAlert,
     labelKey: "courier.tile.incident",

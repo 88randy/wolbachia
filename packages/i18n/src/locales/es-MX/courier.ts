@@ -47,6 +47,7 @@ export const courier = {
   "courier.tile.ovitrap": "Ovitrampa",
   "courier.tile.supplies": "Insumos",
   "courier.tile.fuel": "Gasolina",
+  "courier.tile.changeMoto": "Cambiar moto",
   "courier.tile.incident": "Reportar problema",
   "courier.tile.closeDay": "Cerrar día",
   "courier.tile.emergency": "Emergencia",

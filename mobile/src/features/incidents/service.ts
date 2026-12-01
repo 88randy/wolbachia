@@ -11,6 +11,7 @@ import type { EvidencePort } from "../ovitrap-check/types.ts";
 import type { FieldEventEnvelope } from "../../outbox/outbox-event.ts";
 import { FuelError } from "../fuel/domain.ts";
 import { IncidentError, incidentEvent, callWorkContact, telephoneNumber } from "./domain.ts";
+import type { ResourceRef } from "./domain.ts";
 import type { Dialer } from "./domain.ts";
 import { IncidentStore } from "./store.ts";
 import { readIncidentAuthority } from "./authority.ts";
@@ -330,6 +331,33 @@ export class IncidentService {
               evidenceIds: draft.evidence.map((photo) => photo.id),
               fence,
             }),
+          ]);
+        }),
+      expected,
+    );
+  /**
+   * Saves the selected report in the SAME local transaction as other statements (#389: the
+   * breakdown report is stored with the motorcycle change). The report is inserted first and the
+   * `companion` statements follow its own guards, so they may change facts those guards read.
+   * Each event keeps its own server result.
+   */
+  saveWith = (
+    companion: { readonly statements: readonly SqlStatement[] },
+    resourceRef: ResourceRef,
+    expected?: string,
+  ): Promise<void> =>
+    this.#queue(
+      (identity, id) =>
+        this.#context(identity, id, async ({ draft, guards, fence }) => {
+          if (draft.kind !== "report") throw new IncidentError("type_required");
+          await this.deps.engine.enqueue(incidentEvent(draft, resourceRef), [
+            ...this.deps.store.saveStatements(draft, guards),
+            ...this.deps.attachments.store.bindingStatements({
+              eventId: draft.eventId,
+              evidenceIds: draft.evidence.map((photo) => photo.id),
+              fence,
+            }),
+            ...companion.statements,
           ]);
         }),
       expected,

@@ -7,11 +7,13 @@ import type { MotorcycleOption } from "./domain.ts";
 interface Props {
   readonly options: readonly MotorcycleOption[];
   readonly selectedCode: string;
+  /** Motorcycle already in use (a change cannot pick it): shown, not selectable, with its own hint. */
+  readonly currentCode?: string;
   readonly onSelect: (option: MotorcycleOption) => void;
 }
 
 /** The fleet as big tappable rows; a blocked motorcycle is shown but cannot be chosen. */
-export function MotorcycleList({ options, selectedCode, onSelect }: Props) {
+export function MotorcycleList({ options, selectedCode, currentCode, onSelect }: Props) {
   const t = useT();
   return (
     <View accessibilityRole="radiogroup" className="gap-3">
@@ -20,9 +22,15 @@ export function MotorcycleList({ options, selectedCode, onSelect }: Props) {
           key={option.code}
           icon={Bike}
           label={option.code}
-          hint={option.isBlocked ? t("field.open.motorcycleBlocked") : option.plate || undefined}
+          hint={
+            option.code === currentCode
+              ? t("motoChange.field.current")
+              : option.isBlocked
+                ? t("field.open.motorcycleBlocked")
+                : option.plate || undefined
+          }
           isSelected={option.code === selectedCode}
-          disabled={option.isBlocked}
+          disabled={option.isBlocked || option.code === currentCode}
           onPress={() => {
             onSelect(option);
           }}

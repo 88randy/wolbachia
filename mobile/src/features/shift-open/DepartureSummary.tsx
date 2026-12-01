@@ -39,7 +39,10 @@ export function DepartureSummary({ state }: { readonly state: ShiftSnapshot }) {
   const mapKey = mapSummaryKey(state, hasLocalMap);
   return (
     <View className="gap-4 rounded-card border border-line bg-surface p-4" style={kitShadow.card}>
-      <Row icon={Bike} text={t("field.open.summaryMotorcycle", { code: draft.motorcycle_code })} />
+      <Row
+        icon={Bike}
+        text={t("field.open.summaryMotorcycle", { code: state.currentMotorcycle })}
+      />
       <Row icon={Gauge} text={t("field.open.summaryOdometer", { km: draft.odometer_km })} />
       <Row
         icon={faults === 0 ? CircleCheck : TriangleAlert}

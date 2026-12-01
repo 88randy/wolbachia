@@ -33,6 +33,8 @@ export type ChecklistItem = Pick<
 >;
 /** One motorcycle of the downloaded fleet list (the courier picks it, never types its code). */
 export interface MotorcycleOption {
+  /** Server id (needed by `incident.report` resource_ref); absent in catalogs stored before #389. */
+  readonly id?: string;
   readonly code: string;
   readonly plate: string;
   readonly isBlocked: boolean;
@@ -45,6 +47,8 @@ export interface ChecklistCatalog {
   readonly items: readonly ChecklistItem[];
   readonly blockedMotorcycles?: readonly string[];
   readonly sampleOrigins?: readonly ChecklistItem[];
+  /** `motorcycle-change-reason` items (#389); absent in catalogs stored before this field existed. */
+  readonly changeReasons?: readonly ChecklistItem[];
 }
 export interface MapAsset {
   readonly id: string;
@@ -132,21 +136,24 @@ export interface GateInput {
   /** Organization rule: when false the offline map is recommended, never a reason to block. */
   readonly requiresOfflineMap: boolean;
 }
+/** Shared by the opening and by a motorcycle change (#389): every item answered, notes where required. */
+export function checklistIssue(
+  catalog: ChecklistCatalog | null,
+  checks: readonly Check[],
+): "unconfigured" | "checklist" | "note" | null {
+  if (!catalog?.items.length) return "unconfigured";
+  const answers = catalog.items.map((item) => checks.find((check) => check.item === item.code));
+  if (answers.some((check) => check === undefined)) return "checklist";
+  const needsNote = catalog.items.some(
+    (item, index) =>
+      (item.is_other || answers[index]?.result === "severe") && !answers[index]?.note?.trim(),
+  );
+  return needsNote ? "note" : null;
+}
 function checklistGate({ draft, catalog }: GateInput): Gate | null {
   if (!catalog?.items.length) return "unconfigured";
   if (draft.catalogVersion !== catalog.version) return "catalogChanged";
-  const checks = catalog.items.map((item) =>
-    draft.checks.find((check) => check.item === item.code),
-  );
-  if (checks.some((check) => check === undefined)) return "checklist";
-  if (
-    catalog.items.some(
-      (item, index) =>
-        (item.is_other || checks[index]?.result === "severe") && !checks[index]?.note?.trim(),
-    )
-  )
-    return "note";
-  return null;
+  return checklistIssue(catalog, draft.checks);
 }
 function needsPhoto(draft: OpenShiftDraft, catalog: ChecklistCatalog | null): boolean {
   return (

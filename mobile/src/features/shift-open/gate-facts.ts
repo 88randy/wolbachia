@@ -20,6 +20,12 @@ const SOURCE = `FROM (SELECT 1) singleton
 const RECOVERY_ID = "json_extract(q.value,'$.snapshot.shift_id')";
 const RECOVERY_CLOSE = `(SELECT id FROM outbox_event WHERE type='shift.close' AND shift_id=${RECOVERY_ID}
   AND local_status IN ('pending','sending','sent') ORDER BY seq LIMIT 1)`;
+/** The replacement of the latest non-rejected local change: the motorcycle in use now (#389). */
+const LATEST_CHANGE = (
+  field: string,
+) => `(SELECT CAST(json_extract(ch.payload,'$.${field}') AS TEXT)
+  FROM outbox_event ch WHERE ch.type='shift.motorcycle_change' AND ch.shift_id=e.shift_id
+  AND ch.local_status<>'rejected' ORDER BY ch.seq DESC LIMIT 1)`;
 const FACTS = [
   ["s.draft", "shift_draft"],
   ["s.opening_event_id", "state_opening_id"],
@@ -32,6 +38,8 @@ const FACTS = [
   ["q.value", "recovery_projection"],
   ["p.value", "recovery_profile"],
   [RECOVERY_CLOSE, "recovery_close_id"],
+  [LATEST_CHANGE("to_motorcycle_code"), "changed_motorcycle"],
+  [LATEST_CHANGE("to_odometer_km"), "changed_odometer"],
   [
     "(SELECT device_time FROM outbox_event closing WHERE closing.type='shift.close' AND closing.shift_id=e.shift_id ORDER BY closing.seq LIMIT 1)",
     "locally_closed_at",
@@ -47,6 +55,10 @@ export interface ShiftGateFacts extends StoredShift {
   readonly requiresOfflineMap: boolean;
   readonly guard: SqlStatement;
   readonly locallyClosedAt: string | null;
+  /** Code the courier changed to during this shift, or null when still on the opening motorcycle. */
+  readonly changedMotorcycle: string | null;
+  /** Starting odometer the courier entered for that replacement. */
+  readonly changedOdometer: string | null;
 }
 /** One durable read supplies both the existing gate's inputs and their original CAS guard. */
 export async function readShiftGateFacts(db: SqlExecutor): Promise<ShiftGateFacts> {
@@ -61,6 +73,8 @@ export async function readShiftGateFacts(db: SqlExecutor): Promise<ShiftGateFact
     requiresOfflineMap: readRequiresOfflineMap(parseSaved(readOptionalText(row, "gate_rules"))),
     guard: originalGuard(row),
     locallyClosedAt: readOptionalText(row, "locally_closed_at"),
+    changedMotorcycle: readOptionalText(row, "changed_motorcycle"),
+    changedOdometer: readOptionalText(row, "changed_odometer"),
     recoveryShift: recoveryShift(row),
     ...recoveryGuards(row),
   };
