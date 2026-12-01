@@ -15,9 +15,29 @@ const ComparisonPage = lazyRouteComponent(
   "ComparisonPage",
 );
 const DashboardsHome = lazyRouteComponent(() => import("./DashboardsHome"), "DashboardsHome");
-const W53Page = lazyRouteComponent(() => import("./dashboard-pages"), "W53Page");
+const W53Page = lazyRouteComponent(() => import("./W53Page"), "W53Page");
 const W54Page = lazyRouteComponent(() => import("./dashboard-pages"), "W54Page");
 const W55Page = lazyRouteComponent(() => import("./dashboard-pages"), "W55Page");
+const W53BlockPage = lazyRouteComponent(() => import("./W53BlockPage"), "W53BlockPage");
+const W53CountsPage = lazyRouteComponent(() => import("./W53CountsPage"), "W53CountsPage");
+
+function entomologyDrillRoute<const Path extends string>(
+  path: Path,
+  component: RouteComponent,
+  permissions: readonly string[],
+) {
+  return createRoute({
+    getParentRoute: () => authenticatedRoute,
+    path,
+    component,
+    validateSearch: tableSearchSchema,
+    beforeLoad: ({ context }) => {
+      for (const permission of [ENTOMOLOGY_READ, ...permissions])
+        requirePermission("dashboards", context.me, permission);
+    },
+    errorComponent: AreaErrorState,
+  });
+}
 
 function dashboardRoute<const Path extends string>(
   path: Path,
@@ -41,6 +61,11 @@ function dashboardRoute<const Path extends string>(
 /** Analysis area: home, W55 operations, W53 entomology and W54 Wolbachia prevalence. */
 export const dashboardsRoutes = [
   areaHomeRoute("dashboards", DashboardsHome),
+  entomologyDrillRoute("/dashboards/entomology/blocks/$blockCode", W53BlockPage, [
+    "reading.read",
+    "quadrant.read",
+  ]),
+  entomologyDrillRoute("/dashboards/entomology/readings", W53CountsPage, ["egg_count.read"]),
   dashboardRoute(
     "/dashboards/operations",
     OPERATIONS_READ,
