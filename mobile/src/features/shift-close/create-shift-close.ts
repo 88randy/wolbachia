@@ -4,7 +4,8 @@ import { ownerKey } from "../../attachments/types.ts";
 import { acceptedEvidenceOwner } from "../../attachments/accepted-owner.ts";
 import { ShiftCloseService } from "./service.ts";
 import { readClosingSupplies } from "./supplies.ts";
-import { buildDay } from "../day/domain.ts";
+import { closePendingPoints } from "./pending-points.ts";
+import { DEFAULT_TIME_ZONE } from "../../sync/format-time.ts";
 import type { SqlExecutor } from "../../db/sql.ts";
 import type { DayService } from "../day/service.ts";
 import type { DayBundleService } from "../day/bundle-service.ts";
@@ -59,15 +60,13 @@ function supplyReader(deps: Dependencies, readRevision: () => number) {
     });
   };
 }
-async function pendingPoints(day: DayService) {
-  const snapshot = await day.read();
-  return buildDay({
-    ...snapshot,
-    location: { kind: "unavailable" },
+async function pendingPoints(day: DayService, auth: AuthController) {
+  const organization = auth.getSnapshot().profile?.organization;
+  return closePendingPoints(await day.read(), {
     now: new Date(),
-    // Pending points follow server completion only; local work never changes them.
-    epiWeek: null,
-  }).pendingTasks.map(({ task }) => ({ taskId: task.id, pointCode: task.point_code }));
+    timeZone: organization?.timezone ?? DEFAULT_TIME_ZONE,
+    epiWeek: organization?.epi_week ?? null,
+  });
 }
 function notifyLocalClose(deps: Dependencies): void {
   deps.day.stopLocation();
@@ -98,7 +97,7 @@ export function createShiftClose(deps: Dependencies): ShiftCloseService {
     localDate: (instant) =>
       captureLocalDate(instant, deps.auth.getSnapshot().profile?.organization?.timezone),
     serialize: (write) => deps.bundle.captureProjectionWriter()(write),
-    pending: () => pendingPoints(deps.day),
+    pending: () => pendingPoints(deps.day, deps.auth),
     attachments: deps.attachments,
     photos: deps.evidence,
     notify: () => {

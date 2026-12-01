@@ -7,6 +7,7 @@ import { InfoNotice } from "../../ui/InfoNotice.tsx";
 import { PrimaryButton } from "../../ui/PrimaryButton.tsx";
 import { SecondaryButton } from "../../ui/SecondaryButton.tsx";
 import { kitShadow } from "../../ui/kit-styles.ts";
+import { ChoiceRow } from "../field-ui/ChoiceRow.tsx";
 import { StepQuestion } from "../field-ui/StepQuestion.tsx";
 import { displayPointCode } from "../day/point-code.ts";
 import { CloseFrame } from "./CloseFrame.tsx";
@@ -66,9 +67,9 @@ export function ClosePendingStep({ model, draft, step, onNext }: StepProps) {
               push({ name: "day" });
             }}
           />
-          <SecondaryButton
-            icon={draft.dispositions[point.taskId] === "leave_pending" ? CircleCheck : undefined}
+          <ChoiceRow
             label={t("field.close.leave")}
+            isSelected={draft.dispositions[point.taskId] === "leave_pending"}
             disabled={model.isBusy}
             onPress={() => {
               model.edit({

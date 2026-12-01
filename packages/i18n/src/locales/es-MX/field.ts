@@ -194,7 +194,6 @@ export const field = {
   "field.lifecycle.advisoryNotSuggested": "No se recomienda mover esta ovitrampa.",
   "field.lifecycle.advisorySuggested": "Se recomienda mover esta ovitrampa.",
   "field.lifecycle.advisoryTitle": "Opinión del sistema",
-  "field.lifecycle.advisoryUnavailable": "Todavía no hay una opinión del sistema.",
   "field.lifecycle.blockedHint": "Intenta de nuevo o pide ayuda a tu supervisor.",
   "field.lifecycle.cannotStart": "No se puede empezar ahora",
   "field.lifecycle.confirmPoint": "Punto {code}",

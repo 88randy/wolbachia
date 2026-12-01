@@ -192,7 +192,6 @@ export const field = {
   "field.lifecycle.advisoryNotSuggested": "Moving this ovitrap is not recommended.",
   "field.lifecycle.advisorySuggested": "Moving this ovitrap is recommended.",
   "field.lifecycle.advisoryTitle": "System opinion",
-  "field.lifecycle.advisoryUnavailable": "There is no system opinion yet.",
   "field.lifecycle.blockedHint": "Try again or ask your supervisor for help.",
   "field.lifecycle.cannotStart": "It cannot be started now",
   "field.lifecycle.confirmPoint": "Point {code}",

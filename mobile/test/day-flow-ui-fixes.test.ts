@@ -5,6 +5,7 @@ import { createTranslate } from "../src/i18n/translate.ts";
 import { planDay } from "../src/features/day/day-plan.ts";
 import { buildDay } from "../src/features/day/domain.ts";
 import type { AssignedTask } from "../src/features/day/types.ts";
+import { closePendingPoints } from "../src/features/shift-close/pending-points.ts";
 import { correctionDraft } from "../src/features/ovitrap-check/correction.ts";
 import { doneBodyKey, isReviewedByOffice } from "../src/features/ovitrap-check/done-body-key.ts";
 import type { HistoryEntry } from "../src/features/history/domain.ts";
@@ -211,4 +212,31 @@ void test("the done screen stops promising a review once the office accepted the
   assert.equal(doneBodyKey("sent", true), "field.capture.doneReviewed");
   assert.equal(doneBodyKey("rejected", true), "field.capture.doneRejected");
   assert.equal(doneBodyKey("pending", false), "field.capture.doneSaved");
+});
+
+void test("close lists only today's or overdue startable tasks without a capture", () => {
+  const work = (taskId: string) => ({
+    eventId: `e-${taskId}`,
+    origin: "capture" as const,
+    pointId: "p",
+    captureDate: "2026-12-01",
+    action: "check" as const,
+    taskId,
+    ovitrapId: null,
+    status: "in_review" as const,
+  });
+  const rows = ["2026-12-01", "2026-12-03", "2026-12-01"].map((date, index) => ({
+    task: { ...TASK, id: String(index), point_id: `p${String(index)}`, date },
+    isKept: false,
+    serverCompletion: false,
+  }));
+  const pending = closePendingPoints(
+    { tasks: rows, work: [{ ...work("2"), pointId: "p2" }] },
+    { now, timeZone: "America/Merida", epiWeek: "iso" },
+  );
+  // Task 1 is scheduled for Thursday, task 2 is already captured and in review.
+  assert.deepEqual(
+    pending.map(({ taskId }) => taskId),
+    ["0"],
+  );
 });
