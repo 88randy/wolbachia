@@ -18,17 +18,19 @@ export function MapMarkerBody({ point, hasLabel, isSelected }: Props) {
   const surface = [
     styles.marker,
     styles[point.tone],
-    isSelected && styles.selected,
-    !hasLabel && styles.compact,
+    point.isNext && styles.next,
+    (isSelected || point.isNext) && styles.selected,
+    isSelected && styles.selectedSize,
   ];
-  const size = hasLabel ? 16 : 12;
   return (
-    <View style={surface}>
-      <View style={styles.glyphs}>
-        <Icon name={point.icon} color={color} size={size} />
-        {point.actionIcon ? <Icon name={point.actionIcon} color={color} size={size} /> : null}
+    <View style={styles.body}>
+      <View style={surface}>
+        <View style={styles.glyphs}>
+          <Icon name={point.icon} color={color} size={20} />
+          {point.actionIcon ? <Icon name={point.actionIcon} color={color} size={12} /> : null}
+        </View>
       </View>
-      {hasLabel ? <MapMarkerLabels point={point} /> : null}
+      {hasLabel && (isSelected || point.isNext) ? <MapMarkerLabels point={point} /> : null}
     </View>
   );
 }

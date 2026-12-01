@@ -31,10 +31,39 @@ Next point still reaches every identity, including two actions at the same locat
 the selected street annotation renders last. Android annotation bitmaps explicitly
 refresh after same-size presentation changes. Action labels reuse Mi ruta's keys.
 
-The collapsible legend and point card use the same mapping. The card sits below
-the map, can scroll independently at large text sizes, announces the selected
-code/action/status, and supports Close and an empty-map tap. P10's Start callback
+The persistent sheet alternates between legend and selected point. It scrolls
+independently at large text sizes, announces the selected code/action/status,
+and supports Close and an empty-map tap. P10's Start callback
 remains the caller's `useStartTask`; calendar cards have no capture action.
+
+## Field presentation (#395)
+
+P10 adds the S05 progress summary and Lista/Mapa segmented navigation. Shared
+status chips filter markers locally; filtering out a selected point clears the
+selection. P33b uses the same navigation, filters, pins, legend and sheet while
+retaining its read-only capture contract. Track lines use the route action color.
+
+The nonmodal Reanimated sheet has peek/half/full detents, a native PanResponder
+grip, accessible expand/collapse actions and system reduced motion. Locate,
+legend and next-point controls travel in the same transform. Primary directions
+and Start actions stay outside the bounded scrolling details. No scrim or new
+dependency is used. MapLibre content insets follow the visible height; the initial
+camera fit waits for a measured inset, then live updates preserve manual panning.
+
+Pins show a status glyph; selected pins grow with a ring/code label, and the
+next task is emphasized. Dense low-zoom views retain distinct patterned dots
+rather than clustering. The next selector still reaches co-located identities.
+Distances use whole meters, decimal kilometers below 100 km and grouped whole
+kilometers beyond; due dates use organization-local today/yesterday where useful.
+Risk/block metadata is shown only when supplied. Weak GPS uses the existing
+saved accuracy rule; outside notices require an actual downloaded quadrant ring.
+Empty days stay in the sheet; missing offline tiles offer the point list and retry.
+
+Tests: `map-polish-markers`, `map-status-filter`, `map-status-controls`,
+`map-sheet-state`, `map-sheet-ui`, `map-polish-states` and `day-map-notices`, plus
+the existing day/calendar map, live-update and day-plan regressions. Host rendering
+and the synthetic browser preview do not qualify native MapLibre bitmaps, gestures,
+TalkBack or the S24's real task density.
 
 ## Tiles and offline
 

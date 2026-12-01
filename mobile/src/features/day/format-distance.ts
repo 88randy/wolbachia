@@ -1,16 +1,29 @@
 import type { MessageKey } from "@wolbachia/i18n";
 
 const KILOMETER_FROM_METERS = 1000;
+const WHOLE_KILOMETERS_FROM = 100;
 
-/** Short distance as the courier reads it: whole meters under 1 km, whole kilometers from there. */
+/** Field distances: whole meters, tenths of a kilometer, then grouped whole kilometers. */
+export function formatDistanceValue(
+  meters: number,
+  locale: string,
+): { readonly unit: "meters" | "km"; readonly value: string } {
+  if (meters < KILOMETER_FROM_METERS)
+    return { unit: "meters", value: new Intl.NumberFormat(locale).format(Math.round(meters)) };
+  const kilometers = meters / KILOMETER_FROM_METERS;
+  const km = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: kilometers < WHOLE_KILOMETERS_FROM ? 1 : 0,
+  }).format(kilometers);
+  return { unit: "km", value: km };
+}
+
 export function distanceMessage(
   meters: number,
   locale: string,
 ): { readonly key: MessageKey; readonly params: Readonly<Record<string, string>> } {
-  if (meters < KILOMETER_FROM_METERS)
-    return { key: "field.day.distance", params: { meters: String(Math.round(meters)) } };
-  const km = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(
-    Math.round(meters / KILOMETER_FROM_METERS),
-  );
-  return { key: "field.day.distanceKm", params: { km } };
+  const { unit, value } = formatDistanceValue(meters, locale);
+  return {
+    key: unit === "meters" ? "field.day.distance" : "field.day.distanceKm",
+    params: { [unit]: value },
+  };
 }

@@ -4,10 +4,15 @@ import { requestLocationPermission } from "../../system-settings/request-permiss
 import { locateDay } from "./locate-day.ts";
 import { locationMessage } from "./location-presentation.ts";
 import type { M06Model } from "./use-m-06.ts";
+import { passiveMapLocationNotice } from "./day-map-location.ts";
 
 function locateNotice(model: M06Model, noticeKind: string | null) {
   return noticeKind === null
-    ? null
+    ? passiveMapLocationNotice({
+        state: model.location,
+        now: model.now,
+        maxAccuracyM: model.state?.maxGpsAccuracyM ?? null,
+      })
     : locationMessage({
         state: noticeKind === "denied" ? { kind: "denied" } : model.location,
         now: model.now,

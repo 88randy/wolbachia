@@ -1,4 +1,4 @@
-import { radius, spacing } from "@wolbachia/tokens";
+import { radius } from "@wolbachia/tokens";
 import type { Theme } from "@wolbachia/tokens";
 import { StyleSheet, View } from "react-native";
 import { useT } from "../i18n/I18nProvider.tsx";
@@ -8,9 +8,6 @@ import { IconButton } from "../ui/IconButton.tsx";
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     floating: {
-      position: "absolute",
-      right: spacing[2],
-      top: spacing[2],
       borderRadius: radius.full,
       backgroundColor: theme.color.surface,
       borderWidth: 1,

@@ -66,6 +66,11 @@ void test("P10 starts the exact selected task through Mi ruta's hook and keeps e
   });
   const model = {
     tasks: [{ task }],
+    today: "2026-11-30",
+    now: new Date("2026-11-30T18:00:00Z"),
+    location: { kind: "unavailable" },
+    state: { navigation: null, maxGpsAccuracyM: null },
+    nextTask: null,
     selected: null,
     select: (value: unknown) => selected.push(value),
     clearSelection: () => {

@@ -11,6 +11,8 @@ import { P10Map } from "./P10Map.tsx";
 import { RouteProblems } from "./RouteProblems.tsx";
 import { useM06 } from "./use-m-06.ts";
 import { todayMapTasks } from "./today-map-tasks.ts";
+import { MapRouteHeader } from "../../maps/MapRouteHeader.tsx";
+import { useNavigation } from "../../navigation/NavigationProvider.tsx";
 
 function useTodayMapTasks(model: ReturnType<typeof useM06>) {
   return useMemo(
@@ -21,19 +23,18 @@ function useTodayMapTasks(model: ReturnType<typeof useM06>) {
 
 /** Day map: every point of the route with its state; tap one, then "Cómo llegar". No scrolling here. */
 export function P10Screen() {
-  const model = useM06();
-  const t = useT();
-  const locale = useLocale();
-  const tasks = useTodayMapTasks(model);
-  const points = useMemo(() => toMapPoints(tasks, t, locale), [tasks, t, locale]);
-  const allZones = useFieldZones();
-  const zones = useMemo(() => zonesOfTasks(allZones, tasks), [allZones, tasks]);
+  const { model, t, tasks, points, zones, popToRoot } = useP10Content();
   return (
     <ScreenScaffold
       tab="map"
       isScrollable={false}
       header={<AppHeader title={t("field.map.title")} onBack={null} />}
     >
+      <MapRouteHeader
+        completed={tasks.filter((row) => row.completion === "complete").length}
+        total={tasks.length}
+        onViewList={popToRoot}
+      />
       <View className="gap-3 px-4 pt-3">
         <RouteProblems model={model} />
         <TrackNoticeBanner />
@@ -49,4 +50,16 @@ export function P10Screen() {
       />
     </ScreenScaffold>
   );
+}
+
+function useP10Content() {
+  const model = useM06();
+  const { popToRoot } = useNavigation();
+  const t = useT();
+  const locale = useLocale();
+  const tasks = useTodayMapTasks(model);
+  const points = useMemo(() => toMapPoints(tasks, t, locale), [tasks, t, locale]);
+  const allZones = useFieldZones();
+  const zones = useMemo(() => zonesOfTasks(allZones, tasks), [allZones, tasks]);
+  return { model, t, tasks, points, zones, popToRoot };
 }

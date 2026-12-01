@@ -39,14 +39,42 @@ const texts = (nodes: readonly RenderNode[]) =>
 const pressables = (nodes: readonly RenderNode[]) =>
   nodes.filter((node) => node.type === "Pressable");
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value)) as unknown;
+function renderedText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(renderedText).join("");
+  if (!value || typeof value !== "object" || !("props" in value)) return "";
+  const element = value as RenderNode;
+  return typeof element.type === "function"
+    ? renderedText(element.type(element.props))
+    : renderedText(element.props.children);
+}
+function buttonLabeled(nodes: readonly RenderNode[], label: string): RenderNode {
+  const button = pressables(nodes).find(
+    (node) =>
+      node.props.accessibilityLabel === label || renderedText(node.props.children) === label,
+  );
+  assert.ok(button, `Missing button: ${label}`);
+  return button;
+}
 const REACT = {
+  memo: (component: unknown) => component,
   useMemo: (factory: () => unknown) => factory(),
-  useState: (value: unknown) => [value, () => undefined],
+  useState: (value: unknown) => [
+    typeof value === "function" ? (value as () => unknown)() : value,
+    () => undefined,
+  ],
   useRef: (current: unknown) => ({ current }),
   useEffect: () => undefined,
 };
 const COMMON_STUBS = {
   react: REACT,
+  "Skeleton.tsx": { Skeleton: "Skeleton" },
+  "MapSheet.tsx": {
+    MapSheet: (props: RenderNode["props"]) => ({
+      type: "Sheet",
+      props: { ...props, children: [props.controls, props.children, props.footer] },
+    }),
+  },
   "use-organization-time-zone.ts": { useOrganizationTimeZone: () => "America/Merida" },
   "android-navigation.ts": { androidNavigation: { launch: () => Promise.resolve() } },
   "MapCanvas.tsx": { MapCanvas: "NativeMap" },
@@ -222,19 +250,19 @@ void test("point selection cycles co-located actions without map gestures; card 
         onStart: (id: string) => started.push(id),
       });
     const before = draw();
-    (pressables(before)[1]?.props.onPress as () => void)();
+    (buttonLabeled(before, t("mobile.map.nextPoint")).props.onPress as () => void)();
     assert.equal(selectedId, "task-place");
     const selected = draw();
     const content = texts(selected);
     assert.ok(content.includes("OV-010"));
-    assert.ok(content.includes(t("mobile.map.ovitrap", { code: "TRAP-010" })));
-    const capturedAt = new Intl.DateTimeFormat(locale, {
-      timeZone: "America/Merida",
-      timeStyle: "short",
-    }).format(new Date("2026-11-30T18:30:00Z"));
-    assert.ok(content.includes(t("mobile.map.lastCapture", { value: capturedAt })));
-    assert.ok(content.includes("Eggs present"));
-    assert.ok(content.includes(t("mobile.map.distance", { value: "126" })));
+    assert.ok(
+      content.some(
+        (label) =>
+          typeof label === "string" &&
+          label.split(" · ").includes(t("mobile.map.distance", { value: "126" })),
+      ),
+    );
+    assert.ok(!content.includes(t("mobile.map.ovitrap", { code: "TRAP-010" })));
     assert.ok(
       selected.some(
         (node) =>
@@ -242,18 +270,13 @@ void test("point selection cycles co-located actions without map gestures; card 
           String(node.props.accessibilityLabel).includes("OV-010"),
       ),
     );
-    const controls = pressables(selected);
-    (controls.at(-1)?.props.onPress as () => void)();
-    (controls.at(-2)?.props.onPress as () => void)();
+    (buttonLabeled(selected, t("field.day.start")).props.onPress as () => void)();
+    (buttonLabeled(selected, t("mobile.map.go")).props.onPress as () => void)();
     assert.deepEqual(started, ["task-place"]);
     assert.equal(launched[0], "geo:21.000000,-89.600000?q=21.000000,-89.600000(OV-010)");
-    (controls[1]?.props.onPress as () => void)();
+    (buttonLabeled(selected, t("mobile.map.nextPoint")).props.onPress as () => void)();
     assert.equal(selectedId, "task-check");
-    (
-      pressables(draw()).find(
-        (node) => node.props.accessibilityLabel === t("mobile.map.closePoint"),
-      )?.props.onPress as () => void
-    )();
+    (buttonLabeled(draw(), t("mobile.map.closePoint")).props.onPress as () => void)();
     assert.equal(selectedId, null);
     assert.ok(!texts(draw()).includes(t("mobile.map.ovitrap", { code: "TRAP-010" })));
     for (const node of selected.filter((candidate) => candidate.type === "Text")) {
@@ -261,6 +284,106 @@ void test("point selection cycles co-located actions without map gestures; card 
       assert.notEqual(node.props.allowFontScaling, false);
     }
   }
+});
+
+void test("expanding the point sheet reveals due date, ovitrap and last capture without truncating text", () => {
+  for (const { locale, scheme } of MATRIX) {
+    const t = createTranslate(locale);
+    const { render } = componentHarness({ locale, scheme, fontScale: 1.3, stubs: COMMON_STUBS });
+    const capturedAt = new Intl.DateTimeFormat(locale, {
+      timeZone: "America/Merida",
+      timeStyle: "short",
+    }).format(new Date("2026-11-30T18:30:00Z"));
+    const dueDate = new Intl.DateTimeFormat(locale, { timeZone: "UTC", dateStyle: "long" }).format(
+      new Date("2026-11-30T12:00:00Z"),
+    );
+    const nodes = render("mobile/src/maps/MapTaskSheetContent.tsx", "MapTaskSheetContent", {
+      points: [point()],
+      point: point(),
+      snap: "half",
+      onSelect: () => undefined,
+      onClose: () => undefined,
+      onLegend: () => undefined,
+    });
+    const content = texts(nodes);
+    assert.ok(content.includes(t("mobile.map.dueDate", { value: dueDate })));
+    assert.ok(content.includes(t("mobile.map.ovitrap", { code: "TRAP-010" })));
+    assert.ok(content.includes(t("mobile.map.lastCapture", { value: capturedAt })));
+    assert.ok(content.includes("Eggs present"));
+    for (const node of nodes.filter((candidate) => candidate.type === "Text")) {
+      assert.equal(node.props.numberOfLines, undefined);
+      assert.notEqual(node.props.allowFontScaling, false);
+    }
+  }
+});
+
+void test("filtering out the selected point clears its card and returns to the reachable legend", () => {
+  const values: unknown[] = [];
+  let cursor = 0;
+  let effects: (() => void)[] = [];
+  let selectedId: string | null = "task-place";
+  let deselections = 0;
+  const t = createTranslate("es-MX");
+  const points = [point(), point({ id: "sent", label: "OV-011", status: "sent" })];
+  const { render } = componentHarness({
+    locale: "es-MX",
+    scheme: "dark",
+    fontScale: 1.3,
+    stubs: {
+      ...COMMON_STUBS,
+      react: {
+        ...REACT,
+        useEffect: (effect: () => void) => {
+          effects.push(effect);
+        },
+        useState: (initial: unknown) => {
+          const index = cursor++;
+          if (!(index in values)) values[index] = initial;
+          return [
+            values[index],
+            (next: unknown) => {
+              values[index] =
+                typeof next === "function"
+                  ? (next as (current: unknown) => unknown)(values[index])
+                  : next;
+            },
+          ];
+        },
+      },
+    },
+  });
+  const deselect = () => {
+    selectedId = null;
+    deselections += 1;
+  };
+  const draw = () => {
+    cursor = 0;
+    effects = [];
+    const nodes = render("mobile/src/maps/MapView.tsx", "MapView", {
+      points,
+      selectedId,
+      onDeselect: deselect,
+      onSelectPoint: (id: string) => {
+        selectedId = id;
+      },
+    });
+    for (const effect of effects) effect();
+    return nodes;
+  };
+  const before = draw();
+  assert.ok(texts(before).includes("OV-010"));
+  (buttonLabeled(before, `${t("mobile.map.statusSent")}, 1`).props.onPress as () => void)();
+  draw();
+  const after = draw();
+  const map = after.find((node) => node.type === "NativeMap");
+  assert.ok(map);
+  assert.deepEqual(plain((map.props.points as readonly MapPoint[]).map(({ id }) => id)), ["sent"]);
+  assert.equal(map.props.selectedId, null);
+  assert.equal(selectedId, null);
+  assert.equal(deselections, 1);
+  assert.ok(!texts(after).includes("OV-010"));
+  assert.ok(buttonLabeled(after, t("mobile.map.nextPoint")));
+  assert.ok(texts(after).includes(t("mobile.map.legend")));
 });
 
 void test("street markers retain status/action glyphs and stop empty-map deselection", () => {
@@ -311,6 +434,7 @@ void test("overview draws only patterned layer dots, even for selected points; s
     scheme: "dark",
     fontScale: 1.3,
     stubs: {
+      react: REACT,
       "MapZoneLayers.tsx": { MapZoneLayers: "Zones" },
       "MapTrackLine.tsx": { MapTrackLine: "Tracks" },
       "MapUserLocation.tsx": { MapUserLocation: "User" },

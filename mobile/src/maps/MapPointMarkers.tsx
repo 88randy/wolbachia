@@ -12,7 +12,8 @@ export function MapPointMarkers({
   readonly onSelect: (id: string) => void;
 }) {
   const ordered = [
-    ...points.filter((point) => point.id !== selectedId),
+    ...points.filter((point) => point.id !== selectedId && !point.isNext),
+    ...points.filter((point) => point.id !== selectedId && point.isNext),
     ...points.filter((point) => point.id === selectedId),
   ];
   return ordered.map((point) => (

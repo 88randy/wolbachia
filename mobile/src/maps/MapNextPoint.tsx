@@ -1,28 +1,39 @@
+﻿import { Pressable } from "react-native";
 import { useT } from "../i18n/I18nProvider.tsx";
-import { Button } from "../ui/Button.tsx";
+import { useStyles } from "../theme/ThemeProvider.tsx";
+import { AppText } from "../ui/AppText.tsx";
+import { createMapCardStyles } from "./map-card-styles.ts";
 import type { MapPoint } from "./map-types.ts";
 
-/** Every task identity, including co-located actions, is reachable without a map gesture. */
-export function MapNextPoint({
-  points,
-  selectedId,
-  onSelect,
-}: {
+interface Props {
   readonly points: readonly MapPoint[];
   readonly selectedId: string | null;
   readonly onSelect?: (id: string) => void;
-}) {
-  const t = useT();
+}
+
+/** Co-located identities remain reachable without a map gesture. */
+export function MapNextPoint({ points, selectedId, onSelect }: Props) {
+  const t = useT(),
+    styles = useStyles(createMapCardStyles);
   if (points.length === 0 || !onSelect) return null;
   const index = points.findIndex((point) => point.id === selectedId);
-  const next = points[(index + 1) % points.length];
+  const next =
+    selectedId === null
+      ? (points.find((point) => point.isNext) ?? points[0])
+      : points[(index + 1) % points.length];
   return (
-    <Button
-      label={t("mobile.map.nextPoint")}
-      variant="text"
+    <Pressable
+      style={styles.nextPoint}
+      accessibilityRole="button"
+      accessibilityLabel={t("mobile.map.nextPoint")}
       onPress={() => {
         if (next) onSelect(next.id);
       }}
-    />
+    >
+      <AppText variant="captionStrong">{t("mobile.map.nextPoint")}</AppText>
+      <AppText variant="caption" isMonospace>
+        {[next?.label, next?.actionLabel].filter(Boolean).join(" · ")}
+      </AppText>
+    </Pressable>
   );
 }
