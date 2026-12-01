@@ -1,5 +1,8 @@
 import type { Draft } from "./types.ts";
-/** Copy answers and source evidence, never a previous visit's GPS, scope, session or acknowledgement. */
+/**
+ * Copy answers and source evidence, never a previous visit's GPS, scope, session or acknowledgement.
+ * The bag already scanned in the current draft stays: it is the courier's new bag, not the old one.
+ */
 export function correctionDraft(current: Draft, source: Draft, voidEventId: string): Draft {
   return {
     ...current,
@@ -17,8 +20,6 @@ export function correctionDraft(current: Draft, source: Draft, voidEventId: stri
     otherText: source.otherText,
     sourceEvidence: [...source.sourceEvidence, ...source.evidence],
     evidence: [],
-    bagCode: "",
-    bagUuid: null,
     prepared: [],
     reuseId: null,
     step: "finding",

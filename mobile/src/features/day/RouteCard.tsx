@@ -28,11 +28,14 @@ export function RouteCard({ row, isActing, navigationFailed, onDirections, onSta
   const timing = timingMessage(row, locale);
   return (
     <View className="gap-3 rounded-card border border-line bg-surface p-4" style={kitShadow.card}>
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1 gap-1">
-          <AppText variant="h2">
-            {t("field.day.point", { code: displayPointCode(row.task.point_code) })}
-          </AppText>
+      <View className="gap-2">
+        <AppText variant="h2">
+          {t("field.day.point", { code: displayPointCode(row.task.point_code) })}
+        </AppText>
+        <View className="items-start">
+          <Badge tone={state.tone} icon={state.icon} label={t(state.key, state.params)} />
+        </View>
+        <View className="gap-1">
           <AppText variant="bodyStrong" tone="secondary">
             {t(ACTION_KEYS[row.task.action])}
           </AppText>
@@ -40,7 +43,6 @@ export function RouteCard({ row, isActing, navigationFailed, onDirections, onSta
             <AppText tone="secondary">{t(distance.key, distance.params)}</AppText>
           )}
         </View>
-        <Badge tone={state.tone} icon={state.icon} label={t(state.key, state.params)} />
       </View>
       {row.task.risk === "high" ? (
         <Badge tone="critical" icon="alert" label={t("mobile.day.highRisk")} />

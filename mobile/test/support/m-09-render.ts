@@ -51,7 +51,12 @@ function nativeRequire(name: string, options: Options): unknown {
     // Every icon is a decorative SVG host; the tests assert on labels and targets, not glyphs.
     return new Proxy({}, { get: () => (props: Record<string, unknown>) => node("Svg", props) });
   if (name === "react-native-svg") return { __esModule: true, default: "Svg", Path: "Path" };
-  if (name === "react") return { useState: (value: unknown) => [value, () => undefined] };
+  if (name === "react")
+    return {
+      useState: (value: unknown) => [value, () => undefined],
+      useRef: (current: unknown) => ({ current }),
+      useEffect: () => undefined,
+    };
   if (name === "react/jsx-runtime") return { jsx: node, jsxs: node, Fragment: "Fragment" };
   if (name === "react-native")
     return {

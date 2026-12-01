@@ -1211,6 +1211,8 @@ void test("AC4: P15-P17 localized native props preserve labeled large controls a
               typeof value === "number" || typeof value === "function" ? lastPage : value,
               noop,
             ],
+            useRef: (current: unknown) => ({ current }),
+            useEffect: noop,
           },
           "use-auto-gps.ts": { useAutoGps: () => undefined },
         },
@@ -2858,7 +2860,7 @@ async function feedbackHostControls(
   draft: LifecycleDraft,
   input: { h: Awaited<ReturnType<typeof harness>>; locale: "es-MX" | "en" },
 ) {
-  const { h, locale } = input;
+  const { h } = input;
   const model = {
     state: {
       ...(await h.service.read()),
@@ -2874,10 +2876,8 @@ async function feedbackHostControls(
     "AdvisoryFeedback",
     { model, draft },
   );
-  // An unavailable advisory is one calm sentence under its title; the supervisor still decides.
-  const advisory = nodes.filter((node) => node.type === "Text").map((node) => node.props.children);
-  assert.ok(advisory.includes(messages[locale]["field.lifecycle.advisoryTitle"]));
-  assert.ok(advisory.includes(messages[locale]["field.lifecycle.advisoryUnavailable"]));
+  // No system opinion yet: the box is hidden instead of announcing an empty opinion.
+  assert.equal(nodes.length, 0);
 }
 
 async function currentTaskActions(
