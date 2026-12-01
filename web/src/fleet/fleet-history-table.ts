@@ -1,7 +1,7 @@
 import type { TableQueryConfig } from "../data-table/table-types";
 import type { FleetTab } from "./use-fleet-tabs";
 import { FLEET_PAGE_SIZE } from "./fleet-table";
-export type HistoryTab = Exclude<FleetTab, "summary">;
+export type HistoryTab = Exclude<FleetTab, "summary" | "uses">;
 export const HISTORY_PREFIX: Record<HistoryTab, string> = {
   services: "service_",
   responsibility: "letter_",

@@ -12,6 +12,7 @@ import { useBreadcrumbLabel } from "../shell/breadcrumb-labels";
 import { useShiftRecord } from "./use-shift-record";
 import { validationState } from "./shift-validation";
 import { ShiftSummary } from "./ShiftSummary";
+import { ShiftMotorcycleUses } from "./ShiftMotorcycleUses";
 import { ShiftTimeline } from "./ShiftTimeline";
 import { ShiftHistory } from "./ShiftHistory";
 import { ShiftActions } from "./ShiftActions";
@@ -66,6 +67,7 @@ export function ShiftRecord({ id, reference }: { id: string; reference: string }
       }
     >
       <ShiftSummary shift={shift} />
+      <ShiftMotorcycleUses uses={shift.motorcycle_uses} />
       <ShiftTimeline shift={shift} />
       <ShiftHistory decisions={shift.validation_timeline} />
     </DetailPage>

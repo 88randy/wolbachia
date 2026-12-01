@@ -1,4 +1,5 @@
 import type { MessageKey } from "@wolbachia/i18n";
+import { changeReasonKey } from "../motorcycle-change-reason";
 
 export interface MotorcycleChangeFacts {
   from: string;
@@ -9,12 +10,6 @@ export interface MotorcycleChangeFacts {
   note: string;
   severeChecks: number;
 }
-
-const REASONS: Record<string, MessageKey> = {
-  breakdown: "reviews.change.reason.breakdown",
-  flat_tire: "reviews.change.reason.flatTire",
-  other: "reviews.change.reason.other",
-};
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
@@ -45,7 +40,7 @@ export function motorcycleChangeFacts(
     fromKm,
     to,
     toKm,
-    reason: REASONS[String(payload.reason_code)] ?? "reviews.change.reason.unknown",
+    reason: changeReasonKey(String(payload.reason_code)),
     note: typeof payload.note === "string" ? payload.note : "",
     severeChecks: severeCount(payload.to_checks),
   };
