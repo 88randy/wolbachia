@@ -46,6 +46,27 @@ cursor for full bootstrap recovery. Future activation also participates in
 and commit snapshot metadata inside the existing bootstrap/sync SQLite transaction.
 Ingest/review remain authoritative and revalidate every original/current fact.
 
+### Bounded capture candidates (#360)
+
+[ASSUMPTION] Reading and Release candidates reuse the scheduling courier download's
+organization-local current epi-week lower bound, applied to the source device
+clock. There was no separate sample-capture history window. This limits candidate
+downloads; collection/replay still revalidates a retained original source without
+applying a new historical acceptance limit.
+
+[ASSUMPTION] Downloaded Lot candidates reuse inventory's current active-supply and
+nonexpired-lot predicates. Older live stock stays visible. Queries load only the latest observed
+lot revision and earliest future revision; the latter and actual expiry retain
+the existing validity boundary. Receipts are selected through the visible typed
+source identities rather than scanning every own historical sample. Historical
+source validation/replay stays unchanged, including expired lot provenance.
+The next epi-week boundary also expires this candidate snapshot.
+Receipts for sources outside the candidate window are omitted from this download;
+their authentic laboratory reception records remain unchanged.
+
+`tests/test_sync_capture_bounds_360.py` guards constant query counts with retained
+source/task history, current owner/completion, and old live versus expired stock.
+
 `tests/test_sample_capture_139.py` owns genuine source/method consumption, exact
 self/paired scope, prepared-frame isolation, stable observation hashes, future
 boundaries, receipt proof and cursor recovery. PostgreSQL CI executes those proofs.

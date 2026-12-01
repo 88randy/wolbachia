@@ -4,9 +4,10 @@ from dataclasses import replace
 from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
-from django.db.models import QuerySet
+from django.db.models import Prefetch, QuerySet
 
 from core.snapshots import snapshot_hash
+from core.time import localdate
 from field_sync.producers import ProducerContext, filter_producer_rows
 from releases.capture_stock import capture_custody, capture_receipt_lines
 from releases.models import Permit, Release, ReleaseDevice, ReleaseSchedule
@@ -17,6 +18,11 @@ from releases.selectors import (
     permit_blockers,
     permit_revision,
 )
+from scheduling.models import TaskOwnership
+from scheduling.selectors import week_start
+
+CAPTURE_OWNERSHIPS_ATTR = "capture_ownerships"
+CAPTURE_RELEASES_ATTR = "capture_releases"
 
 
 def _paired_permits(ctx: ProducerContext) -> list[Permit]:
@@ -35,15 +41,34 @@ def _capture_tasks(ctx: ProducerContext, permit: Permit) -> list[dict[str, Any]]
             permit_version__permit=permit,
             task__action="release",
             task__point__block__quadrant_id=permit.quadrant_id,
+            task__due_date__gte=week_start(ctx.organization, localdate(ctx.organization, ctx.now)),
             created_at__lte=ctx.now,
             task__created_at__lte=ctx.now,
         )
         .select_related("task", "permit_version")
+        .prefetch_related(
+            Prefetch(
+                "task__ownerships",
+                queryset=TaskOwnership.objects.filter(organization=ctx.organization).order_by(
+                    "-revision"
+                )[:1],
+                to_attr=CAPTURE_OWNERSHIPS_ATTR,
+            ),
+            Prefetch(
+                "task__releases",
+                queryset=Release.objects.filter(organization=ctx.organization).only(
+                    "pk", "schedule_task_id"
+                ),
+                to_attr=CAPTURE_RELEASES_ATTR,
+            ),
+        )
         .order_by("task_id")
     )
     tasks = []
     for plan in plans:
-        owner = plan.task.ownerships.order_by("-revision").first()
+        owners: list[TaskOwnership] = getattr(plan.task, CAPTURE_OWNERSHIPS_ATTR)
+        releases: list[Release] = getattr(plan.task, CAPTURE_RELEASES_ATTR)
+        owner = next(iter(owners), None)
         if owner is None or owner.courier_id != ctx.user.pk or owner.created_at > ctx.now:
             continue
         tasks.append(
@@ -55,9 +80,7 @@ def _capture_tasks(ctx: ProducerContext, permit: Permit) -> list[dict[str, Any]]
                 "courier_id": str(owner.courier_id),
                 "due_date": plan.task.due_date.isoformat(),
                 "owner_revision": owner.revision,
-                "is_completed": Release.objects.filter(
-                    organization=ctx.organization, schedule_task=plan.task
-                ).exists(),
+                "is_completed": bool(releases),
                 "created_at": plan.task.created_at.isoformat(),
                 "binding_created_at": plan.created_at.isoformat(),
                 "owner_created_at": owner.created_at.isoformat(),

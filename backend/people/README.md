@@ -95,6 +95,17 @@ Clock-only expiry changes the real bootstrap and change feed before conditional
 304; request time/token rotation is not a content-version ingredient.
 Assessments use the wire serializer before hashing or retaining a receipt, so
 the exact stored proof and published JSON share canonical instants and identity.
+Receipt `scope_revision` retains a dedicated hash of captured grants, configuration
+generation and producer schemas. Lab, release and sample capture visibility stay
+in the pull cursor's revision only; reading, collection, reception and custody
+changes alone reuse the same qualification receipt and eligibility feed row (#360).
+The existing column and immutable historical receipts are retained: no data-model
+change or backfill is needed. The first publication after this hash transition may
+append one new receipt per assessment; subsequent capture-only changes cannot mint another.
+The prepared eligibility frame still verifies the complete pull revision before
+rebinding to refreshed capture data. `test_eligibility_receipt_capture_360.py`
+proves this isolation with genuine reading, sample, reception and reviewed release
+commands; the existing publication-expiry test proves real qualification changes.
 
 Evidence uses authorize/PUT/finalize unbound outside domain locks, then real
 Certification + verified owned attachment + exact command in one transaction.

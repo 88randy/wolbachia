@@ -92,6 +92,11 @@ this courier in that pair. It retains current authored equipment state/revision,
 original source lot/version, the real task/PermitVersion binding and current
 owned task revision; no same-quadrant inference creates a binding.
 
+Capture tasks reuse the scheduling courier download window: due dates from the
+organization-local current epi week onward. The latest ownership and canonical
+releases are prefetched for all selected tasks; neither ownership history nor a
+completion existence query is fetched per task under the courier lock (#360).
+
 Each custody row retains receipt/source/assignment/shift/unit/piece identity,
 receipt time, original/current lot versions/expiry, exact decimal available
 quantity and actual transit policy/evidence requirements. Availability is the

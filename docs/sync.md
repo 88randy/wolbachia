@@ -1442,3 +1442,31 @@ Observation `as_of` is excluded from capture and semantic bootstrap content hash
 so unchanged facts still return304; crossing an actual expiry changes blockers and
 the dependency revision. Original saved event UUID/envelope/evidence survive
 recovery. Current server safety and original-source review remain authoritative.
+
+### Bounded capture rebuilding and eligibility receipts (#360)
+
+Release capture tasks reuse the scheduling download boundary: from the current
+organization-local epi week onward. Their latest ownership and genuine release
+are prefetched, so adding tasks or retained task history adds no per-task queries.
+
+[ASSUMPTION] Sample reading/release candidates reuse that same current epi-week
+window, using the original source's device time. The prior sample capture had no
+separate history window. This bounds the downloadable candidates, not historical
+source validation or saved-event replay. The next local epi-week boundary is an
+explicit capture expiry. [ASSUMPTION] Downloadable lot candidates reuse the
+existing inventory active supply/nonexpired lot status instead of an age cutoff,
+preserving old live inventory without changing historical sample provenance
+validation; only current lot versions and the next future version are loaded.
+Lab receipts are selected
+from the visible typed source identities instead of walking the courier archive.
+Receipts for sources outside this candidate window are omitted from the download;
+the actual laboratory reception records remain intact.
+
+Eligibility receipts keep a separate revision of captured grants, configuration
+generations and schemas. Lab, release and sample visibility remain part of the
+sync cursor revision, but capture-only changes mint no new eligibility receipt
+or eligibility feed row. Existing immutable receipts and their original feed
+proof remain unchanged; the first publication after rollout may issue one new
+receipt per assessment for the new revision. No model, payload shape, producer schema or lock
+order changes. Reads acquire no NOWAIT locks; contention keeps the existing
+retryable `429 sync_in_progress` mapping.
