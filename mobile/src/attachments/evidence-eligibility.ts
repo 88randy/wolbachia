@@ -45,14 +45,15 @@ const UNVERIFIED_EVIDENCE = `(EXISTS(SELECT 1 FROM json_tree(waiting.payload) re
         WHERE f.id=json_extract(waiting.payload,'$.receipt_upload_id')
           AND ${SETTLED_FILE} AND f.owner_key=?)))`;
 
-// One SyncEngine serializes claim and receipt. Fuel/release wait for opening; close JSON
+// One SyncEngine serializes claim and receipt. Every later shift event waits for opening; close JSON
 // waits for earlier fuel/releases, including future retries and parked errors. Local saves never wait.
 // Only sent/rejected/in_review predecessors release normal transport; final JSON bypasses this.
 const UNSETTLED_FUEL = `(type='shift.close' AND EXISTS(SELECT 1 FROM outbox_event fuel
   WHERE fuel.type IN ('fuel.load','release.record','sample.collect','shift.motorcycle_change') AND fuel.shift_id=waiting.shift_id AND fuel.seq<waiting.seq
     AND fuel.local_status IN ('pending','sending','error')))`;
-const UNSETTLED_OPENING = `(type IN ('fuel.load','release.record','sample.collect','shift.motorcycle_change','incident.report','emergency.accident') AND EXISTS(SELECT 1 FROM outbox_event opening
+const UNSETTLED_OPENING = `(EXISTS(SELECT 1 FROM outbox_event opening
   WHERE opening.type='shift.open' AND opening.shift_id=waiting.shift_id
+    AND opening.seq<waiting.seq
     AND opening.local_status IN ('pending','sending','error')))`;
 
 /** Claim and timer share evidence/dependency/owner/final eligibility, before due/LIMIT/MIN. */
