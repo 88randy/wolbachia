@@ -1208,6 +1208,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboards/entomology/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["dashboards_entomology_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data-transfers/": {
         parameters: {
             query?: never;
@@ -11258,8 +11284,14 @@ export interface components {
             available: boolean;
             /** Format: uuid */
             disposition_id: string | null;
-            reason: (components["schemas"]["ReasonEnum"] | components["schemas"]["NullEnum"]) | null;
+            reason: (components["schemas"]["LabMaterialReasonEnum"] | components["schemas"]["NullEnum"]) | null;
         };
+        /**
+         * @description * `bag_disposed` - bag_disposed
+         *     * `paddle_reused` - paddle_reused
+         * @enum {string}
+         */
+        LabMaterialReasonEnum: "bag_disposed" | "paddle_reused";
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -15496,12 +15528,6 @@ export interface components {
             readonly created_at: string;
             readonly created_by_name?: string | null;
         };
-        /**
-         * @description * `bag_disposed` - bag_disposed
-         *     * `paddle_reused` - paddle_reused
-         * @enum {string}
-         */
-        ReasonEnum: "bag_disposed" | "paddle_reused";
         ReasonRequest: {
             reason: string;
         };
@@ -18733,6 +18759,69 @@ export interface components {
          * @enum {string}
          */
         VoidedResourceTypeEnum: "placement" | "reading";
+        W53Block: {
+            counted: number;
+            positive: number;
+            eggs: number;
+            excluded: number;
+            missing_count: number;
+            eggs_per_counted: components["schemas"]["W53Metric"];
+            link_filters: components["schemas"]["W53LinkFilters"];
+            /** Format: uuid */
+            block_id: string;
+            block_code?: string;
+            /** Format: uuid */
+            quadrant_id: string;
+            quadrant_code: string;
+        };
+        W53BlockPage: {
+            count: number;
+            /** Format: uri */
+            next: string | null;
+            /** Format: uri */
+            previous: string | null;
+            results: components["schemas"]["W53Block"][];
+        };
+        W53Counts: {
+            counted: number;
+            positive: number;
+            eggs: number;
+            excluded: number;
+            missing_count: number;
+            eggs_per_counted: components["schemas"]["W53Metric"];
+            link_filters: components["schemas"]["W53LinkFilters"];
+        };
+        W53Dashboard: {
+            /** Format: date-time */
+            cutoff: string;
+            week: string;
+            partial_week: boolean;
+            bands: {
+                [key: string]: unknown;
+            }[];
+            totals: components["schemas"]["W53Counts"];
+            previous_totals: components["schemas"]["W53Counts"] | null;
+            blocks: components["schemas"]["W53BlockPage"];
+        };
+        W53LinkFilters: {
+            week: string;
+            /** Format: uuid */
+            center?: string;
+            /** Format: uuid */
+            quadrant?: string;
+        };
+        W53Metric: {
+            /** Format: double */
+            value: number | null;
+            numerator: number;
+            denominator: number;
+            reason: (components["schemas"]["W53MetricReasonEnum"] | components["schemas"]["NullEnum"]) | null;
+        };
+        /**
+         * @description * `zero_denominator` - zero_denominator
+         * @enum {string}
+         */
+        W53MetricReasonEnum: "zero_denominator";
         WebLoginResponse: {
             me: components["schemas"]["Me"];
             /** Format: date-time */
@@ -21247,6 +21336,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplySuggestion"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    dashboards_entomology_retrieve: {
+        parameters: {
+            query?: {
+                center?: string;
+                page?: number;
+                page_size?: number;
+                quadrant?: string;
+                week?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["W53Dashboard"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

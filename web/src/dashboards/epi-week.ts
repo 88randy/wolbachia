@@ -4,6 +4,7 @@ export type EpiConvention = "iso" | "mmwr";
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 const FOUR = 4;
+const LAST_DAY_OFFSET = 6 * DAY_MS;
 
 function utcDay(isoDate: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
@@ -24,6 +25,44 @@ function epiWeekStart(day: Date, convention: EpiConvention): Date {
 export interface EpiWeek {
   year: number;
   week: number;
+}
+
+export interface EpiWeekRange {
+  start: Date;
+  end: Date;
+  previous: string;
+  next: string;
+}
+
+/** One retained label may only be valid under the organization's previous convention. */
+function resolveWeekStart(label: string, convention: EpiConvention): Date | null {
+  if (!/^\d{4}-W\d{2}$/.test(label)) return null;
+  const year = Number(label.slice(0, 4));
+  const week = Number(label.slice(6));
+  const first = epiWeekStart(new Date(Date.UTC(year, 0, FOUR)), convention);
+  const start = new Date(first.getTime() + (week - 1) * WEEK_MS);
+  return formatEpiWeek(start, convention) === label ? start : null;
+}
+
+function formatEpiWeek(day: Date, convention: EpiConvention): string {
+  const week = epiWeekOf(day.toISOString().slice(0, 10), convention);
+  if (week === null) throw new Error("Could not determine the epi week");
+  return `${String(week.year)}-W${String(week.week).padStart(2, "0")}`;
+}
+
+/** Calendar dates in the organization convention; UTC only encodes them without zone drift. */
+export function epiWeekRange(label: string, convention: EpiConvention): EpiWeekRange | null {
+  const alternate = convention === "iso" ? "mmwr" : "iso";
+  const primary = resolveWeekStart(label, convention);
+  const start = primary ?? resolveWeekStart(label, alternate);
+  if (start === null) return null;
+  const resolved = primary === null ? alternate : convention;
+  return {
+    start,
+    end: new Date(start.getTime() + LAST_DAY_OFFSET),
+    previous: formatEpiWeek(new Date(start.getTime() - WEEK_MS), resolved),
+    next: formatEpiWeek(new Date(start.getTime() + WEEK_MS), resolved),
+  };
 }
 
 /** The week (at least four days in week one) a calendar date falls in; null for a bad date. */

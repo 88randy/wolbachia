@@ -14,20 +14,6 @@ export function W55Page() {
   );
 }
 
-/** W53 Entomology dashboard: positive ovitrap index and eggs per ovitrap. */
-export function W53Page() {
-  const { t } = useTranslation();
-  return (
-    <DashboardPage
-      kind="entomology"
-      title={t("analytics.dashboards.entomology.title")}
-      description={t("analytics.dashboards.entomology.description")}
-      defaultPeriod="12w"
-      wideCharts={["index_trend_by_quadrant"]}
-    />
-  );
-}
-
 /** W54 Wolbachia prevalence: weekly prevalence with its 95 % Wilson interval. */
 export function W54Page() {
   const { t } = useTranslation();

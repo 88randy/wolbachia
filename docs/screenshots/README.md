@@ -1,5 +1,17 @@
 # Synthetic browser screenshots
 
+`38-w53-{light,dark}-{1280,1440}.png` show W53 with synthetic B-4471 lab
+observations from `web/e2e/w-53-api.ts`. The chart/table journey checks both
+languages and themes, keyboard links, WCAG AA and overflow at 1280/1440 CSS pixels,
+plus 320 CSS pixels with 30% expanded text.
+The separate R8 journey reaches the bag's lab value in four activations. These
+images demonstrate the supported no-threshold state; they do not imply configured
+scientific bands or production validation.
+
+W53 e2e captures go to Playwright test output by default. Refresh these versioned
+PNGs explicitly with `E2E_SCREENSHOTS=1` when running `w-53.spec.ts`; ordinary
+verification runs do not overwrite documentation assets.
+
 `357-write-offs-light-320.png` and `357-write-offs-dark-320.png` show W17's
 Include voided state at 320 CSS pixels using the synthetic allocation fixtures in
 `web/e2e/w-11.spec.ts`. That journey also checks W14, W15, W16 and W39 in es-MX/en,

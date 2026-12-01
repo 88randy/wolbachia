@@ -3226,6 +3226,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/dashboards/entomology/:
+    get:
+      operationId: dashboards_entomology_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: center
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+      - in: query
+        name: quadrant
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: week
+        schema:
+          type: string
+          minLength: 1
+          pattern: ^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$
+      tags:
+      - dashboards
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/W53Dashboard'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/data-transfers/:
     get:
       operationId: data_transfers_list
@@ -28455,12 +28519,20 @@ components:
         reason:
           nullable: true
           oneOf:
-          - $ref: '#/components/schemas/ReasonEnum'
+          - $ref: '#/components/schemas/LabMaterialReasonEnum'
           - $ref: '#/components/schemas/NullEnum'
       required:
       - available
       - disposition_id
       - reason
+    LabMaterialReasonEnum:
+      enum:
+      - bag_disposed
+      - paddle_reused
+      type: string
+      description: |-
+        * `bag_disposed` - bag_disposed
+        * `paddle_reused` - paddle_reused
     LabMethod:
       type: object
       description: |-
@@ -37626,14 +37698,6 @@ components:
       - void_reason
       - void_reason_code
       - voided_at
-    ReasonEnum:
-      enum:
-      - bag_disposed
-      - paddle_reused
-      type: string
-      description: |-
-        * `bag_disposed` - bag_disposed
-        * `paddle_reused` - paddle_reused
     ReasonRequest:
       type: object
       properties:
@@ -45335,6 +45399,174 @@ components:
       description: |-
         * `placement` - placement
         * `reading` - reading
+    W53Block:
+      type: object
+      properties:
+        counted:
+          type: integer
+          minimum: 0
+        positive:
+          type: integer
+          minimum: 0
+        eggs:
+          type: integer
+          minimum: 0
+        excluded:
+          type: integer
+          minimum: 0
+        missing_count:
+          type: integer
+          minimum: 0
+        eggs_per_counted:
+          $ref: '#/components/schemas/W53Metric'
+        link_filters:
+          $ref: '#/components/schemas/W53LinkFilters'
+        block_id:
+          type: string
+          format: uuid
+        block_code:
+          type: string
+        quadrant_id:
+          type: string
+          format: uuid
+        quadrant_code:
+          type: string
+      required:
+      - block_id
+      - counted
+      - eggs
+      - eggs_per_counted
+      - excluded
+      - link_filters
+      - missing_count
+      - positive
+      - quadrant_code
+      - quadrant_id
+    W53BlockPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/W53Block'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    W53Counts:
+      type: object
+      properties:
+        counted:
+          type: integer
+          minimum: 0
+        positive:
+          type: integer
+          minimum: 0
+        eggs:
+          type: integer
+          minimum: 0
+        excluded:
+          type: integer
+          minimum: 0
+        missing_count:
+          type: integer
+          minimum: 0
+        eggs_per_counted:
+          $ref: '#/components/schemas/W53Metric'
+        link_filters:
+          $ref: '#/components/schemas/W53LinkFilters'
+      required:
+      - counted
+      - eggs
+      - eggs_per_counted
+      - excluded
+      - link_filters
+      - missing_count
+      - positive
+    W53Dashboard:
+      type: object
+      properties:
+        cutoff:
+          type: string
+          format: date-time
+        week:
+          type: string
+        partial_week:
+          type: boolean
+        bands:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        totals:
+          $ref: '#/components/schemas/W53Counts'
+        previous_totals:
+          allOf:
+          - $ref: '#/components/schemas/W53Counts'
+          nullable: true
+        blocks:
+          $ref: '#/components/schemas/W53BlockPage'
+      required:
+      - bands
+      - blocks
+      - cutoff
+      - partial_week
+      - previous_totals
+      - totals
+      - week
+    W53LinkFilters:
+      type: object
+      properties:
+        week:
+          type: string
+        center:
+          type: string
+          format: uuid
+        quadrant:
+          type: string
+          format: uuid
+      required:
+      - week
+    W53Metric:
+      type: object
+      properties:
+        value:
+          type: number
+          format: double
+          nullable: true
+        numerator:
+          type: integer
+          minimum: 0
+        denominator:
+          type: integer
+          minimum: 0
+        reason:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/W53MetricReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - denominator
+      - numerator
+      - reason
+      - value
+    W53MetricReasonEnum:
+      enum:
+      - zero_denominator
+      type: string
+      description: '* `zero_denominator` - zero_denominator'
     WebLoginResponse:
       type: object
       properties:

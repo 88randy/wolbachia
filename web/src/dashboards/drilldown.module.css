@@ -1,0 +1,12 @@
+.tables :global(th) {
+  font-family: var(--font-family-mono);
+  font-size: var(--web-type-label-small-font-size);
+  letter-spacing: var(--web-type-mono-letter-spacing);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.breadcrumb li + li::before {
+  content: "›" / "";
+  margin-inline-end: var(--space-1);
+}

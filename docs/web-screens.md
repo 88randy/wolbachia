@@ -86,7 +86,7 @@ These apply to every screen. Designed once on the global-states board; they are 
 | W50 | Trainings | ADM | courses with validity and which actions they enable; per-person record; expiry alerts | — |
 | W51 | Evaluation sheet | SUP, COO | Presentation, Execution, Coverage; computed result; HR notice after three low results | — |
 | W52 | Community | PRO | notices, talks, meetings with zone, attendance and agreements; complaints linked to an incident; never neighbor names or phones | — |
-| W53 | Entomology dashboard | ENT, COO, SUP | with bands; without configured thresholds; drill-down to a reading in ≤ 5 clicks; table per chart; exclusions note; 1440; EN; dark | R8 |
+| W53 | Entomology dashboard | ENT, COO, SUP | weekly laboratory observations and paged block drill-down; keyboard chart table; exclusions/partial/null reasons; 1280/1440, EN and dark; no sample bands or unconfirmed formulas ([workflow](../web/src/dashboards/README.md)) | R8 |
 | W54 | Wolbachia prevalence | ENT, COO | line per quadrant with confidence interval; release band; dotted threshold; 1440; dark | — |
 | W55 | Operations dashboard | SUP, COO | coverage, productivity vs target, closed houses, readings without count, fleet, supplies, sync | — |
 | W56 | Comparison | COO | bars + table across centers or quadrants for one indicator | built (`/dashboards/comparison`, `GET /analytics/comparison/`); numbers do not link to record lists yet |
