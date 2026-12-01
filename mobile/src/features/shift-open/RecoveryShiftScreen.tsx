@@ -25,6 +25,9 @@ export function RecoveryShiftScreen({ model }: { readonly model: M04Model }) {
       <AppText>
         {t("field.open.recoveryStart", { km: model.state.recoveryShift.current_start_km })}
       </AppText>
+      {model.state.recoveryParked ? (
+        <InfoNotice tone="warning" message={t("field.open.recoveryParked")} />
+      ) : null}
       <RecoveryFields model={model} />
       {hasRecoveryOdometerWarning(model.state) ? (
         <InfoNotice tone="warning" message={t("field.open.recoveryOdometerLow")} />

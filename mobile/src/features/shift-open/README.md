@@ -35,12 +35,17 @@ A background projection change invalidates the original opening/closing SQL guar
 replacing its rejected draft; bootstrap failure preserves the original draft/event.
 
 If the phone retains a non-rejected opening A and downloads a different open
-shift B, Home blocks recovery until A is locally closed. The notice names B and
-offers only "Close day" for A; the opening wizard never exposes an editable
-recovery form while A retains the local slot. A queued or sent local close takes
-precedence over the recovery gate on Home. Starting again then releases A's slot
-through the existing local-close path, allowing ordinary recovery of B. Superseding
-A without a local close remains deferred to #393; no SQLite migration is added.
+shift B, Home blocks recovery. A `sent` opening is superseded (#393): additive
+schema26 `shift_superseded` archives A's draft and B's UUID, and the slot trigger
+lets that archived opening yield. One transaction archives and yields, guarded by
+the exact facts read, so a late local close of A, a projection change or a restart
+leaves the opening untouched. A's events (including unsent ones) stay in the outbox
+and the track no longer follows A. Pending, sending, errored, reviewed or closed
+openings keep their own paths: the notice offers only "Close day" for them. A queued
+or sent local close takes precedence over the recovery gate on Home.
+
+A recovery close left in `error` resends its original immutable payload on retry, so
+the form shows those exact values read-only (`recoveryParked`) and ignores edits.
 
 `shift-recovery.test.ts` covers the gate/bypasses, server UUID and event ordering,
 deferred projection race, bootstrap failure/fallback, terminal-close retries,

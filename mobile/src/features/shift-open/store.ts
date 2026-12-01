@@ -68,6 +68,31 @@ export class ShiftOpenStore {
       },
     ]);
   }
+  /** One transaction archives the sent opening, then yields its slot; the guard pins the facts that were read. */
+  async supersedeOpening(
+    guard: SqlStatement,
+    change: {
+      readonly eventId: string;
+      readonly draft: OpenShiftDraft;
+      readonly serverShiftId: string;
+      readonly next: OpenShiftDraft;
+      readonly at: string;
+    },
+  ): Promise<void> {
+    const { eventId, draft, serverShiftId, at } = change;
+    await this.#db.runAtomically([
+      {
+        sql: `INSERT INTO shift_superseded SELECT ?, ?, ?, ? WHERE EXISTS(${guard.sql})`,
+        params: [eventId, JSON.stringify(draft), serverShiftId, at, ...(guard.params ?? [])],
+      },
+      {
+        sql: `UPDATE shift_open_state SET draft = ?, opening_event_id = NULL
+          WHERE slot = 1 AND opening_event_id = ?
+          AND EXISTS (SELECT 1 FROM shift_superseded WHERE opening_event_id = ?)`,
+        params: [JSON.stringify(change.next), eventId, eventId],
+      },
+    ]);
+  }
   async saveDraft(draft: OpenShiftDraft): Promise<void> {
     await this.#db.runAtomically([
       {

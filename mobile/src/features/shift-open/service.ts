@@ -31,6 +31,8 @@ interface ServiceDeps {
 export interface ShiftSnapshot extends StoredShift {
   readonly recoveryInput?: Pick<RecoveryDraft, "odometer" | "note">;
   readonly recoveryShift?: OpenShiftSnapshot | null;
+  /** Values of the recovery close left in `error`: a retry resends exactly these, so they cannot be edited. */
+  readonly recoveryParked?: Pick<RecoveryDraft, "odometer" | "note"> | null;
   readonly locallyClosedAt?: string | null;
   readonly catalog: ChecklistCatalog | null;
   readonly map: MapPreparation | null;
@@ -158,7 +160,19 @@ export class ShiftOpenService {
     const state = await store.readGateFacts();
     const lastOdometer =
       state.draft === null ? null : await store.lastOdometer(state.draft.motorcycle_code);
-    return guardedSnapshot(state, lastOdometer);
+    const guarded = guardedSnapshot(state, lastOdometer);
+    const parked = state.recoveryShift
+      ? await store.parkedRecoveryClose(state.recoveryShift.shift_id)
+      : null;
+    if (parked === null) return guarded;
+    const { odometer_km: km, note } = parked.envelope.payload as {
+      odometer_km: number;
+      note?: string;
+    };
+    return {
+      ...guarded,
+      snapshot: { ...guarded.snapshot, recoveryParked: { odometer: String(km), note: note ?? "" } },
+    };
   }
   start(): Promise<ShiftSnapshot> {
     return this.#write(async () => {
@@ -185,12 +199,38 @@ export class ShiftOpenService {
       return this.read();
     });
   }
+  /**
+   * The server reports another open shift while the phone keeps a sent opening A (#393): archive A
+   * and yield the slot so B can be recovered. A's events stay in the outbox; a pending, rejected or
+   * closed opening has its own path and is refused here.
+   */
+  supersede(): Promise<ShiftSnapshot> {
+    return this.#write(async () => {
+      const { snapshot, guard } = await this.#readWithRecovery();
+      const { draft, opening, recoveryShift } = snapshot;
+      if (!draft || !recoveryShift || opening?.status !== "sent" || snapshot.locallyClosedAt)
+        throw new Error("No sent opening can be superseded.");
+      const { store } = this.#deps;
+      await store.supersedeOpening(guard, {
+        eventId: opening.envelope.id,
+        draft,
+        serverShiftId: recoveryShift.shift_id,
+        next: await this.#newDraft(),
+        at: this.#deps.now().toISOString(),
+      });
+      if ((await store.read()).opening !== null)
+        throw new Error("The local opening changed before it could be superseded.");
+      for (const listener of this.#listeners) listener();
+      return this.read();
+    });
+  }
   updateRecovery(
     patch: Partial<Pick<RecoveryDraft, "odometer" | "note">> & Pick<RecoveryDraft, "shiftId">,
   ): Promise<ShiftSnapshot> {
     return this.#write(async () => {
       const { snapshot, recoveryGuard } = await this.#readWithRecovery();
       const { draft, recoveryShift } = recoveryTarget(snapshot, patch.shiftId);
+      if (snapshot.recoveryParked) return snapshot; // The parked close resends its original values.
       const previous = draft.recovery?.shiftId === recoveryShift.shift_id ? draft.recovery : null;
       await this.#deps.store.saveRecoveryDraft(
         {
