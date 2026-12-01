@@ -12146,8 +12146,8 @@ export interface components {
             subject_id: string;
             /** Format: date-time */
             created_at: string;
-            is_current: boolean;
-            adverse_count: number;
+            is_current: boolean | null;
+            adverse_count: number | null;
             episode_start_sequence: number;
             trigger: components["schemas"]["NoticeTrigger"];
             contexts: components["schemas"]["NoticeContext"][];
@@ -12155,7 +12155,6 @@ export interface components {
             route_revision: number;
             has_intent: boolean;
             outcome: components["schemas"]["NoticeOutcomeReadOutcomeEnum"];
-            observation_count: number;
             /** Format: date-time */
             observed_at: string | null;
             is_published: boolean;
@@ -32750,8 +32749,6 @@ export interface operations {
     users_evaluation_notices_list: {
         parameters: {
             query?: {
-                /** @description Comma-separated fields: created_at, id. Prefix with - for descending. Unsupported or blank terms return 400. Ties use id ascending. */
-                ordering?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */

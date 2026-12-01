@@ -47,6 +47,7 @@ from people.selectors import (
     certificate_context,
     certification_revision,
     completion_sequence,
+    completion_state_sequence,
     current_attempt,
 )
 from people.transactions import people_transaction
@@ -567,7 +568,7 @@ def _current_evaluation(command: PeopleWrite) -> tuple[Evaluation, EvaluationAtt
     if EvaluationVoid.objects.filter(evaluation=row).exists():
         raise PeopleConflictError("already_voided")
     _revision(command.values["expected_revision"], previous.revision)
-    if command.values["expected_completion_sequence"] != completion_sequence(
+    if command.values["expected_completion_sequence"] != completion_state_sequence(
         command.actor.organization.pk, row.subject_id
     ):
         raise PeopleConflictError("stale_completion_sequence")

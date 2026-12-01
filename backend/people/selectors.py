@@ -173,12 +173,27 @@ def completion_sequence(organization_id: UUID, subject_id: UUID) -> int:
     return 0 if row is None else row.sequence
 
 
+def completion_state_sequence(organization_id: UUID, subject_id: UUID) -> int:
+    """CAS token of a subject's completion state; it grows on every change to that state.
+
+    A new completion raises the highest sequence. A void of a completed attempt and a revision
+    of a completed attempt to incomplete retire a completion without creating one, so each
+    adds one. Facts are immutable, hence the sum never decreases or repeats.
+    """
+    facts = {"organization_id": organization_id, "evaluation__subject_id": subject_id}
+    voided = EvaluationVoid.objects.filter(attempt__completion__isnull=False, **facts).count()
+    emptied = EvaluationAttempt.objects.filter(
+        outcome="incomplete", predecessor__completion__isnull=False, **facts
+    ).count()
+    return completion_sequence(organization_id, subject_id) + voided + emptied
+
+
 def correction_frame(evaluation: Evaluation) -> dict[str, Any]:
     """Current CAS values for revise/void; the sequence is subject-global, never list-derived."""
     return {
         "evaluation_id": evaluation.pk,
         "expected_revision": evaluation._read_revision,
-        "expected_completion_sequence": completion_sequence(
+        "expected_completion_sequence": completion_state_sequence(
             evaluation.organization_id, evaluation.subject_id
         ),
         "is_voided": evaluation._is_voided,

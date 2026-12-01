@@ -96,7 +96,7 @@ def enqueue_notice(identifier: UUID) -> None:
     transaction.on_commit(dispatch, robust=True)
 
 
-def _completion_contexts(episode: list[EvaluationCompletion]) -> tuple[PeopleContext, ...]:
+def episode_contexts(episode: list[EvaluationCompletion]) -> tuple[PeopleContext, ...]:
     return tuple(
         sorted(
             {
@@ -113,7 +113,7 @@ def _record_current_episode(organization: Organization, subject_id: UUID) -> Non
     if state.count < NOTICE_STREAK_LENGTH:
         return
     trigger = next(row for row in episode if row.sequence == state.trigger_sequence)
-    contexts = _completion_contexts(episode[:NOTICE_STREAK_LENGTH])
+    contexts = episode_contexts(episode[:NOTICE_STREAK_LENGTH])
     route = _current_route(organization, contexts)
     TrainingNoticeCause.objects.get_or_create(
         organization=organization,
@@ -147,7 +147,7 @@ def notice_contexts(
         _, episode = current_episode(cause.organization, cause.subject_id)
     return tuple(
         sorted(
-            {*captured, *_completion_contexts(episode)},
+            {*captured, *episode_contexts(episode)},
             key=lambda item: (str(item.center_id), str(item.quadrant_id)),
         )
     )

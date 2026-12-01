@@ -19826,13 +19826,6 @@ paths:
           type: string
         description: Slug of the active organization. Required only for users with
           more than one active membership; when sent it is always validated.
-      - name: ordering
-        required: false
-        in: query
-        description: 'Comma-separated fields: created_at, id. Prefix with - for descending.
-          Unsupported or blank terms return 400. Ties use id ascending.'
-        schema:
-          type: string
       - name: page
         required: false
         in: query
@@ -30564,9 +30557,11 @@ components:
           format: date-time
         is_current:
           type: boolean
+          nullable: true
         adverse_count:
           type: integer
           minimum: 0
+          nullable: true
         episode_start_sequence:
           type: integer
           minimum: 1
@@ -30588,9 +30583,6 @@ components:
           type: boolean
         outcome:
           $ref: '#/components/schemas/NoticeOutcomeReadOutcomeEnum'
-        observation_count:
-          type: integer
-          minimum: 0
         observed_at:
           type: string
           format: date-time
@@ -30606,7 +30598,6 @@ components:
       - id
       - is_current
       - is_published
-      - observation_count
       - observed_at
       - outcome
       - policy_version_ids

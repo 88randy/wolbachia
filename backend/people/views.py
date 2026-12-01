@@ -6,6 +6,7 @@ from uuid import UUID
 
 from django.db.models import QuerySet
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, viewsets
 from rest_framework.permissions import IsAuthenticated
@@ -424,7 +425,8 @@ class EvaluationViewSet(PeopleViewSet):
     @extend_schema(responses=wire.EvaluationCorrectionFrameSerializer)
     def correction_frame(self, request: Request, pk: UUID) -> Response:
         """Both actions must cover the original context, as the revise/void commands require."""
-        parent = self.get_object()
+        # Not get_object(): a missing create grant over this context must be the opaque 404.
+        parent = get_object_or_404(self.get_queryset(), pk=pk)
         require_contexts(
             actor_from_request(request),
             EVALUATION_CREATE,
@@ -450,13 +452,17 @@ class EvaluationViewSet(PeopleViewSet):
 class NoticeOutcomeViewSet(PeopleViewSet):
     serializer_class = wire.NoticeOutcomeReadSerializer
     permission_options = {"list": (EVALUATION_READ,)}
+    filter_backends: list[Any] = []
+    filter_serializer_class = wire.NoticeOutcomeFilterSerializer
 
     @extend_schema(responses=wire.NoticeOutcomeReadSerializer(many=True))
-    def list(self, request: Request, subject_id: UUID | None = None) -> Response:
+    def list(  # type: ignore[override]  # the subject comes from the route
+        self, request: Request, subject_id: UUID
+    ) -> Response:
+        self.filters()
         actor = actor_from_request(request)
-        subject = self.kwargs["subject_id"]
-        selectors.historical_subject(actor, subject)
-        rows = authorized_notice_outcomes(actor.organization, current_scope(actor), subject)
+        selectors.historical_subject(actor, subject_id)
+        rows = authorized_notice_outcomes(actor.organization, current_scope(actor), subject_id)
         return self.get_paginated_response(
             self.get_serializer(self.paginate_queryset(rows), many=True).data
         )

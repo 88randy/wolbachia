@@ -454,6 +454,10 @@ class EvaluationCorrectionFrameSerializer(serializers.Serializer[Any]):
     is_voided = serializers.BooleanField()
 
 
+class NoticeOutcomeFilterSerializer(serializers.Serializer[Any]):
+    """No filters: a known filter of another route is refused as unsupported_filter."""
+
+
 class NoticeContextSerializer(serializers.Serializer[Any]):
     center_id = serializers.UUIDField()
     quadrant_id = serializers.UUIDField(allow_null=True)
@@ -474,8 +478,9 @@ class NoticeOutcomeReadSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     subject_id = serializers.UUIDField()
     created_at = serializers.DateTimeField()
-    is_current = serializers.BooleanField()
-    adverse_count = serializers.IntegerField(min_value=0)
+    # Null unless this is the current cause and the reader also covers its whole episode.
+    is_current = serializers.BooleanField(allow_null=True)
+    adverse_count = serializers.IntegerField(min_value=0, allow_null=True)
     episode_start_sequence = serializers.IntegerField(min_value=1)
     trigger = NoticeTriggerSerializer()
     contexts = NoticeContextSerializer(many=True)
@@ -483,7 +488,6 @@ class NoticeOutcomeReadSerializer(serializers.Serializer[Any]):
     route_revision = serializers.IntegerField(min_value=0)
     has_intent = serializers.BooleanField()
     outcome = serializers.ChoiceField(choices=NOTICE_OUTCOMES)
-    observation_count = serializers.IntegerField(min_value=0)
     observed_at = serializers.DateTimeField(allow_null=True)
     is_published = serializers.BooleanField()
 

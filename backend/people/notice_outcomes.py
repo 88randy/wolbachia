@@ -10,27 +10,25 @@ from organizations.models import Organization
 from organizations.scope import EffectiveScope
 from people.models import (
     EvaluationCompletion,
+    EvaluationNoticePolicyVersion,
     TrainingNoticeCause,
     TrainingNoticeIntent,
     TrainingNoticePublication,
     TrainingNoticeRoute,
 )
-from people.notices import current_episode, episode_confirms_cause, notice_contexts
+from people.notices import current_episode, episode_confirms_cause, episode_contexts
 from people.permissions import EVALUATION_READ, PeopleContext, allows_contexts
 from people.policy import StreakState
 
 # "pending" is the absence of any observation; every other value is a retained publication status.
 NOTICE_OUTCOMES = (
     "pending",
-    "recipient_unconfigured",
-    "recipient_unavailable",
-    "delivery_unavailable",
-    "superseded",
+    *(key for key, _ in TrainingNoticePublication._meta.get_field("status").flatchoices),
 )
 
 
 def subject_causes(organization: Organization, subject_id: UUID) -> QuerySet[TrainingNoticeCause]:
-    """Third-adverse causes with latest observation, routing and intent in one query."""
+    """Third-adverse causes with the latest observation, routing and intent in one query."""
     latest = TrainingNoticePublication.objects.filter(cause=OuterRef("pk")).order_by(
         "-attempt_number"
     )
@@ -47,15 +45,8 @@ def subject_causes(organization: Organization, subject_id: UUID) -> QuerySet[Tra
         .annotate(
             _status=Subquery(latest.values("status")[:1]),
             _last_observed_at=Subquery(latest.values("created_at")[:1]),
-            # Attempt numbers are consecutive per cause, so the latest one is the count.
-            _observations=Coalesce(
-                Subquery(latest.values("attempt_number")[:1]),
-                Value(0),
-                output_field=IntegerField(),
-            ),
-            _is_published=Exists(
-                TrainingNoticePublication.objects.filter(cause=OuterRef("pk"), not_published=False)
-            ),
+            _latest_assessment=Subquery(latest.values("assessment")[:1]),
+            _latest_not_published=Subquery(latest.values("not_published")[:1]),
             _has_intent=Exists(TrainingNoticeIntent.objects.filter(cause=OuterRef("pk"))),
             _route_revision=Coalesce(
                 Subquery(route.values("revision")[:1]), Value(0), output_field=IntegerField()
@@ -67,22 +58,52 @@ def subject_causes(organization: Organization, subject_id: UUID) -> QuerySet[Tra
     return cast(QuerySet[TrainingNoticeCause], rows)
 
 
+def _context(row: dict[str, Any]) -> PeopleContext:
+    quadrant = row["quadrant_id"]
+    return PeopleContext(UUID(row["center_id"]), None if quadrant is None else UUID(quadrant))
+
+
+def _policy_ids(cause: TrainingNoticeCause) -> list[str]:
+    identifiers = cause._route_policy_ids if cause._route_revision > 0 else cause.policy_ids
+    return [str(value) for value in identifiers or []]
+
+
+def _policy_contexts(
+    organization: Organization, causes: list[TrainingNoticeCause]
+) -> dict[str, PeopleContext]:
+    identifiers = {value for cause in causes for value in _policy_ids(cause)}
+    rows = EvaluationNoticePolicyVersion.objects.filter(
+        organization=organization, pk__in=identifiers
+    ).values_list("pk", "center_id", "quadrant_id")
+    return {str(pk): PeopleContext(center, quadrant) for pk, center, quadrant in rows}
+
+
+def _fact_contexts(
+    cause: TrainingNoticeCause, policies: dict[str, PeopleContext]
+) -> tuple[PeopleContext, ...]:
+    """Contexts of every fact the row projects; the current episode state is handled apart."""
+    evaluation = cast(EvaluationCompletion, cause.completion).attempt.evaluation
+    contexts = {PeopleContext(evaluation.center_id, evaluation.quadrant_id)}
+    contexts.update(_context(row) for row in cause.contexts)
+    contexts.update(policies[value] for value in _policy_ids(cause) if value in policies)
+    if cause._latest_assessment is not None:
+        contexts.update(_context(row) for row in cause._latest_assessment["contexts"])
+    return tuple(sorted(contexts, key=lambda item: (str(item.center_id), str(item.quadrant_id))))
+
+
 def _outcome(
-    cause: TrainingNoticeCause,
-    state: StreakState,
-    contexts: tuple[PeopleContext, ...],
+    cause: TrainingNoticeCause, state: StreakState | None, contexts: tuple[PeopleContext, ...]
 ) -> dict[str, Any]:
     # The queryset excludes null parents; the DB constraint ties them to third_adverse.
     trigger = cast(EvaluationCompletion, cause.completion)
     start = cast(EvaluationCompletion, cause.episode_start)
     evaluation = trigger.attempt.evaluation
-    routed = cause._route_revision > 0
     return {
         "id": cause.pk,
         "subject_id": cause.subject_id,
         "created_at": cause.created_at,
-        "is_current": episode_confirms_cause(cause, state),
-        "adverse_count": state.count,
+        "is_current": None if state is None else True,
+        "adverse_count": None if state is None else state.count,
         "episode_start_sequence": start.sequence,
         "trigger": {
             "completion_sequence": trigger.sequence,
@@ -93,20 +114,23 @@ def _outcome(
             "quadrant_id": evaluation.quadrant_id,
         },
         "contexts": [context.payload() for context in contexts],
-        "policy_version_ids": cause._route_policy_ids if routed else cause.policy_ids,
+        "policy_version_ids": _policy_ids(cause),
         "route_revision": cause._route_revision,
         "has_intent": cause._has_intent,
         "outcome": cause._status or "pending",
-        "observation_count": cause._observations,
         "observed_at": cause._last_observed_at,
-        "is_published": cause._is_published,
+        "is_published": cause._latest_not_published is False,
     }
 
 
 def authorized_notice_outcomes(
     organization: Organization, scope: EffectiveScope, subject_id: UUID
 ) -> list[dict[str, Any]]:
-    """A cause shows only when evaluation.read covers its whole current context vector.
+    """One evaluation.read grant must cover every context a row projects, or the row is absent.
+
+    The current-episode fields (`is_current`, `adverse_count`) exist only on the current cause
+    and only when a single grant also covers every completion of the episode: a pass or an extra
+    adverse result in an invisible context must not be observable.
 
     shortcut: authorization runs in Python over one subject's causes (a handful per person) with
     the episode loaded once; move it into SQL if a subject can ever have hundreds of causes.
@@ -115,9 +139,15 @@ def authorized_notice_outcomes(
     if not causes:
         return []
     state, episode = current_episode(organization, subject_id)
-    vectors = [(cause, notice_contexts(cause, episode)) for cause in causes]
-    return [
-        _outcome(cause, state, contexts)
-        for cause, contexts in vectors
-        if allows_contexts(scope, EVALUATION_READ, contexts)
-    ]
+    episode_vector = episode_contexts(episode)
+    policies = _policy_contexts(organization, causes)
+    rows = []
+    for cause in causes:
+        contexts = _fact_contexts(cause, policies)
+        if not allows_contexts(scope, EVALUATION_READ, contexts):
+            continue
+        shows_episode = episode_confirms_cause(cause, state) and allows_contexts(
+            scope, EVALUATION_READ, (*contexts, *episode_vector)
+        )
+        rows.append(_outcome(cause, state if shows_episode else None, contexts))
+    return rows
