@@ -18,6 +18,7 @@ export function ReviewAccept(props: ReviewActionsProps) {
           size="lg"
           leadingIcon={<Check aria-hidden="true" />}
           disabled={props.isBlocked || !props.canAccept}
+          aria-describedby={props.describedBy}
           onClick={() => {
             reviewed.current = props.frame;
           }}

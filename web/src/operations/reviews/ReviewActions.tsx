@@ -11,6 +11,7 @@ export interface ReviewActionsProps {
   canAccept: boolean;
   canOpenIncident: boolean;
   isBlocked: boolean;
+  describedBy?: string;
   record: string;
   frame: string;
   send: (action: ReviewAction, reason?: string) => Promise<boolean>;
@@ -27,6 +28,7 @@ export function ReviewActions(props: ReviewActionsProps) {
         size="lg"
         leadingIcon={<Ban aria-hidden="true" />}
         disabled={props.isBlocked}
+        aria-describedby={props.describedBy}
         onClick={() => {
           setVoiding(true);
         }}

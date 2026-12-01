@@ -12,6 +12,7 @@ export function ReviewOpenIncident(props: ReviewActionsProps) {
       size="lg"
       leadingIcon={<TriangleAlert aria-hidden="true" />}
       disabled={props.isBlocked}
+      aria-describedby={props.describedBy}
       onClick={() => {
         void props.send("open_incident");
       }}

@@ -173,4 +173,16 @@ export const reviews = {
   "reviews.reason.sampleStateConflict": "Conflicto de estado de la muestra",
   "reviews.reason.sampleEvidenceRequired": "Falta evidencia de la muestra",
   "reviews.reason.sampleVoidBlocked": "Anulación de muestra bloqueada",
+  "reviews.block.final":
+    "Esta revisión ya tiene una decisión final ({state} por {author}, {date}). Ya no admite más decisiones.",
+  "reviews.block.finalNoAuthor":
+    "Esta revisión ya tiene una decisión final ({state}). Ya no admite más decisiones.",
+  "reviews.block.loading":
+    "Cargando la evidencia vigente. Las decisiones se habilitan al terminar.",
+  "reviews.block.offline": "Sin conexión. Las decisiones se habilitan cuando vuelva la conexión.",
+  "reviews.block.refresh":
+    "Hay una decisión pendiente de confirmar. Usa Actualizar evidencia vigente para volver a decidir.",
+  "reviews.block.busy": "Se está enviando tu decisión. Espera la confirmación.",
+  "reviews.block.reasonShort":
+    "Escribe el motivo de la decisión (al menos {min} caracteres visibles) para habilitar las decisiones.",
 } as const;
