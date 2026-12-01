@@ -20,6 +20,10 @@ AUDIT_TRUNCATE_GUARD = (
     "platform_admin_platformauditentry",
     "platform_admin_platformauditentry_truncate_guard",
 )
+LABEL_TRUNCATE_GUARD = (
+    "reporting_labelprintreceipt",
+    "reporting_label_receipt_truncate",
+)
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -33,12 +37,16 @@ def _allow_test_database_flush() -> Iterator[None]:
     original = DatabaseOperations.sql_flush
 
     def sql_flush(self: DatabaseOperations, *args: Any, **kwargs: Any) -> list[str]:
-        table, trigger = AUDIT_TRUNCATE_GUARD
         statements = original(self, *args, **kwargs)
+        guards = [
+            (table, trigger)
+            for table, trigger in (AUDIT_TRUNCATE_GUARD, LABEL_TRUNCATE_GUARD)
+            if any(table in statement for statement in statements)
+        ]
         return [
-            f"ALTER TABLE {table} DISABLE TRIGGER {trigger}",
+            *(f"ALTER TABLE {table} DISABLE TRIGGER {trigger}" for table, trigger in guards),
             *statements,
-            f"ALTER TABLE {table} ENABLE TRIGGER {trigger}",
+            *(f"ALTER TABLE {table} ENABLE TRIGGER {trigger}" for table, trigger in guards),
         ]
 
     DatabaseOperations.sql_flush = sql_flush  # type: ignore[method-assign,assignment]

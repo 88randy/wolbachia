@@ -869,6 +869,59 @@ and [Django queryset ordering](https://docs.djangoproject.com/en/5.2/ref/models/
 
 `Shift.code` (`JOR-0128`) and `Release.code` (`LIB-0042`) are read-only, sequential per organization and kind (4 digits, growing past 9999). They are allocated when the record is stored, by `organizations.codes.allocate_code`: a `CodeCounter` row per (organization, kind) locked with `FOR UPDATE NOWAIT` and held until the transaction ends, so numbers are gapless, a rolled back or replayed event consumes none, and a busy counter is the same retryable `429 sync_in_progress` as any other sync lock (leaf lock: taken after every other lock of the writer). `GET /shifts/` and `GET /releases/` accept `?code=`; `GET /shifts/{id}/` and `GET /releases/{id}/` keep working with the id (old links). Existing rows were numbered by creation time in the migrations `shifts.0005_readable_codes` and `releases.0007_readable_codes`.
 
+## QR label PDFs (#121, B-25 partial delivery)
+
+`GET /{lots|ovitraps|bags|release-devices|wolbachia-samples}/{id}/labels/`
+returns real PDF bytes. Query: `format=pdf`, `quantity=1..200` (default 1),
+`paper=label|letter` (default label). PDF content negotiation is registered;
+validation/permission errors remain coded JSON envelopes. Unknown formats return
+coded 400/406 responses. The organization comes from the current membership.
+
+| Resource | Required current read action | Required current label action | Label size (mm) |
+| --- | --- | --- | --- |
+| `lots` | `lot.read` | `lot.label` | 100 x 60 |
+| `ovitraps` | `ovitrap.read` | `ovitrap.label` | 90 x 50 |
+| `bags` | `reading.read` | `bag.label` | 100 x 150 |
+| `release-devices` | `release.read` | `release_device.label` | 50 x 30 |
+| `wolbachia-samples` | `sample.read` | `sample.label` | 50 x 25 |
+
+Each action independently covers both applicable scope dimensions under a whole
+grant. Samples also require the genuine source context; unrelated grants cannot
+combine their axes. Missing actions deny; foreign/unknown/out-of-scope identities
+are indistinguishable 404s. New label actions are seeded only to admin and never
+restore a previously revoked grant. Existing ovitrap minting stays independent.
+
+The ovitrap `{id}` is its physical `client_uuid`, consistent with its detail
+route. Other routes use their existing domain UUID. QR bytes retain the canonical
+ASCII `wbf:1:<kind>:<UUID>` grammar and contain no personal data, coordinates or
+credentials. Human codes print separately below the QR. The organization name,
+sanitized stored PNG and configured phone supply branding. Bag labels contain
+only actual paddle presence and nullable Yes/No egg observations, never a field
+egg count or collector identity. Missing values are not fabricated. Minimum font
+size is 7 pt. Only the identity (QR and human code) is mandatory: organization name,
+phone, logo and notices are cut with an ellipsis or omitted when they do not fit, and a glyph
+the embedded font lacks is replaced by `?`, never rejected. An identity that cannot fit its
+fixed label size returns `409 label_identity_too_large` with `blocked_by`; a human code with
+a glyph the embedded font cannot draw returns `409 label_identity_unsupported_glyph` with
+`blocked_by` (identity text is never replaced). A phone is printed whole or omitted, never
+truncated, and outranks the organization name. Label requests
+share the scoped throttle `labels` (`THROTTLE_LABELS_RATE`, default `30/min` per user).
+
+`paper=label` produces one actual-size label per page; `letter` uses a grid on
+US Letter pages. Every successful PDF generation appends an immutable
+`LabelPrintReceipt` containing resource UUID/kind/human code, `w19-v1` template,
+dimensions, paper, quantity, author/time and PDF SHA-256. It records generated
+bytes, not printer completion. Reprinting rechecks current authority after
+rendering. Failed or unauthorized generation creates no receipt.
+
+`GET /{resource}/{id}/label-prints/` returns standard page-number receipt history,
+newest first, under the same current read and label actions. Historical receipts
+never grant reprint authority. PDFs and history use `Cache-Control: private,
+no-store`; PDFs are immediate responses, with no retained artifact, public URL
+or download token. No Celery job or expiry lifecycle applies to this slice.
+General exports, private async artifacts and regulatory report revisions remain
+in #121; see [audit and remaining criteria](reports-exports-labels.md).
+
 ## Shared conventions
 
 | Topic | Convention | Status |

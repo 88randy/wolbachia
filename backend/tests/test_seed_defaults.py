@@ -503,6 +503,11 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         "transfer_authorization.manage",
     }
     assert by_slug["admin"] == {
+        "lot.label",
+        "ovitrap.label",
+        "bag.label",
+        "release_device.label",
+        "sample.label",
         # Added since: analytics, PCR, lab shipments and material requests, the regulatory
         # screens, the portal and the center administration.
         "analytics.operations.read",

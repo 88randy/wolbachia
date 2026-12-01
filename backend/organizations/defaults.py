@@ -69,6 +69,7 @@ from people.permissions import TRAINING_READ
 from privacy.permissions import ADMIN_CODES as PRIVACY_ADMIN_CODES
 from privacy.permissions import REGULATORY_CODES as PRIVACY_REGULATORY_CODES
 from releases.permissions import PERMIT_MANAGE, PERMIT_SUSPEND, RELEASE_READ
+from reporting.permissions import ADMIN_CODES as LABEL_ADMIN_CODES
 from reviews.permissions import REVIEW_ITEM_DECIDE, REVIEW_ITEM_READ
 from rules.permissions import (
     RULE_PARAMETER_READ,
@@ -98,6 +99,7 @@ READ_ONLY_CODES = (
     *NOTIFICATION_CODES,
 )
 ADMIN_CODES = (
+    *LABEL_ADMIN_CODES,
     HOME_READ,
     # An admin delegates every profile: the narrow lookups must be held to be handed out.
     USER_LOOKUP,

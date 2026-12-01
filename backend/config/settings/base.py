@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "notifications",
     "privacy.apps.PrivacyConfig",
     "releases.apps.ReleasesConfig",
+    "reporting",
     "platform_admin.apps.PlatformAdminConfig",
 ]
 
@@ -111,6 +112,7 @@ API_CURSOR_PAGE_SIZE = env.int("API_CURSOR_PAGE_SIZE", default=100)
 THROTTLE_ANON_RATE = env("THROTTLE_ANON_RATE", default="60/min")
 THROTTLE_USER_RATE = env("THROTTLE_USER_RATE", default="600/min")
 THROTTLE_RFC_REVEAL_RATE = env("THROTTLE_RFC_REVEAL_RATE", default="30/hour")
+THROTTLE_LABELS_RATE = env("THROTTLE_LABELS_RATE", default="30/min")
 THROTTLE_RFC_WRITE_RATE = env("THROTTLE_RFC_WRITE_RATE", default="10/hour")
 THROTTLE_TEMPORARY_PASSWORD_RATE = env("THROTTLE_TEMPORARY_PASSWORD_RATE", default="20/hour")
 
@@ -234,6 +236,7 @@ REST_FRAMEWORK = {
         "user": THROTTLE_USER_RATE,
         "rfc_reveal": THROTTLE_RFC_REVEAL_RATE,
         "rfc_write": THROTTLE_RFC_WRITE_RATE,
+        "labels": THROTTLE_LABELS_RATE,
         "temporary_password": THROTTLE_TEMPORARY_PASSWORD_RATE,
         "login_user_ip": THROTTLE_LOGIN_USER_IP_RATE,
         "login_ip": THROTTLE_LOGIN_IP_RATE,
