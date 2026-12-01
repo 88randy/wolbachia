@@ -146,4 +146,39 @@ describe("attestation middleware", () => {
     ).resolves.toBeDefined();
     expect(mismatch).not.toHaveBeenCalled();
   });
+
+  test("an aborted request cannot reconcile a later session when its response arrives", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    let started: () => void = () => undefined;
+    const response = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    const requestStarted = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const client = createWebApiClient(
+      { apiBaseUrl: "/api/v1" },
+      {
+        fetch: () => {
+          started();
+          return response;
+        },
+      },
+    );
+    setExpectedAttestation("A");
+    const controller = new AbortController();
+    const operation = client
+      .GET("/api/v1/lookups/users/", { signal: controller.signal })
+      .catch((error: unknown) => error);
+    controller.abort();
+    clearExpectedAttestation();
+    await requestStarted;
+    const laterMismatch = vi.fn();
+    setIdentityMismatchHandler(laterMismatch);
+    setExpectedAttestation("B");
+    answer(attested("A"));
+
+    expect(await operation).toBe(controller.signal.reason);
+    expect(laterMismatch).not.toHaveBeenCalled();
+  });
 });

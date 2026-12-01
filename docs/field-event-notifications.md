@@ -50,8 +50,9 @@ belong to `critical`. Existing reference redaction remains authoritative.
 | Organization, center, quadrant and complete-vector isolation | Same suite plus `test_notification_sync_49.py`: recipient exclusion, second-context revocation, own sanitized rejection and filtering before cursor LIMIT |
 | Read state and stable cursor paging | `test_notifications.py` and `test_notification_sync_49.py`: snapshot ranks, repeat reads and old-cursor read-state delta |
 | Concurrency | `test_generation_and_read_marking_serialize_both_winner_orders`: real transactions/advisory locks and deterministic barriers |
-| Bounded queries | Generation authority reads stay equal for 2/10 recipients and at most 3; phone snapshot queries stay equal for 2/10 rows and at most 10 |
+| Bounded queries | Generation authority reads stay equal for 2/10 recipients and at most 3; phone snapshot queries stay equal for 2/10 rows and at most 10. `test_phone_notification_queries_with_visible_review_references_remain_bounded` uses 1/10 actual emergency ReviewItems in different quadrants: 9/9 total queries and 2/2 subject lookups |
 | Durable recovery and preservation | `test_notification_recovery_49.py`: lost enqueue, 100-row continuation, tenant guards, raw rewrite/delete rejection and populated downgrade refusal |
+| Inbox eligibility before generation and email | `test_supervisor_without_usable_inbox_scope_gets_no_notice_or_email` and `test_critical_mail_rechecks_recipient_before_sending`: a center-only source cannot bypass a denied/empty quadrant dimension, including revocation after real generation |
 | Selected email channel and bounded retry | `test_notification_email_49.py`: duplicate tasks, backoff, final failure, revoked scope/activity and corrected missing contact |
 | Web field-event copy | `notification-labels.test.ts`: all three field codes in es-MX and en |
 
@@ -76,6 +77,10 @@ publish duplicate notices for them.
 The courier receives the durable fact; scoped supervisory recipients need current
 notification and review/incident authority over the actual source vector. Unresolved
 sources are only routed to their courier and explicitly unrestricted supervisors.
+Every recipient first needs a usable notification grant under the inbox's shared
+rule: neither dimension may be `none` or an empty `selected` bound. This also applies
+when the source has no quadrant. Email rechecks that same rule under its existing
+delivery lock, so revoking either dimension after generation skips dispatch.
 Coordinators receive the critical reason only, including when the same event also
 has a rejected or in-review reason.
 Existing incident-type named terminals supply the configured duty-manager route;

@@ -167,18 +167,41 @@ def _explicit_scope(
 ) -> ResourceContext | None:
     if not value:
         return None
-    center = Center.objects.filter(organization=organization, pk=value["center_id"]).first()
-    if center is None:
+    context = explicit_scope_contexts(organization, [value])[0]
+    if context is None:
         raise Http404
-    quadrant_id = value.get("quadrant_id")
-    if (
-        quadrant_id
-        and not Quadrant.objects.filter(
-            organization=organization, pk=quadrant_id, center=center
-        ).exists()
-    ):
-        raise Http404
-    return ResourceContext(center.pk, UUID(str(quadrant_id)) if quadrant_id else None)
+    return context
+
+
+def explicit_scope_contexts(
+    organization: Organization, scopes: list[dict[str, Any]]
+) -> list[ResourceContext | None]:
+    """Resolve the same real center/quadrant pairs once per table for a read batch."""
+    pairs = [
+        (
+            UUID(str(value["center_id"])),
+            UUID(str(value["quadrant_id"])) if value.get("quadrant_id") else None,
+        )
+        for value in scopes
+    ]
+    centers = set(
+        Center.objects.filter(
+            organization=organization, pk__in={center for center, _quadrant in pairs}
+        ).values_list("pk", flat=True)
+    )
+    quadrants = dict(
+        Quadrant.objects.filter(
+            organization=organization,
+            pk__in={quadrant for _center, quadrant in pairs if quadrant is not None},
+            center_id__in=centers,
+        ).values_list("pk", "center_id")
+    )
+    return [
+        ResourceContext(center, quadrant)
+        if center in centers and (quadrant is None or quadrants.get(quadrant) == center)
+        else None
+        for center, quadrant in pairs
+    ]
 
 
 def _resource_scope(organization: Organization, reference: dict[str, Any]) -> ResourceContext:

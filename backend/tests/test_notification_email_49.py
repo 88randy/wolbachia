@@ -23,7 +23,8 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 @pytest.fixture
 def critical_email(settings):
-    from notifications.models import FieldEventNotification, Notification
+    from notifications.field_events import generate
+    from notifications.models import Notification
 
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     settings.WEB_BASE_URL = "https://wolbachia.example.test"
@@ -44,7 +45,7 @@ def critical_email(settings):
         status_code="permit_suspended",
         status_params={"severity": "critical"},
     )
-    review = ReviewItemFactory(field_event=source)
+    ReviewItemFactory(field_event=source)
     ReviewSubjectScope.objects.create(
         organization=organization,
         created_by=source.created_by,
@@ -53,24 +54,8 @@ def critical_email(settings):
         is_resolved=True,
         contexts=[{"center_id": str(center.pk), "quadrant_id": None}],
     )
-    notice = Notification.objects.create(
-        organization=organization,
-        recipient=member,
-        kind="critical",
-        code="field.critical_event",
-        params={"review_item_id": str(review.pk)},
-        center_id=center.pk,
-        object_kind="review_item",
-        object_id=review.pk,
-    )
-    FieldEventNotification.objects.create(
-        organization=organization,
-        recipient=member,
-        field_event=source,
-        reason="critical_event",
-        notification=notice,
-        is_scope_resolved=True,
-    )
+    generate(source.pk)
+    notice = Notification.objects.get(recipient=member, kind="critical")
     return notice, member, profile
 
 
@@ -122,7 +107,9 @@ def test_critical_mail_failure_is_durable_and_retry_preserves_inbox(critical_ema
     ) == ["failed", "sent"]
 
 
-@pytest.mark.parametrize("change", ["inactive", "scope", "permission", "courier"])
+@pytest.mark.parametrize(
+    "change", ["inactive", "scope", "quadrants_none", "quadrants_empty", "permission", "courier"]
+)
 def test_critical_mail_rechecks_recipient_before_sending(critical_email, change):
     from notifications.email_delivery import deliver_email
     from notifications.models import EmailDeliveryAttempt
@@ -135,6 +122,12 @@ def test_critical_mail_rechecks_recipient_before_sending(critical_email, change)
         profile.scope = {
             "centers": {"mode": "none", "ids": []},
             "quadrants": {"mode": "none", "ids": []},
+        }
+        profile.save(update_fields=["scope"])
+    elif change in {"quadrants_none", "quadrants_empty"}:
+        profile.scope["quadrants"] = {
+            "mode": "none" if change == "quadrants_none" else "selected",
+            "ids": [],
         }
         profile.save(update_fields=["scope"])
     elif change == "permission":

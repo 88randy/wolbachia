@@ -81,6 +81,10 @@ def recipients():
 
 def source(recipients, **changes):
     payload = changes.pop("payload", {"text": "synthetic field observation"})
+    contexts = changes.pop(
+        "contexts",
+        [{"center_id": str(recipients.center.pk), "quadrant_id": str(recipients.quadrant.pk)}],
+    )
     event = FieldEventFactory(
         organization=recipients.organization,
         created_by=recipients.courier.user,
@@ -96,12 +100,39 @@ def source(recipients, **changes):
         source_event=event,
         revision=1,
         is_resolved=True,
-        contexts=[
-            {"center_id": str(recipients.center.pk), "quadrant_id": str(recipients.quadrant.pk)}
-        ],
+        contexts=contexts,
         proof={"kind": "synthetic_ingestion_subject"},
     )
     return event
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("mode", ["none", "selected"])
+def test_supervisor_without_usable_inbox_scope_gets_no_notice_or_email(
+    recipients, settings, monkeypatch, mode
+):
+    from django.core import mail
+
+    from notifications.email_delivery import deliver_email
+    from notifications.tasks import send_critical_notification_email
+
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    recipients.supervisor.scope["quadrants"] = {"mode": mode, "ids": []}
+    recipients.supervisor.save(update_fields=["scope"])
+    client = APIClient()
+    client.force_authenticate(recipients.supervisor.user)
+    assert client.get(BASE, HTTP_X_ORGANIZATION=str(recipients.organization.pk)).status_code == 403
+    monkeypatch.setattr(send_critical_notification_email, "delay", deliver_email)
+    event = source(
+        recipients,
+        type="emergency.accident",
+        status="in_review",
+        contexts=[{"center_id": str(recipients.center.pk), "quadrant_id": None}],
+    )
+
+    assert generate(event.pk) == 2
+    assert not Notification.objects.filter(recipient=recipients.supervisor).exists()
+    assert not getattr(mail, "outbox", [])
 
 
 @pytest.mark.parametrize("status", ["rejected", "in_review"])

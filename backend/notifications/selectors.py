@@ -30,11 +30,11 @@ def own_field_source_filter() -> Q:
     return Q(field_source__field_event__created_by_id=F("recipient__user_id"))
 
 
-def usable_grants(member: Membership, permission: str) -> tuple[WorkScope, ...]:
+def usable_scope_grants(effective: EffectiveScope, permission: str) -> tuple[WorkScope, ...]:
     """Scope none and empty selected deny, even for an inbox row without an object."""
-    grants = tuple(
+    return tuple(
         scope
-        for codes, scope in effective_scope(member).grants
+        for codes, scope in effective.grants
         if permission in codes
         and all(
             dimension["mode"] == "all"
@@ -42,6 +42,10 @@ def usable_grants(member: Membership, permission: str) -> tuple[WorkScope, ...]:
             for dimension in (scope["centers"], scope["quadrants"])
         )
     )
+
+
+def usable_grants(member: Membership, permission: str) -> tuple[WorkScope, ...]:
+    grants = usable_scope_grants(effective_scope(member), permission)
     if not grants:
         raise PermissionDenied
     return grants
@@ -90,15 +94,7 @@ def filter_source_scope(
 ) -> QuerySet[Notification]:
     """A retained field source needs current authority over its complete subject vector."""
     contexts = NotificationContext.objects.filter(notification_id=OuterRef("pk"))
-    grants = [
-        grant
-        for codes, grant in scope.grants
-        if permission in codes
-        and all(
-            bound["mode"] == "all" or (bound["mode"] == "selected" and bool(bound["ids"]))
-            for bound in (grant["centers"], grant["quadrants"])
-        )
-    ]
+    grants = usable_scope_grants(scope, permission)
     covered = Q(pk__in=[])
     same_grant = Q(pk__in=[])
     for index, grant in enumerate(grants):

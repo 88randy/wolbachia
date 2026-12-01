@@ -33,6 +33,8 @@ Rows always belong to the current user and active organization. Safe references 
 the real incident, motorcycle and review selectors; revoked, foreign and unknown
 targets redact identity, code and void state. Only an authorized target's matching
 identifier may appear in params. Unrelated source identifiers never leave the API.
+Generation and locked email reauthorization reuse the inbox's usable-grant rule;
+a center-only source does not bypass a `none` or empty `selected` quadrant bound.
 
 Cursor pages order unread first, then creation time and UUID descending. A signed
 snapshot fixes the unread rank at cutoff, so reading never skips a later page.

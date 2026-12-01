@@ -9,11 +9,13 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from field_sync.cursor import decode_cursor
+from field_sync.envelope import describe_payload
 from field_sync.exceptions import InvalidCursorError
 from field_sync.models import CourierChange
 from field_sync.producers import ProducerContext, bundle_schema_version
 from field_sync.selectors import list_courier_changes, producer_context
 from field_sync.services import bootstrap_bundle, sync_batch
+from geography.models import Quadrant
 from notifications.models import FieldEventNotification, NotificationContext, NotificationRead
 from notifications.producers import build_notifications, publish_change
 from notifications.services import (
@@ -25,7 +27,12 @@ from notifications.services import (
 )
 from organizations.models import all_scope
 from organizations.scope import EffectiveScope
-from tests.factories import DeviceSessionFactory, FieldEventFactory, MembershipFactory
+from tests.factories import (
+    DeviceSessionFactory,
+    FieldEventFactory,
+    MembershipFactory,
+    ReviewItemFactory,
+)
 from tests.ovitrap_support import CAPTURED, setup_field
 
 pytestmark = pytest.mark.django_db
@@ -143,6 +150,60 @@ def test_phone_notifications_queries_remain_bounded_when_rows_grow(inbox_field):
     mark_all_read(field.membership)
     assert NotificationRead.objects.count() == 10
     assert CourierChange.objects.filter(kind="notifications").count() == 20
+
+
+def test_phone_notification_queries_with_visible_review_references_remain_bounded(inbox_field):
+    field = inbox_field
+    field.profile.permission_codes.append("review_item.read")
+    field.profile.save(update_fields=["permission_codes"])
+    ctx = producer_context(field.batch, "field.bootstrap")
+    identifiers = set()
+
+    def add_reference():
+        quadrant = Quadrant.objects.create(
+            organization=field.batch.organization,
+            center=field.point.block.quadrant.center,
+            code=f"N49-REF-{len(identifiers)}",
+        )
+        payload = {
+            "description": "Synthetic accident",
+            "scope": {
+                "center_id": str(field.point.block.quadrant.center_id),
+                "quadrant_id": str(quadrant.pk),
+            },
+        }
+        event = FieldEventFactory(
+            organization=field.batch.organization,
+            created_by=field.batch.user,
+            device=field.batch.device,
+            type="emergency.accident",
+            payload=payload,
+            payload_sha256=describe_payload(payload).sha256,
+            status="in_review",
+        )
+        review = ReviewItemFactory(field_event=event, kind="in_review")
+        identifiers.add(str(review.pk))
+        publish(
+            field.membership,
+            object_kind="review_item",
+            object_id=review.pk,
+            params={"review_item_id": str(review.pk)},
+        )
+
+    def measure():
+        with CaptureQueriesContext(connection) as captured:
+            rows = build_notifications(ctx)
+        assert {row["object_ref"]["id"] for row in rows} == identifiers
+        assert all(row["object_ref"]["available"] for row in rows)
+        return len(captured)
+
+    add_reference()
+    small = measure()
+    for _index in range(9):
+        add_reference()
+    large = measure()
+    assert large == small
+    assert large <= 10
 
 
 def test_adding_notification_producer_requires_bootstrap_for_old_schema_cursor(

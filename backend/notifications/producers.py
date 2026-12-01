@@ -18,7 +18,12 @@ from notifications.codes import CODE_KINDS
 from notifications.models import Notification, NotificationKind, NotificationRead
 from notifications.permissions import NOTIFICATION_READ
 from notifications.references import safe_references
-from notifications.selectors import filter_source_scope, inbox_rows, own_field_source_filter
+from notifications.selectors import (
+    filter_source_scope,
+    inbox_rows,
+    own_field_source_filter,
+    usable_scope_grants,
+)
 from notifications.serializers import NotificationObjectReferenceSerializer, NotificationSerializer
 from organizations.models import Membership
 
@@ -41,14 +46,8 @@ def register_notification_producer() -> None:
 
 def _scope_filter(ctx: ProducerContext, permission: str) -> Q:
     allowed = Q(pk__in=[])
-    has_grant = False
-    for codes, scope in ctx.scope.grants:
-        if permission not in codes or any(
-            bound["mode"] == "none" or (bound["mode"] == "selected" and not bound["ids"])
-            for bound in (scope["centers"], scope["quadrants"])
-        ):
-            continue
-        has_grant = True
+    grants = usable_scope_grants(ctx.scope, permission)
+    for scope in grants:
         grant = Q(pk__isnull=False)
         lookups: tuple[tuple[Literal["centers", "quadrants"], str], ...] = (
             ("centers", "center_id"),
@@ -59,7 +58,7 @@ def _scope_filter(ctx: ProducerContext, permission: str) -> Q:
             if bound["mode"] == "selected":
                 grant &= Q(**{f"{lookup}__isnull": True}) | Q(**{f"{lookup}__in": bound["ids"]})
         allowed |= grant
-    return allowed | own_field_source_filter() if has_grant else allowed
+    return allowed | own_field_source_filter() if grants else allowed
 
 
 def visible_notifications(ctx: ProducerContext) -> QuerySet[Notification]:

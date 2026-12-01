@@ -27,7 +27,9 @@ from notifications.models import (
     NotificationContext,
     PreferenceVersion,
 )
+from notifications.permissions import NOTIFICATION_READ
 from notifications.producers import publish_changes
+from notifications.selectors import usable_scope_grants
 from organizations.models import Membership, Organization
 from organizations.scope import EffectiveScope
 from reviews.inspection import original_source_envelope
@@ -140,6 +142,10 @@ def _allows(scope: EffectiveScope, source: NoticeSource, permission: str) -> boo
 
 
 def _recipient(member: Membership, source: NoticeSource) -> bool:
+    scope = captured_scope(member)
+    grants = usable_scope_grants(scope, NOTIFICATION_READ)
+    if not grants:
+        return False
     if member.user_id == source.event.created_by_id:
         return True
     if not _reasons(member, source):
@@ -147,13 +153,13 @@ def _recipient(member: Membership, source: NoticeSource) -> bool:
     roles = _roles(member)
     if not roles & {"supervisor", "coordinator"} and member.pk != source.terminal_id:
         return False
-    scope = captured_scope(member)
     # The review permission is the existing scoped supervisory authority. An accepted
     # configured incident can instead use its incident read grant.
     can_read = _allows(scope, source, "review_item.read") or (
         source.review is None and _allows(scope, source, "incident.read")
     )
-    return can_read and _allows(scope, source, "notification.read")
+    inbox_scope = EffectiveScope(tuple((frozenset({NOTIFICATION_READ}), grant) for grant in grants))
+    return can_read and _allows(inbox_scope, source, NOTIFICATION_READ)
 
 
 def _roles(member: Membership) -> set[str]:
