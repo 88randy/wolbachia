@@ -20,6 +20,7 @@ then executes one disjoint selection serially. The single closed registry
 - `migrations-supplies`: courier-supplies107.
 - `migrations-session-audit`: session-audit181.
 - `migrations-people`: training/evaluation101.
+- `migrations-bands`: band-version411; ordinary entomology band tests remain in `regular`.
 - `regular-integration`: sixteen complete ordinary modules: B10 supplies, B04
   private uploads, all six #116 permit/release modules and eight more modules
   covering field, defaults, shifts, incidents, reviews, geography and inventory.
