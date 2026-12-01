@@ -13,6 +13,12 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from analytics.operations_sources import (
+    OperationsIncidentPagination,
+    OperationsIncidentSourceSerializer,
+    OperationsSourceQuerySerializer,
+    selected_incidents,
+)
 from catalogs.models import CatalogItem
 from core.filters import CodeLookupFilter
 from core.time import server_now
@@ -69,6 +75,7 @@ from uploads.access import actor_from_request
 
 
 class IncidentViewSet(FleetIncidentViewSet, mixins.RetrieveModelMixin, mixins.CreateModelMixin):
+    pagination_class = OperationsIncidentPagination
     required_permissions = {
         "list": INCIDENT_READ,
         "retrieve": INCIDENT_READ,
@@ -136,6 +143,7 @@ class IncidentViewSet(FleetIncidentViewSet, mixins.RetrieveModelMixin, mixins.Cr
                 description="Explicit representation selector. Default fleet preserves the legacy Incident component.",
             ),
             IncidentFilterSerializer,
+            OperationsSourceQuerySerializer,
             FleetIncidentFilterSerializer,
             OpenApiParameter(
                 "ordering",
@@ -145,12 +153,25 @@ class IncidentViewSet(FleetIncidentViewSet, mixins.RetrieveModelMixin, mixins.Cr
         ],
         responses=PolymorphicProxySerializer(
             component_name="IncidentListItem",
-            serializers=[FleetIncidentSerializer, ReportedIncidentSerializer],
+            serializers=[
+                FleetIncidentSerializer,
+                ReportedIncidentSerializer,
+            ],
             resource_type_field_name=None,
             many=True,
         ),
     )
     def list(self, request: Request, *args: object, **kwargs: object) -> Response:
+        if request.query_params.get("dashboard") == "operations":
+            source_query = OperationsSourceQuerySerializer(data=request.query_params)
+            source_query.is_valid(raise_exception=True)
+            source_rows = selected_incidents(request.membership, source_query.validated_data)  # type: ignore[attr-defined]
+            page = self.paginate_queryset(source_rows.order_by("code", "pk"))
+            response = self.get_paginated_response([])
+            response.data["dashboard_sources"] = OperationsIncidentSourceSerializer(
+                page, many=True
+            ).data
+            return response
         query = IncidentFilterSerializer(data={"kind": request.query_params.get("kind", "fleet")})
         query.is_valid(raise_exception=True)
         return super().list(request, *args, **kwargs)

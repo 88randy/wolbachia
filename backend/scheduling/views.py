@@ -3,7 +3,8 @@
 from typing import Any, cast
 
 from django.db.models import QuerySet
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter
@@ -11,6 +12,11 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from analytics.operations_sources import (
+    OperationsSourceQuerySerializer,
+    OperationsTaskSourceSerializer,
+    selected_tasks,
+)
 from core.exceptions import FieldValidationError
 from core.pagination import StandardPagination
 from core.views import OrgScopedViewSetMixin
@@ -174,10 +180,35 @@ class ScheduleViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
     http_method_names = ["get", "post", "head", "options"]
 
     @extend_schema(
-        parameters=[serializers.ScheduleQuerySerializer],
+        parameters=[
+            serializers.ScheduleQuerySerializer,
+            OperationsSourceQuerySerializer,
+            OpenApiParameter(
+                "week",
+                OpenApiTypes.DATE,
+                required=False,
+                description="Required in the default planning mode; omitted for dashboard=operations source cohorts.",
+            ),
+        ],
         responses=serializers.SchedulePageSerializer,
     )
     def list(self, request: Request) -> Response:
+        if request.query_params.get("dashboard") == "operations":
+            source_query = OperationsSourceQuerySerializer(data=request.query_params)
+            source_query.is_valid(raise_exception=True)
+            source_rows = selected_tasks(_membership(request), source_query.validated_data)
+            page = self.paginate_queryset(source_rows)
+            response = self.get_paginated_response([])
+            member = _membership(request)
+            response.data.update(
+                dashboard_sources=OperationsTaskSourceSerializer(page, many=True).data,
+                revision=selectors.schedule_revision(member.organization),
+                load=[],
+                target=selectors.daily_target(
+                    member.organization, source_query.validated_data["date_from"]
+                ),
+            )
+            return response
         query = serializers.ScheduleQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         member = _membership(request)
