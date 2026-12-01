@@ -50,6 +50,21 @@ describe("orgScopedQueryOptions", () => {
     expect(placeholderFrom(NORTE, current)).toBeUndefined();
   });
 
+  test("keepPlaceholder: false never keeps the previous answer, even within the same identity", () => {
+    const client = new QueryClient();
+    const options = orgScopedQueryOptions(NORTE, {
+      key: ["choices"],
+      queryFn: () => Promise.resolve(1),
+      keepPlaceholder: false,
+    });
+    const previousQuery = client.getQueryCache().build<number>(client, {
+      queryKey: [...options.queryKey],
+      meta: { revision: NORTE.revision },
+    });
+    if (typeof options.placeholderData !== "function") throw new TypeError("expected a function");
+    expect(options.placeholderData(7, previousQuery)).toBeUndefined();
+  });
+
   test("only a center-independent list keeps its placeholder across a center change", () => {
     const client = new QueryClient();
     const loadedAs: SessionIdentity = { ...NORTE, authorization: "a1", activeCenter: "c1" };

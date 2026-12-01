@@ -13,8 +13,9 @@ type StockQuery = NonNullable<
 >;
 
 export function preparationLocationOptions(scope: TransferScope, query: LocationQuery) {
-  const options = inventoryScopedOptions(transferRouteScope(scope, "transfers", "new"), {
+  return inventoryScopedOptions(transferRouteScope(scope, "transfers", "new"), {
     key: ["transfers", "preparation-locations", query],
+    keepPlaceholder: false,
     queryFn: async ({ signal }) =>
       unwrap(
         await scope.client.GET("/api/v1/transfers/preparation-locations/", {
@@ -23,12 +24,12 @@ export function preparationLocationOptions(scope: TransferScope, query: Location
         }),
       ),
   });
-  return { ...options, placeholderData: undefined };
 }
 
 export function preparationStockOptions(scope: TransferScope, query: StockQuery) {
   return inventoryScopedOptions(transferRouteScope(scope, "transfers", "new"), {
     key: ["transfers", "preparation-stock", query],
+    keepPlaceholder: false,
     queryFn: async ({ signal }) =>
       unwrap(
         await scope.client.GET("/api/v1/transfers/preparation-stock/", {

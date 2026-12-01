@@ -18,7 +18,6 @@ export function usePreparationStock(
   });
   const query = useQuery({
     ...options,
-    placeholderData: undefined,
     enabled: options.enabled && route.originId !== "" && route.destinationId !== "",
   });
   return { query, ...controls };
