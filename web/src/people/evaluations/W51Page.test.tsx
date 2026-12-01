@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { apiError } from "../../test/fake-api";
+import { pinToday } from "../../test/pin-today";
 import { makeOrganization } from "../../test/fake-api";
 import { bumpEpoch, currentRevision } from "../../session/session-revision";
 import {
@@ -50,6 +51,7 @@ test.each([
   },
 );
 
+pinToday();
 test("keyboard validation retains fields and confirmation returns focus without sending", async () => {
   const { api } = await openEvaluations();
   const { user, form } = await fillEvaluation({ skipSubject: true });
