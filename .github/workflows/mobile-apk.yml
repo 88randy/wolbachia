@@ -134,7 +134,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
-          key: ${{ runner.os }}-robolectric-${{ hashFiles('mobile/native/secure-store/test-build.gradle', 'mobile/native/secure-store/robolectric.properties', 'package-lock.json') }}
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('mobile/native/secure-store/test-build.gradle', 'mobile/native/secure-store/robolectric.properties') }}
       - name: Verify failed SecureStore commits through the native setter
         working-directory: ${{ env.APP_DIR }}/android
         env:
