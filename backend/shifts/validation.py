@@ -21,7 +21,7 @@ from reviews.subject_batches import source_subject_facts
 from reviews.transactions import review_transaction
 from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 from shifts.permissions import SHIFT_VALIDATE
-from shifts.selectors import shift_motorcycles
+from shifts.selectors import shift_motorcycle_use_ids, shift_motorcycles
 from tracks.codes import TRACK_SEGMENT_EVENT_TYPE
 from uploads.access import UploadActor, current_scope
 
@@ -230,6 +230,7 @@ def decide_shift(
     if shift.closed_event_id:
         references.add(shift.closed_event_id)
     with review_transaction(actor, shift.opened_event, references):
+        use_ids = shift_motorcycle_use_ids(shift)
         motorcycle_ids = {row.pk for row in shift_motorcycles(shift)}
         motorcycles = list(
             Motorcycle.objects.filter(organization=actor.organization, pk__in=motorcycle_ids)
@@ -241,7 +242,7 @@ def decide_shift(
             .select_related("organization", "courier", "closed_event", "opened_event")
             .get(pk=shift.pk)
         )
-        if {row.pk for row in shift_motorcycles(shift)} != motorcycle_ids or (
+        if shift_motorcycle_use_ids(shift) != use_ids or (
             shift.closed_event_id is not None and shift.closed_event_id not in references
         ):
             raise SyncInProgressError

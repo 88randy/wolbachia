@@ -52,7 +52,8 @@ def open_shifts(center: Center) -> QuerySet[Shift]:
     return Shift.objects.filter(
         organization_id=center.organization_id,
         status=ShiftStatus.OPEN,
-        motorcycle__center=center,
+        motorcycle_uses__ended_event__isnull=True,
+        motorcycle_uses__motorcycle__center=center,
     )
 
 

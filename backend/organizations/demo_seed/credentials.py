@@ -4,11 +4,12 @@ from pathlib import Path
 
 from django.conf import settings
 from django.db.models import Max
+from django.db.models.functions import Greatest
 
 from geography.models import SamplingPoint
 from organizations.demo_seed import geography, inventory, operations, people, releases, training
 from organizations.demo_seed.run import DemoResult
-from shifts.models import Shift
+from shifts.models import ShiftMotorcycleUse
 
 CREDENTIALS_FILE = "demo-credentials.local.md"
 
@@ -61,9 +62,9 @@ def _fleet_section(result: DemoResult) -> list[str]:
     """Last odometer per motorcycle: a new shift on the phone must open at or above it."""
     lines = ["", "## Odómetro (al abrir turno captura este valor o más)", ""]
     rows = (
-        Shift.objects.filter(organization=result.organization)
+        ShiftMotorcycleUse.objects.filter(organization=result.organization)
         .values("motorcycle__code")
-        .annotate(last=Max("odometer_close_km"))
+        .annotate(last=Greatest(Max("start_km"), Max("end_km")))
         .order_by("motorcycle__code")
     )
     lines += [f"- {row['motorcycle__code']}: {row['last']} km" for row in rows]

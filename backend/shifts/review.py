@@ -9,7 +9,7 @@ from reviews.contracts import ReviewAdapter
 from reviews.inspection import ExistingEffect, inspect_shift
 from shifts.codes import MOTORCYCLE_UNKNOWN, SHIFT_NOT_OPEN
 from shifts.models import Motorcycle, Shift, ShiftStatus
-from shifts.selectors import shift_motorcycles
+from shifts.selectors import shift_motorcycle_use_ids, shift_motorcycles
 
 
 class ShiftReviewAdapter(ReviewAdapter):
@@ -63,6 +63,7 @@ class ShiftReviewAdapter(ReviewAdapter):
         )
         if candidate is None:
             raise EventRejected(SHIFT_NOT_OPEN)
+        use_ids = shift_motorcycle_use_ids(candidate)
         candidates = shift_motorcycles(candidate)
         if not all(_has_motorcycle_scope(ctx, row) for row in candidates):
             raise EventRejected(MOTORCYCLE_UNKNOWN)
@@ -77,7 +78,7 @@ class ShiftReviewAdapter(ReviewAdapter):
         locked = Shift.objects.select_for_update(nowait=True).get(pk=candidate.pk)
         if locked.courier_id != ctx.user.pk or locked.motorcycle_id != candidate.motorcycle_id:
             raise EventRejected(SHIFT_NOT_OPEN)
-        if {row.pk for row in shift_motorcycles(locked)} != identifiers:
+        if shift_motorcycle_use_ids(locked) != use_ids:
             raise SyncInProgressError
         _ensure_odometer_in_range(data["odometer_km"])
 

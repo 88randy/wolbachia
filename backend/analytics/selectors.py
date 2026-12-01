@@ -35,7 +35,7 @@ from ovitraps.models import OvitrapReading
 from reviews.effect_receipts import effective_effects
 from scheduling.models import ScheduledTask
 from scheduling.selectors import tasks_with_completion
-from shifts.models import Motorcycle, Shift
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 from uploads.access import UploadActor
 
 POINT_CENTER = "ovitrap__sampling_point__block__quadrant__center_id"
@@ -183,7 +183,8 @@ def _open_shifts(member: Membership, effective: Any, filters: DashboardFilters) 
     return Shift.objects.filter(
         organization=member.organization,
         status="open",
-        motorcycle__in=motorcycles.values("pk"),
+        motorcycle_uses__ended_event__isnull=True,
+        motorcycle_uses__motorcycle__in=motorcycles.values("pk"),
     ).count()
 
 
@@ -228,22 +229,18 @@ def _fuel_chart(  # noqa: PLR0913
         None,
     )
     km_rows = (
-        Shift.objects.filter(
+        ShiftMotorcycleUse.objects.filter(
             organization=member.organization,
-            status="closed",
+            ended_event__isnull=False,
             motorcycle__in=motorcycles.values("pk"),
-            opened_at_device__gte=start,
-            opened_at_device__lt=end,
+            shift__opened_at_device__gte=start,
+            shift__opened_at_device__lt=end,
         )
-        .annotate(day=TruncDate("opened_at_device", tzinfo=zone))
+        .annotate(day=TruncDate("shift__opened_at_device", tzinfo=zone))
         .order_by()
         .values("day")
         .annotate(
-            km=Sum(
-                ExpressionWrapper(
-                    F("odometer_close_km") - F("odometer_open_km"), output_field=IntegerField()
-                )
-            )
+            km=Sum(ExpressionWrapper(F("end_km") - F("start_km"), output_field=IntegerField()))
         )
     )
     periods: dict[str, list[Decimal]] = defaultdict(lambda: [Decimal(0), Decimal(0)])

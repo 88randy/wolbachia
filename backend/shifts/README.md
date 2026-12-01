@@ -17,6 +17,9 @@ motorcycle and shift are the database arbiters. Opening checks retain `use=NULL`
 checks attributed to a later use are unique by `(use, item)`. The existing check
 immutability trigger is unchanged.
 
+Open-shift dashboard and center-closure counts follow the open use's motorcycle
+center. Fuel charts sum each ended use's own `end_km - start_km`, filtered by that
+use's motorcycle scope; odometers from different motorcycles are never subtracted.
 Fuel and safety checks resolve the motorcycle at the capture's device time;
 odometer maxima include every use's start/end. Scope, validation, review,
 incidents and tracks account for every motorcycle of a shift. Recovery's existing
@@ -26,24 +29,40 @@ Single-use shifts retain their existing attribution despite inaccurate device
 times. Multiple uses resolve half-open intervals, including the final close
 instant; safety still precedes the after-close review on the last motorcycle.
 
-Migration `0006_shift_motorcycle_use` is an atomic cutover: pause sync writers,
-apply the migration, deploy the matching backend and then resume them. Do not run
-old shift writers after the cutover: they do not create/end uses. A two-second
-local lock timeout bounds lock acquisition; it does not bound the duration of a
-successful backfill/index build. Motorcycle/Shift/check write locks protect the backfill
-and constraint handoff. Historical models insert bounded batches, preserve the
-original author/creation time and opening/closing facts, and leave checks NULL.
+Migration `0006_shift_motorcycle_use` is an atomic cutover requiring the WHOLE
+backend to stop, including API, worker and beat. Let outstanding transactions
+finish, then use the matching backend image for the migration and restart:
+
+```bash
+docker compose stop api worker beat
+docker compose run --rm api python manage.py migrate
+docker compose up -d
+```
+
+Phones queue events offline during this maintenance window. Do not restart old
+backend code after the migration: closing a shift would fail because old code
+does not end its use, reopening the lost-shift recovery loop from #383.
+The migration takes `ACCESS EXCLUSIVE` locks on shifts tables and
+`SHARE ROW EXCLUSIVE` locks on `field_sync_fieldevent`, organizations and users;
+pausing only sync writes is insufficient. A two-second local lock timeout bounds
+lock acquisition; it does not bound the duration of a successful backfill/index
+build. Historical models insert bounded batches, preserve the original
+author/creation time and opening/closing facts, and leave checks NULL.
 The motorcycle open constraint moves off Shift, so a future switch can free the
 first motorcycle. Existing-table check indexes are rebuilt under this coordinated
-write pause; this is not a rolling deployment with concurrent old writers.
-Downgrade reacquires the write locks and refuses any nonrepresentable use/check
-facts BEFORE removing constraints or data. With one matching use per Shift and
+backend stop; this is not a rolling deployment with concurrent old code.
+For rollback, stop the whole backend again and run
+`docker compose run --rm api python manage.py migrate shifts 0005` before
+restarting the old backend image. Downgrade reacquires the write locks and refuses
+any nonrepresentable use/check facts BEFORE removing constraints or data. With one matching use per Shift and
 only opening checks, it restores the old uniques and removes only the derived
-schema; original shifts/events/checks remain byte-for-byte equivalent.
+schema; original shifts/events/checks remain byte-for-byte equivalent. Multiple
+uses or attributed checks refuse rollback; retain the matching backend in that case.
 
-Tests: `test_motorcycle_use_model_389.py`, `test_motorcycle_use_attribution_389.py`
-and `test_motorcycle_use_readers_389.py`. Migration coverage stays in the registered
-`test_review_migrations_113.py` owner:
+Tests: `test_motorcycle_use_model_389.py`, `test_motorcycle_use_attribution_389.py`,
+`test_motorcycle_use_readers_389.py`, `test_motorcycle_use_rechecks_389.py` and
+`test_motorcycle_use_close_concurrency_389.py`. Migration coverage stays in the
+registered `test_review_migrations_113.py` owner:
 `test_migration_backfills_open_and_closed_shifts_and_roundtrip_retains_original_provenance`
 and `test_migration_reverse_refuses_discarding_new_use_facts`.
 Migration APIs follow [Django 5.2 migration operations](https://docs.djangoproject.com/en/5.2/ref/migration-operations/);
@@ -117,7 +136,7 @@ Rules for code here:
   observe/ appends a separate audit decision; no PUT/DELETE or generic lifecycle API.
 - `guard.py` is registered with `field_sync.registry.register_envelope_check` from `ShiftsConfig.ready()`; `field_sync` does not import `shifts`.
 - A handler validates its own rules and raises `EventRejected` / `EventNeedsReview`; the partial unique indexes `shift_one_open_per_courier`, `use_one_open_per_motorcycle` and `use_one_open_per_shift` are only the backstop (and a reused shift id that loses a primary key race is caught in its own savepoint) (an `IntegrityError` would be a `500` for the whole batch).
-- Lock order: account locks (`User` → `Device` → `DeviceSession` → `TokenPair`) → courier advisory try-lock → every involved `Motorcycle`, in primary-key order → `Shift`. Existing retained source/organization arbiters remain in their documented positions before domain locks. Lifecycle close, `decide_shift` and review `prepare_boundary` retain all motorcycles before the Shift and recheck the prepared set; a changed set retries. Lock timeout/deadlock maps to retryable `429`, and courier contention never waits.
+- Lock order: account locks (`User` → `Device` → `DeviceSession` → `TokenPair`) → courier advisory try-lock → every involved `Motorcycle`, in primary-key order → `Shift`. Existing retained source/organization arbiters remain in their documented positions before domain locks. Lifecycle close, `decide_shift` and review `prepare_boundary` retain all motorcycles before the Shift and recheck the ordered use identities after the locks; any added use retries, including a return to a previously used motorcycle (A to B to A). Lock timeout/deadlock maps to retryable `429`, and courier contention never waits.
 - `shift.open` (#201) checks the current paired `field_event.sync` center grant before attempting a Motorcycle row lock, then rechecks the locked row and current grants before blocked/in-use checks. A denied row never waits for its lock and cannot reveal existence through `429 sync_in_progress`. Each check uses the shared single-statement `membership_snapshots` capture of membership and active profiles; no configuration lock is acquired. Unknown, foreign, voided and out-of-scope codes all return `motorcycle_unknown` with empty params. Unassigned motorcycles require explicit all-center sync scope; unrelated fleet permissions and quadrant scope never widen it. Pending events and final uploads use the server-side snapshot, never the phone's downloaded scope.
 - A new result code needs a row in `docs/sync.md` and `sync.result.*` keys in both languages of `packages/i18n` (a test checks it).
 - Fleet management (#72) lives in `motorcycle_views.py` and `motorcycle_serializers.py`: `GET/POST /motorcycles/`, `GET/PATCH /motorcycles/{id}/`, `POST .../void/`, `POST .../unblock/`. No delete. Contract and defaults: [API conventions](../../docs/api-conventions.md).

@@ -389,7 +389,7 @@ def retain_domain_boundary(
         return
     from field_sync.exceptions import EventRejected, SyncInProgressError
     from shifts.models import Motorcycle, Shift
-    from shifts.selectors import shift_motorcycles
+    from shifts.selectors import shift_motorcycle_use_ids, shift_motorcycles
     from uploads.access import UploadActor, current_scope
 
     scope = (
@@ -415,13 +415,12 @@ def retain_domain_boundary(
             organization=ctx.organization, courier=ctx.user, pk=ctx.envelope.shift_id
         ).first()
     )
+    use_ids = [] if shift is None else shift_motorcycle_use_ids(shift)
     if shift is not None and ctx.envelope.type == "fuel.load":
         _require_fuel_motorcycle(ctx, shift, subjects)
-    identifiers = set()
-    shift_motorcycle_ids = set()
+    identifiers: set[UUID] = set()
     if shift is not None:
-        shift_motorcycle_ids = {row.pk for row in shift_motorcycles(shift)}
-        identifiers.update(shift_motorcycle_ids)
+        identifiers.update(row.pk for row in shift_motorcycles(shift))
     if subjects.resource_kind == "motorcycle" and subjects.resource_id is not None:
         identifiers.add(subjects.resource_id)
     list(
@@ -434,7 +433,7 @@ def retain_domain_boundary(
         if (
             locked.courier_id != ctx.user.pk
             or locked.motorcycle_id != shift.motorcycle_id
-            or {row.pk for row in shift_motorcycles(locked)} != shift_motorcycle_ids
+            or shift_motorcycle_use_ids(locked) != use_ids
         ):
             raise SyncInProgressError
 

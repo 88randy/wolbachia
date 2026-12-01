@@ -9,10 +9,15 @@ from types import SimpleNamespace
 import pytest
 from django.db import connection, transaction
 
+from analytics.filters import DashboardFilters
+from analytics.permissions import OPERATIONS_READ
+from analytics.selectors import operations_dashboard
 from field_sync.envelope import describe_payload
 from field_sync.exceptions import SyncInProgressError
 from field_sync.registry import EventContext
 from incidents.selectors import resource_context
+from organizations.center_closure import closure_readiness
+from organizations.demo_seed.credentials import _fleet_section
 from organizations.models import Center
 from organizations.scope import EffectiveScope
 from reviews.inspection import inspect_shift, original_source_envelope
@@ -43,7 +48,7 @@ from uploads.targets import _event_dimensions
 
 
 @pytest.fixture
-def changed_shift(org_a, make_member):
+def changed_shift(org_a, make_member, request):
     started = datetime(2026, 11, 1, 8, tzinfo=UTC)
     centers = [
         Center.objects.create(organization=org_a, code=f"USE-C{index}", name=f"Use center {index}")
@@ -84,6 +89,8 @@ def changed_shift(org_a, make_member):
         start_km=5000,
         reason_code="flat_tire",
     )
+    if getattr(request, "param", "closed") == "open":
+        return SimpleNamespace(shift=shift, first=first, second=second, changed=changed)
     closed = changed + timedelta(hours=1)
     payload = {"odometer_km": 5020, "note": "Completed replacement motorcycle use"}
     close = FieldEventFactory(
@@ -114,6 +121,84 @@ def changed_shift(org_a, make_member):
         ]
     )
     return SimpleNamespace(shift=shift, first=first, second=second, close=close, changed=changed)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("changed_shift", ["open"], indirect=True)
+@pytest.mark.parametrize("reader", ["dashboard", "center_closure"])
+def test_open_shift_counts_follow_current_motorcycle_center(changed_shift, make_member, reader):
+    frame = changed_shift
+    _, member = grant_fleet_scope(make_member(frame.shift.organization, (OPERATIONS_READ,)))
+    counts = []
+    for motorcycle in (frame.first, frame.second):
+        if reader == "center_closure":
+            rows = closure_readiness(motorcycle.center)
+            counts.append(next(row.count for row in rows if row.key == "open_shifts"))
+        else:
+            filters = DashboardFilters(
+                frame.shift.opened_at_device.date(),
+                frame.shift.opened_at_device.date(),
+                "day",
+                motorcycle.center_id,
+                None,
+            )
+            dashboard = operations_dashboard(member, filters, frame.changed)
+            counts.append(
+                next(
+                    row["value"]
+                    for row in dashboard["indicators"]
+                    if row["key"] == "couriers_in_field"
+                )
+            )
+
+    assert counts == [0, 1]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("changed_shift", "filter_center", "grant_center", "expected_km"),
+    [
+        ("closed", None, None, 40),
+        ("closed", 0, None, 20),
+        ("closed", None, 1, 20),
+        ("open", None, None, 20),
+    ],
+    indirect=["changed_shift"],
+)
+def test_fuel_chart_sums_ended_uses_with_each_motorcycles_odometer(
+    changed_shift, make_member, filter_center, grant_center, expected_km
+):
+    frame = changed_shift
+    motorcycles = (frame.first, frame.second)
+    _, member = grant_fleet_scope(make_member(frame.shift.organization, (OPERATIONS_READ,)))
+    if grant_center is not None:
+        member.scope = {
+            "centers": {"mode": "selected", "ids": [str(motorcycles[grant_center].center_id)]},
+            "quadrants": {"mode": "all", "ids": []},
+        }
+        member.save(update_fields=["scope"])
+    filters = DashboardFilters(
+        frame.shift.opened_at_device.date(),
+        frame.shift.opened_at_device.date(),
+        "day",
+        None if filter_center is None else motorcycles[filter_center].center_id,
+        None,
+    )
+
+    dashboard = operations_dashboard(member, filters, frame.changed)
+
+    fuel = next(row for row in dashboard["charts"] if row["key"] == "fuel_per_km")
+    assert sum(row["km"] for row in fuel["table"]["rows"]) == expected_km
+
+
+@pytest.mark.django_db
+def test_demo_odometer_hints_group_by_each_used_motorcycle(changed_shift):
+    frame = changed_shift
+
+    lines = _fleet_section(SimpleNamespace(organization=frame.shift.organization))
+
+    assert f"- {frame.first.code}: 12020 km" in lines
+    assert f"- {frame.second.code}: 5020 km" in lines
 
 
 @pytest.mark.django_db

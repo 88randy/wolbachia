@@ -57,7 +57,7 @@ from shifts.models import (
     ShiftMotorcycleUse,
     ShiftStatus,
 )
-from shifts.selectors import highest_recorded_km, shift_motorcycles
+from shifts.selectors import highest_recorded_km, shift_motorcycle_use_ids, shift_motorcycles
 
 # [ASSUMPTION] An odometer shows six digits; above that the reading is a typo or abuse. A physical
 # limit of the instrument, not a business threshold, so it is not a rule parameter.
@@ -158,10 +158,11 @@ def _lock_shift_for_close(ctx: EventContext, shift_id: uuid.UUID) -> Shift | Non
     candidate = shifts.first()
     if candidate is None:
         return None
+    use_ids = shift_motorcycle_use_ids(candidate)
     identifiers = [motorcycle.pk for motorcycle in shift_motorcycles(candidate)]
     list(Motorcycle.objects.filter(pk__in=identifiers).order_by("pk").select_for_update())
     locked = shifts.select_for_update().first()
-    if locked is None or identifiers != [motorcycle.pk for motorcycle in shift_motorcycles(locked)]:
+    if locked is None or shift_motorcycle_use_ids(locked) != use_ids:
         raise SyncInProgressError
     return cast(Shift, locked)
 

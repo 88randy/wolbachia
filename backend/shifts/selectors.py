@@ -53,6 +53,11 @@ def shift_motorcycles(shift: Shift) -> list[Motorcycle]:
     return [motorcycles[identifier] for identifier in sorted(motorcycles)]
 
 
+def shift_motorcycle_use_ids(shift: Shift) -> list[UUID]:
+    """Read fresh use identities before preparing motorcycles and after retaining Shift."""
+    return list(shift.motorcycle_uses.order_by("sequence", "pk").values_list("pk", flat=True))
+
+
 def open_shift_snapshot(batch: BatchContext) -> dict[str, Any] | None:
     """Read only this courier's open shift while sync/bootstrap holds its courier lock."""
     current_use = (
