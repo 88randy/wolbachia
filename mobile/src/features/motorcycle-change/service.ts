@@ -3,7 +3,7 @@ import type { SqlStatement } from "../../db/sql.ts";
 import type { FieldEventEnvelope } from "../../outbox/outbox-event.ts";
 import type { SyncEngine } from "../../sync/sync-engine.ts";
 import type { IncidentService } from "../incidents/service.ts";
-import { captureShiftId } from "../ovitrap-check/shift-authorization.ts";
+import { canChangeMotorcycle, openShiftId } from "../shift-open/can-change.ts";
 import type { ChecklistCatalog } from "../shift-open/domain.ts";
 import type { ShiftOpenService, ShiftSnapshot } from "../shift-open/service.ts";
 import type { ShiftOpenStore } from "../shift-open/store.ts";
@@ -98,7 +98,7 @@ export class MotorcycleChangeService {
   ): Promise<ChangeState> {
     const change = shiftId ? await this.#deps.store.latestChange(shiftId) : null;
     return {
-      canChange: canChange(snapshot, shiftId),
+      canChange: canChangeMotorcycle(snapshot),
       shiftId,
       current: snapshot.currentMotorcycle,
       startKm: snapshot.currentStartKm,
@@ -213,15 +213,4 @@ export class MotorcycleChangeService {
       incidentDraftId,
     );
   }
-}
-/** Capture is open, or the only block is a severe replacement (the courier may change again). */
-function canChange(snapshot: ShiftSnapshot, shiftId: string | null): boolean {
-  if (captureShiftId(snapshot) !== "") return true;
-  return shiftId !== null && snapshot.gate === "severe" && snapshot.hasSevereChange === true;
-}
-/** The open, not locally closed shift, or null. */
-function openShiftId(snapshot: ShiftSnapshot): string | null {
-  return snapshot.opening && !snapshot.locallyClosedAt
-    ? (snapshot.draft?.clientShiftId ?? null)
-    : null;
 }
