@@ -1,0 +1,34 @@
+import { useTranslation } from "react-i18next";
+import type { Schemas } from "@wolbachia/api-client";
+import { useFormatDateTime } from "../../format/use-format-date-time";
+import { InlineNotice } from "../../ui/InlineNotice";
+
+export function TransferSourceLifecycle({
+  source,
+}: {
+  source: Schemas["TransferSourceLifecycle"] | null;
+}) {
+  const { t } = useTranslation();
+  const format = useFormatDateTime();
+  if (!source) return null;
+  return (
+    <InlineNotice tone={source.is_voided || !source.is_effective ? "warning" : "info"}>
+      <p>
+        {t(
+          source.is_voided
+            ? "transfers.lifecycle.voided"
+            : source.is_effective
+              ? "transfers.lifecycle.effective"
+              : `transfers.source.${source.status}`,
+        )}
+      </p>
+      {source.voided_at && <p>{format(source.voided_at)}</p>}
+      {source.void_reason && <p>{source.void_reason}</p>}
+      {source.voided_by_label && (
+        <p>
+          {t("transfers.lifecycle.voidedBy")}: {source.voided_by_label}
+        </p>
+      )}
+    </InlineNotice>
+  );
+}

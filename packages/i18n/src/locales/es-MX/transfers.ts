@@ -19,6 +19,13 @@ export const transfers = {
   "transfers.state.received": "Recibido",
   "transfers.state.discrepancy": "Con diferencia",
   "transfers.state.resolved": "Diferencia resuelta",
+  "transfers.lifecycle.voided": "Fuente anulada",
+  "transfers.lifecycle.voidedBy": "Anulada por",
+  "transfers.lifecycle.in_review": "Fuente en revisión",
+  "transfers.lifecycle.effective": "Fuente aplicada",
+  "transfers.source.accepted": "Fuente aceptada",
+  "transfers.source.rejected": "Fuente rechazada",
+  "transfers.source.in_review": "Fuente en revisión",
   "transfers.event.prepared": "Preparación",
   "transfers.event.dispatch": "Despacho firmado",
   "transfers.event.receive": "Recepción firmada",
@@ -31,12 +38,14 @@ export const transfers = {
   "transfers.action.dispatch": "Firmar y despachar",
   "transfers.action.receive": "Confirmar recepción",
   "transfers.action.discrepancies": "Ver diferencias",
-  "transfers.scan.label": "Escanear identidad del manifiesto",
+  "transfers.scan.label": "Escanear etiqueta física",
   "transfers.scan.hint":
-    "Usa la identidad de línea, pieza o lote del manifiesto. Un código desconocido se registra como sobrante sin abonar inventario.",
+    "Escanea o escribe el código del lote o de la pieza. Solo se busca en este manifiesto; un código desconocido queda como sobrante sin abonar inventario.",
   "transfers.scan.quantity": "Cantidad escaneada",
   "transfers.scan.add": "Registrar escaneo",
   "transfers.scan.ready": "Listo para escanear",
+  "transfers.scan.loading": "Buscando en el manifiesto…",
+  "transfers.scan.pieceOrdinal": "Pieza {number}",
   "transfers.scan.accepted": "Escaneo registrado en el borrador. Falta firmar la recepción.",
   "transfers.scan.duplicate": "Pieza duplicada: ya estaba escaneada. No se contó otra vez.",
   "transfers.scan.extra":
@@ -44,7 +53,7 @@ export const transfers = {
   "transfers.scan.invalid":
     "Revisa la cantidad: debe ser positiva y no superar lo esperado. Cada pieza se cuenta una vez.",
   "transfers.scan.ambiguous":
-    "El lote tiene varias líneas. Escanea la identidad exacta de la línea o pieza.",
+    "El código corresponde a varias líneas. Elige explícitamente la pieza y unidad del manifiesto.",
   "transfers.line.count": "Esperado: {expected} · escaneado: {received}",
   "transfers.line.photo": "Foto de lo que faltó: {id}",
   "transfers.write.dispatchRule":
@@ -70,6 +79,14 @@ export const transfers = {
     "Elige el lote y cuánto se manda. Solo aparece lo que hay en el almacén de salida.",
   "transfers.new.pickOriginFirst": "Primero elige de qué almacén sale el material.",
   "transfers.new.noStock": "Este almacén no tiene material para mover.",
+  "transfers.new.noLocations":
+    "No hay ubicaciones permitidas para esta ruta. Solicita acceso a la administración o cambia la ruta.",
+  "transfers.new.advisory":
+    "La disponibilidad descuenta las reservas activas y es informativa. Al despachar se vuelven a validar las existencias y los bloqueos.",
+  "transfers.new.pickRouteFirst":
+    "Primero elige el origen y el destino para consultar material permitido en esa ruta.",
+  "transfers.new.frozen":
+    "Se conserva el envío original para reintentar exactamente las mismas cantidades. Revisa su estado con almacén antes de preparar otro.",
   "transfers.new.item.lot": "Lote",
   "transfers.new.item.quantity": "Cantidad",
   "transfers.new.item.available": "Hay {quantity} {unit}",
@@ -83,6 +100,9 @@ export const transfers = {
   "transfers.new.blocker.items": "Elige al menos un lote y escribe cuánto se manda.",
   "transfers.new.blocker.tooMuch": "Una cantidad es mayor a lo que hay en el almacén.",
   "transfers.new.blocker.repeated": "Un lote está repetido. Júntalo en una sola línea.",
+  "transfers.new.blocker.piece": "Cada pieza indivisible se envía completa: escribe 1.",
+  "transfers.new.blocker.safety":
+    "El material tiene bloqueos vigentes. Almacén o administración debe resolverlos antes de enviar.",
   "transfers.steps.label": "Avance del envío",
   "transfers.steps.prepare.title": "1. Preparar",
   "transfers.steps.prepare.done": "Listo",
@@ -105,7 +125,7 @@ export const transfers = {
   "transfers.record.quantity": "Cantidad",
   "transfers.record.seeDifference": "Ver la diferencia",
   "transfers.receive.intro":
-    "Todo empieza como llegó completo. Si algo llegó de menos, escribe cuánto llegó y sube una foto de lo que faltó.",
+    "Escanea cada etiqueta o escribe la cantidad recibida. Si algo llegó de menos, sube una foto de lo que faltó. El manifiesto muestra lo esperado por separado.",
   "transfers.receive.expected": "Debían llegar {quantity}",
   "transfers.receive.received": "Llegaron",
   "transfers.receive.missing": "Faltan {quantity}",

@@ -5,8 +5,8 @@ import { todayIn } from "../../../format/time-zone";
 export interface DraftLine {
   /** Stable React key of the row. */
   key: string;
-  /** Lot id, empty until chosen. */
-  lotId: string;
+  /** Exact lot/piece/unit choice, empty until chosen. */
+  choiceId: string;
   quantity: string;
 }
 export interface TransferDraft {
@@ -14,14 +14,10 @@ export interface TransferDraft {
   destinationId: string;
   lines: DraftLine[];
 }
-/** One lot that can leave the chosen origin: what is there now, and its unit version. */
-export interface StockChoice {
-  lotId: string;
-  lotCode: string;
-  supplyLabel: string;
-  unit: string;
-  available: string;
-  unitVersionId: string;
+export type StockChoice = Schemas["TransferPreparationStock"];
+/** Internal selection identity; only retained human labels are rendered. */
+export function choiceKey(choice: StockChoice): string {
+  return JSON.stringify([choice.lot_id, choice.piece_id, choice.unit_version_id]);
 }
 
 const MICRO = 6;
@@ -34,7 +30,7 @@ export function toMicro(value: string): bigint | undefined {
 }
 
 export function newLine(): DraftLine {
-  return { key: crypto.randomUUID(), lotId: "", quantity: "" };
+  return { key: crypto.randomUUID(), choiceId: "", quantity: "" };
 }
 
 /** A readable, unique folio: T-YYMMDD-XXXX. The person never types it. */
@@ -44,10 +40,12 @@ export function newFolio(timeZone: string, now = new Date()): string {
 }
 
 function lineBlocker(line: DraftLine, stock: ReadonlyMap<string, StockChoice>) {
-  const choice = stock.get(line.lotId);
+  const choice = stock.get(line.choiceId);
   const quantity = toMicro(line.quantity);
   if (!choice || quantity === undefined || quantity <= 0n)
     return "transfers.new.blocker.items" as const;
+  if (choice.blocked_by.length > 0) return "transfers.new.blocker.safety" as const;
+  if (choice.piece_id && quantity !== 1_000_000n) return "transfers.new.blocker.piece" as const;
   const available = toMicro(choice.available);
   return available !== undefined && quantity > available
     ? ("transfers.new.blocker.tooMuch" as const)
@@ -65,10 +63,15 @@ export function draftBlockers(
   if (draft.originId && draft.originId === draft.destinationId)
     keys.push("transfers.new.blocker.same");
   const found = draft.lines.map((line) => lineBlocker(line, stock));
-  const lotIds = draft.lines.map((line) => line.lotId).filter(Boolean);
+  const choiceIds = draft.lines.map((line) => line.choiceId).filter(Boolean);
+  const pieceIds = draft.lines.flatMap((line) => {
+    const piece = stock.get(line.choiceId)?.piece_id;
+    return piece ? [piece] : [];
+  });
   if (found.some(Boolean) || draft.lines.length === 0)
     keys.push(found.find(Boolean) ?? "transfers.new.blocker.items");
-  if (new Set(lotIds).size !== lotIds.length) keys.push("transfers.new.blocker.repeated");
+  if (new Set(choiceIds).size !== choiceIds.length || new Set(pieceIds).size !== pieceIds.length)
+    keys.push("transfers.new.blocker.repeated");
   return [...new Set(keys)];
 }
 
@@ -81,11 +84,15 @@ export function prepareBody(
     code: folio,
     origin_id: draft.originId,
     destination_id: draft.destinationId,
-    lines: draft.lines.map((line) => ({
-      lot_id: line.lotId,
-      piece_id: null,
-      unit_version_id: stock.get(line.lotId)?.unitVersionId ?? "",
-      quantity: line.quantity.trim(),
-    })),
+    lines: draft.lines.map((line) => {
+      const choice = stock.get(line.choiceId);
+      if (!choice) throw new Error("Transfer choice is unavailable");
+      return {
+        lot_id: choice.lot_id,
+        piece_id: choice.piece_id,
+        unit_version_id: choice.unit_version_id,
+        quantity: line.quantity.trim(),
+      };
+    }),
   };
 }

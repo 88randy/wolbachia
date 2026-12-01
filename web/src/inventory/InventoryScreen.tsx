@@ -14,6 +14,8 @@ export function InventoryScreen() {
   const memory = useMemo(() => ({ ...inventoryDraftMemory(), base: scope.base }), [scope.base]);
   useEffect(() => {
     if (!scope.identity.isSettled) return;
+    if (!(scope.identity.permissions ?? []).includes("transfer.create"))
+      memory.preparation = undefined;
     const retained = Object.entries(memory.current).filter(([key]) => {
       const [kind, target] = key.split(":");
       if (!kind || !(kind in permissions)) return false;

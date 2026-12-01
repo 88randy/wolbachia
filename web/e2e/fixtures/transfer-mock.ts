@@ -3,6 +3,10 @@ import type { Page, Route } from "@playwright/test";
 import { expect } from "./test";
 import { mockApi } from "./mock-api";
 import { makeMe } from "../../src/test/fake-api";
+import {
+  preparationLocations,
+  preparationStock,
+} from "../../src/inventory/transfers/new/preparation-fixtures";
 
 export const TRANSFER_ID = "15200000-0000-4000-8000-000000000001";
 export const TRANSFER_LINE = "15200000-0000-4000-8000-000000000002";
@@ -32,6 +36,7 @@ function transferEvent(
     device_time: SYNTHETIC_TIME,
     server_received_at: SYNTHETIC_TIME,
     declared_source_uuid: null,
+    source_lifecycle: null,
     operation_id: null,
     discrepancy_id: null,
     created_by: null,
@@ -45,6 +50,14 @@ function expectedLines(): Schemas["TransferLine"][] {
       lot_id: LOT_ID,
       lot_code: "L-001",
       piece_id: null,
+      piece_code: null,
+      piece_ordinal: null,
+      supply_label: "Synthetic supply",
+      unit: "piece",
+      origin_code: "WH-001",
+      origin_name: "Origin warehouse",
+      destination_code: "DST-001",
+      destination_name: "Destination warehouse",
       unit_version_id: UNIT_ID,
       quantity: "2",
       origin_version_id: crypto.randomUUID(),
@@ -68,6 +81,8 @@ function dispatchedTransfer(): Schemas["Transfer"] {
     events: [transferEvent("prepared", 1), dispatch],
     revision: 2,
     state: "dispatched",
+    lifecycle: "active",
+    source_lifecycles: [],
     outstanding: { [TRANSFER_LINE]: "2" },
     created_by: null,
     created_at: SYNTHETIC_TIME,
@@ -152,6 +167,32 @@ export class TransferMock {
     organization?: string;
   }[] = [];
   readonly reads: string[] = [];
+  prepareFixture(body: Schemas["PrepareTransferRequest"]) {
+    const line = body.lines[0];
+    const event = transferEvent("prepared", 1);
+    this.transfer = {
+      ...this.transfer,
+      code: body.code,
+      state: "prepared",
+      revision: 1,
+      origin_id: body.origin_id,
+      destination_id: body.destination_id,
+      events: [event],
+      lines: [
+        {
+          ...expectedLines()[0]!,
+          ...line,
+          id: TRANSFER_LINE,
+          lot_code: preparationStock.lot_code,
+          piece_code: preparationStock.piece_code,
+          piece_ordinal: preparationStock.piece_ordinal,
+          unit: preparationStock.unit,
+          supply_label: preparationStock.supply_label,
+        },
+      ],
+    };
+    return event;
+  }
   private record(route: Route) {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -254,6 +295,13 @@ export class TransferMock {
   }
   transfers = async (route: Route) => {
     const { method, path } = this.record(route);
+    if (method === "POST" && path === "/api/v1/transfers/")
+      return route.fulfill({
+        status: 201,
+        json: this.prepareFixture(
+          route.request().postDataJSON() as Schemas["PrepareTransferRequest"],
+        ),
+      });
     if (method === "POST" && path === `/api/v1/transfers/${TRANSFER_ID}/dispatch/`)
       return route.fulfill({
         status: 201,
@@ -269,9 +317,42 @@ export class TransferMock {
         ),
       });
     if (method !== "GET") throw new Error("Unsupported transfer fixture " + method + " " + path);
+    if (path === "/api/v1/transfers/preparation-locations/") {
+      const counterpart = new URL(route.request().url()).searchParams.get("counterpart");
+      return route.fulfill({
+        json: pageOf(preparationLocations.filter((row) => row.id !== counterpart)),
+      });
+    }
+    if (path === "/api/v1/transfers/preparation-stock/")
+      return route.fulfill({ json: pageOf([preparationStock]) });
+    if (path.endsWith("/resolve-code/")) {
+      const code = new URL(route.request().url()).searchParams.get("code");
+      const matches = this.transfer.lines
+        .filter(
+          (line) => code === line.lot_code || code === `wbf:1:paddle:${line.piece_code ?? ""}`,
+        )
+        .map((line) => ({
+          line_id: line.id,
+          lot_code: line.lot_code,
+          piece_code: line.piece_code,
+          piece_ordinal: line.piece_ordinal,
+          unit: line.unit,
+          supply_label: line.supply_label,
+          quantity: line.quantity,
+        }));
+      return route.fulfill({
+        json: {
+          status: matches.length === 0 ? "unknown" : "expected",
+          revision: this.transfer.revision,
+          matches,
+        },
+      });
+    }
     if (path === `/api/v1/transfers/${TRANSFER_ID}/`) return route.fulfill({ json: this.transfer });
     const code = new URL(route.request().url()).searchParams.get("code");
-    return route.fulfill({ json: pageOf(!code || code === TRANSFER_CODE ? [this.transfer] : []) });
+    return route.fulfill({
+      json: pageOf(!code || code === this.transfer.code ? [this.transfer] : []),
+    });
   };
   discrepancies = async (route: Route) => {
     const { method, path } = this.record(route);
@@ -319,6 +400,7 @@ export async function installTransferApi(page: Page, options: { isPrepared?: boo
     me: makeMe({
       permissions: [
         "transfer.read",
+        "transfer.create",
         "transfer.dispatch",
         "transfer.receive",
         "discrepancy.read",

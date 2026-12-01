@@ -63,9 +63,9 @@ test("R1 W12–W14: signed dispatch, missing receipt evidence, scanner focus and
   ).toBeVisible();
   await page.getByRole("link", { name: "Volver a la lista", exact: true }).click();
   await page.getByRole("link", { name: TRANSFER_CODE, exact: true }).click();
-  // Every line starts as arrived in full; the person only fixes what differs.
+  // Expected quantities stay separate until the operator captures a physical observation.
   const received = page.getByRole("textbox", { name: "Llegaron", exact: true });
-  await expect(received).toHaveValue("2");
+  await expect(received).toHaveValue("0");
   const commit = page.getByRole("button", { name: "Confirmar recepción", exact: true });
   await expect(commit).toHaveAttribute("aria-disabled", "true");
   await received.fill("1");
@@ -216,15 +216,8 @@ function contrast(first: string, second: string) {
   return (Math.max(left, right) + 0.05) / (Math.min(left, right) + 0.05);
 }
 async function expectScannerKeyboard(page: Page, language: Language) {
-  // The scanner is for pieces that were not on the list, so it sits in a disclosure.
-  const extras = page.getByRole("button", {
-    name: messages[language]["transfers.receive.extras"],
-    exact: true,
-  });
-  await extras.focus();
-  await page.keyboard.press("Enter");
   const scanner = page.getByRole("textbox", {
-    name: language === "en" ? "Scan manifest identity" : "Escanear identidad del manifiesto",
+    name: messages[language]["transfers.scan.label"],
     exact: true,
   });
   await scanner.focus();
@@ -260,6 +253,41 @@ async function expectScannerKeyboard(page: Page, language: Language) {
   await skipCamera("Shift+Tab");
   await expect(scanner).toBeFocused();
 }
+test("W12 preparation and W13 physical labels preserve exact selected identities", async ({
+  page,
+}) => {
+  await rememberPreferences(page, "light", "es-MX");
+  const server = await installTransferApi(page);
+  await page.goto("/inventory/transfers/new");
+  await page.getByRole("combobox", { name: "Sale de", exact: true }).click();
+  await page.getByRole("option", { name: "Origin warehouse · WH-337", exact: true }).click();
+  await page.getByRole("combobox", { name: "Llega a", exact: true }).click();
+  await page.getByRole("option", { name: "Destination warehouse · DST-337", exact: true }).click();
+  await page.getByRole("combobox", { name: "Lote de la línea 1", exact: true }).click();
+  await page.getByRole("option", { name: /OT-337/ }).click();
+  await page.getByRole("button", { name: "Preparar envío", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Firmar y despachar", exact: true })).toBeVisible();
+  await drawSignature(page);
+  await page.getByRole("button", { name: "Firmar y despachar", exact: true }).click();
+  const received = page.getByRole("textbox", { name: "Llegaron", exact: true });
+  await expect(received).toHaveValue("0");
+  const scanner = page.getByRole("textbox", { name: messages["es-MX"]["transfers.scan.label"] });
+  await scanner.fill("wbf:1:paddle:OT-337");
+  await scanner.press("Enter");
+  await expect(received).toHaveValue("1");
+  await expect(scanner).toBeFocused();
+  expect(server.reads.some((url) => url.includes("/resolve-code/"))).toBe(true);
+  expect(server.writes.find((write) => write.path === "/api/v1/transfers/")?.body).toMatchObject({
+    lines: [
+      {
+        lot_id: server.transfer.lines[0]?.lot_id,
+        piece_id: server.transfer.lines[0]?.piece_id,
+        unit_version_id: server.transfer.lines[0]?.unit_version_id,
+        quantity: "1",
+      },
+    ],
+  });
+});
 async function expectResolutionKeyboard(page: Page, language: Language) {
   await page
     .getByRole("combobox", { name: messages[language]["discrepancies.close.outcome"], exact: true })

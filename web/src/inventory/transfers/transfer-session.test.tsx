@@ -46,10 +46,7 @@ function receptionRoutes(current: () => Schemas["Transfer"]): FakeApiRoutes {
     [`GET /api/v1/transfers/${TRANSFER_ID}/`]: () => Response.json(current()),
   };
 }
-/**
- * The scanner now sits in the collapsed "something arrived that was not on the list" block: every
- * listed line already starts as "arrived as expected". Opens it (once) and returns the scan box.
- */
+/** The scanner stays visible for physical manifest labels and unknown observations. */
 async function openScanner() {
   const existing = screen.queryByRole("textbox", { name: es["transfers.scan.label"] });
   if (existing) return existing;
@@ -58,8 +55,11 @@ async function openScanner() {
   );
   return screen.findByRole("textbox", { name: es["transfers.scan.label"] });
 }
-/** Every listed line already starts as "arrived as expected": signing is what captures input. */
+/** Capture the actual quantity before signing; the expected manifest never precredits scans. */
 async function signReception(user: ReturnType<typeof userEvent.setup>) {
+  const quantity = await receivedField();
+  await user.clear(quantity);
+  await user.type(quantity, "1");
   await user.click(await screen.findByRole("button", { name: "Firmar" }));
 }
 /** What the person sees as received for the single line of the shipment. */
@@ -447,8 +447,8 @@ test.each(["deniedRead", "revokedAction"] as const)(
       await app.queryClient.refetchQueries({ queryKey: ["me"] });
     });
     await openScanner();
-    // The draft starts again from "arrived as expected" and the captured signature is gone.
-    expect((await receivedField()).value).toBe("1");
+    // A retired draft starts with no observations and the captured signature is gone.
+    expect((await receivedField()).value).toBe("0");
     expect(
       screen
         .getByRole("button", { name: es["transfers.action.receive"] })

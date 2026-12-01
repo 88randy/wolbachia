@@ -1,13 +1,12 @@
 import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
-import { TextField } from "../../forms/TextField";
+import { ReceptionQuantity } from "./ReceptionQuantity";
 import { StatusPill } from "../../ui/StatusPill";
 import { useLanguage } from "../../i18n/use-language";
-import { nameOrDash } from "../../lookups/use-reference-names";
+import { manifestLineLabel } from "./transfer-identities";
 import { formatInventoryQuantity } from "../format-inventory-quantity";
-import { receivedUnits } from "./transfer-reception";
-import { quantityText } from "./transfer-quantities";
+
 import type { TransferScope } from "./transfer-query";
 import type { useTransferReception } from "./use-transfer-reception";
 import { ReceptionMissingPhoto } from "./ReceptionMissingPhoto";
@@ -24,7 +23,7 @@ export function ReceptionLine(props: ReceptionLineProps) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { line, model } = props;
-  const received = quantityText(receivedUnits(model.draft, line.id));
+
   const missing = model.missing.find((entry) => entry.line_id === line.id);
   const format = (value: string) => formatInventoryQuantity(value, language);
   return (
@@ -33,21 +32,12 @@ export function ReceptionLine(props: ReceptionLineProps) {
     >
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,10rem)] items-end gap-x-5 gap-y-2">
         <div className="min-w-0">
-          <p className="m-0 text-sm font-semibold text-ink">{nameOrDash(line.lot_code)}</p>
+          <p className="m-0 text-sm font-semibold text-ink">{manifestLineLabel(line, t)}</p>
           <p className="m-0 text-[13px] text-ink-2">
             {t("transfers.receive.expected", { quantity: format(line.quantity) })}
           </p>
         </div>
-        <TextField
-          id={`received-${line.id}`}
-          label={t("transfers.receive.received")}
-          inputMode="decimal"
-          value={received}
-          disabled={props.isBlocked}
-          onChange={(event) => {
-            if (props.transfer) model.setReceived(props.transfer, line.id, event.target.value);
-          }}
-        />
+        <ReceptionQuantity {...props} />
       </div>
       {missing && (
         <StatusPill tone="warning">

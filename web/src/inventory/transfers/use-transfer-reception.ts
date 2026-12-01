@@ -5,8 +5,8 @@ import type { TransferRecordProps } from "./TransferRecord";
 import { useReceptionDraft } from "./use-reception-draft";
 import { useReceptionScanner } from "./use-reception-scanner";
 export function useTransferReception({ scope, transfer, memory }: TransferRecordProps) {
-  const reception = useReceptionDraft(memory, transfer);
-  const scanner = useReceptionScanner(transfer, reception);
+  const reception = useReceptionDraft(memory);
+  const scanner = useReceptionScanner(scope, transfer, reception);
   const write = useTransferWrite(scope, memory);
   useEffect(() => {
     if (write.result) scanner.scanner.current?.focus();
