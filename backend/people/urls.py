@@ -6,6 +6,7 @@ from people.views import (
     CertificationViewSet,
     EligibilityViewSet,
     EvaluationViewSet,
+    NoticeOutcomeViewSet,
     NoticePolicyViewSet,
     RequirementViewSet,
     RubricViewSet,
@@ -74,6 +75,16 @@ urlpatterns = [
         name="evaluations",
     ),
     path(
+        "evaluations/<uuid:pk>/",
+        EvaluationViewSet.as_view({"get": "retrieve"}),
+        name="evaluation-detail",
+    ),
+    path(
+        "evaluations/<uuid:pk>/correction-frame/",
+        EvaluationViewSet.as_view({"get": "correction_frame"}),
+        name="evaluation-correction-frame",
+    ),
+    path(
         "evaluations/<uuid:pk>/revisions/",
         EvaluationViewSet.as_view({"post": "revise"}),
         name="evaluation-revise",
@@ -87,6 +98,11 @@ urlpatterns = [
         "evaluations/<uuid:pk>/attempts/",
         EvaluationViewSet.as_view({"get": "attempts"}),
         name="evaluation-attempts",
+    ),
+    path(
+        "users/<uuid:subject_id>/evaluation-notices/",
+        NoticeOutcomeViewSet.as_view({"get": "list"}),
+        name="evaluation-notice-outcomes",
     ),
     path(
         "users/<uuid:subject_id>/eligibility/",

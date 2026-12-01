@@ -1,6 +1,7 @@
 """Immutable qualification, evaluation and truthful publication facts."""
 
-from typing import ClassVar
+from datetime import datetime
+from typing import Any, ClassVar
 from uuid import UUID
 
 from django.conf import settings
@@ -151,6 +152,8 @@ class EvaluationRubricVersion(PeopleRecord):
 
 class Evaluation(ContextRecord):
     _current_attempt_id: UUID
+    _read_revision: int
+    _is_voided: bool
     subject = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
@@ -240,6 +243,14 @@ class EvaluationNoticePolicyVersion(ContextRecord):
 
 
 class TrainingNoticeCause(ImmutableMixin, OrgScopedModel):
+    # Read annotations of `people.notice_outcomes.subject_causes`; never columns.
+    _status: str | None
+    _last_observed_at: datetime | None
+    _latest_assessment: dict[str, Any] | None
+    _latest_not_published: bool | None
+    _has_intent: bool
+    _route_revision: int
+    _route_policy_ids: list[str] | None
     kind = models.CharField(
         max_length=32,
         choices=[

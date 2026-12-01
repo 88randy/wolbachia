@@ -6,6 +6,7 @@ from uuid import UUID
 
 from django.db.models import QuerySet
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, viewsets
 from rest_framework.permissions import IsAuthenticated
@@ -22,6 +23,7 @@ from organizations.services import effective_scope
 from people import models, selectors
 from people import serializers as wire
 from people.eligibility import AssessmentQuery, assess_training_eligibility
+from people.notice_outcomes import authorized_notice_outcomes
 from people.permissions import (
     EVALUATION_CREATE,
     EVALUATION_READ,
@@ -366,12 +368,15 @@ class EvaluationViewSet(PeopleViewSet):
         "revise": (EVALUATION_CREATE,),
         "void": (EVALUATION_CREATE,),
         "attempts": (EVALUATION_READ,),
+        "retrieve": (EVALUATION_READ,),
+        "correction_frame": (EVALUATION_CREATE,),
     }
 
     def get_queryset(self) -> QuerySet[models.Evaluation]:
         if getattr(self, "swagger_fake_view", False):
             return models.Evaluation.objects.none()
-        return selectors.scoped_evaluations(actor_from_request(self.request), EVALUATION_READ)
+        rows = selectors.scoped_evaluations(actor_from_request(self.request), EVALUATION_READ)
+        return rows.select_related("rubric_version__rubric") if self.action == "retrieve" else rows
 
     def get_serializer_context(self) -> dict[str, Any]:
         return {**super().get_serializer_context(), "attempts": getattr(self, "read_attempts", {})}
@@ -409,6 +414,28 @@ class EvaluationViewSet(PeopleViewSet):
             request, CommandRoute("evaluation.void", wire.EvaluationVoidSerializer, pk)
         )
 
+    @extend_schema(responses=wire.EvaluationDetailSerializer)
+    def retrieve(self, request: Request, pk: UUID) -> Response:
+        parent = self.get_object()
+        self.read_attempts = selectors.read_attempts([parent])
+        return Response(
+            wire.EvaluationDetailSerializer(parent, context=self.get_serializer_context()).data
+        )
+
+    @extend_schema(responses=wire.EvaluationCorrectionFrameSerializer)
+    def correction_frame(self, request: Request, pk: UUID) -> Response:
+        """Both actions must cover the original context, as the revise/void commands require."""
+        # Not get_object(): a missing create grant over this context must be the opaque 404.
+        parent = get_object_or_404(self.get_queryset(), pk=pk)
+        require_contexts(
+            actor_from_request(request),
+            EVALUATION_CREATE,
+            (PeopleContext(parent.center_id, parent.quadrant_id),),
+        )
+        return Response(
+            wire.EvaluationCorrectionFrameSerializer(selectors.correction_frame(parent)).data
+        )
+
     @extend_schema(responses=wire.EvaluationAttemptReadSerializer(many=True))
     def attempts(self, request: Request, pk: UUID) -> Response:
         parent = self.get_object()
@@ -419,6 +446,25 @@ class EvaluationViewSet(PeopleViewSet):
             models.EvaluationAttempt.objects.filter(evaluation=parent)
             .select_related("completion")
             .order_by(*self.ordering)
+        )
+
+
+class NoticeOutcomeViewSet(PeopleViewSet):
+    serializer_class = wire.NoticeOutcomeReadSerializer
+    permission_options = {"list": (EVALUATION_READ,)}
+    filter_backends: list[Any] = []
+    filter_serializer_class = wire.NoticeOutcomeFilterSerializer
+
+    @extend_schema(responses=wire.NoticeOutcomeReadSerializer(many=True))
+    def list(  # type: ignore[override]  # the subject comes from the route
+        self, request: Request, subject_id: UUID
+    ) -> Response:
+        self.filters()
+        actor = actor_from_request(request)
+        selectors.historical_subject(actor, subject_id)
+        rows = authorized_notice_outcomes(actor.organization, current_scope(actor), subject_id)
+        return self.get_paginated_response(
+            self.get_serializer(self.paginate_queryset(rows), many=True).data
         )
 
 

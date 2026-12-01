@@ -396,7 +396,7 @@ def test_completion_notice_routing_is_current_before_deferred_reassessment_and_e
         {
             **successor,
             "expected_revision": 1,
-            "expected_completion_sequence": 6,
+            "expected_completion_sequence": 7,
             "reason_code": "other",
             "reason": "Correct synthetic observation",
         },
@@ -412,7 +412,7 @@ def test_completion_notice_routing_is_current_before_deferred_reassessment_and_e
         "evaluation.void",
         {
             "expected_revision": 2,
-            "expected_completion_sequence": 7,
+            "expected_completion_sequence": 8,
             "reason_code": "other",
             "reason": "Void retained synthetic observation",
         },

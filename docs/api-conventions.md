@@ -518,6 +518,37 @@ lists accept center/quadrant, training_version and proof; requirement and notice
 policy lists accept center/quadrant. Known filters from another route return a
 typed unsupported_filter400 and are absent from that route's OpenAPI parameters.
 
+#334 adds three private evaluation.read frames; none takes a lock, so none can answer 429.
+`GET /evaluations/{id}/` returns the evaluation parent (current attempt, void) with
+its pinned original `rubric_version` content (id, version, weights, pass_threshold,
+critical_checks, rubric code/name), independent of any list page or later rubric
+version. `GET /evaluations/{id}/correction-frame/` additionally needs evaluation.create
+over the same original context and returns `expected_revision`,
+`expected_completion_sequence` (subject-global, so it may exceed every visible row and
+reveals only that completion state changed somewhere; 0 when none exists) and
+`is_voided` for `/revisions/` and `/void/`. That value is a CAS token: it grows on every
+change of the subject's completion state, i.e. a new completion, a void of a completed
+attempt and a revision of a completed attempt to incomplete, in any context. The commands
+conflict (`stale_completion_sequence`) on any other value. Foreign and unknown ids and
+a missing evaluation.create grant over the context are `404`; no evaluation.create
+anywhere, or an operational training.read holder, gets `403`.
+`GET /users/{subject_id}/evaluation-notices/` pages the subject's third-adverse causes
+under evaluation.read and accepts no filters (a known filter of another route is a
+`400 unsupported_filter`). A row exists only when ONE grant covers the contexts of every
+fact it projects (cause, trigger, routed policy versions, latest observation; a
+`superseded` outcome also inherits the contexts of every completion since the episode
+began, because the superseding fact is not retained), and it is
+absent from `count` otherwise. `is_current`/`adverse_count` are non-null only on the
+current cause and only when that grant also covers every completion of the current
+episode; otherwise null, so an adverse or pass result in an unseen context is not
+observable. Rows pin the trigger completion (sequence, attempt, evaluation,
+rubric_version, context), routing (`route_revision`, `policy_version_ids`),
+`has_intent` and the latest observed `outcome`: `pending` (no observation yet),
+`recipient_unconfigured`, `recipient_unavailable`, `delivery_unavailable` (absent
+transport) or `superseded`. `is_published` is true only for a latest publication
+proven delivered; none exists today. No recipient identity is exposed. Certificate-expiry
+causes are not part of this projection.
+
 `GET /users/{id}/eligibility/?action=&center=&quadrant=&at=` is factual qualification
 under current training.read. Retrospective/future queries never mint capture proof
 or release permission. Genuine self DeviceBearer bootstrap/changes can publish

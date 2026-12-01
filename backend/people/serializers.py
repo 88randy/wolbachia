@@ -26,6 +26,7 @@ from people.models import (
     Training,
     TrainingVersion,
 )
+from people.notice_outcomes import NOTICE_OUTCOMES
 from people.notices import NOTICE_BATCH_LIMIT
 from people.policy import DEFAULT_PASS_THRESHOLD, DEFAULT_WEIGHTS, RubricPolicy
 
@@ -427,6 +428,68 @@ class EvaluationReadSerializer(OrgScopedModelSerializer):
             "current",
             "void",
         ]
+
+
+class EvaluationRubricProvenanceSerializer(RubricVersionReadSerializer):
+    rubric_code = serializers.CharField(source="rubric.code", read_only=True)
+    rubric_name = serializers.CharField(source="rubric.name", read_only=True)
+
+    class Meta(RubricVersionReadSerializer.Meta):
+        fields = [*RubricVersionReadSerializer.Meta.fields, "rubric_code", "rubric_name"]
+
+
+class EvaluationDetailSerializer(EvaluationReadSerializer):
+    """The evaluation parent with its pinned original rubric version content."""
+
+    rubric_version = EvaluationRubricProvenanceSerializer(read_only=True)
+
+    class Meta(EvaluationReadSerializer.Meta):
+        fields = [*EvaluationReadSerializer.Meta.fields, "rubric_version"]
+
+
+class EvaluationCorrectionFrameSerializer(serializers.Serializer[Any]):
+    evaluation_id = serializers.UUIDField()
+    expected_revision = serializers.IntegerField(min_value=0)
+    expected_completion_sequence = serializers.IntegerField(min_value=0)
+    is_voided = serializers.BooleanField()
+
+
+class NoticeOutcomeFilterSerializer(serializers.Serializer[Any]):
+    """No filters: a known filter of another route is refused as unsupported_filter."""
+
+
+class NoticeContextSerializer(serializers.Serializer[Any]):
+    center_id = serializers.UUIDField()
+    quadrant_id = serializers.UUIDField(allow_null=True)
+
+
+class NoticeTriggerSerializer(serializers.Serializer[Any]):
+    completion_sequence = serializers.IntegerField(min_value=1)
+    attempt_id = serializers.UUIDField()
+    evaluation_id = serializers.UUIDField()
+    rubric_version_id = serializers.UUIDField()
+    center_id = serializers.UUIDField()
+    quadrant_id = serializers.UUIDField(allow_null=True)
+
+
+class NoticeOutcomeReadSerializer(serializers.Serializer[Any]):
+    """Cause, durable intent and observed outcome stay distinct; no recipient identity."""
+
+    id = serializers.UUIDField()
+    subject_id = serializers.UUIDField()
+    created_at = serializers.DateTimeField()
+    # Null unless this is the current cause and the reader also covers its whole episode.
+    is_current = serializers.BooleanField(allow_null=True)
+    adverse_count = serializers.IntegerField(min_value=0, allow_null=True)
+    episode_start_sequence = serializers.IntegerField(min_value=1)
+    trigger = NoticeTriggerSerializer()
+    contexts = NoticeContextSerializer(many=True)
+    policy_version_ids = serializers.ListField(child=serializers.UUIDField())
+    route_revision = serializers.IntegerField(min_value=0)
+    has_intent = serializers.BooleanField()
+    outcome = serializers.ChoiceField(choices=NOTICE_OUTCOMES)
+    observed_at = serializers.DateTimeField(allow_null=True)
+    is_published = serializers.BooleanField()
 
 
 class NoticePolicyReadSerializer(OrgScopedModelSerializer):
