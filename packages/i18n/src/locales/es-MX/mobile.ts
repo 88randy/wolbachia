@@ -1383,6 +1383,8 @@ export const mobile = {
   "mobile.map.closePoint": "Cerrar punto",
   "mobile.map.nextPoint": "Siguiente punto",
   "mobile.map.dueDate": "Fecha prevista: {value}",
+  "mobile.map.dueToday": "hoy",
+  "mobile.map.dueYesterday": "ayer",
   "mobile.map.ovitrap": "Ovitrampa: {code}",
   "mobile.map.noOvitrap": "Código de ovitrampa no disponible",
   "mobile.map.dueDateUnknown": "Fecha prevista no disponible",

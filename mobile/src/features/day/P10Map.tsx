@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import { useLocale, useT } from "../../i18n/I18nProvider.tsx";
+import { useT } from "../../i18n/I18nProvider.tsx";
 import { MapView } from "../../maps/MapView.tsx";
 import type { MapPoint, MapZone } from "../../maps/map-types.ts";
 import { useOwnTrack } from "../track/use-own-track.ts";
@@ -71,7 +71,6 @@ export function P10Map({ model, points, zones, isEmptyDay }: Props) {
 
 function useP10Presentation({ model, points, zones, isEmptyDay }: Props) {
   const t = useT();
-  const locale = useLocale();
   const locate = useLocateDay(model);
   const track = useOwnTrack();
   const { popToRoot } = useNavigation();
@@ -80,11 +79,11 @@ function useP10Presentation({ model, points, zones, isEmptyDay }: Props) {
     isOutsideMapZones([model.location.fix.lng, model.location.fix.lat], zones);
   const markedPoints = useMemo(
     () =>
-      withRelativeMapDates(points, { today: model.today, locale }).map((point) => ({
+      withRelativeMapDates(points, { today: model.today, t }).map((point) => ({
         ...point,
         isNext: point.id === model.nextTask?.task.id,
       })),
-    [points, model.nextTask?.task.id, model.today, locale],
+    [points, model.nextTask?.task.id, model.today, t],
   );
   const lines = useMemo(() => [track], [track]);
   const emptyMessage = isEmptyDay ? t("mobile.map.emptyDay") : undefined;
