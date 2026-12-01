@@ -193,7 +193,10 @@ def sample_snapshot(sample: WolbachiaSample) -> dict[str, Any]:
     attempts = [attempt_snapshot(attempt) for attempt in sample.attempts.all()]
     latest = attempts[-1] if attempts else None
     selected = latest if latest is not None and latest["status"] == "valid" else None
-    eligible = selected is not None and is_effective(sample.event)
+    source_is_effective = getattr(sample, "has_effective_source", None)
+    eligible = selected is not None and (
+        source_is_effective if source_is_effective is not None else is_effective(sample.event)
+    )
     receipt = getattr(sample, "receipt", None)
     result_status = (
         "missing" if latest is None else (latest["result"] if selected else latest["status"])

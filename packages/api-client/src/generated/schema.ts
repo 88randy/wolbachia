@@ -1234,6 +1234,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboards/prevalence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["dashboards_prevalence_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data-transfers/": {
         parameters: {
             query?: never;
@@ -9675,6 +9701,11 @@ export interface components {
             charts: components["schemas"]["Chart"][];
             notes: components["schemas"]["Label"][];
         };
+        /**
+         * @description * `prevalence` - prevalence
+         * @enum {string}
+         */
+        DashboardEnum: "prevalence";
         DashboardFilters: {
             /** Format: date */
             date_from: string;
@@ -15133,6 +15164,68 @@ export interface components {
         PreparedIntentOutcome: {
             intent: components["schemas"]["SupplyIntent"];
         };
+        PrevalenceDashboard: {
+            /** Format: date-time */
+            cutoff: string;
+            filters: components["schemas"]["DashboardFilters"];
+            metric: components["schemas"]["PrevalenceMetric"];
+            series: components["schemas"]["PrevalencePeriod"][];
+        };
+        PrevalenceExclusions: {
+            invalid: number;
+            disputed: number;
+            unreceived: number;
+            missing_result: number;
+            voided: number;
+            unapplied: number;
+        };
+        PrevalenceLinks: {
+            dashboard: components["schemas"]["DashboardEnum"];
+            /** Format: date */
+            date_from: string;
+            /** Format: date */
+            date_to: string;
+            /** Format: uuid */
+            center?: string;
+            /** Format: uuid */
+            quadrant?: string;
+            result_status: components["schemas"]["PrevalenceLinksResultStatusEnum"];
+        };
+        /**
+         * @description * `valid` - valid
+         *     * `positive` - positive
+         * @enum {string}
+         */
+        PrevalenceLinksResultStatusEnum: "valid" | "positive";
+        PrevalenceMetric: {
+            /** Format: double */
+            value: number | null;
+            unit: string;
+            numerator: number;
+            denominator: number;
+            n: number;
+            reason: string | null;
+            exclusions: components["schemas"]["PrevalenceExclusions"];
+            bands: unknown[];
+            partial: boolean;
+            /** Format: date-time */
+            cutoff: string;
+            link_filters: components["schemas"]["PrevalenceLinks"];
+            numerator_link_filters: components["schemas"]["PrevalenceLinks"];
+            confidence_interval: components["schemas"]["WilsonInterval"];
+            internal_target: components["schemas"]["PrevalenceTarget"];
+        };
+        PrevalencePeriod: {
+            /** Format: date */
+            period: string;
+            metric: components["schemas"]["PrevalenceMetric"];
+        };
+        PrevalenceTarget: {
+            value: number;
+            unit: string;
+            informational: boolean;
+            version: string;
+        };
         PreviewRequestRequest: {
             /** Format: uuid */
             upload_id: string;
@@ -16472,15 +16565,6 @@ export interface components {
             readonly voided_by_name?: string | null;
         };
         /**
-         * @description * `missing` - missing
-         *     * `invalid` - invalid
-         *     * `disputed` - disputed
-         *     * `positive` - positive
-         *     * `negative` - negative
-         * @enum {string}
-         */
-        ResultStatusEnum: "missing" | "invalid" | "disputed" | "positive" | "negative";
-        /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
          *     Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
@@ -17123,10 +17207,19 @@ export interface components {
             receipt: components["schemas"]["SampleReceipt"] | null;
             attempts: components["schemas"]["SampleAttempt"][];
             selected_valid_result: components["schemas"]["SampleAttempt"] | null;
-            result_status: components["schemas"]["ResultStatusEnum"];
+            result_status: components["schemas"]["SampleSnapshotResultStatusEnum"];
             numerator_eligible: boolean;
             denominator_eligible: boolean;
         };
+        /**
+         * @description * `missing` - missing
+         *     * `invalid` - invalid
+         *     * `disputed` - disputed
+         *     * `positive` - positive
+         *     * `negative` - negative
+         * @enum {string}
+         */
+        SampleSnapshotResultStatusEnum: "missing" | "invalid" | "disputed" | "positive" | "negative";
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -18832,6 +18925,15 @@ export interface components {
         WeekQueryRequest: {
             /** Format: date */
             week: string;
+        };
+        WilsonInterval: {
+            method: string;
+            /** Format: double */
+            level: number;
+            /** Format: double */
+            lower: number | null;
+            /** Format: double */
+            upper: number | null;
         };
         /**
          * @description * `valid` - valid
@@ -21375,6 +21477,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["W53Dashboard"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    dashboards_prevalence_retrieve: {
+        parameters: {
+            query?: {
+                center?: string;
+                date_from?: string;
+                date_to?: string;
+                /**
+                 * @description * `day` - day
+                 *     * `week` - week
+                 */
+                granularity?: "day" | "week";
+                quadrant?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrevalenceDashboard"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -33672,6 +33815,10 @@ export interface operations {
                 center?: string;
                 /** @description Exact human code of the resource (for example `OV-010`); returns 0 or 1 results. Blank values are rejected. */
                 code?: string;
+                /** @description * `prevalence` - prevalence */
+                dashboard?: "prevalence";
+                date_from?: string;
+                date_to?: string;
                 include_voided?: boolean;
                 /** @description Comma-separated fields: code, created_at, device_time, id. Prefix with - for descending. Unsupported or blank terms return 400. Ties use id ascending. */
                 ordering?: string;
@@ -33681,6 +33828,18 @@ export interface operations {
                 page_size?: number;
                 pending_result?: boolean;
                 quadrant?: string;
+                /**
+                 * @description * `valid` - valid
+                 *     * `positive` - positive
+                 *     * `negative` - negative
+                 *     * `invalid` - invalid
+                 *     * `disputed` - disputed
+                 *     * `unreceived` - unreceived
+                 *     * `missing_result` - missing_result
+                 *     * `voided` - voided
+                 *     * `unapplied` - unapplied
+                 */
+                result_status?: "valid" | "positive" | "negative" | "invalid" | "disputed" | "unreceived" | "missing_result" | "voided" | "unapplied";
                 /** @description Case-insensitive search across: code. */
                 search?: string;
             };

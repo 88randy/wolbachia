@@ -65,6 +65,29 @@ Owning acceptance tests: `tests/test_lab_samples_b_21.py`. API documentation:
 [API conventions](../../../../docs/api-conventions.md) and
 [sync](../../../../docs/sync.md).
 
+## Prevalence drill-down (#122)
+
+`GET /api/v1/wolbachia-samples/?dashboard=prevalence&date_from=YYYY-MM-DD&date_to=YYYY-MM-DD`
+uses the same population as `/api/v1/dashboards/prevalence/`. The inclusive local
+date window is required and limited to 366 days. Optional `center` and `quadrant`
+filters intersect. Both `sample.read` and `analytics.wolbachia.read` must cover the
+retained sample and its real reading, lot or release source; each action needs one
+complete paired grant. Foreign or inaccessible area filters return `404`.
+
+The optional `result_status` facet accepts `valid`, `positive`, `negative`,
+`invalid`, `disputed`, `unreceived`, `missing_result`, `voided` and `unapplied`.
+`valid` contains positive and negative samples only. Source void/unapplied states
+take precedence; among effective samples, absence of reception precedes attempt
+classification. The latest explicit attempt supplies the result. Missing attempts,
+invalid and disputed results enter neither numerator nor denominator. Omitting the
+facet includes the entire authorized cohort, including disclosed exclusions.
+
+These date/result filters require the explicit dashboard flag and cannot combine
+with `pending_result=true` or `include_voided=true`. Ordinary sample reads retain
+their existing filters, permissions and response shape. Drill-downs retain normal
+code/search/ordering and page filters; these additional user filters narrow the
+returned cohort. Reads describe current facts and are not frozen report snapshots.
+
 UIEB shipments (#118) consume this same canonical sample, including release-backed
 collections. `source_ref` is `{kind: reading|lot|release, id: UUID}`; there is no
 separate identity writer or inventory reception-location assumption. Shipment

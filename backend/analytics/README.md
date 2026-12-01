@@ -4,6 +4,34 @@ Read-only dashboards use `analytics.*.read` and the exact paired center/quadrant
 grant of the requested action. The legacy `/api/v1/analytics/entomology/` response
 and formulas remain unchanged.
 
+## B-26 prevalence (#122, partial delivery)
+
+`GET /api/v1/dashboards/prevalence/` adds the typed figure contract for W54.
+It requires both `analytics.wolbachia.read` and `sample.read`; each independently
+covers the retained sample and its genuine Reading/Lot/Release source with a
+complete paired grant. The same classified SQL population powers the compatible
+`/wolbachia-samples/?dashboard=prevalence` drill-down before filtering and paging.
+
+The response contains a total `metric` and `series:[{period,metric}]` over
+inclusive organization-local dates, grouped by day or ISO/MMWR week. Every figure
+includes percent value, positive/tested numerator/denominator, `n`, explicit
+exclusions, neutral empty bands, partial state, observation cutoff, exact source
+filters, Wilson 95% bounds and the informational OP10 80% target. Empty buckets
+are unknown; valid negatives produce real zero. A repeat uses only its current
+attempt. Classification distinguishes voided/unapplied, unreceived, received with
+no attempt, invalid and disputed. No current aggregate is a frozen report.
+
+See [API conventions](../../docs/api-conventions.md#prevalence-read-model-b-26-122-partial-delivery)
+for the complete wire and [initial audit](../../docs/dashboard-read-models.md)
+for the remaining B-26 scope. #411 owns persisted bands and #414 owns full W53;
+no parallel policy storage, B-23 data, larval index or pending pupal formula is added.
+The new contract does not replace existing legacy analytics response shapes.
+
+Focused tests: `test_analytics_prevalence_122.py` and
+`test_prevalence_samples_122.py`, together with existing W53, analytics and B-21
+tests. Use isolated compose project `wolbachia-122` and its verified free port;
+this delivery used `55438`. Remove its stack/volume with `down -v` after testing.
+
 ## W53 laboratory dashboard
 
 `GET /api/v1/dashboards/entomology/?week=&center=&quadrant=&page=&page_size=`

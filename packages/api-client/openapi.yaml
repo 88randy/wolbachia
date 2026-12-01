@@ -3290,6 +3290,75 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/dashboards/prevalence/:
+    get:
+      operationId: dashboards_prevalence_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: center
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: granularity
+        schema:
+          enum:
+          - day
+          - week
+          type: string
+          default: week
+          minLength: 1
+        description: |-
+          * `day` - day
+          * `week` - week
+      - in: query
+        name: quadrant
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - dashboards
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrevalenceDashboard'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/data-transfers/:
     get:
       operationId: data_transfers_list
@@ -20626,6 +20695,24 @@ paths:
           type: string
           maxLength: 50
       - in: query
+        name: dashboard
+        schema:
+          enum:
+          - prevalence
+          type: string
+          minLength: 1
+        description: '* `prevalence` - prevalence'
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
         name: include_voided
         schema:
           type: boolean
@@ -20660,6 +20747,31 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: result_status
+        schema:
+          enum:
+          - valid
+          - positive
+          - negative
+          - invalid
+          - disputed
+          - unreceived
+          - missing_result
+          - voided
+          - unapplied
+          type: string
+          minLength: 1
+        description: |-
+          * `valid` - valid
+          * `positive` - positive
+          * `negative` - negative
+          * `invalid` - invalid
+          * `disputed` - disputed
+          * `unreceived` - unreceived
+          * `missing_result` - missing_result
+          * `voided` - voided
+          * `unapplied` - unapplied
       - name: search
         required: false
         in: query
@@ -24726,6 +24838,11 @@ components:
       - filters
       - indicators
       - notes
+    DashboardEnum:
+      enum:
+      - prevalence
+      type: string
+      description: '* `prevalence` - prevalence'
     DashboardFilters:
       type: object
       properties:
@@ -36672,6 +36789,167 @@ components:
           $ref: '#/components/schemas/SupplyIntent'
       required:
       - intent
+    PrevalenceDashboard:
+      type: object
+      properties:
+        cutoff:
+          type: string
+          format: date-time
+        filters:
+          $ref: '#/components/schemas/DashboardFilters'
+        metric:
+          $ref: '#/components/schemas/PrevalenceMetric'
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrevalencePeriod'
+      required:
+      - cutoff
+      - filters
+      - metric
+      - series
+    PrevalenceExclusions:
+      type: object
+      properties:
+        invalid:
+          type: integer
+          minimum: 0
+        disputed:
+          type: integer
+          minimum: 0
+        unreceived:
+          type: integer
+          minimum: 0
+        missing_result:
+          type: integer
+          minimum: 0
+        voided:
+          type: integer
+          minimum: 0
+        unapplied:
+          type: integer
+          minimum: 0
+      required:
+      - disputed
+      - invalid
+      - missing_result
+      - unapplied
+      - unreceived
+      - voided
+    PrevalenceLinks:
+      type: object
+      properties:
+        dashboard:
+          $ref: '#/components/schemas/DashboardEnum'
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+        center:
+          type: string
+          format: uuid
+        quadrant:
+          type: string
+          format: uuid
+        result_status:
+          $ref: '#/components/schemas/PrevalenceLinksResultStatusEnum'
+      required:
+      - dashboard
+      - date_from
+      - date_to
+      - result_status
+    PrevalenceLinksResultStatusEnum:
+      enum:
+      - valid
+      - positive
+      type: string
+      description: |-
+        * `valid` - valid
+        * `positive` - positive
+    PrevalenceMetric:
+      type: object
+      properties:
+        value:
+          type: number
+          format: double
+          nullable: true
+        unit:
+          type: string
+        numerator:
+          type: integer
+          minimum: 0
+        denominator:
+          type: integer
+          minimum: 0
+        n:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          nullable: true
+        exclusions:
+          $ref: '#/components/schemas/PrevalenceExclusions'
+        bands:
+          type: array
+          items: {}
+          maxItems: 0
+        partial:
+          type: boolean
+        cutoff:
+          type: string
+          format: date-time
+        link_filters:
+          $ref: '#/components/schemas/PrevalenceLinks'
+        numerator_link_filters:
+          $ref: '#/components/schemas/PrevalenceLinks'
+        confidence_interval:
+          $ref: '#/components/schemas/WilsonInterval'
+        internal_target:
+          $ref: '#/components/schemas/PrevalenceTarget'
+      required:
+      - bands
+      - confidence_interval
+      - cutoff
+      - denominator
+      - exclusions
+      - internal_target
+      - link_filters
+      - n
+      - numerator
+      - numerator_link_filters
+      - partial
+      - reason
+      - unit
+      - value
+    PrevalencePeriod:
+      type: object
+      properties:
+        period:
+          type: string
+          format: date
+        metric:
+          $ref: '#/components/schemas/PrevalenceMetric'
+      required:
+      - metric
+      - period
+    PrevalenceTarget:
+      type: object
+      properties:
+        value:
+          type: integer
+        unit:
+          type: string
+        informational:
+          type: boolean
+        version:
+          type: string
+      required:
+      - informational
+      - unit
+      - value
+      - version
     PreviewRequestRequest:
       type: object
       properties:
@@ -39928,20 +40206,6 @@ components:
       - void_reason_code
       - voided_at
       - voided_by
-    ResultStatusEnum:
-      enum:
-      - missing
-      - invalid
-      - disputed
-      - positive
-      - negative
-      type: string
-      description: |-
-        * `missing` - missing
-        * `invalid` - invalid
-        * `disputed` - disputed
-        * `positive` - positive
-        * `negative` - negative
     RetainedLocation:
       type: object
       description: |-
@@ -41454,7 +41718,7 @@ components:
           - $ref: '#/components/schemas/SampleAttempt'
           nullable: true
         result_status:
-          $ref: '#/components/schemas/ResultStatusEnum'
+          $ref: '#/components/schemas/SampleSnapshotResultStatusEnum'
         numerator_eligible:
           type: boolean
         denominator_eligible:
@@ -41486,6 +41750,20 @@ components:
       - server_received_at
       - source_provenance
       - voided
+    SampleSnapshotResultStatusEnum:
+      enum:
+      - missing
+      - invalid
+      - disputed
+      - positive
+      - negative
+      type: string
+      description: |-
+        * `missing` - missing
+        * `invalid` - invalid
+        * `disputed` - disputed
+        * `positive` - positive
+        * `negative` - negative
     SamplingPoint:
       type: object
       description: |-
@@ -45594,6 +45872,27 @@ components:
           format: date
       required:
       - week
+    WilsonInterval:
+      type: object
+      properties:
+        method:
+          type: string
+        level:
+          type: number
+          format: double
+        lower:
+          type: number
+          format: double
+          nullable: true
+        upper:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - level
+      - lower
+      - method
+      - upper
     WolbachiaAttemptStatusEnum:
       enum:
       - valid

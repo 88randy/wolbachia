@@ -4,8 +4,10 @@ from typing import Any
 
 from rest_framework import serializers
 
+from core.exceptions import FieldValidationError
 from lab.samples.payloads import CollectSampleSerializer as CollectSampleSerializer
 from lab.samples.payloads import SampleResultSerializer as SampleResultSerializer
+from lab.samples.prevalence import PREVALENCE_STATUSES, validate_prevalence_range
 from lab.serializers import LabMethodPinSerializer
 
 
@@ -14,6 +16,20 @@ class SampleQuerySerializer(serializers.Serializer[Any]):
     quadrant = serializers.UUIDField(required=False)
     include_voided = serializers.BooleanField(required=False, default=False)
     pending_result = serializers.BooleanField(required=False, default=False)
+    dashboard = serializers.ChoiceField(choices=["prevalence"], required=False)
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+    result_status = serializers.ChoiceField(choices=["valid", *PREVALENCE_STATUSES], required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        advanced = {"date_from", "date_to", "result_status"} & attrs.keys()
+        if advanced and attrs.get("dashboard") != "prevalence":
+            raise FieldValidationError("dashboard", "required")
+        if attrs.get("dashboard") == "prevalence":
+            validate_prevalence_range(attrs)
+            if attrs.get("pending_result") or attrs.get("include_voided"):
+                raise FieldValidationError("dashboard", "incompatible_filters")
+        return attrs
 
 
 class SampleReceiptSerializer(serializers.Serializer[Any]):

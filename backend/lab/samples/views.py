@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from django.db.models import QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -15,6 +15,7 @@ from core.table_filters import TableOrderingFilter, TableSearchFilter
 from core.views import OrgScopedViewSetMixin
 from lab.samples.models import WolbachiaSample
 from lab.samples.payloads import SampleCommandSerializer, SampleResultSerializer
+from lab.samples.prevalence import prevalence_samples
 from lab.samples.selectors import filter_samples, sample_snapshot, scoped_samples
 from lab.samples.serializers import (
     SampleCommandOutcomeSerializer,
@@ -60,6 +61,17 @@ class SampleViewSet(
             return rows
         query = SampleQuerySerializer(data=self.request.query_params)
         query.is_valid(raise_exception=True)
+        if query.validated_data.get("dashboard") == "prevalence":
+            cohort = prevalence_samples(actor_from_request(self.request), query.validated_data)
+            return (
+                rows.filter(pk__in=cohort.values("pk"))
+                .annotate(
+                    has_effective_source=Exists(
+                        cohort.filter(Q(has_effective_source=True), pk=OuterRef("pk"))
+                    )
+                )
+                .select_related("reading__bag")
+            )
         return filter_samples(rows, query.validated_data)
 
     @extend_schema(parameters=[SampleQuerySerializer])
