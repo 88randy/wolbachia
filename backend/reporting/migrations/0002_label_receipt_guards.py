@@ -11,7 +11,7 @@ CREATE FUNCTION reporting_label_insert_only() RETURNS trigger LANGUAGE plpgsql A
 BEGIN
   RAISE EXCEPTION 'Label receipts are insert-only' USING ERRCODE='23514';
 END; $$;
-CREATE TRIGGER reporting_label_receipt_immutable BEFORE UPDATE OR DELETE
+CREATE TRIGGER reporting_labelprintreceipt_guard BEFORE UPDATE OR DELETE
 ON reporting_labelprintreceipt FOR EACH ROW EXECUTE FUNCTION reporting_label_insert_only();
 CREATE TRIGGER reporting_label_receipt_truncate BEFORE TRUNCATE
 ON reporting_labelprintreceipt FOR EACH STATEMENT EXECUTE FUNCTION reporting_label_insert_only();
@@ -34,7 +34,7 @@ SET LOCAL lock_timeout = '2s';
 DROP TRIGGER reporting_label_receipt_author ON reporting_labelprintreceipt;
 DROP FUNCTION reporting_label_author_guard();
 DROP TRIGGER reporting_label_receipt_truncate ON reporting_labelprintreceipt;
-DROP TRIGGER reporting_label_receipt_immutable ON reporting_labelprintreceipt;
+DROP TRIGGER reporting_labelprintreceipt_guard ON reporting_labelprintreceipt;
 DROP FUNCTION reporting_label_insert_only();
 """
 
