@@ -58,6 +58,7 @@ export function answer(
         quadrants: [],
         sampling_points: [],
         ovitraps: [],
+        notifications: [],
       },
     },
   };
