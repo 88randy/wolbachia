@@ -32,6 +32,8 @@ const RESOURCE_LABELS: Readonly<Record<string, MessageKey>> = {
   "egg-counts": "lab.count.title",
   annotate: "labAnnotation.editor.action",
   "count-history": "lab.history.title",
+  blocks: "analytics.w53.blocksTitle",
+  counts: "analytics.w53.countsTitle",
   "data-transfers": "regulatory.page.transfers",
   exports: "regulatory.page.exports",
   "arco-requests": "regulatory.page.arco",
