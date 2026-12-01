@@ -70,6 +70,13 @@ This is a proposal, used as input for the OpenAPI + `packages/api-client` issue.
 | POST | /reconciliations/{id}/justify/ | justified line | SUP | W16 |
 | POST | /write-offs/ · GET /write-offs/ | write-off with reason, evidence, owner; biological ones require an RPBI receipt | ALM, SUP, ENT | W17, W39 |
 
+The #357 follow-up reuses Location stock identities for piece selection and adds
+an immutable write-off void command and audit projection. Voided rows are excluded
+by default; the URL-backed Include voided filter reveals their reason and author.
+Reconciliation supplies its exact courier discrepancy human code for the W14
+record URL; courier cases remain distinct from facility-transfer discrepancies.
+See [the implemented contract](api-conventions.md#allocation-follow-ups-w15-w17-w39-357).
+
 Inventory #270 also provides exact pinned Lot.supply_version, minimal retained
 location_version and admission_id, Protocol.incident_type and Location.owner_label.
 Lot labels require lot.read; current Location data still requires location.read.

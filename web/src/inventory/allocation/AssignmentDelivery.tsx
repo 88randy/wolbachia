@@ -5,6 +5,9 @@ import { Combobox } from "../../ui/Combobox";
 import { LineItemEditor } from "../line-items/LineItemEditor";
 import type { LineChoice } from "../line-items/LineItemEditor";
 import { LotAdder } from "./LotAdder";
+import { AssignmentPieceLine } from "./AssignmentPieceLine";
+import { AssignmentStockNotice } from "./AssignmentStockNotice";
+import type { AssignmentStockFailure } from "./assignment-stock-failure";
 import type { AssignmentDraft } from "./use-assignment-draft";
 
 function OriginPicker({
@@ -55,6 +58,7 @@ export function AssignmentDelivery(props: {
   origins: readonly Schemas["Location"][];
   /** A saved delivery keeps its warehouse; to change it, void it and create another. */
   isOriginFixed?: boolean;
+  stockFailure?: AssignmentStockFailure | undefined;
 }) {
   const { t } = useTranslation();
   const { draft, origins } = props;
@@ -77,13 +81,29 @@ export function AssignmentDelivery(props: {
         description={t("allocation.assignment.sectionLotsHint")}
       >
         <LotAdder lots={lots} draft={draft} />
-        {draft.lines.length > 0 && (
+        {draft.lines
+          .filter((line) => line.isPieceTracked)
+          .map((line) => (
+            <AssignmentPieceLine
+              key={line.key}
+              line={line}
+              draft={draft}
+              stockFailure={props.stockFailure}
+            />
+          ))}
+        {draft.lines.some((line) => !line.isPieceTracked) && (
           <LineItemEditor
             idPrefix="delivery-line"
-            items={draft.lines}
+            items={draft.lines.filter((line) => !line.isPieceTracked)}
             choices={choices}
             showAvailable={false}
             isLotFixed
+            rowNote={(item) => {
+              const line = draft.lines.find((line) => line.key === item.key);
+              return line ? (
+                <AssignmentStockNotice line={line} failure={props.stockFailure} />
+              ) : null;
+            }}
             onChange={(key, patch) => {
               if (patch.quantity !== undefined) draft.setQuantity(key, patch.quantity);
             }}

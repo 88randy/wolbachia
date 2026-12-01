@@ -209,6 +209,12 @@ class StockOperation(InventoryRecord):
         on_delete=models.PROTECT,
         related_name="stock_operation",
     )
+    write_off_void = models.OneToOneField(
+        "inventory.WriteOffVoid",
+        null=True,
+        on_delete=models.PROTECT,
+        related_name="stock_operation",
+    )
     source_kind = models.CharField(
         max_length=24,
         choices=[
@@ -226,6 +232,7 @@ class StockOperation(InventoryRecord):
                 "paddle_return",
                 "release_record",
                 "material_delivery",
+                "write_off_void",
             )
         ],
     )
@@ -245,6 +252,7 @@ class StockOperation(InventoryRecord):
                         release__isnull=True,
                         release_receipt_line__isnull=True,
                         material_delivery__isnull=True,
+                        write_off_void__isnull=True,
                     )
                     | models.Q(
                         source_kind__in=[
@@ -259,6 +267,7 @@ class StockOperation(InventoryRecord):
                         release__isnull=True,
                         release_receipt_line__isnull=True,
                         material_delivery__isnull=True,
+                        write_off_void__isnull=True,
                     )
                     | models.Q(
                         source_kind__in=[
@@ -275,6 +284,7 @@ class StockOperation(InventoryRecord):
                         release__isnull=True,
                         release_receipt_line__isnull=True,
                         material_delivery__isnull=True,
+                        write_off_void__isnull=True,
                     )
                     | models.Q(
                         source_kind="paddle_return",
@@ -285,6 +295,7 @@ class StockOperation(InventoryRecord):
                         release__isnull=True,
                         release_receipt_line__isnull=True,
                         material_delivery__isnull=True,
+                        write_off_void__isnull=True,
                     )
                     | models.Q(
                         source_kind="release_record",
@@ -295,6 +306,7 @@ class StockOperation(InventoryRecord):
                         release__isnull=False,
                         release_receipt_line__isnull=False,
                         material_delivery__isnull=True,
+                        write_off_void__isnull=True,
                     )
                     | models.Q(
                         source_kind="material_delivery",
@@ -305,6 +317,18 @@ class StockOperation(InventoryRecord):
                         release__isnull=True,
                         release_receipt_line__isnull=True,
                         material_delivery__isnull=False,
+                        write_off_void__isnull=True,
+                    )
+                    | models.Q(
+                        source_kind="write_off_void",
+                        admission__isnull=True,
+                        transfer_event__isnull=True,
+                        supply_source__isnull=True,
+                        paddle_return__isnull=True,
+                        release__isnull=True,
+                        release_receipt_line__isnull=True,
+                        material_delivery__isnull=True,
+                        write_off_void__isnull=False,
                     )
                 ),
                 name="stock_exact_source_branch",

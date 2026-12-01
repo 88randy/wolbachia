@@ -66,7 +66,9 @@ ERROR_COMPONENTS: dict[str, dict[str, Any]] = {
             },
             "params": {
                 "type": "object",
-                "additionalProperties": {"type": "integer"},
+                "additionalProperties": {
+                    "oneOf": [{"type": "integer"}, {"type": "string", "nullable": True}]
+                },
                 "description": "Values for the client message of `reason`, e.g. `{count}`.",
             },
             "unblocked_by_role": {"type": "string"},

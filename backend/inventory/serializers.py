@@ -567,6 +567,7 @@ class StockSerializer(serializers.Serializer[Any]):
     lot_code = serializers.CharField(source="lot__code")
     supply = serializers.UUIDField(source="lot__supply_id")
     piece_id = serializers.UUIDField(allow_null=True)
+    unit_version_id = serializers.UUIDField()
     quantity = serializers.DecimalField(max_digits=20, decimal_places=6)
     unit = serializers.CharField(source="unit_version__unit")
     source_ids = serializers.ListField(child=serializers.UUIDField())
@@ -586,6 +587,7 @@ class OptionalReferenceField(serializers.Field[UUID | str, Any, str, Any]):
 
 
 class InventoryQuerySerializer(serializers.Serializer[Any]):
+    piece_id = serializers.UUIDField(required=False)
     supply = serializers.UUIDField(required=False)
     location = serializers.UUIDField(required=False)
     custody_location = serializers.UUIDField(required=False)
@@ -674,6 +676,7 @@ class MovementSerializer(OrgScopedModelSerializer):
             "supply_reconcile",
             "supply_return",
             "lot_write_off",
+            "write_off_void",
             "supply_compensation",
             "paddle_return",
         ],

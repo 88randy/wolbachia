@@ -1,5 +1,13 @@
 # Synthetic browser screenshots
 
+`357-write-offs-light-320.png` and `357-write-offs-dark-320.png` show W17's
+Include voided state at 320 CSS pixels using the synthetic allocation fixtures in
+`web/e2e/w-11.spec.ts`. That journey also checks W14, W15, W16 and W39 in es-MX/en,
+both themes, with 30% longer translated copy, keyboard controls and axe. These
+representative images use the original copy; expanded-copy captures stay in the
+Playwright artifacts. Real ledger effects and authorization are tested separately
+against the isolated PostgreSQL suite.
+
 `W05-notifications-light.png` and `W05-notifications-dark.png` show synthetic
 W5 inbox/preferences fixtures from `web/e2e/w-08.spec.ts`. The journey covers
 light/dark, es-MX/en, keyboard focus/return, axe, +30% text and 320 CSS pixels.

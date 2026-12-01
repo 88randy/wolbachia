@@ -328,6 +328,10 @@ CourierTransitPolicyVersion: named authored evidence-review procedure, not a see
 scientific recipe or a storage certification. Material unavailable: actual disposed
 material cannot support another physical act even when its audit can be corrected.
 
+#357 adds `WriteOffVoid`: an immutable correction of one actual write-off execution,
+with reason and author. `SupplyDiscrepancy` remains distinct from facility-transfer
+`Discrepancy`; its `SD-` human code identifies the real courier reconciliation case.
+
 ## Training and evaluations (#101)
 
 | Spanish | English name | Meaning |

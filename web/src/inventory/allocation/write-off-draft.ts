@@ -6,7 +6,15 @@ import type { IntentDraft } from "./allocation-intent";
 export type Lot = Schemas["Lot"];
 export type Bag = Schemas["Bag"];
 export type WriteOffTarget =
-  { kind: "lot"; lot: Lot; locationId: string; quantity: string } | { kind: "bag"; bag: Bag };
+  | {
+      kind: "lot";
+      lot: Lot;
+      locationId: string;
+      quantity: string;
+      pieceId?: string;
+      unitVersionId?: string;
+    }
+  | { kind: "bag"; bag: Bag };
 export interface WriteOffFields {
   target: WriteOffTarget | null;
   reasonCode: string;
@@ -40,8 +48,8 @@ function targetBlockers(target: WriteOffTarget | null): MessageKey[] {
   if (target.kind === "bag") return [];
   const units = quantityUnits(target.quantity);
   return [
-    ...(target.lot.supply_version.identity_kind === "piece"
-      ? (["allocation.writeOff.blockerPiece"] as const)
+    ...(target.lot.supply_version.identity_kind === "piece" && !target.pieceId
+      ? (["allocation.piece.required"] as const)
       : []),
     ...(target.locationId ? [] : (["allocation.writeOff.blockerLocation"] as const)),
     ...(units === null || units === 0n ? (["allocation.writeOff.blockerQuantity"] as const) : []),
@@ -104,8 +112,8 @@ export function buildWriteOffDraft(fields: WriteOffFields): IntentDraft | null {
       kind: "lot_write_off",
       lot_id: target.lot.id,
       location_id: target.locationId,
-      unit_version_id: target.lot.supply_version_id,
-      piece_id: null,
+      unit_version_id: target.unitVersionId || target.lot.supply_version_id,
+      piece_id: target.pieceId || null,
       quantity: target.quantity,
       expected_revision: target.lot.revision,
       ...common(fields),

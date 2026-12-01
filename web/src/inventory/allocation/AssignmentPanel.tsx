@@ -5,6 +5,7 @@ import { Card } from "../../ui/Card";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { AssignmentActions } from "./AssignmentActions";
 import { AssignmentDelivery } from "./AssignmentDelivery";
+import { AssignmentRevisionNotice } from "./AssignmentRevisionNotice";
 import { CommandFeedback } from "./CommandFeedback";
 import { DeliveryStatusPill } from "./DeliveryStatusPill";
 import { DeliveryTable } from "./DeliveryTable";
@@ -12,6 +13,7 @@ import { DeliveryTimeline } from "./DeliveryTimeline";
 import { SignatureStatus } from "./SignatureStatus";
 import { SuggestionNotice } from "./SuggestionNotice";
 import { compareDelivery } from "./delivery-compare";
+import { hasStockFailure } from "./assignment-stock-failure";
 import { useAssignmentPanel } from "./use-assignment-panel";
 import type { AssignmentPanelState } from "./use-assignment-panel";
 import type { AllocationScope } from "./allocation-query";
@@ -50,6 +52,7 @@ function FormBody(props: {
           lots={panel.lots.data}
           origins={panel.origins.data ?? []}
           isOriginFixed={panel.saved !== null}
+          stockFailure={panel.command.stockFailure}
         />
       )}
       {panel.saved && panel.isEditable && panel.mode !== "phone" && (
@@ -67,8 +70,7 @@ function FormBody(props: {
 
 function Summary({ panel }: { panel: AssignmentPanelState }) {
   const { t } = useTranslation();
-  const rows = compareDelivery(
-    panel.suggestion.data,
+  const lines =
     panel.saved && !panel.isEditable
       ? panel.saved.lines.map((line) => ({
           key: line.id,
@@ -77,15 +79,15 @@ function Summary({ panel }: { panel: AssignmentPanelState }) {
           supplyVersionId: line.unit_version_id,
           quantity: line.quantity,
         }))
-      : panel.draft.lines,
-  );
+      : panel.draft.lines;
+  const rows = compareDelivery(panel.suggestion.data, lines);
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <Card title={t("allocation.assignment.summaryTitle")} headingLevel={2}>
         <div className="flex min-w-0 flex-col gap-4" aria-busy={panel.suggestion.isFetching}>
           <SuggestionNotice suggestion={panel.suggestion} />
           {rows.length > 0 ? (
-            <DeliveryTable rows={rows} lots={panel.lots.data} />
+            <DeliveryTable rows={rows} lots={panel.lots.data} lines={lines} />
           ) : (
             <p className="m-0 text-sm text-ink-2">{t("allocation.assignment.summaryEmpty")}</p>
           )}
@@ -131,7 +133,16 @@ export function AssignmentPanel(props: {
             canAllocate={props.canAllocate}
             courierName={props.courier.display_name}
           />
-          <CommandFeedback command={panel.command} successKey={success} />
+          <AssignmentRevisionNotice panel={panel} />
+          {!panel.revision.hasConflict && (
+            <CommandFeedback
+              command={panel.command}
+              successKey={success}
+              hasInlineFailure={panel.draft.lines.some((line) =>
+                hasStockFailure(panel.command.stockFailure, line),
+              )}
+            />
+          )}
           {props.canAllocate && (
             <AssignmentActions panel={panel} courierName={props.courier.display_name} />
           )}

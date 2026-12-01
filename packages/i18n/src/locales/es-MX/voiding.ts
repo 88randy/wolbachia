@@ -10,12 +10,18 @@ export const voiding = {
   "voiding.dialog.placeholder": "Selecciona un motivo",
   "voiding.dialog.loading": "Cargando motivos…",
   "voiding.dialog.retry": "Reintentar",
+  "voiding.dialog.retryOriginal":
+    "El motivo y el detalle están bloqueados. Reintentar enviará el motivo y el detalle originales.",
   "voiding.dialog.required": "obligatorio",
   "voiding.dialog.minHelp": "Escribe al menos {min} caracteres para que el motivo sirva después.",
   "voiding.dialog.counterBelow": "{count} de {min} caracteres mínimos",
   "voiding.dialog.counterOk": "{count} de {max} caracteres como máximo",
   "voiding.dialog.confirm": "Anular",
   "voiding.dialog.busy": "Anulando…",
+  "voiding.writeOff.lotConsequence":
+    "Al anular, la cantidad vuelve a las existencias de {location}.",
+  "voiding.writeOff.bagConsequence":
+    "Al anular, solo se corrige el registro; la bolsa sigue dada de baja.",
 
   // What went wrong. Generic failures use `errors.api.*`.
   "voiding.error.chooseReason": "Elige un motivo.",

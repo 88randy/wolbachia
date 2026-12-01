@@ -52,12 +52,17 @@ export function ReconciliationTable({
           });
         },
       },
-      can("discrepancy.read") && {
+      (can("discrepancy.read") || canJustify) && {
         id: "differences",
-        label: t("allocation.reconciliation.openDiscrepancy"),
-        disabled: !hasDifference,
+        label: t(
+          row.reconciliation.discrepancy_code
+            ? "allocation.reconciliation.openDiscrepancy"
+            : "allocation.reconciliation.noLinkedDiscrepancy",
+        ),
+        disabled: !row.reconciliation.discrepancy_code,
         onSelect: () => {
-          void navigate({ to: "/inventory/discrepancies" });
+          const code = row.reconciliation.discrepancy_code;
+          if (code) void navigate({ to: "/inventory/discrepancies/$code", params: { code } });
         },
       },
     ];

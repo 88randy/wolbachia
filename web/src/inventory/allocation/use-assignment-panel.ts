@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Schemas } from "@wolbachia/api-client";
 import {
@@ -14,6 +14,7 @@ import type { IntentResult } from "./allocation-intent";
 import { signatureState } from "./reconciliation-equation";
 import { useAllocationCommand } from "./use-allocation-command";
 import { useAssignmentDraft } from "./use-assignment-draft";
+import { useAssignmentRevision } from "./use-assignment-revision";
 import { useSignatureMode } from "./use-signature-mode";
 
 type Assignment = Schemas["SupplyAssignmentRead"];
@@ -39,31 +40,6 @@ export function statusOf(saved: Assignment | null): DeliveryStatus | null {
   return saved.lifecycle?.status ?? "planned";
 }
 
-/** Saved lines become the draft once, when the lots (their names) are known. */
-function useHydration(
-  saved: Assignment | null,
-  lots: readonly Schemas["Lot"][] | undefined,
-  draft: ReturnType<typeof useAssignmentDraft>,
-) {
-  const done = useRef("");
-  useEffect(() => {
-    if (!saved || !lots) return;
-    const key = `${saved.id}:${String(saved.revision)}`;
-    if (done.current === key) return;
-    done.current = key;
-    draft.hydrate(
-      saved,
-      saved.lines.map((line) => ({
-        key: line.id,
-        lotId: line.lot_id,
-        lotCode: lots.find((lot) => lot.id === line.lot_id)?.code ?? "",
-        supplyVersionId: line.unit_version_id,
-        quantity: line.quantity.replace(/\.?0+$/, ""),
-      })),
-    );
-  }, [saved, lots, draft]);
-}
-
 export function useAssignmentPanel(scope: AllocationScope, courierId: string, date: string) {
   const suggestion = useQuery(suggestionOptions(scope, date, courierId));
   const assignment = useQuery(assignmentOptions(scope, date, courierId));
@@ -75,16 +51,17 @@ export function useAssignmentPanel(scope: AllocationScope, courierId: string, da
   const draft = useAssignmentDraft(scope, { courierId, date });
   const command = useAllocationCommand(scope);
   const [signature, setSignature] = useState<Blob | null>(null);
-  useHydration(saved, lots.data, draft);
+  const revision = useAssignmentRevision({ saved, lots: lots.data, draft, result: command.result });
   const isEditable = status === null || status === "planned" || status === "cancelled";
   const save = () => {
-    const next = saved ? draft.revision(saved) : draft.draft();
+    if (revision.hasConflict) return;
+    const next = revision.accepted ? draft.revision(revision.accepted) : draft.draft();
     if (next) void command.send(next);
   };
   const mode = useSignatureMode();
   /** `withSignature` false leaves the delivery waiting for the courier's phone. */
   const release = (withSignature = true) => {
-    if (!saved) return;
+    if (!saved || revision.hasConflict) return;
     const clientId = crypto.randomUUID();
     void command.send({
       target: { kind: "release", assignmentId: saved.id },
@@ -107,7 +84,19 @@ export function useAssignmentPanel(scope: AllocationScope, courierId: string, da
     });
   };
   return {
-    ...{ suggestion, lots, origins, saved, frame, draft, command, status, isEditable, mode },
+    ...{
+      suggestion,
+      lots,
+      origins,
+      saved,
+      frame,
+      draft,
+      command,
+      status,
+      isEditable,
+      mode,
+      revision,
+    },
     ...{
       create: save,
       release,

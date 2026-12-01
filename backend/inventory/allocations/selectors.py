@@ -19,7 +19,6 @@ from django.db.models import (
 from django.http import Http404
 
 from inventory.allocations.models import (
-    BagDisposition,
     InventoryIntentExecution,
     OriginReleaseLine,
     OriginReleaseProof,
@@ -253,6 +252,7 @@ def reconciliation_projection(reconciliation: Reconciliation) -> dict[str, Any]:
         "frame_id": None if frame is None else str(frame.pk),
         "frame": None if frame is None else frame.frame,
         "discrepancy_id": None if discrepancy is None else str(discrepancy.pk),
+        "discrepancy_code": None if discrepancy is None else discrepancy.code,
         "justification_ids": []
         if frame is None
         else [str(decision.pk) for decision in frame.justifications.all()],
@@ -274,6 +274,8 @@ def write_off_rows(
     bag_ids = scoped_bags(actor, BAG_DISPOSE).values("pk")
     allowed |= Q(intent__kind="bag_disposal", intent__bag_id__in=bag_ids)
     rows = InventoryIntentExecution.objects.filter(organization=actor.organization).filter(allowed)
+    if not values.get("include_voided", False):
+        rows = rows.filter(write_off_void__isnull=True)
     if values.get("kind") is not None:
         rows = rows.filter(
             intent__kind="lot_write_off" if values["kind"] == "lot" else "bag_disposal"
@@ -294,27 +296,40 @@ def write_off_rows(
     ):
         if values.get(key) is not None:
             rows = rows.filter(**{lookup: values[key]})
-    return rows.order_by(values.get("ordering", "-created_at"), "id")
+    return rows.select_related("write_off_void__created_by").order_by(
+        values.get("ordering", "-created_at"), "id"
+    )
 
 
 def get_write_off(actor: UploadActor, identifier: UUID, kind: str) -> dict[str, Any]:
-    if kind == "bag":
-        row = (
-            BagDisposition.objects.filter(
-                organization=actor.organization,
-                bag__in=scoped_bags(actor, BAG_DISPOSE),
-                pk=identifier,
-            )
-            .select_related("execution")
-            .first()
-        )
-        if row is None:
-            raise Http404
-        return cast(dict[str, Any], row.execution.response["write_off"])
-    execution = write_off_rows(actor, {"kind": "lot"}).filter(lot_effect__pk=identifier).first()
+    execution = write_off_execution(actor, (identifier, kind))
+    return write_off_projection(execution)
+
+
+def write_off_execution(actor: UploadActor, target: tuple[UUID, str]) -> InventoryIntentExecution:
+    identifier, kind = target
+    relation = "lot_effect" if kind == "lot" else "bag_effect"
+    execution = (
+        write_off_rows(actor, {"kind": kind, "include_voided": True})
+        .filter(**{f"{relation}__pk": identifier})
+        .first()
+    )
     if execution is None:
         raise Http404
-    return cast(dict[str, Any], execution.response["write_off"])
+    return execution
+
+
+def write_off_projection(execution: InventoryIntentExecution) -> dict[str, Any]:
+    audit = getattr(execution, "write_off_void", None)
+    return {
+        **execution.response["write_off"],
+        "is_voided": audit is not None,
+        "voided_at": None if audit is None else audit.created_at.isoformat(),
+        "voided_by": None if audit is None else str(audit.created_by_id),
+        "voided_by_name": None if audit is None else _person(audit.created_by),
+        "void_reason_code": None if audit is None else audit.reason_code,
+        "void_reason": None if audit is None else audit.reason,
+    }
 
 
 @dataclass(frozen=True)

@@ -11,7 +11,6 @@ import type { AssignmentDraft, ScanState } from "./use-assignment-draft";
 const SCAN_KEYS: Record<Exclude<ScanState, "idle" | "loading">, MessageKey> = {
   notFound: "allocation.assignment.scanResultNotFound",
   duplicate: "allocation.assignment.scanResultDuplicate",
-  piece: "allocation.assignment.scanResultPiece",
   failed: "allocation.assignment.scanResultFailed",
 };
 
@@ -47,7 +46,12 @@ export function LotAdder({
   const added = new Set(draft.lines.map((line) => line.lotId));
   const exact = search.trim().toLowerCase();
   const available = [...lots]
-    .filter((lot) => lot.status === "available" && !added.has(lot.id) && matches(lot, search))
+    .filter(
+      (lot) =>
+        lot.status === "available" &&
+        (lot.supply_version.identity_kind === "piece" || !added.has(lot.id)) &&
+        matches(lot, search),
+    )
     .sort(byExpiry)
     .sort(
       (a, b) => Number(b.code.toLowerCase() === exact) - Number(a.code.toLowerCase() === exact),

@@ -1,5 +1,6 @@
 import type { inventory as Spanish } from "../es-MX/inventory.ts";
 export const inventory = {
+  "inventory.source.writeOffVoid": "Write-off void",
   "inventory.context.invalidTitle": "Invalid custody context",
   "inventory.context.invalid":
     "Check the location link or return to the previous page. The admission location will not be used.",

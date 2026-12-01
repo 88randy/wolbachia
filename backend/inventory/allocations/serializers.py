@@ -40,9 +40,17 @@ class SupplyEvidenceRoleField(serializers.ChoiceField):
         super().__init__(choices=["signature", "rpbi", "photo"], **kwargs)
 
 
+@extend_schema_field(
+    {"type": "string", "enum": ["open", "closed"]}, component_name="SupplyDiscrepancyStatusEnum"
+)
+class SupplyDiscrepancyStatusField(serializers.ChoiceField):
+    def __init__(self, *, required: bool = True) -> None:
+        super().__init__(choices=["open", "closed"], required=required)
+
+
 class SupplyQuantityField(serializers.DecimalField):
     def to_internal_value(self, data: Any) -> Decimal:  # noqa: ANN401 -- exact wire scalar boundary
-        if isinstance(data, (float, bool)):
+        if isinstance(data, float | bool):
             self.fail("invalid")
         return super().to_internal_value(data)
 
@@ -322,6 +330,39 @@ class SupplySuggestionQuerySerializer(serializers.Serializer[Any]):
 class WriteOffQuerySerializer(SupplyDateRangeQuerySerializer):
     kind = serializers.ChoiceField(choices=["lot", "bag"], required=False)
     reason_code = serializers.CharField(max_length=64, required=False)
+    include_voided = serializers.BooleanField(required=False, default=False)
+
+
+class VoidWriteOffQuerySerializer(serializers.Serializer[Any]):
+    kind = serializers.ChoiceField(choices=["lot", "bag"])
+
+
+class VoidWriteOffSerializer(StrictPayloadSerializer):
+    command_id = serializers.UUIDField()
+    reason_code = serializers.CharField(max_length=64)
+    reason = serializers.CharField(max_length=1000, allow_blank=True, trim_whitespace=False)
+
+
+class SupplyDiscrepancyQuerySerializer(SupplyQuerySerializer):
+    code = serializers.CharField(max_length=50, required=False)
+    status = SupplyDiscrepancyStatusField(required=False)
+
+
+class SupplyDiscrepancyReasonSerializer(serializers.Serializer[Any]):
+    assignment_line_id = serializers.UUIDField()
+    reason = serializers.CharField()
+
+
+class SupplyDiscrepancyReadSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    status = SupplyDiscrepancyStatusField()
+    reconciliation_id = serializers.UUIDField()
+    assignment_id = serializers.UUIDField()
+    frame_id = serializers.UUIDField()
+    reasons = SupplyDiscrepancyReasonSerializer(many=True)
+    created_at = serializers.DateTimeField()
+    closed_at = serializers.DateTimeField(allow_null=True)
 
 
 class TransitPolicySerializer(StrictPayloadSerializer):
@@ -407,6 +448,7 @@ class SupplyReconciliationSerializer(serializers.Serializer[Any]):
     frame_id = serializers.UUIDField(allow_null=True)
     frame = SupplyFrameSerializer(allow_null=True)
     discrepancy_id = serializers.UUIDField(allow_null=True)
+    discrepancy_code = serializers.CharField(allow_null=True, required=False)
     justification_ids = serializers.ListField(child=serializers.UUIDField())
 
 
@@ -470,6 +512,12 @@ class WriteOffAuditSerializer(AuthorNamesMixin, serializers.Serializer[Any]):
     created_at = serializers.DateTimeField()
     created_by = serializers.UUIDField()
     rpbi_upload_id = serializers.UUIDField(allow_null=True)
+    is_voided = serializers.BooleanField(default=False)
+    voided_at = serializers.DateTimeField(allow_null=True, default=None)
+    voided_by = serializers.UUIDField(allow_null=True, default=None)
+    voided_by_name = serializers.CharField(allow_null=True, default=None)
+    void_reason_code = serializers.CharField(allow_null=True, default=None)
+    void_reason = serializers.CharField(allow_null=True, default=None)
 
 
 class LotWriteOffReadSerializer(WriteOffAuditSerializer):

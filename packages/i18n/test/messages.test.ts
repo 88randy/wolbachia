@@ -28,6 +28,8 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["allocation.assignment.saved", ["revision"]],
   ["allocation.assignment.stateOver", ["count"]],
   ["allocation.assignment.stateShort", ["count"]],
+  ["allocation.command.stockLotUnavailable", ["lot"]],
+  ["allocation.command.stockPieceUnavailable", ["lot", "piece"]],
   ["allocation.delivery.cancelOf", ["date"]],
   ["allocation.delivery.channel.courier_device", ["name"]],
   ["allocation.delivery.channel.warehouse_screen", ["name"]],
@@ -36,6 +38,9 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["allocation.delivery.timeline.cancelDetail", ["name", "reason", "when"]],
   ["allocation.delivery.timeline.revision", ["number"]],
   ["allocation.field.reasonTextHint", ["count"]],
+  ["allocation.piece.page", ["page"]],
+  ["allocation.piece.selected", ["id"]],
+  ["allocation.writeOff.recordLabel", ["date"]],
   ["analytics.chart.ciLabel", ["high", "low"]],
   ["analytics.chart.tableCaption", ["title"]],
   ["analytics.chart.tested", ["n"]],
@@ -504,6 +509,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["voiding.dialog.minHelp", ["min"]],
   ["voiding.dialog.title", ["record"]],
   ["voiding.error.tooShort", ["min"]],
+  ["voiding.writeOff.lotConsequence", ["location"]],
 ];
 
 function sortedKeys(locale: Locale): string[] {

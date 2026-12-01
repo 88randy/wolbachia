@@ -61,14 +61,16 @@ export function AssignmentActions({
         <CancelAction panel={panel} label={courierName} />
       </FormActions>
     );
-  const isBlocked = draft.blockers.length > 0;
+  const isBlocked = draft.blockers.length > 0 || panel.revision.hasConflict;
   const isPhoneOnly = panel.mode === "phone";
   const needsSignature = !isPhoneOnly && !panel.signatureBlob;
-  const reason = isBlocked
-    ? t(draft.blockers[0] ?? "allocation.assignment.blockerLines")
-    : saved && needsSignature
-      ? t("allocation.assignment.needsSignature")
-      : "";
+  const reason = panel.revision.hasConflict
+    ? t("allocation.revision.chooseFirst")
+    : isBlocked
+      ? t(draft.blockers[0] ?? "allocation.assignment.blockerLines")
+      : saved && needsSignature
+        ? t("allocation.assignment.needsSignature")
+        : "";
   return (
     <FormActions>
       {reason && (

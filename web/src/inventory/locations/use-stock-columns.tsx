@@ -66,6 +66,7 @@ const sourceLabels: Record<string, MessageKey> = {
   transfer_dispatch: "inventory.source.dispatch",
   transfer_receive: "inventory.source.receive",
   transfer_resolution: "inventory.source.resolution",
+  write_off_void: "inventory.source.writeOffVoid",
 };
 function TransferFacts({
   transfer,

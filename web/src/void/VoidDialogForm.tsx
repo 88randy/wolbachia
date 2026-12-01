@@ -23,6 +23,11 @@ export function VoidDialogForm({ form, alertId, onCancel }: VoidDialogFormProps)
     <form className={styles.form} onSubmit={form.handleSubmit} noValidate>
       <VoidReasonSelect form={form} />
       <div aria-live="polite">{form.isOther && <VoidReasonField {...form} />}</div>
+      {form.isCaptureLocked && (
+        <p className={styles.hint} role="status">
+          {t("voiding.dialog.retryOriginal")}
+        </p>
+      )}
       {form.isCatalogBlocked && !form.isCatalogLoading && (
         <VoidCatalogAlert onRetry={form.retryCatalog} />
       )}
@@ -34,11 +39,7 @@ export function VoidDialogForm({ form, alertId, onCancel }: VoidDialogFormProps)
           text={t(voidFailureKey(form.failure))}
         />
       )}
-      <VoidDialogActions
-        isBusy={form.isBusy}
-        isBlocked={form.isCatalogBlocked}
-        onCancel={onCancel}
-      />
+      <VoidDialogActions {...{ isBusy: form.isBusy, isBlocked: form.isSubmitBlocked, onCancel }} />
     </form>
   );
 }
