@@ -15,3 +15,10 @@ class LabelIdentityTooLargeError(DomainError):
     def __init__(self) -> None:
         self.blocked_by = [{"reason": self.code, "unblocked_by_role": "admin", "link": ""}]
         super().__init__()
+
+
+class LabelIdentityUnsupportedGlyphError(LabelIdentityTooLargeError):
+    """`409`: the human code has a glyph the embedded font cannot draw; it is never replaced."""
+
+    code = "label_identity_unsupported_glyph"
+    default_detail = "The label identity has a character the label font cannot draw."

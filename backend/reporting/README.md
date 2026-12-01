@@ -18,7 +18,8 @@ organization branding and its configured phone. Bag labels retain only paddle
 presence/Yes-No observations, never field egg counts or personal details.
 Errors retain the shared coded JSON envelope even when PDF was requested.
 Only the identity (QR + human code) is mandatory: other text is cut with an ellipsis or
-omitted, unsupported glyphs become `?`, and an identity that cannot fit is `409
+omitted, unsupported glyphs become `?` (never in the human code: `409
+label_identity_unsupported_glyph`), a phone is whole or omitted, and an identity that cannot fit is `409
 label_identity_too_large` with `blocked_by`. The label is drawn once as a PDF form and
 repeated, so cost does not grow with the QR per copy. Requests use the `labels` throttle
 scope. Label copy (es-MX, an [ASSUMPTION]) lives in `reporting/copy.py`.

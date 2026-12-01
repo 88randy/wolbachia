@@ -7,8 +7,10 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 
-from catalogs.models import Catalog
+from catalogs.models import Catalog, CatalogItem
 from tests.factories import (
+    CatalogFactory,
+    CatalogItemFactory,
     FieldEventFactory,
     OrganizationFactory,
     RuleParameterFactory,
@@ -74,5 +76,73 @@ def test_legacy_voids_are_backfilled_and_guard_triggers_are_enabled():
                 "field_sync_fieldevent_guard": "O",
                 "rules_ruleparameterversion_guard": "O",
             }
+    finally:
+        MigrationExecutor(connection).migrate(latest)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_motorcycle_change_reasons_backfill_all_orgs_without_overwriting_or_deleting():
+    """Keep catalog migrations in their registered complete-module CI owner."""
+    previous = [("catalogs", "0006_catalog_revision_and_item_deactivation")]
+    target = [("catalogs", "0007_motorcycle_change_reason_catalog")]
+    executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
+    try:
+        executor.migrate(previous)
+        first, second = OrganizationFactory.create_batch(2)
+        configured = CatalogFactory(
+            organization=first,
+            slug="motorcycle-change-reason",
+            label_es="Motivos editados",
+            revision=7,
+        )
+        retained = CatalogItemFactory(
+            catalog=configured,
+            code="breakdown",
+            label_es="Avería editada",
+            sort=90,
+            is_active=False,
+        )
+        MigrationExecutor(connection).migrate(target)
+        for organization in (first, second):
+            catalog = Catalog.objects.get(
+                organization=organization, slug="motorcycle-change-reason"
+            )
+            assert set(catalog.items.values_list("code", flat=True)) == {
+                "breakdown",
+                "flat_tire",
+                "other",
+            }
+            other = catalog.items.get(code="other")
+            assert catalog.is_open
+            assert other.is_other
+            assert other.is_active
+            assert not catalog.items.exclude(organization=organization).exists()
+        configured.refresh_from_db()
+        retained.refresh_from_db()
+        assert (configured.label_es, configured.revision) == ("Motivos editados", 9)
+        assert (retained.label_es, retained.sort, retained.is_active) == (
+            "Avería editada",
+            90,
+            False,
+        )
+        before = set(
+            CatalogItem.objects.filter(catalog__slug="motorcycle-change-reason").values_list(
+                "pk", flat=True
+            )
+        )
+        MigrationExecutor(connection).migrate(previous)
+        assert set(CatalogItem.objects.filter(pk__in=before).values_list("pk", flat=True)) == before
+        MigrationExecutor(connection).migrate(target)
+        assert (
+            set(
+                CatalogItem.objects.filter(catalog__slug="motorcycle-change-reason").values_list(
+                    "pk", flat=True
+                )
+            )
+            == before
+        )
+        configured.refresh_from_db()
+        assert configured.revision == 9
     finally:
         MigrationExecutor(connection).migrate(latest)

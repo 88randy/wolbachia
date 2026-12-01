@@ -24,7 +24,7 @@ from reportlab.pdfgen.canvas import Canvas
 
 from ovitraps.qr import parse_qr
 from reporting.copy import ELLIPSIS, OVITRAP_NOTICE, TITLES
-from reporting.exceptions import LabelIdentityTooLargeError
+from reporting.exceptions import LabelIdentityTooLargeError, LabelIdentityUnsupportedGlyphError
 
 TEMPLATE_VERSION = "w19-v1"
 LABEL_SIZES = {
@@ -79,10 +79,20 @@ def _register_fonts() -> None:
     pdfmetrics.registerFont(TTFont(BOLD_FONT, str(font_directory / "VeraBd.ttf")))
 
 
+def _glyphs(font: str) -> dict[int, int]:
+    glyphs: dict[int, int] = cast(TTFont, pdfmetrics.getFont(font)).face.charToGlyph
+    return glyphs
+
+
+def _replace_glyphs(text: str, font: str) -> str:
+    """Replace glyphs the font lacks, keeping line breaks: branding never rejects a label."""
+    glyphs = _glyphs(font)
+    return "".join(c if c == "\n" or ord(c) in glyphs else REPLACEMENT for c in text)
+
+
 def _clean(text: str, font: str) -> str:
-    """Collapse whitespace and replace glyphs the font lacks: branding never rejects a label."""
-    glyphs = cast(TTFont, pdfmetrics.getFont(font)).face.charToGlyph
-    return "".join(c if ord(c) in glyphs else REPLACEMENT for c in " ".join(text.split()))
+    """Free text (organization name, phone, facts): one line of renderable glyphs."""
+    return _replace_glyphs(" ".join(text.split()), font)
 
 
 def _wrap_text(text: str, width: float, font: str = FONT) -> tuple[str, ...]:
@@ -131,9 +141,12 @@ def _load_logo(data: bytes) -> ImageReader | None:
 
 def _identity(content: LabelContent, inner_height: float) -> tuple[float, tuple[str, ...]]:
     """The mandatory part: the largest QR that leaves room for its wrapped human code."""
+    glyphs = _glyphs(BOLD_FONT)
+    if any(ord(character) not in glyphs for character in content.code):
+        raise LabelIdentityUnsupportedGlyphError  # identity text is never altered
     qr_size = min(MAX_QR_SIZE, inner_height - LINE_HEIGHT)
     while qr_size >= MIN_QR_SIZE:
-        code_lines = _wrap_text(_clean(content.code, BOLD_FONT), qr_size, BOLD_FONT)
+        code_lines = _wrap_text(content.code, qr_size, BOLD_FONT)
         needed = inner_height - len(code_lines) * LINE_HEIGHT
         if needed >= qr_size:
             return qr_size, code_lines
@@ -151,7 +164,7 @@ def _layout(content: LabelContent) -> LabelLayout:
     logo = _load_logo(content.logo) if body_width - LOGO_SPACE >= MIN_BODY_WIDTH else None
     title_width = body_width - (LOGO_SPACE if logo else 0)
     budget = int(inner_height // LINE_HEIGHT)
-    title_text = _clean(TITLES[content.kind], BOLD_FONT)
+    title_text = _replace_glyphs(TITLES[content.kind], BOLD_FONT)
     title_lines = _fit(
         _wrap_text(title_text, title_width, BOLD_FONT), budget, (title_width, BOLD_FONT)
     )
@@ -159,19 +172,21 @@ def _layout(content: LabelContent) -> LabelLayout:
         (inner_height - max(len(title_lines) * LINE_HEIGHT, LOGO_SIZE if logo else 0))
         // LINE_HEIGHT
     )
-    # Listed in display order; facts claim the remaining room first, then name, phone, notice.
-    items = [(1, content.organization_name)]
+    # Listed in display order; facts claim the room first, then phone, name, notice. A phone is
+    # all or nothing: a truncated number is useless.
+    items = [(2, content.organization_name, False)]
     if content.kind == "ovitrap":
-        items.append((3, OVITRAP_NOTICE))
-    items.append((2, content.phone))
-    items.extend((0, f"{name}: {value}") for name, value in content.fields)
+        items.append((3, OVITRAP_NOTICE, False))
+    items.append((1, content.phone, True))
+    items.extend((0, f"{name}: {value}", False) for name, value in content.fields)
     chosen: dict[int, tuple[str, ...]] = {}
     for index in sorted(range(len(items)), key=lambda position: items[position][0]):
-        lines = _fit(
-            _wrap_text(_clean(items[index][1], FONT), body_width), budget, (body_width, FONT)
+        _, text, whole = items[index]
+        lines = _wrap_text(_clean(text, FONT), body_width)
+        chosen[index] = (
+            () if whole and len(lines) > budget else _fit(lines, budget, (body_width, FONT))
         )
-        chosen[index] = lines
-        budget -= len(lines)
+        budget -= len(chosen[index])
     body_lines = tuple(line for index in range(len(items)) for line in chosen[index])
     return LabelLayout(width, height, qr_size, code_lines, logo, title_lines, body_lines)
 

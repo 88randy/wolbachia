@@ -4,8 +4,8 @@
 
 `ShiftMotorcycleUse` records each motorcycle segment with organization/author,
 sequence, start source/time/km, reason/note and nullable end source/time/km.
-`Shift.motorcycle` and `odometer_open_km` permanently describe the FIRST motorcycle;
-there is no new Shift update path. Opening inserts use 1 in the same savepoint;
+`odometer_open_km` permanently describes the FIRST motorcycle; use 1 retains its identity.
+Since part 2, `Shift.motorcycle` points to the current (or final) motorcycle. Opening inserts use 1 in the same savepoint;
 closing checks the current open use's `start_km` and ends it in that savepoint.
 The synthetic history bulk writer also inserts a matching closed use for every
 historical shift, preserving its original start/end source facts.
@@ -21,8 +21,8 @@ Open-shift dashboard and center-closure counts follow the open use's motorcycle
 center. Fuel charts sum each ended use's own `end_km - start_km`, filtered by that
 use's motorcycle scope; odometers from different motorcycles are never subtracted.
 Fuel and safety checks resolve the motorcycle at the capture's device time;
-odometer maxima include every use's start/end. Scope, validation, review,
-incidents and tracks account for every motorcycle of a shift. Recovery's existing
+odometer maxima include every use's start/end. Whole-shift validation and attribution
+retain the history; individual event authorization covers its actual subjects. Recovery's existing
 `open_shift` shape reads the current use. No API shape, permission, catalog,
 `shift.motorcycle_change` handler, mobile or web behavior is added in this part.
 Single-use shifts retain their existing attribution despite inaccurate device
@@ -71,6 +71,59 @@ registered `test_review_migrations_113.py` owner:
 and `test_migration_reverse_refuses_discarding_new_use_facts`.
 Migration APIs follow [Django 5.2 migration operations](https://docs.djangoproject.com/en/5.2/ref/migration-operations/);
 guards follow [PostgreSQL 18 triggers](https://www.postgresql.org/docs/18/sql-createtrigger.html).
+
+## Motorcycle change event (#389 part 2)
+
+`shift.motorcycle_change` schema 1 ends the active use, inserts its successor and
+the replacement's checklist, then updates `Shift.motorcycle` in one event savepoint.
+Opening facts remain immutable. The replacement guard in `0007_current_motorcycle_guard`
+allows the pointer update only while open and only when consecutive uses share
+the ending/starting event and instant. It replaces a function without rebuilding
+tables or indexes. Rollback refuses any use with sequence greater than 1, including
+A -> B -> A; retain the
+matching backend after actual changes. Catalog and review guard migrations also
+preserve retained choices and safety facts on rollback.
+Use the same whole-backend stop/migrate/restart procedure above with the matching
+image before enabling phones to send this event; old backend instances do not
+recognize it. No production rollout or production-volume timing is implied.
+
+The courier try-lock precedes the union of all historical, source and target
+motorcycles in PK order, followed by Shift. Fresh ordered use IDs are compared
+after locking, including A -> B -> A. Contention returns 429; snapshot readers
+remain ordinary reads. Close and whole-shift validation retain every used motorcycle.
+Change checks scope only for source/target; close checks only the current use.
+A historical motorcycle moved outside the courier's scope remains locked and
+attributed without preventing either operation.
+
+Use the active `motorcycle-change-reason` catalog. `other` requires `note`.
+Source/target codes must differ; the source must match the current use. Neither
+change nor close, including explicit review acceptance, may end a use before its
+device start or below its starting odometer. A capture before that use's start is
+`invalid_payload`; clock-skew acknowledgement cannot waive either invariant.
+Both odometers retain the existing range and other decreased-reading rules. Severe
+replacement checks, lower odometers and clock skew retain a source `in_review`
+without operational changes. Its severe hold pins the replacement. Review scope
+includes both allocations; acceptance applies once, and source-bound safety void
+requires a real replacement inspection and verified evidence.
+
+Only an undecided `shift.motorcycle_change` holds causal children. Every later
+shift-checked event, and close/change themselves, retains the latest earlier
+undecided change as its exact parent, `in_review` with `causal_parent_pending` and
+without writes. Accept, void or reject releases that dependency for each child's
+explicit review against the actual server use at the child's `device_time`; no
+terminal parent decision automatically replays or authorizes a child. After a
+parent applies, sibling children resolve independently against their actual
+use/motorcycle. Mutable context observed while held is not authority.
+Chained changes retain each undecided predecessor even when the opening
+is itself pending. See decision 185.
+
+For breakdowns, submit the existing configured `incident.report` in the same batch
+with an explicit old-motorcycle resource reference. Incident type configuration
+alone determines dispatch blocking. Batch commit is atomic; existing per-event
+results/savepoints remain independent, so callers inspect both results. No new
+pair identifier, automatic incident type or photo reference contract is introduced.
+The existing own `open_shift` snapshot follows the current use in both bootstrap
+and changes; its shape and producer versions remain unchanged.
 
 ## Lost-shift recovery (#383)
 

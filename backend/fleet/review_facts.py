@@ -1,15 +1,78 @@
-"""Original fuel comparison facts survive rollback; later context changes fail closed."""
+"""Original fuel facts survive rollback; causal change children use their actual history."""
 
 from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
+from django.db.models import Max, Q
+
+from core.time import localdate
+from field_sync.codes import CAUSAL_PARENT_PENDING
+from field_sync.models import FieldEvent
 from field_sync.registry import EventContext
-from fleet.models import FuelLoad
+from fleet.models import FuelLoad, ServiceRecord
 from reviews.effect_receipts import effective_effects
 from reviews.exceptions import ReviewBlockedError
-from shifts.models import Motorcycle
+from reviews.models import ReviewDependency
+from shifts.models import Motorcycle, ShiftMotorcycleUse
 from shifts.selectors import highest_recorded_km
+
+
+def is_change_dependent_fuel(ctx: EventContext) -> bool:
+    """Only an original, source-bound change dependency permits a fresh fuel calculation."""
+    authorization = ctx.review_authorization
+    if (
+        authorization is None
+        or authorization.pending_code != CAUSAL_PARENT_PENDING
+        or not ctx.acknowledges(CAUSAL_PARENT_PENDING)
+        or ctx.envelope.shift_id is None
+    ):
+        return False
+    changes = FieldEvent.objects.filter(
+        organization=ctx.organization,
+        created_by=ctx.user,
+        shift_id=ctx.envelope.shift_id,
+        type="shift.motorcycle_change",
+        device_time__lt=ctx.envelope.device_time,
+    )
+    return ReviewDependency.objects.filter(
+        organization=ctx.organization,
+        source_event_id=ctx.envelope.id,
+        kind="shift",
+        declared_id=ctx.envelope.shift_id,
+        candidate_source_id__in=changes.values("pk"),
+    ).exists()
+
+
+def causal_comparison_maximum(ctx: EventContext, motorcycle: Motorcycle) -> int | None:
+    """Later siblings and a later close cannot make an earlier held capture decrease."""
+    at = ctx.envelope.device_time
+    uses = ShiftMotorcycleUse.objects.filter(
+        organization=ctx.organization, motorcycle=motorcycle
+    ).aggregate(
+        start=Max("start_km", filter=Q(started_at_device__lte=at)),
+        end=Max("end_km", filter=Q(ended_at_device__lte=at)),
+    )
+    fuel = effective_effects(
+        FuelLoad.objects.filter(
+            organization=ctx.organization,
+            motorcycle=motorcycle,
+            event__device_time__lte=at,
+            event__voided_at__isnull=True,
+        ).exclude(event_id=ctx.envelope.id),
+        "event",
+    ).aggregate(km=Max("odometer_km"))["km"]
+    service = ServiceRecord.objects.filter(
+        organization=ctx.organization,
+        motorcycle=motorcycle,
+        voided_at__isnull=True,
+        performed_at__lte=localdate(ctx.organization, at),
+    ).aggregate(km=Max("odometer_km"))["km"]
+    authorization = ctx.review_authorization
+    original = {} if authorization is None else authorization.owner_facts.get("fuel", {})
+    readings = [*uses.values(), fuel, service, original.get("highest_recorded_km")]
+    known = [reading for reading in readings if reading is not None]
+    return max(known) if known else None
 
 
 def _row_fact(row: FuelLoad | None) -> dict[str, Any] | None:

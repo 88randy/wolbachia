@@ -30,6 +30,9 @@ DEFAULT_CATALOG_SEEDS = (
     CatalogSeed(
         "motorcycle-check-item", "Revisión de motocicleta", "Motorcycle checklist", is_open=False
     ),
+    CatalogSeed(
+        "motorcycle-change-reason", "Motivo de cambio de motocicleta", "Motorcycle change reason"
+    ),
     CatalogSeed("sample-origin", "Origen de la muestra", "Sample origin"),
     CatalogSeed(
         "community-activity-type", "Tipo de actividad comunitaria", "Community activity type"
@@ -122,6 +125,10 @@ VOID_REASON_ITEMS = (
 # lists are our default (owner delegated it). The org admin edits them; "Other" stays last.
 OPEN_CATALOG_ITEMS = {
     "void-reason": VOID_REASON_ITEMS,
+    "motorcycle-change-reason": (
+        ("breakdown", "Avería mecánica", "Mechanical breakdown", 10),
+        ("flat_tire", "Ponchadura", "Flat tire", 20),
+    ),
     "replacement-reason": (
         ("destroyed", "Destruida", "Destroyed", 10),
         ("damaged", "Dañada", "Damaged", 20),

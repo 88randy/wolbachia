@@ -10,7 +10,7 @@ import pytest
 import zxingcpp
 from PIL import Image
 
-from reporting.exceptions import LabelIdentityTooLargeError
+from reporting.exceptions import LabelIdentityTooLargeError, LabelIdentityUnsupportedGlyphError
 from reporting.pdf import LabelContent, render_labels
 
 QR_UUID = UUID("b66e5f8d-a416-48c4-a6dc-28bbcaaeb2ab")
@@ -127,6 +127,7 @@ def test_long_name_phone_and_logo_never_block_the_identity(kind):
     data = render_labels(content, 1, "label")
     (text,) = page_texts(data)
     assert content.code in text
+    assert PHONE in text  # a phone is never truncated: it outranks the name
     assert scanned(data) == [f"wbf:1:{kind}:{content.qr_uuid}"]
     document = pdfium.PdfDocument(data)
     page = document[0]
@@ -177,3 +178,29 @@ def test_an_identity_that_cannot_fit_is_a_409_with_blocked_by():
         render_labels(label_content("sample", code="IDENTITY" * 20), 1, "label")
     assert failure.value.status_code == 409
     assert failure.value.blocked_by[0]["reason"] == "label_identity_too_large"
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_an_identity_glyph_the_font_lacks_is_a_409_never_replaced(kind):
+    with pytest.raises(LabelIdentityUnsupportedGlyphError) as failure:
+        render_labels(label_content(kind, code="Lő-1"), 1, "label")
+    assert failure.value.status_code == 409
+    assert failure.value.code == "label_identity_unsupported_glyph"
+    assert failure.value.blocked_by[0]["reason"] == "label_identity_unsupported_glyph"
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_phone_that_cannot_fit_is_omitted_instead_of_truncated(kind):
+    content = label_content(kind, phone="+52 999 123 4567 " * 300, organization_name="Águila")
+    data = render_labels(content, 1, "label")
+    (text,) = page_texts(data)
+    assert "+52 999" not in text
+    assert "Águila" in text
+    assert scanned(data) == [f"wbf:1:{kind}:{content.qr_uuid}"]
+
+
+def test_the_ovitrap_title_keeps_its_line_break():
+    document = pdfium.PdfDocument(render_labels(label_content("ovitrap"), 1, "label"))
+    raw = document[0].get_textpage().get_text_bounded()
+    document.close()
+    assert "Ovitrampa en uso" + chr(13) + chr(10) + "No retirar" in raw

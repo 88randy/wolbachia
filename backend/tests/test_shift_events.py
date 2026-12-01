@@ -477,10 +477,11 @@ def test_a_shift_event_cannot_be_voided_by_its_author(
     phone: Phone, motorcycle: Motorcycle, check_items: dict[str, CatalogItem], kind: str
 ) -> None:
     shift_id = uuid.uuid4()
-    target = open_event("M-03", shift_id) if kind == "open" else close_event(shift_id)
+    target = open_event("M-03", shift_id)
     if kind == "close":
-        phone.sync([open_event("M-03", shift_id)])
-    phone.sync([target])
+        assert only_result(phone.sync([target]))["status"] == "accepted"
+        target = close_event(shift_id)
+    assert only_result(phone.sync([target]))["status"] == "accepted"
     seed_default_catalogs(phone.organization)
     void = event(
         type="record.void",

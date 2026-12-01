@@ -901,7 +901,10 @@ egg count or collector identity. Missing values are not fabricated. Minimum font
 size is 7 pt. Only the identity (QR and human code) is mandatory: organization name,
 phone, logo and notices are cut with an ellipsis or omitted when they do not fit, and a glyph
 the embedded font lacks is replaced by `?`, never rejected. An identity that cannot fit its
-fixed label size returns `409 label_identity_too_large` with `blocked_by`. Label requests
+fixed label size returns `409 label_identity_too_large` with `blocked_by`; a human code with
+a glyph the embedded font cannot draw returns `409 label_identity_unsupported_glyph` with
+`blocked_by` (identity text is never replaced). A phone is printed whole or omitted, never
+truncated, and outranks the organization name. Label requests
 share the scoped throttle `labels` (`THROTTLE_LABELS_RATE`, default `30/min` per user).
 
 `paper=label` produces one actual-size label per page; `letter` uses a grid on
@@ -1268,6 +1271,14 @@ field sync; out-of-range week/day returns 400 out_of_range, never date overflow.
 
 See [sync.md](sync.md#bootstrap-and-projection-recovery-b-13-110) for version
 compatibility, producer registration, recovery and the existing error-code table.
+
+### Motorcycle change (#389 part 2)
+
+`shift.motorcycle_change` schema 1 uses the existing sync endpoint, UUID replay,
+double-time policy and result envelope. See [the payload and result contract](sync.md#shiftmotorcycle_change-389-part-2).
+`Shift.motorcycle` now identifies the current/final motorcycle; immutable use 1
+retains the original motorcycle and opening odometer. Own bootstrap/changes
+`open_shift` follows the active use without a shape or producer-version change.
 
 ### Own open-shift recovery (#383)
 
