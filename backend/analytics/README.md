@@ -68,14 +68,14 @@ numeric egg counts. Navigation uses human codes; internal IDs serve API lookups.
 ## Focused verification
 
 From the repository root with an already provisioned isolated project
-`wolbachia-38`, PostgreSQL on 55670 and Redis on 56670:
+`wolbachia-38b`, PostgreSQL on a verified free port (55670 in this run):
 
 ```powershell
 $env:DJANGO_READ_DOT_ENV_FILE = "false"
 $env:DJANGO_SETTINGS_MODULE = "config.settings.test"
 $env:DATABASE_URL = "postgres://wolbachia:wolbachia@127.0.0.1:55670/wolbachia"
-$env:REDIS_URL = "redis://127.0.0.1:56670/0"
-uv run --directory backend --frozen python -m pytest analytics/tests/test_entomology.py --reuse-db --durations=10
+$env:REDIS_URL = "redis://127.0.0.1:6379/0"
+uv run --directory backend --frozen python -m pytest tests/test_analytics_entomology_38.py tests/test_analytics_dashboards.py --reuse-db --durations=10
 ```
 
 The focused tests cover laboratory rather than field arithmetic, lagged/missing/
@@ -83,5 +83,9 @@ voided exclusions, block links and pagination with query counts independent of
 returned page rows, null averages, exact analytics scope, blind visibility and
 durable numeric disclosure, local ISO/MMWR defaults and retained source weeks
 after organization calendar changes.
-The backend's default pytest `testpaths = ["tests"]` does not discover this scoped
-suite; it must be named explicitly. No CI configuration is changed here.
+The W53 suite contains 12 cases and reuses fixtures from `tests/conftest.py`.
+Together with the seven existing dashboard cases, the focused run covers 19 tests.
+The backend's default pytest `testpaths = ["tests"]` discovers both suites without
+changing test discovery or CI configuration. Test settings use an in-memory cache;
+no Redis service is needed. Finish by removing the isolated stack and volume with
+`docker compose -p wolbachia-38b -f backend/compose.yaml down -v`.

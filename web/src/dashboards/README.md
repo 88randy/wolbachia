@@ -43,7 +43,7 @@ larval formulas, pupae/IPP/ICPP or map-risk categories are inferred.
   center substitution.
 - `e2e/w-53.spec.ts`: R8 reaches B-4471 in four activations, and W53's es-MX/en,
   light/dark, 1280/1440 keyboard/axe/overflow matrix.
-- `backend/analytics/tests/test_entomology.py`: lab provenance, exclusions,
+- `backend/tests/test_analytics_entomology_38.py`: lab provenance, exclusions,
   organization scope, QA disclosure, paged totals, bounded queries and epi weeks.
 
 Design adjustments: real lab counts replace sample field counts; observational
