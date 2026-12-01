@@ -59,8 +59,13 @@ typed technical params; there is no API create endpoint. Supported codes are
 `incident.created|comment|reassigned|severity_changed|closed|escalated`,
 `incident.critical_source|critical_review|severe_fault`,
 `training.certification_expired|third_adverse` and `notification.system`.
-Producer wiring, deduplication, recipient routing and email delivery stay with
-B-07/#49. These contracts make no delivery claim.
+Field sources additionally register `field.event_rejected`, `field.event_in_review`
+(system) and `field.critical_event` (critical). They reuse authorized review references;
+raw field-event params and payloads never enter the inbox API. #49 provides their
+idempotent generation, recipient routing, critical email and phone sync. Broader
+incident/training intents remain separate producers. Delivery outcomes do not imply
+the courier has seen an alert or that an offline emergency has reached assistance.
+See [the field source audit, locking and channel policy](field-event-notifications.md).
 
 Existing dependencies: [Django signing](https://docs.djangoproject.com/en/5.2/topics/signing/)
 and [DRF pagination](https://www.django-rest-framework.org/api-guide/pagination/#cursorpagination).

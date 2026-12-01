@@ -76,7 +76,7 @@ def test_bootstrap_etag_tracks_open_and_second_device_close_without_schema_bump(
     assert after.data["open_shift"] is None
     assert after["ETag"] != active["ETag"]
     assert after.data["schema_version"] == schema
-    assert BOOTSTRAP_SCHEMA_VERSION == 2
+    assert BOOTSTRAP_SCHEMA_VERSION == 3
     next_open = open_event(
         motorcycle.code,
         device_time=(NOW + timedelta(milliseconds=1)).isoformat(),

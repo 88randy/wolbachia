@@ -38,6 +38,12 @@ export const notifications = {
   "notifications.preferences.readOnly":
     "Puedes consultar las preferencias. Pide al administrador el permiso para cambiarlas.",
   "notifications.message.incidentCreated": "Se registró un incidente.",
+  "notifications.message.fieldEventRejected":
+    "Una captura fue rechazada. Revisa el registro disponible.",
+  "notifications.message.fieldEventInReview":
+    "Una captura está en revisión. Revisa el registro disponible.",
+  "notifications.message.fieldCriticalEvent":
+    "Una captura requiere atención prioritaria. Revisa el registro disponible.",
   "notifications.message.incidentComment": "Hay una actualización en un incidente.",
   "notifications.message.incidentReassigned": "Cambió la asignación de un incidente.",
   "notifications.message.incidentSeverityChanged": "Cambió la gravedad de un incidente.",

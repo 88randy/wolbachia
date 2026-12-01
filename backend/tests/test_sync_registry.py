@@ -73,7 +73,7 @@ def test_record_void_is_registered_by_the_app_itself() -> None:
         assert handler.checks_shift is True
         assert handler.on_void is not None
         assert handler.review_adapter is not None
-    assert BOOTSTRAP_SCHEMA_VERSION == 2
+    assert BOOTSTRAP_SCHEMA_VERSION == 3
     assert {
         key: get_producer(key).schema_version
         for key in (

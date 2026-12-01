@@ -3,6 +3,9 @@
 from django.db import models
 
 from core.models import ImmutableMixin, OrgScopedModel
+from notifications.delivery_models import (
+    EmailDeliveryAttempt,  # noqa: F401 -- Django model registration
+)
 
 
 class NotificationKind(models.TextChoices):
@@ -49,3 +52,45 @@ class PreferenceVersion(ImmutableMixin, OrgScopedModel):
                 fields=["recipient", "kind", "revision"], name="notification_preference_revision"
             )
         ]
+
+
+class FieldEventNotification(ImmutableMixin, OrgScopedModel):
+    """One source/reason/recipient identity, independent of inbox read receipts."""
+
+    field_event = models.ForeignKey(
+        "field_sync.FieldEvent", on_delete=models.PROTECT, related_name="+"
+    )
+    recipient = models.ForeignKey(
+        "organizations.Membership", on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.CharField(max_length=24)
+    is_scope_resolved = models.BooleanField()
+    requires_same_grant = models.BooleanField(default=False)
+    notification = models.OneToOneField(
+        Notification, on_delete=models.PROTECT, related_name="field_source"
+    )
+
+    class Meta(ImmutableMixin.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["field_event", "recipient", "reason"], name="field_notification_identity"
+            )
+        ]
+
+
+class FieldNotificationGeneration(ImmutableMixin, OrgScopedModel):
+    """Committed completion; missing rows are recoverable after a lost broker call."""
+
+    field_event = models.OneToOneField(
+        "field_sync.FieldEvent", on_delete=models.PROTECT, related_name="notification_generation"
+    )
+
+
+class NotificationContext(ImmutableMixin, OrgScopedModel):
+    """Complete retained subject vector; a first context alone never grants delivery."""
+
+    notification = models.ForeignKey(
+        Notification, on_delete=models.PROTECT, related_name="source_contexts"
+    )
+    center_id = models.UUIDField(null=True)
+    quadrant_id = models.UUIDField(null=True)

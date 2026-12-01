@@ -1,9 +1,11 @@
 """Append-only inbox writes; membership lock serializes receipts and preference versions."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from django.db import connection, transaction
+from django.db import OperationalError, connection, transaction
 from django.http import Http404
 
 from core.exceptions import FieldValidationError
@@ -81,29 +83,65 @@ def wait_for_pending_inbox_writers(member: Membership) -> Membership:
     return current
 
 
-def _append_read(member: Membership, row: Notification) -> None:
-    NotificationRead.objects.get_or_create(
+def _append_read(member: Membership, row: Notification) -> bool:
+    _receipt, created = NotificationRead.objects.get_or_create(
         notification=row,
         defaults={"organization_id": member.organization_id, "created_by": member.user},
     )
+    return created
 
 
-@transaction.atomic
+def _lock_delivery_member(member: Membership) -> Membership:
+    from field_sync.envelope import CourierContext
+    from field_sync.services import lock_courier_batches
+
+    lock_courier_batches(CourierContext(member.organization, member.user))
+    return lock_inbox_member(member)
+
+
+@contextmanager
+def delivery_transaction(member: Membership) -> Iterator[Membership]:
+    """Courier try-lock precedes the inbox row; contention never leaves a partial receipt."""
+    from field_sync.exceptions import SyncInProgressError
+    from field_sync.services import RETRYABLE_SQLSTATES, set_batch_lock_timeout
+
+    try:
+        with transaction.atomic():
+            set_batch_lock_timeout()
+            yield _lock_delivery_member(member)
+    except OperationalError as error:
+        if getattr(error.__cause__, "sqlstate", None) in RETRYABLE_SQLSTATES:
+            raise SyncInProgressError from None
+        raise
+
+
 def mark_read(member: Membership, identifier: UUID) -> None:
     """Idempotent receipt: its first timestamp never moves on retries."""
-    locked = lock_inbox_member(member)
-    row = inbox_rows(locked).filter(pk=identifier).first()
-    if row is None:
-        raise Http404
-    _append_read(locked, row)
+    with delivery_transaction(member) as locked:
+        row = inbox_rows(locked).filter(pk=identifier).first()
+        if row is None:
+            raise Http404
+        if _append_read(locked, row):
+            from notifications.producers import publish_change
+
+            publish_change(locked, row)
 
 
-@transaction.atomic
 def mark_all_read(member: Membership) -> None:
     """Read only this owner's currently visible rows; future arrivals remain unread."""
-    locked = lock_inbox_member(member)
-    for row in inbox_rows(locked).filter(read_at__isnull=True).iterator():
-        _append_read(locked, row)
+    with delivery_transaction(member) as locked:
+        rows = list(inbox_rows(locked).filter(read_at__isnull=True))
+        NotificationRead.objects.bulk_create(
+            [
+                NotificationRead(
+                    organization_id=locked.organization_id, created_by=locked.user, notification=row
+                )
+                for row in rows
+            ]
+        )
+        from notifications.producers import publish_changes
+
+        publish_changes([(locked, row) for row in rows])
 
 
 @transaction.atomic

@@ -21,11 +21,12 @@ SECTION_KEYS = (
     "eligibility",
     "history",
     "map_manifests",
+    "notifications",
     "quadrants",
     "sampling_points",
     "ovitraps",
 )
-BOOTSTRAP_SCHEMA_VERSION = 2
+BOOTSTRAP_SCHEMA_VERSION = 3
 
 
 @dataclass(frozen=True)

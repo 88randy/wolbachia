@@ -1,5 +1,17 @@
 # field_sync
 
+## Recipient notification delivery (#49)
+
+The root bundle is version 3, with `notifications` producer version 2. Field-event
+inbox facts and read receipts append recipient-owned CourierChange upserts only
+for recipients with an unended, unrevoked session on an unrevoked phone in the
+same organization. Bootstrap keeps all unread rows and the last 30 days of read
+history (`NOTIFICATION_RECENT_DAYS`); older read history remains in the web inbox. Both
+bootstrap and changes recheck notification/capture grants and every retained subject
+context before paging; an authored rejection remains visible as the courier's own
+coded verdict with independently redacted references. Older bundle cursors require
+the existing bootstrap recovery. See [the field source contract](../../docs/field-event-notifications.md).
+
 ## Permit and release owner (#116)
 
 `releases` owns `release.record` schema1 and the typed `permits` producer2.

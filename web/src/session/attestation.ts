@@ -70,6 +70,7 @@ interface Issued {
 }
 
 interface Answered extends Issued {
+  request: Request;
   response: Response;
 }
 
@@ -90,17 +91,19 @@ function isAttested(kind: Kind, under: string | undefined, response: Response): 
  * The api-client middleware (the one fetch layer of the web): it records what the request was
  * issued under, and when the response is not attested it never resolves the data: it reports the
  * mismatch (the root leaves `known` and reconciles) and throws.
+ * A canceled mismatch keeps its abort reason without reconciling a later mounted session.
  */
 export const attestationMiddleware = {
   onRequest({ id, schemaPath }: Issued) {
     issuedUnder.set(id, { kind: kindOf(schemaPath), expected });
     return undefined;
   },
-  onResponse({ id, response }: Answered) {
+  onResponse({ id, request, response }: Answered) {
     const issued = issuedUnder.get(id);
     issuedUnder.delete(id);
     if (issued === undefined || isAttested(issued.kind, issued.expected, response))
       return undefined;
+    request.signal.throwIfAborted();
     onMismatch?.();
     throw new IdentityMismatchError();
   },

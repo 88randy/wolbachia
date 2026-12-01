@@ -52,6 +52,18 @@ def _clear_cache() -> None:
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def _isolate_field_notification_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep real source/commit behavior; tests never enqueue into a host broker."""
+    from notifications.tasks import (
+        generate_field_event_notifications,
+        send_critical_notification_email,
+    )
+
+    monkeypatch.setattr(generate_field_event_notifications, "delay", lambda *_args: None)
+    monkeypatch.setattr(send_critical_notification_email, "delay", lambda *_args: None)
+
+
 @pytest.fixture
 def api_client() -> APIClient:
     return APIClient()

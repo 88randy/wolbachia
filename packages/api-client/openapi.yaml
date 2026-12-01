@@ -22685,6 +22685,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MapManifest'
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationBundle'
         quadrants:
           type: array
           items:
@@ -22708,6 +22712,7 @@ components:
       - map_manifest_ready
       - map_manifests
       - next_change_at
+      - notifications
       - ovitraps
       - permits
       - quadrants
@@ -23485,6 +23490,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProducerChange'
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationChange'
         quadrants:
           type: array
           items:
@@ -23506,6 +23515,7 @@ components:
       - history
       - map_manifests
       - next_change_at
+      - notifications
       - ovitraps
       - permits
       - quadrants
@@ -31438,8 +31448,66 @@ components:
       - object_ref
       - params
       - read_at
+    NotificationBundle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/NotificationKindEnum'
+        code:
+          $ref: '#/components/schemas/NotificationCodeEnum'
+        params:
+          type: object
+          additionalProperties: {}
+        created_at:
+          type: string
+          format: date-time
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+        object_ref:
+          allOf:
+          - $ref: '#/components/schemas/NotificationObjectReference'
+          nullable: true
+      required:
+      - code
+      - created_at
+      - id
+      - kind
+      - object_ref
+      - params
+      - read_at
+    NotificationChange:
+      type: object
+      properties:
+        sequence:
+          type: integer
+          minimum: 1
+        action:
+          $ref: '#/components/schemas/ProjectionUpsertActionEnum'
+        resource_type:
+          type: string
+        resource_id:
+          type: string
+        resource_version:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotificationBundle'
+      required:
+      - action
+      - data
+      - resource_id
+      - resource_type
+      - resource_version
+      - sequence
     NotificationCodeEnum:
       enum:
+      - field.event_rejected
+      - field.event_in_review
+      - field.critical_event
       - incident.created
       - incident.comment
       - incident.reassigned
@@ -31454,6 +31522,9 @@ components:
       - notification.system
       type: string
       description: |-
+        * `field.event_rejected` - field.event_rejected
+        * `field.event_in_review` - field.event_in_review
+        * `field.critical_event` - field.critical_event
         * `incident.created` - incident.created
         * `incident.comment` - incident.comment
         * `incident.reassigned` - incident.reassigned

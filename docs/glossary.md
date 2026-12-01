@@ -91,6 +91,9 @@ Rules:
 | --- | --- | --- | --- |
 | notificación | notification | `Notification`, `/notifications/` | Immutable organization- and recipient-owned coded inbox content; no user-facing text. |
 | acuse de lectura | notification read | `NotificationRead`, `read_at` | One immutable receipt per notification; repeated reads preserve the original instant. |
+| origen de aviso de campo | field event notification | `FieldEventNotification` | Unique event/recipient/reason identity; retained `NotificationContext` rows protect the full subject vector. |
+| generación de avisos | field notification generation | `FieldNotificationGeneration` | Immutable completion receipt; absent receipt is recoverable from the source. |
+| intento de correo | email delivery attempt | `EmailDeliveryAttempt` | Coded immutable outcome without destination, body or provider response. |
 | preferencia de canal | notification preference | `PreferenceVersion`, `/me/notification-preferences/` | Immutable per-kind in-app/email choices, with required channels enforced by the backend. |
 
 ## Configuration

@@ -285,6 +285,7 @@ SPECTACULAR_SETTINGS = {
         "PcrOutcomeEnum": ["positive", "negative", "invalid"],
         "PcrTargetEnum": ["wolbachia", "dengue"],
         "CodeEnum": ["incident_conflict"],
+        "NotificationCodeEnum": "notifications.codes.MESSAGE_CODES",
         "NotificationKindEnum": [
             ("critical", "Critical"),
             ("incident", "Incident"),
@@ -359,6 +360,14 @@ CELERY_BROKER_URL = REDIS_URL
 CELERY_TASK_TRACK_STARTED = True
 CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
+    "recover-field-notifications": {
+        "task": "notifications.tasks.recover_field_notifications",
+        "schedule": 60.0,
+    },
+    "recover-critical-notification-email": {
+        "task": "notifications.tasks.recover_critical_email",
+        "schedule": 60.0,
+    },
     "recover-annotation-exports": {
         "task": "lab.tasks.recover_annotation_exports",
         "schedule": 60.0,

@@ -38,6 +38,12 @@ export const notifications = {
   "notifications.preferences.readOnly":
     "You can view preferences. Ask your administrator for permission to change them.",
   "notifications.message.incidentCreated": "An incident was reported.",
+  "notifications.message.fieldEventRejected":
+    "A capture was rejected. Review the available record.",
+  "notifications.message.fieldEventInReview":
+    "A capture is under review. Review the available record.",
+  "notifications.message.fieldCriticalEvent":
+    "A capture requires priority attention. Review the available record.",
   "notifications.message.incidentComment": "An incident has an update.",
   "notifications.message.incidentReassigned": "An incident assignment changed.",
   "notifications.message.incidentSeverityChanged": "An incident severity changed.",

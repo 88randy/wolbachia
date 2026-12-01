@@ -56,9 +56,14 @@ def resolve_many(
 ) -> dict[UUID, SubjectFacts]:
     """Resolve supported families in bulk, retaining the canonical selector for other kinds."""
     facts = {}
-    grouped: dict[str, dict[UUID, dict[str, Any]]] = {"point": {}, "motorcycle": {}, "release": {}}
+    grouped: dict[str, dict[UUID, dict[str, Any]]] = {
+        "point": {},
+        "motorcycle": {},
+        "release": {},
+        "incident_scope": {},
+    }
     for envelope in envelopes:
-        kind = _batch_kind(envelope.type)
+        kind = _batch_kind(envelope)
         if kind is None:
             facts[envelope.id] = subject_facts(organization, envelope)
         elif (values := _payload(organization, envelope)) is None:
@@ -71,15 +76,50 @@ def resolve_many(
         facts.update(_point_subjects_many(organization, grouped["point"]))
     if grouped["motorcycle"]:
         facts.update(_motorcycle_subjects_many(organization, envelopes, grouped["motorcycle"]))
+    if grouped["incident_scope"]:
+        facts.update(_incident_scopes_many(organization, grouped["incident_scope"]))
     return facts
 
 
-def _batch_kind(event_type: str) -> str | None:
+def _batch_kind(envelope: EventEnvelope) -> str | None:
+    event_type = envelope.type
+    if (
+        event_type in {"incident.report", "emergency.accident"}
+        and envelope.payload.get("scope")
+        and not envelope.payload.get("resource_ref")
+    ):
+        return "incident_scope"
     if event_type == "release.record":
         return "release"
     if event_type.startswith("ovitrap."):
         return "point"
     return "motorcycle" if event_type in MOTORCYCLE_TYPES else None
+
+
+def _incident_scopes_many(
+    organization: Organization, payloads: dict[UUID, dict[str, Any]]
+) -> dict[UUID, SubjectFacts]:
+    from incidents.selectors import explicit_scope_contexts
+
+    contexts = explicit_scope_contexts(
+        organization, [values["scope"] for values in payloads.values()]
+    )
+    return {
+        identifier: SubjectFacts()
+        if context is None
+        else SubjectFacts(
+            True,
+            (
+                {
+                    "center_id": str(context.center_id),
+                    "quadrant_id": None
+                    if context.quadrant_id is None
+                    else str(context.quadrant_id),
+                },
+            ),
+        )
+        for identifier, context in zip(payloads, contexts, strict=True)
+    }
 
 
 def _point_subjects_many(
