@@ -7,6 +7,8 @@ sequence, start source/time/km, reason/note and nullable end source/time/km.
 `Shift.motorcycle` and `odometer_open_km` permanently describe the FIRST motorcycle;
 there is no new Shift update path. Opening inserts use 1 in the same savepoint;
 closing checks the current open use's `start_km` and ends it in that savepoint.
+The synthetic history bulk writer also inserts a matching closed use for every
+historical shift, preserving its original start/end source facts.
 A failed/reviewed operation rolls back both lifecycle rows. The model permits only
 the end fields to be saved; PostgreSQL permits exactly one complete open-to-ended
 transition, refuses other updates/deletes and requires complete end fields even
