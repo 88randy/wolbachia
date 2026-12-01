@@ -27,11 +27,17 @@ class ShiftReviewAdapter(ReviewAdapter):
         boundaries = {
             "shift.open": self._prepare_open,
             "shift.close": self._prepare_close,
+            "shift.motorcycle_change": self._prepare_change,
         }
         boundary = boundaries.get(ctx.envelope.type)
         if boundary is None:
             raise ValueError(f"Unsupported shift review event type: {ctx.envelope.type}")
         boundary(ctx, data)
+
+    def _prepare_change(self, ctx: EventContext, data: dict[str, Any]) -> None:
+        from shifts.motorcycle_change import lock_change_boundary
+
+        lock_change_boundary(ctx, data)
 
     def _prepare_open(self, ctx: EventContext, data: dict[str, Any]) -> None:
         from shifts.services import (
@@ -85,7 +91,7 @@ class ShiftReviewAdapter(ReviewAdapter):
     def inspect_existing(self, source: FieldEvent, ctx: EventContext) -> ExistingEffect:
         existing = inspect_shift(source, ctx.envelope)
         if (
-            source.type == "shift.close"
+            source.type in {"shift.close", "shift.motorcycle_change"}
             and existing.state == "none"
             and Shift.objects.for_org(ctx.organization)
             .filter(pk=ctx.envelope.shift_id, courier=ctx.user, status=ShiftStatus.CLOSED)
@@ -96,9 +102,14 @@ class ShiftReviewAdapter(ReviewAdapter):
         return existing
 
     def execute_review(self, ctx: EventContext, data: dict[str, Any]) -> dict[str, Any]:
+        from shifts.motorcycle_change import change_motorcycle
         from shifts.services import close_shift, open_shift
 
-        apply = {"shift.open": open_shift, "shift.close": close_shift}.get(ctx.envelope.type)
+        apply = {
+            "shift.open": open_shift,
+            "shift.close": close_shift,
+            "shift.motorcycle_change": change_motorcycle,
+        }.get(ctx.envelope.type)
         if apply is None:
             raise ValueError(f"Unsupported shift review event type: {ctx.envelope.type}")
         try:

@@ -85,7 +85,10 @@ def classify_dependencies(
     if (
         envelope.shift_id is not None
         and envelope.type != "shift.open"
-        and (envelope.type == "shift.close" or (handler is not None and handler.checks_shift))
+        and (
+            envelope.type in {"shift.close", "shift.motorcycle_change"}
+            or (handler is not None and handler.checks_shift)
+        )
     ):
         pending.append(_shift_dependency(batch, envelope, candidates))
     if envelope.type.startswith("ovitrap.") and envelope.type != "ovitrap.place":

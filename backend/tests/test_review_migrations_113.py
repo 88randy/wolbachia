@@ -135,6 +135,18 @@ GUARDS_SQL = """
 """
 
 
+@pytest.fixture
+def _isolate_use_migration_head(transactional_db):
+    """Keep the 0006 roundtrip isolated from later guard-only migrations, then restore head."""
+    executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
+    try:
+        executor.migrate([CURRENT, ("reviews", "0005_supply_source_dependency")])
+        yield
+    finally:
+        MigrationExecutor(connection).migrate(latest)
+
+
 def legacy_shift(old_apps, organization, *, is_closed):
     actor = UserFactory()
     device = DeviceFactory(organization=organization, created_by=actor)
@@ -167,6 +179,7 @@ def legacy_shift(old_apps, organization, *, is_closed):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.usefixtures("_isolate_use_migration_head")
 def test_migration_backfills_open_and_closed_shifts_and_roundtrip_retains_original_provenance(
     org_a, monkeypatch
 ):
@@ -179,7 +192,9 @@ def test_migration_backfills_open_and_closed_shifts_and_roundtrip_retains_origin
         (step.app_label, step.name, backwards)
         for step, backwards in executor.migration_plan(PREVIOUS)
     ] == [(*CURRENT, True)]
-    prior_targets = [leaf for leaf in executor.loader.graph.leaf_nodes() if leaf != CURRENT]
+    prior_targets = [
+        leaf for leaf in executor.loader.graph.leaf_nodes() if leaf != CURRENT and leaf in applied
+    ]
     prior_state = executor.loader.project_state([*prior_targets, *PREVIOUS])
     try:
         legacy_state = executor.unapply_migration(prior_state.clone(), migration)

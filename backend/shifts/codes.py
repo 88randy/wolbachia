@@ -6,7 +6,9 @@ params, never user-facing text.
 
 SHIFT_OPEN_EVENT_TYPE = "shift.open"
 SHIFT_CLOSE_EVENT_TYPE = "shift.close"
+SHIFT_MOTORCYCLE_CHANGE_EVENT_TYPE = "shift.motorcycle_change"
 MOTORCYCLE_CHECK_CATALOG_SLUG = "motorcycle-check-item"
+MOTORCYCLE_CHANGE_REASON_CATALOG_SLUG = "motorcycle-change-reason"
 
 # `rejected`
 SHIFT_ALREADY_OPEN = "shift_already_open"
@@ -43,3 +45,4 @@ CLOSE_CODES = (
     ODOMETER_DECREASED,
     SHIFT_EVENT_NOT_VOIDABLE,
 )
+CHANGE_CODES = tuple(dict.fromkeys((*OPEN_CODES, *CLOSE_CODES)))

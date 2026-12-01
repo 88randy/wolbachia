@@ -42,3 +42,19 @@ class ShiftClosePayloadSerializer(serializers.Serializer[Any]):
     note = serializers.CharField(
         max_length=NOTE_MAX_LENGTH, required=False, allow_blank=True, default=""
     )
+
+
+class ShiftMotorcycleChangePayloadSerializer(serializers.Serializer[Any]):
+    """End the current motorcycle use and retain the replacement's opening observations."""
+
+    from_motorcycle_code = serializers.CharField(max_length=CODE_MAX_LENGTH)
+    from_odometer_km = serializers.IntegerField(min_value=0)
+    to_motorcycle_code = serializers.CharField(max_length=CODE_MAX_LENGTH)
+    to_odometer_km = serializers.IntegerField(min_value=0)
+    reason_code = serializers.CharField(max_length=ITEM_CODE_MAX_LENGTH)
+    note = serializers.CharField(
+        max_length=NOTE_MAX_LENGTH, required=False, allow_blank=True, default=""
+    )
+    to_checks = serializers.ListField(
+        child=CheckPayloadSerializer(), allow_empty=True, max_length=MAX_CHECKS
+    )

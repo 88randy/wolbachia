@@ -254,7 +254,7 @@ def test_later_use_checks_do_not_change_the_original_opening_materialization(cha
 
 
 def test_shift_inspection_rejects_unregistered_types_before_selecting_a_lifecycle():
-    source = SimpleNamespace(type="shift.motorcycle_change")
+    source = SimpleNamespace(type="shift.unknown")
 
     with pytest.raises(ValueError, match="Unsupported shift review event type"):
         inspect_shift(source, SimpleNamespace())

@@ -1,0 +1,62 @@
+"""Add motorcycle change choices without overwriting administrator configuration."""
+
+from django.apps.registry import Apps
+from django.db import migrations, transaction
+from django.db.backends.base.schema import BaseDatabaseSchemaEditor
+from django.db.models import F
+
+ITEMS = (
+    ("breakdown", "Avería mecánica", "Mechanical breakdown", 10, False),
+    ("flat_tire", "Ponchadura", "Flat tire", 20, False),
+    ("other", "Otro (especificar)", "Other (specify)", 0, True),
+)
+
+
+def seed_motorcycle_change_reasons(apps: Apps, schema_editor: BaseDatabaseSchemaEditor) -> None:
+    Organization = apps.get_model("organizations", "Organization")
+    Catalog = apps.get_model("catalogs", "Catalog")
+    CatalogItem = apps.get_model("catalogs", "CatalogItem")
+    alias = schema_editor.connection.alias
+    organization_ids = Organization.objects.using(alias).order_by("pk").values_list("pk", flat=True)
+    for organization_id in organization_ids.iterator():
+        # Match request/seed lock order, releasing each organization's locks before the next.
+        with transaction.atomic(using=alias):
+            Organization.objects.using(alias).select_for_update(no_key=True).get(pk=organization_id)
+            catalog, _ = Catalog.objects.using(alias).get_or_create(
+                organization_id=organization_id,
+                slug="motorcycle-change-reason",
+                defaults={
+                    "label_es": "Motivo de cambio de motocicleta",
+                    "label_en": "Motorcycle change reason",
+                    "is_open": True,
+                },
+            )
+            Catalog.objects.using(alias).select_for_update().get(pk=catalog.pk)
+            added = 0
+            for code, label_es, label_en, sort, is_other in ITEMS:
+                _, is_created = CatalogItem.objects.using(alias).get_or_create(
+                    catalog_id=catalog.pk,
+                    code=code,
+                    defaults={
+                        "organization_id": organization_id,
+                        "label_es": label_es,
+                        "label_en": label_en,
+                        "sort": sort,
+                        "is_other": is_other,
+                    },
+                )
+                added += int(is_created)
+            if added:
+                Catalog.objects.using(alias).filter(pk=catalog.pk).update(
+                    revision=F("revision") + added
+                )
+
+
+class Migration(migrations.Migration):
+    atomic = False
+
+    dependencies = [("catalogs", "0006_catalog_revision_and_item_deactivation")]
+    # Retain choices on reversal: existing events may already refer to their codes.
+    operations = [
+        migrations.RunPython(seed_motorcycle_change_reasons, migrations.RunPython.noop),
+    ]

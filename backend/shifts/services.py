@@ -182,7 +182,7 @@ def _ensure_odometer_in_range(odometer_km: int) -> None:
 
 
 def _resolve_check_items(
-    organization: Organization, checks: list[dict[str, Any]]
+    organization: Organization, checks: list[dict[str, Any]], *, field: str = "checks"
 ) -> dict[str, CatalogItem]:
     """The active catalog items the checklist names, by code (reads). An unknown or inactive item,
     or the same item twice, is an invalid payload."""
@@ -197,9 +197,9 @@ def _resolve_check_items(
         )
     }
     if len(set(codes)) != len(codes):
-        raise EventRejected(INVALID_PAYLOAD, {"fields": {"checks": ["duplicate_item"]}})
+        raise EventRejected(INVALID_PAYLOAD, {"fields": {field: ["duplicate_item"]}})
     if len(items) != len(codes):
-        raise EventRejected(INVALID_PAYLOAD, {"fields": {"checks": ["unknown_item"]}})
+        raise EventRejected(INVALID_PAYLOAD, {"fields": {field: ["unknown_item"]}})
     return items
 
 

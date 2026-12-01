@@ -65,6 +65,14 @@ transaction boundaries.
 
 `GET /api/v1/field/catalog/` returns active items and the non-voided fleet (`motorcycles`, including blocked motorcycles with their reason, #72), plus a `version` hash that is also the `ETag` (`core/snapshots.py`). It changes when any label, order, flag, active state or fleet content changes. The same hash is sync `catalog_version`; the snapshot keeps `catalog.read` for this compact organization configuration.
 
+## Motorcycle change reasons (#389)
+
+`motorcycle-change-reason` (#389 part 2) is an open organization catalog seeded
+with `breakdown`, `flat_tire` and protected `other`. The change handler requires
+a note for `other`. Migration `0007` adds missing choices for existing organizations
+under the seed lock order, preserving edited labels/activity and retaining choices
+on reverse because immutable events can reference their codes.
+
 ## Void reasons (#80)
 
 `void-reason` is open and seeded for every existing and new organization: `data-entry-error`,

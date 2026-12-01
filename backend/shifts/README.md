@@ -4,8 +4,8 @@
 
 `ShiftMotorcycleUse` records each motorcycle segment with organization/author,
 sequence, start source/time/km, reason/note and nullable end source/time/km.
-`Shift.motorcycle` and `odometer_open_km` permanently describe the FIRST motorcycle;
-there is no new Shift update path. Opening inserts use 1 in the same savepoint;
+`odometer_open_km` permanently describes the FIRST motorcycle; use 1 retains its identity.
+Since part 2, `Shift.motorcycle` points to the current (or final) motorcycle. Opening inserts use 1 in the same savepoint;
 closing checks the current open use's `start_km` and ends it in that savepoint.
 The synthetic history bulk writer also inserts a matching closed use for every
 historical shift, preserving its original start/end source facts.
@@ -71,6 +71,42 @@ registered `test_review_migrations_113.py` owner:
 and `test_migration_reverse_refuses_discarding_new_use_facts`.
 Migration APIs follow [Django 5.2 migration operations](https://docs.djangoproject.com/en/5.2/ref/migration-operations/);
 guards follow [PostgreSQL 18 triggers](https://www.postgresql.org/docs/18/sql-createtrigger.html).
+
+## Motorcycle change event (#389 part 2)
+
+`shift.motorcycle_change` schema 1 ends the active use, inserts its successor and
+the replacement's checklist, then updates `Shift.motorcycle` in one event savepoint.
+Opening facts remain immutable. The replacement guard in `0007_current_motorcycle_guard`
+allows the pointer update only while open and only when consecutive uses share
+the ending/starting event and instant. It replaces a function without rebuilding
+tables or indexes. Rollback refuses pointers that differ from use 1; retain the
+matching backend after actual changes. Catalog and review guard migrations also
+preserve retained choices and safety facts on rollback.
+Use the same whole-backend stop/migrate/restart procedure above with the matching
+image before enabling phones to send this event; old backend instances do not
+recognize it. No production rollout or production-volume timing is implied.
+
+The courier try-lock precedes the union of all historical, source and target
+motorcycles in PK order, followed by Shift. Fresh ordered use IDs are compared
+after locking, including A -> B -> A. Contention returns 429; snapshot readers
+remain ordinary reads. Close and whole-shift validation retain every used motorcycle.
+
+Use the active `motorcycle-change-reason` catalog. `other` requires `note`.
+Source/target codes must differ; the source must match the current use. A capture
+before that use's start is `invalid_payload`, preventing reversed intervals.
+Both odometers retain the existing range and decreased-reading rules. Severe
+replacement checks, lower odometers and clock skew retain a source `in_review`
+without operational changes. Its severe hold pins the replacement. Review scope
+includes both allocations; acceptance applies once, and source-bound safety void
+requires a real replacement inspection and verified evidence.
+
+For breakdowns, submit the existing configured `incident.report` in the same batch
+with an explicit old-motorcycle resource reference. Incident type configuration
+alone determines dispatch blocking. Batch commit is atomic; existing per-event
+results/savepoints remain independent, so callers inspect both results. No new
+pair identifier, automatic incident type or photo reference contract is introduced.
+The existing own `open_shift` snapshot follows the current use in both bootstrap
+and changes; its shape and producer versions remain unchanged.
 
 ## Lost-shift recovery (#383)
 

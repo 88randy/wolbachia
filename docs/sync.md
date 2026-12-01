@@ -457,6 +457,49 @@ close is introduced. #389 motorcycle changes remain outside this contract.
 
 The handler opts out of the envelope shift check (`checks_shift=False`) and checks the shift itself: one that does not exist, is another courier's or another organization's is `rejected` `shift_not_open` (`{shift_id}`), the same answer for all three. When no Shift exists because the sender's own `shift.open` of that id is stored `in_review` (severe check, decreased odometer, clock skew), the segment is retained `in_review` with `causal_parent_pending` (`{shift_id}`) instead, so the track of a reviewed shift is not lost. A track is an observation, not an operational effect, so a motorcycle safety hold does not retain it. Positions before `opened_at_device`, after `closed_at_device` or later than the server receipt plus `clock_skew_review_seconds` (300 s when not configured: a forward clock cannot pin the last position) are dropped (counted in `TrackSegment.trimmed_count`), never reviewed; a segment with no position left is `accepted` with no row. Otherwise one insert-only `TrackSegment` is written in the event savepoint with the kept positions rebased to the first kept one. A segment that lands `in_review` for the batch (clock skew, final upload) writes nothing and is counted in `pending_review_count` of `GET /shifts/{id}/track/` until it is voided or gets a terminal review decision. `track.segment` has no review adapter: a supervisor can only reject or void a reviewed segment; accepting it answers `handler_unavailable`, so a reviewed segment is never drawn. Idempotent by event id like every event. The courier cannot void a segment: `record.void` of a `track.segment` is `rejected` `track_segment_not_voidable` (owner decision, decision 174). A source voided by any other path is excluded from every read. Track segments are not work sources of the shift: whole-shift validation (#34) ignores them (scope vector, blockers, fingerprint), so a late or reviewed segment never blocks or invalidates a shift decision; review items of `track.segment` resolve their subject through the shift's motorcycle center, like `shift.close`. Reads: `GET /shifts/positions/` and `GET /shifts/{id}/track/` (`api-conventions.md`). The phone's capture parameters are the `track_*` rule parameters (`backend/rules/README.md`); the server does not read them.
 
+### `shift.motorcycle_change` (#389 part 2)
+
+Schema 1 uses the envelope's existing `shift_id` and client event UUID:
+
+```json
+{"from_motorcycle_code":"M-03","from_odometer_km":12020,"reason_code":"flat_tire","note":"Rear tire punctured","to_motorcycle_code":"M-04","to_odometer_km":5000,"to_checks":[{"item":"tires","result":"ok"}]}
+```
+
+`to_checks` has the same contract as `shift.open.checks`; `note` is optional except
+for the `other` reason. Reasons come from the organization catalog
+`motorcycle-change-reason` (seed: `breakdown`, `flat_tire`, `other`). Unknown or
+inactive reasons are `invalid_payload`. No existing `photo_refs` contract is
+available for this event; report evidence through the existing incident contract.
+The event is not voidable (`shift_event_not_voidable`) and has `checks_shift=False`.
+
+Missing/foreign/closed shifts use `shift_not_open`; missing envelope `shift_id`
+is `invalid_payload`. Unknown, voided or out-of-scope motorcycles use
+`motorcycle_unknown`; replacement availability uses `motorcycle_blocked`,
+`motorcycle_in_use` and `center_inactive`. Both odometers use
+`odometer_out_of_range`. Identical codes use `invalid_payload` with
+`fields.to_motorcycle_code: ["same_motorcycle"]`; a stale source uses
+`fields.from_motorcycle_code: ["invalid"]`. **[ASSUMPTION]** A device time before
+the current use's start is `invalid_payload` (`fields.device_time: ["invalid"]`),
+so acknowledged clock skew cannot create reversed history. Standard double-time
+threshold handling still retains clock-skew captures `in_review`.
+
+One savepoint ends the current use, starts the replacement, inserts attributed
+checks and updates `Shift.motorcycle`; first-use identity and opening odometer
+remain retained. `severe_check` or `odometer_decreased` retain the immutable source
+`in_review` without these effects, as for opening. A pending severe checklist
+holds the target motorcycle. Source review includes both motorcycle allocations;
+acceptance applies the exact original event once. The courier try-lock precedes
+all involved motorcycles in PK order, then Shift; conflicts retry with 429.
+
+For `breakdown`, the phone submits the existing `incident.report` alongside the
+change, explicitly referencing the old motorcycle and the same shift. It supplies
+the real configured incident type version; that configuration alone controls
+dispatch blocking. **[ASSUMPTION]** Existing batch ordering and per-event savepoints
+are preserved: both accepted events commit together, while a rejected/reviewed
+event retains its individual result. Callers must inspect both results.
+The current-use `open_shift` snapshot already exposes the replacement in bootstrap
+and every changes page; no bundle shape or producer version changes.
+
 ### `record.void`
 
 Schema version stays **1**: **[ASSUMPTION]** no production phone uses the old reason-only payload yet. The payload is now `{reason_code: str, reason?: str}`; a missing/blank code is `invalid_payload` (`params.fields.reason_code: ["required"]`). The shared resolver looks up the code only in the target's organization and catalog. Unknown/foreign codes (or a missing catalog) are `rejected` with `void_reason_code_unknown`. `other` requires text: missing/blank is `invalid_payload` with `params.fields.reason: ["void_reason_required_for_other"]`; present text goes through all #32 validation, including the visible-character minimum. A regular choice accepts no note or a short note; notes still undergo normalization, character and maximum-length checks. Text failures use `invalid_payload` with the same `fields` and `field_params` mapping as #32. Validation of unknown codes and text precedes the inactive-choice decision. A known but inactive code becomes `in_review` with `void_reason_code_deactivated`; neither it nor a void already going to review changes the target. On supported supervisor acceptance (#113), revalidate the choice and run the target's `on_void` hook. Both `void_reason_code` and normalized `void_reason` are stored on an applied void; historical voids keep their text with code `other`.

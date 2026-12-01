@@ -122,6 +122,16 @@ work authority. A NEW same-owner/current-authorized close may exit only that
 complete already-owned frame with all mandatory close checks/maxima/holds intact.
 Reviewed/partial/unproved closure stays pending; no force-close or whole-frame bypass.
 
+`shift.motorcycle_change` (#389) retains the opening's causal dependency while
+opting out of the ordinary motorcycle safety guard, so a broken motorcycle can be
+replaced. Original and current review scope cover BOTH motorcycle allocations;
+the replacement owns any severe `to_checks` hold. NEW reviewed changes leave the
+Shift, uses, checks and blocks untouched. Acceptance applies the original change
+once under the owner's sorted history/replacement locks. A severe terminal void
+requires the real replacement inspection and verified ReviewItem evidence through
+the existing source-bound safety disposition; it creates no change or fleet fault.
+The original opening is inspected against use 1 after the current pointer moves.
+
 One history v1 owner serves review/shift decisions and future #126. Actual
 CourierChange + HistoryPublicationReceipt publish once under courier locks.
 Current actual subjects filter BEFORE LIMIT/cursor/bootstrap; captured vectors
