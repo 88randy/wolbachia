@@ -129,11 +129,33 @@ jobs:
         with:
           # Open-source GitHub Actions cache; the default "enhanced" provider is a commercial service.
           cache-provider: basic
+      - name: Cache Robolectric Android jars
+        id: robolectric-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('mobile/native/secure-store/test-build.gradle', 'mobile/native/secure-store/robolectric.properties', 'package-lock.json') }}
       - name: Verify failed SecureStore commits through the native setter
         working-directory: ${{ env.APP_DIR }}/android
+        env:
+          ROBOLECTRIC_CACHE_HIT: ${{ steps.robolectric-cache.outputs.cache-hit }}
+          JAVA_TOOL_OPTIONS: -Drobolectric.logging.enabled=true
         run: |
           chmod +x gradlew
-          node ../native/secure-store/ci-proof.cjs
+          for delay in 15 30 0; do
+            if node ../native/secure-store/ci-proof.cjs; then
+              exit 0
+            else
+              status=$?
+            fi
+            # The first RED test downloads the SDK jar; do not retry assertion or build failures.
+            if [[ "$ROBOLECTRIC_CACHE_HIT" == "true" || "$delay" == 0 ]] ||
+              ! grep -q 'Failed to fetch maven artifact org.robolectric:android-all' "$GITHUB_WORKSPACE/build/secure-store-commit/red.log"; then
+              exit "$status"
+            fi
+            echo "::warning::Robolectric download failed on a cold cache; retrying in ${delay}s."
+            sleep "$delay"
+          done
       - name: Upload native SecureStore regression evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
