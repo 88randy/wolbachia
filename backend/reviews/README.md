@@ -131,12 +131,19 @@ once under the owner's sorted history/replacement locks. A severe terminal void
 requires the real replacement inspection and verified ReviewItem evidence through
 the existing source-bound safety disposition; it creates no change or fleet fault.
 The original opening is inspected against use 1 after the current pointer moves.
-The latest earlier unapplied change is also the exact shift dependency of every
-later shift-checked capture and of close/change. A discarded parent remains
-ineffective; children may be discarded but never applied against the old use.
-Acceptance resolves the exact same-shift/same-author source and real started use,
-without replaying children. Fuel can retain its actual replacement baseline and
-rules while waiting for a change; an unknown pending-opening context stays unavailable.
+Only an undecided change holds causal children: the latest earlier undecided
+change is the exact shift dependency of every later shift-checked capture and of
+close/change. Accept, void or reject releases that dependency for explicit child
+evaluation against the actual server use at the child's `device_time`, without
+automatic replay or authorization. After the parent applies, sibling children
+resolve independently against the actual use/motorcycle; mutable hold-time
+context is not authority. Acceptance still resolves
+the exact same-shift/same-author source and real started use. Neither change nor
+close acceptance may end a use before its device start or below its starting km,
+even with acknowledged clock skew (decision 185). Fuel can retain its actual
+replacement baseline and rules while waiting for a change; fuel naming A after a
+pending A -> B change has fuel comparison `available: False`, as does an unknown
+pending-opening context.
 
 One history v1 owner serves review/shift decisions and future #126. Actual
 CourierChange + HistoryPublicationReceipt publish once under courier locks.

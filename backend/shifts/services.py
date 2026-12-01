@@ -57,7 +57,12 @@ from shifts.models import (
     ShiftMotorcycleUse,
     ShiftStatus,
 )
-from shifts.selectors import highest_recorded_km, shift_motorcycle_use_ids, shift_motorcycles
+from shifts.selectors import (
+    highest_recorded_km,
+    motorcycle_use_at,
+    shift_motorcycle_use_ids,
+    shift_motorcycles,
+)
 
 # [ASSUMPTION] An odometer shows six digits; above that the reading is a typo or abuse. A physical
 # limit of the instrument, not a business threshold, so it is not a rule parameter.
@@ -110,20 +115,25 @@ def open_shift(ctx: EventContext, data: dict[str, Any]) -> None:
 
 def close_shift(ctx: EventContext, data: dict[str, Any]) -> None:
     """`shift.close`: close the courier's open shift named by the envelope's `shift_id` (writes
-    Shift, once).
+    Shift and its captured motorcycle use, once).
 
-    Rejected: `shift_not_open` (missing, someone else's or already closed), `odometer_out_of_range`.
+    Rejected: `shift_not_open` (missing, someone else's or already closed), `odometer_out_of_range`,
+    `invalid_payload` (an ended captured use or an ending before that use's start).
     In review: `odometer_decreased`. The caller rolls back a NEW reviewed close, preserving
     the original source without closing the shift. A proven legacy close is adopted separately;
-    its historical state is not rewritten or applied again.
+    its historical state is not rewritten or applied again. Review cannot authorize an ending
+    odometer below that use's start.
     """
     shift_id = _require_shift_id(ctx)
     shift = _lock_shift_for_close(ctx, shift_id)
     if shift is None or shift.status != ShiftStatus.OPEN:
         raise EventRejected(SHIFT_NOT_OPEN, {"shift_id": str(shift_id)})
-    current_use = shift.motorcycle_uses.get(ended_event__isnull=True)
+    current_use = motorcycle_use_at(shift, ctx.envelope.device_time, is_closing=True)
+    if current_use is None or current_use.ended_event_id is not None:
+        raise EventRejected(INVALID_PAYLOAD, {"fields": {"device_time": ["invalid"]}})
     odometer_km = data["odometer_km"]
     _ensure_odometer_in_range(odometer_km)
+    _ensure_use_can_end(ctx, current_use, odometer_km)
     current_use.ended_event_id = ctx.envelope.id
     current_use.ended_at_device = ctx.envelope.device_time
     current_use.end_km = odometer_km
@@ -142,14 +152,24 @@ def close_shift(ctx: EventContext, data: dict[str, Any]) -> None:
             "close_note",
         ]
     )
-    if odometer_km < current_use.start_km:
-        raise EventNeedsReview(
-            ODOMETER_DECREASED,
-            {"previous_km": current_use.start_km, "odometer_km": odometer_km},
-        )
     from inventory.allocations.reconciliation import append_close_frames
 
     append_close_frames(ctx, shift)
+
+
+def _ensure_use_can_end(ctx: EventContext, current: ShiftMotorcycleUse, odometer_km: int) -> None:
+    """Refuse reversed time or distance before either close or change writes an ending."""
+    if ctx.envelope.device_time < current.started_at_device:
+        raise EventRejected(INVALID_PAYLOAD, {"fields": {"device_time": ["invalid"]}})
+    if odometer_km >= current.start_km:
+        return
+    field = "from_odometer_km" if ctx.envelope.type == "shift.motorcycle_change" else "odometer_km"
+    if ctx.review_authorization is not None:
+        raise EventRejected(INVALID_PAYLOAD, {"fields": {field: ["invalid"]}})
+    params: dict[str, Any] = {"previous_km": current.start_km, "odometer_km": odometer_km}
+    if field == "from_odometer_km":
+        params["field"] = field
+    raise EventNeedsReview(ODOMETER_DECREASED, params)
 
 
 def _lock_shift_for_close(ctx: EventContext, shift_id: uuid.UUID) -> Shift | None:

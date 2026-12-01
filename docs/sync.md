@@ -481,7 +481,9 @@ is `invalid_payload`. Unknown, voided or out-of-scope motorcycles use
 `fields.from_motorcycle_code: ["invalid"]`. **[ASSUMPTION]** A device time before
 the current use's start is `invalid_payload` (`fields.device_time: ["invalid"]`),
 so acknowledged clock skew cannot create reversed history. Standard double-time
-threshold handling still retains clock-skew captures `in_review`.
+threshold handling still retains clock-skew captures `in_review`. Neither change
+nor close, including explicit review acceptance, may end a use before its device
+start or below its starting odometer; these invariants cannot be waived in review.
 
 One savepoint ends the current use, starts the replacement, inserts attributed
 checks and updates `Shift.motorcycle`; first-use identity and opening odometer
@@ -493,17 +495,25 @@ all involved motorcycles in PK order, then Shift; conflicts retry with 429.
 Historical motorcycles remain locked in PK order, while change scope covers only
 source/target and close scope covers only the current use.
 
-The latest strictly earlier unapplied `shift.motorcycle_change` of the same shift
-is the causal parent of every later `checks_shift=True` event and of close/change.
-Those captures retain `in_review` with `causal_parent_pending` and no operational
-effects. The parent must become effective before each child's explicit acceptance;
-there is no automatic replay. Rejected parents keep child acceptance blocked and
-the existing discard path available. This chain also preserves pending openings.
+Only an undecided `shift.motorcycle_change` holds causal children. The latest
+strictly earlier undecided change of the same shift is the causal parent of every
+later `checks_shift=True` event and of close/change. Those captures retain
+`in_review` with `causal_parent_pending` and no operational effects. Accept, void
+or reject releases the dependency for explicit evaluation of each child against
+the actual server use at its own `device_time`; no terminal parent decision
+automatically replays or authorizes a child. After the parent applies, sibling
+children resolve independently against the actual use/motorcycle; mutable context
+observed while held is not authority. Fuel naming A after a
+pending A -> B change has fuel comparison `available: False`; A's baseline cannot stand
+in for B. This chain also preserves pending openings.
+An explicitly reviewed held fuel load remains decidable after close when its
+capture belongs to the actual ended use; accepting another sibling does not
+invalidate that use or motorcycle identity.
 
 For `breakdown`, the phone submits the existing `incident.report` alongside the
 change, explicitly referencing the old motorcycle and the same shift. It supplies
 the real configured incident type version; that configuration alone controls
-dispatch blocking. Decision 184 preserves existing batch ordering and per-event savepoints:
+dispatch blocking. Decision 185 preserves existing batch ordering and per-event savepoints:
 both accepted events commit together, while a rejected/reviewed
 event retains its individual result. Callers must inspect both results.
 The current-use `open_shift` snapshot already exposes the replacement in bootstrap

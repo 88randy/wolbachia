@@ -27,6 +27,7 @@ from shifts.services import (
     _ensure_center_is_active,
     _ensure_motorcycle_is_usable,
     _ensure_odometer_in_range,
+    _ensure_use_can_end,
     _has_motorcycle_scope,
     _require_shift_id,
     _resolve_check_items,
@@ -82,13 +83,18 @@ def change_motorcycle(ctx: EventContext, data: dict[str, Any]) -> None:
         "from_odometer_km": highest_recorded_km(current.motorcycle),
         "to_odometer_km": highest_recorded_km(target),
     }
+    has_severe = any(line["result"] == CheckResult.SEVERE for line in data["to_checks"])
+    if has_severe:
+        _block_motorcycle(target, ctx)
+        if not ctx.acknowledges(SEVERE_CHECK):
+            raise EventNeedsReview(SEVERE_CHECK, {"motorcycle_code": target.code})
+    _ensure_use_can_end(ctx, current, data["from_odometer_km"])
     successor = _insert_successor(ctx, data, (current, target))
     _insert_checks(successor, data["to_checks"], items)
     shift.motorcycle = target
     shift.save(update_fields=["motorcycle"])
-    if any(line["result"] == CheckResult.SEVERE for line in data["to_checks"]):
-        _block_motorcycle(target, ctx)
-        raise EventNeedsReview(SEVERE_CHECK, {"motorcycle_code": target.code})
+    if has_severe:
+        return
     for field, highest in previous.items():
         if highest is not None and data[field] < highest:
             raise EventNeedsReview(

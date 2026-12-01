@@ -133,7 +133,7 @@ def _shift_dependency(
 def pending_shift_change(
     organization: Organization, user: User, envelope: EventEnvelope
 ) -> FieldEvent | None:
-    """Retain the latest unapplied transition, including a discarded parent's children."""
+    """Only an undecided transition can hold later captures."""
     if envelope.shift_id is None:
         return None
     return (
@@ -145,7 +145,9 @@ def pending_shift_change(
             status="in_review",
             device_time__lt=envelope.device_time,
             review_effect_receipt__isnull=True,
+            voided_at__isnull=True,
         )
+        .exclude(review_item__decisions__is_terminal=True)
         .order_by("-device_time", "-pk")
         .first()
     )

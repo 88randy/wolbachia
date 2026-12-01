@@ -469,13 +469,9 @@ def _resolve_dependencies(source: FieldEvent, actor: UploadActor) -> None:
 
     for dependency in ReviewDependency.objects.filter(source_event=source):
         parent = _dependency_parent(source, dependency)
-        if (
-            parent is None
-            or (
-                dependency.kind not in {"ovitrap", "transfer_source", "supply_source"}
-                and parent.created_by_id != source.created_by_id
-            )
-            or not is_effective(parent)
+        if parent is None or (
+            dependency.kind not in {"ovitrap", "transfer_source", "supply_source"}
+            and parent.created_by_id != source.created_by_id
         ):
             raise ReviewBlockedError(("causal_parent_pending",))
         if (
@@ -488,6 +484,20 @@ def _resolve_dependencies(source: FieldEvent, actor: UploadActor) -> None:
 
             if envelope_metadata(original_source_envelope(parent)) != dependency.candidate_envelope:
                 raise ReviewBlockedError(("causal_parent_identity_conflict",))
+        if not is_effective(parent):
+            if (
+                dependency.kind == "shift"
+                and parent.type == "shift.motorcycle_change"
+                and (
+                    parent.status == "rejected"
+                    or ReviewDecision.objects.filter(
+                        review_item__field_event=parent, is_terminal=True
+                    ).exists()
+                )
+            ):
+                # Discard releases the child, but proves no parent operational effect.
+                continue
+            raise ReviewBlockedError(("causal_parent_pending",))
         resolution = ReviewDependencyResolution.objects.filter(dependency=dependency).first()
         if resolution is not None:
             if resolution.parent_source_id != parent.pk:

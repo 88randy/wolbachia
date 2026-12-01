@@ -9,8 +9,15 @@ copy the SAME selected original baseline/neighbors/maximum/thresholds/assessment
 before rollback. Changed original applicability blocks fuel_context_changed;
 unknown causal baseline is not invented.
 For a pending motorcycle change on an effective opening, the replacement's genuine
-fuel comparison is retained before any effects and revalidated on explicit review;
-a pending opening still has no available comparison.
+fuel comparison is retained before any effects and revalidated on explicit review.
+Fuel naming A after an undecided A -> B change has fuel comparison `available: False`;
+the old motorcycle's baseline cannot stand in for B. A pending opening also has no
+available comparison. After a terminal parent decision, each held fuel child is
+explicitly evaluated against the actual server use at its own `device_time`,
+independently of siblings and mutable hold-time context (decision 185).
+Accepting the shift close first does not strand a held load captured within the
+actual ended use. Later fuel readings or use endings cannot turn an earlier held
+capture into an odometer decrease; genuine capture-time decreases still block.
 Severe review safety proof is current
 administrative attestation, not maintenance: real Motorcycle -> fresh ServiceRecord
 inspection locks, review_item.decide + motorcycle.service_clear, exact review proof.

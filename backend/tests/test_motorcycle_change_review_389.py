@@ -15,16 +15,30 @@ from reviews.models import ReviewDependency, ReviewEffectReceipt, ReviewItem, Re
 from reviews.safety import has_pending_severe
 from reviews.scope import subject_facts, subject_facts_many
 from shifts.models import MotorcycleBlockEvent, Shift
-from tests.factories import MotorcycleFactory
+from tests.factories import MotorcycleFactory, ShiftFactory
 from tests.fleet_support import grant_fleet_scope
 from tests.review_support import audit_current_membership, reviewer
 from tests.shift_support import all_ok_checks, make_check_items, open_event
-from tests.sync_support import event, make_phone
+from tests.sync_support import event, make_phone, second_device_of
 
 pytestmark = pytest.mark.django_db
 OPENED = datetime(2026, 11, 30, 8, tzinfo=UTC)
 CHANGED = OPENED + timedelta(hours=1)
 NOW = CHANGED + timedelta(hours=1)
+
+
+def retain_target_odometer_history(frame, target_start=20_000):
+    ShiftFactory(
+        organization=frame.phone.organization,
+        code="JOR-HIST-CHANGE",
+        motorcycle=frame.target,
+        is_closed=True,
+        opened_at_device=OPENED - timedelta(days=1),
+        closed_at_device=OPENED - timedelta(hours=1),
+        odometer_open_km=target_start + 1,
+        odometer_close_km=target_start + 1,
+    )
+    frame.capture["payload"]["to_odometer_km"] = target_start
 
 
 @pytest.fixture
@@ -156,21 +170,25 @@ def test_change_retains_a_pending_opening_dependency_even_without_the_generic_sh
     ] == {"version": 1, "available": False}
 
 
-@pytest.mark.parametrize("observation", ["odometer_decreased", "severe_check"])
+@pytest.mark.parametrize(
+    "observation", ["odometer_decreased", "severe_check", "severe_check_with_decrease"]
+)
 def test_review_acceptance_applies_the_original_change_once(frame, make_member, observation):
-    if observation == "severe_check":
+    has_severe = observation in {"severe_check", "severe_check_with_decrease"}
+    if has_severe:
         frame.capture["payload"]["to_checks"][0]["result"] = "severe"
-    else:
-        frame.capture["payload"]["from_odometer_km"] = 11_999
+    if observation != "severe_check":
+        retain_target_odometer_history(frame, target_start=5_000)
+    expected_code = "severe_check" if has_severe else "odometer_decreased"
     result = frame.phone.sync([frame.capture])
-    assert result.data["results"][0]["code"] == observation, result.data
+    assert result.data["results"][0]["code"] == expected_code, result.data
     item = ReviewItem.objects.get(field_event_id=frame.capture["id"])
     assert frame.shift.motorcycle_uses.count() == 1
     assert not MotorcycleBlockEvent.objects.filter(field_event=item.field_event).exists()
     snapshot = ReviewSourceSnapshot.objects.get(source_event=item.field_event)
     assert snapshot.resource_id == frame.target.pk
-    assert snapshot.has_severe_observation is (observation == "severe_check")
-    assert has_pending_severe(frame.target.pk) is (observation == "severe_check")
+    assert snapshot.has_severe_observation is has_severe
+    assert has_pending_severe(frame.target.pk) is has_severe
     assert not has_pending_severe(frame.old.pk)
     actor = reviewer(frame.phone.organization, make_member)
     decision = decide_review(
@@ -183,11 +201,11 @@ def test_review_acceptance_applies_the_original_change_once(frame, make_member, 
     assert frame.shift.motorcycle_uses.count() == 2
     frame.target.refresh_from_db()
     frame.old.refresh_from_db()
-    assert frame.target.is_blocked is (observation == "severe_check")
+    assert frame.target.is_blocked is has_severe
     assert not frame.old.is_blocked
     assert ReviewEffectReceipt.objects.get(source_event=item.field_event).decision_id == decision.pk
     assert not has_pending_severe(frame.target.pk)
-    assert frame.phone.sync([frame.capture]).data["results"][0]["code"] == observation
+    assert frame.phone.sync([frame.capture]).data["results"][0]["code"] == expected_code
     assert frame.shift.motorcycle_uses.count() == 2
 
 
@@ -271,7 +289,7 @@ def test_pending_change_quarantines_later_capture_until_its_exact_parent_is_acce
     from reviews.exceptions import ReviewBlockedError
     from reviews.models import ReviewDependencyResolution
 
-    frame.capture["payload"].update(from_odometer_km=11_999, to_odometer_km=20_000)
+    retain_target_odometer_history(frame)
     assert frame.phone.sync([frame.capture]).data["results"][0]["code"] == "odometer_decreased"
     capture = dependent_capture(frame, kind)
     result = frame.phone.sync([capture]).data["results"][0]
@@ -299,8 +317,17 @@ def test_pending_change_quarantines_later_capture_until_its_exact_parent_is_acce
     )
     assert not ReviewEffectReceipt.objects.filter(source_event=child_item.field_event).exists()
     if decision_kind == "void":
-        with pytest.raises(ReviewBlockedError):
+        if kind == "shift.close":
             decide_review(actor, child_item.pk, accept)
+            frame.shift.refresh_from_db()
+            assert frame.shift.status == "closed"
+            assert frame.shift.motorcycle_uses.get().end_km == 20_030
+            return
+        with pytest.raises(ReviewBlockedError) as blocked:
+            decide_review(actor, child_item.pk, accept)
+        assert "causal_parent_pending" not in [
+            entry["reason"] for entry in blocked.value.blocked_by
+        ]
         discarded = decide_review(
             actor,
             child_item.pk,
@@ -319,7 +346,7 @@ def test_pending_change_quarantines_later_capture_until_its_exact_parent_is_acce
     assert resolution.parent_effect_receipt.source_event_id == parent_item.field_event_id
     frame.shift.refresh_from_db()
     uses = list(frame.shift.motorcycle_uses.order_by("sequence"))
-    assert (uses[0].motorcycle_id, uses[0].end_km) == (frame.old.pk, 11_999)
+    assert (uses[0].motorcycle_id, uses[0].end_km) == (frame.old.pk, 12_020)
     assert uses[1].motorcycle_id == frame.target.pk
     if kind == "fuel.load":
         load = FuelLoad.objects.get(event_id=capture["id"])
@@ -381,7 +408,7 @@ def test_change_decision_and_later_capture_serialize_in_both_winner_orders(
     from field_sync.exceptions import SyncInProgressError
     from reviews import history, source_store
 
-    frame.capture["payload"].update(from_odometer_km=11_999, to_odometer_km=20_000)
+    retain_target_odometer_history(frame)
     assert frame.phone.sync([frame.capture]).data["results"][0]["code"] == "odometer_decreased"
     parent = ReviewItem.objects.get(field_event_id=frame.capture["id"])
     actor = reviewer(frame.phone.organization, make_member)
@@ -438,15 +465,19 @@ def test_change_decision_and_later_capture_serialize_in_both_winner_orders(
         decide_review(actor, parent.pk, request)
     else:
         result = frame.phone.sync([capture]).data["results"][0]
-    if first == "decision" and decision_kind == "accept":
-        assert result["status"] == "accepted"
+    if first == "decision":
+        expected_status = (
+            "accepted" if decision_kind == "accept" or kind == "shift.close" else "rejected"
+        )
+        assert result["status"] == expected_status
+        assert result["code"] != "causal_parent_pending"
     else:
         assert (result["status"], result["code"]) == ("in_review", "causal_parent_pending")
         resolve_racing_capture(actor, capture, decision_kind)
     frame.shift.refresh_from_db()
     uses = list(frame.shift.motorcycle_uses.order_by("sequence"))
     if decision_kind == "accept":
-        assert (uses[0].motorcycle_id, uses[0].end_km) == (frame.old.pk, 11_999)
+        assert (uses[0].motorcycle_id, uses[0].end_km) == (frame.old.pk, 12_020)
         assert (uses[1].motorcycle_id, uses[1].start_km) == (frame.target.pk, 20_000)
         expected = {
             "fuel.load": ("open", 2, None),
@@ -455,7 +486,8 @@ def test_change_decision_and_later_capture_serialize_in_both_winner_orders(
         }
         assert (frame.shift.status, len(uses), uses[-1].end_km) == expected[kind]
     else:
-        assert (frame.shift.status, len(uses), uses[0].end_km) == ("open", 1, None)
+        expected = ("closed", 1, 20_030) if kind == "shift.close" else ("open", 1, None)
+        assert (frame.shift.status, len(uses), uses[0].end_km) == expected
 
 
 def resolve_racing_capture(actor, capture, decision_kind):
@@ -463,13 +495,54 @@ def resolve_racing_capture(actor, capture, decision_kind):
 
     item = ReviewItem.objects.get(field_event_id=capture["id"])
     accept = ReviewDecisionRequest("accept", 0, "Resolve the captured dependent event", [])
-    if decision_kind == "accept":
+    if decision_kind == "accept" or capture["type"] == "shift.close":
         decide_review(actor, item.pk, accept)
         return
-    with pytest.raises(ReviewBlockedError):
+    with pytest.raises(ReviewBlockedError) as blocked:
         decide_review(actor, item.pk, accept)
+    assert "causal_parent_pending" not in [entry["reason"] for entry in blocked.value.blocked_by]
     decide_review(
         actor,
         item.pk,
         ReviewDecisionRequest("void", 0, "Discard rejected change's dependent capture", []),
     )
+
+
+@pytest.mark.parametrize("held", [False, True])
+def test_voided_change_releases_close_on_real_use_and_next_day_open(
+    frame, make_member, monkeypatch, held
+):
+    from tests.shift_support import close_event
+
+    frame.capture["payload"]["from_odometer_km"] = 11_999
+    assert frame.phone.sync([frame.capture]).data["results"][0]["code"] == "odometer_decreased"
+    parent = ReviewItem.objects.get(field_event_id=frame.capture["id"])
+    closing = close_event(
+        frame.shift.pk,
+        odometer_km=12_050,
+        device_time=(CHANGED + timedelta(minutes=10)).isoformat(),
+    )
+    if held:
+        assert frame.phone.sync([closing]).data["results"][0]["code"] == "causal_parent_pending"
+    actor = reviewer(frame.phone.organization, make_member)
+    decide_review(actor, parent.pk, ReviewDecisionRequest("void", 0, "Discard invalid change", []))
+    if held:
+        child = ReviewItem.objects.get(field_event_id=closing["id"])
+        decide_review(actor, child.pk, ReviewDecisionRequest("accept", 0, "Close actual use A", []))
+        assert ReviewEffectReceipt.objects.filter(source_event_id=closing["id"]).exists()
+    else:
+        result = frame.phone.sync([closing]).data["results"][0]
+        assert (result["status"], result["code"]) == ("accepted", "accepted")
+    frame.shift.refresh_from_db()
+    use = frame.shift.motorcycle_uses.get()
+    assert (frame.shift.status, use.motorcycle_id, use.end_km) == ("closed", frame.old.pk, 12_050)
+    monkeypatch.setattr(timezone, "now", lambda: NOW + timedelta(days=1))
+    opening = open_event(
+        frame.old.code,
+        payload_odometer_km=12_050,
+        device_time=(OPENED + timedelta(days=1)).isoformat(),
+    )
+    next_day_phone = second_device_of(frame.phone)
+    response = next_day_phone.sync([opening])
+    assert response.status_code == 200, response.data
+    assert response.data["results"][0]["status"] == "accepted"

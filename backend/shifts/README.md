@@ -96,20 +96,26 @@ A historical motorcycle moved outside the courier's scope remains locked and
 attributed without preventing either operation.
 
 Use the active `motorcycle-change-reason` catalog. `other` requires `note`.
-Source/target codes must differ; the source must match the current use. A capture
-before that use's start is `invalid_payload`, preventing reversed intervals.
-Both odometers retain the existing range and decreased-reading rules. Severe
+Source/target codes must differ; the source must match the current use. Neither
+change nor close, including explicit review acceptance, may end a use before its
+device start or below its starting odometer. A capture before that use's start is
+`invalid_payload`; clock-skew acknowledgement cannot waive either invariant.
+Both odometers retain the existing range and other decreased-reading rules. Severe
 replacement checks, lower odometers and clock skew retain a source `in_review`
 without operational changes. Its severe hold pins the replacement. Review scope
 includes both allocations; acceptance applies once, and source-bound safety void
 requires a real replacement inspection and verified evidence.
 
-Every later shift-checked event, and close/change themselves, retains the latest
-earlier unapplied `shift.motorcycle_change` as its exact causal parent. The child
-stays `in_review` with `causal_parent_pending`, without writes, until individual
-review after the parent becomes effective. Rejected changes do not authorize a
-child against the old motorcycle; the existing child discard path remains available.
-Chained changes retain each predecessor even when the opening is itself pending.
+Only an undecided `shift.motorcycle_change` holds causal children. Every later
+shift-checked event, and close/change themselves, retains the latest earlier
+undecided change as its exact parent, `in_review` with `causal_parent_pending` and
+without writes. Accept, void or reject releases that dependency for each child's
+explicit review against the actual server use at the child's `device_time`; no
+terminal parent decision automatically replays or authorizes a child. After a
+parent applies, sibling children resolve independently against their actual
+use/motorcycle. Mutable context observed while held is not authority.
+Chained changes retain each undecided predecessor even when the opening
+is itself pending. See decision 185.
 
 For breakdowns, submit the existing configured `incident.report` in the same batch
 with an explicit old-motorcycle resource reference. Incident type configuration
