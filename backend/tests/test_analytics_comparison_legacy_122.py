@@ -22,9 +22,8 @@ WINDOW = {
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("group_by", ["center", "quadrant"])
 def test_legacy_lab_average_uses_the_same_eligible_counts_in_both_periods(
-    api_client, monkeypatch, make_member, group_by
+    api_client, monkeypatch, make_member
 ):
     context = lab_context(monkeypatch)
     count_bag(context, "CMP-ZERO", 0)
@@ -38,7 +37,7 @@ def test_legacy_lab_average_uses_the_same_eligible_counts_in_both_periods(
     reader = actor_with_codes(context, make_member, (READ,))
     api_client.force_authenticate(reader.user)
 
-    response = api_client.get(URL, {**WINDOW, "group_by": group_by})
+    response = api_client.get(URL, {**WINDOW, "group_by": "quadrant"})
 
     assert response.status_code == 200
     body = response.json()

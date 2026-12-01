@@ -167,11 +167,60 @@ def test_every_operation_comparison_reuses_its_dashboard_figure(
     dashboard = api_client.get("/api/v1/dashboards/operations/", {**WINDOW, **area}).json()[
         "figures"
     ]
+    previous = api_client.get(
+        "/api/v1/dashboards/operations/",
+        {"date_from": "2026-02-03", "date_to": "2026-02-03", **area},
+    ).json()["figures"]
     for metric in METRICS:
         response = api_client.get(URL, {**WINDOW, **area, "metric": metric, "group_by": group_by})
         assert response.status_code == 200, response.content
-        figure = response.json()["results"][0]["figure"]
+        row = response.json()["results"][0]
+        figure = row["figure"]
         assert figure == dashboard[metric]
+        if figure.get("temporal_basis") != "current":
+            assert row["previous_figure"] == previous[metric]
+            assert row["previous_value"] == previous[metric]["value"]
+
+
+@pytest.mark.django_db
+def test_current_state_comparison_has_no_historical_observation(
+    api_client, org_a, make_member, monkeypatch
+):
+    from tests.factories import MotorcycleFactory, ShiftFactory
+
+    monkeypatch.setattr("django.utils.timezone.now", lambda: NOW)
+    center = make_center(org_a, "CMP-CURRENT")
+    ShiftFactory(
+        organization=org_a,
+        motorcycle=MotorcycleFactory(organization=org_a, center=center),
+        opened_at_device=NOW,
+    )
+    api_client.force_authenticate(
+        member_with(
+            make_member, org_a, ("analytics.operations.read", "shift.read", "incident.read")
+        )
+    )
+    query = {
+        "date_from": "2026-02-05",
+        "date_to": "2026-02-05",
+        "center": str(center.pk),
+        "group_by": "center",
+    }
+
+    for metric, current_value in (("couriers_in_field", 1), ("incidents_open", 0)):
+        response = api_client.get(URL, {**query, "metric": metric})
+
+        assert response.status_code == 200, response.content
+        row = response.json()["results"][0]
+        assert row["figure"]["value"] == current_value
+        assert row["figure"]["temporal_basis"] == "current"
+        assert row["previous_value"] is None
+        assert row["delta"] is None
+        previous = row["previous_figure"]
+        assert previous["value"] is previous["numerator"] is previous["denominator"] is None
+        assert previous["reason"] == "historical_snapshot_unavailable"
+        assert previous["link_filters"] == {}
+        assert previous["source_endpoint"] is None
 
 
 @pytest.mark.django_db

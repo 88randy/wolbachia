@@ -156,6 +156,16 @@ def comparison_row(
     before_figure = group_figure(
         member, (previous_filters(selected), metric, group_by, now), previous.get(str(group.pk))
     )
+    if before_figure.get("temporal_basis") == "current":
+        before_figure = {
+            **before_figure,
+            "value": None,
+            "numerator": None,
+            "denominator": None,
+            "reason": "historical_snapshot_unavailable",
+            "link_filters": {},
+            "source_endpoint": None,
+        }
     value, old = current_figure["value"], before_figure["value"]
     return {
         "id": str(group.pk),

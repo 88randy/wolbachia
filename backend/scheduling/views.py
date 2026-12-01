@@ -180,6 +180,10 @@ class ScheduleViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
     http_method_names = ["get", "post", "head", "options"]
 
     @extend_schema(
+        description=(
+            "In dashboard=operations mode, dashboard_sources and its pagination describe "
+            "the source cohort. Ignore the retained planning revision, load and target fields."
+        ),
         parameters=[
             serializers.ScheduleQuerySerializer,
             OperationsSourceQuerySerializer,

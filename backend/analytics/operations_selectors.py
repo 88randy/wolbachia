@@ -1,6 +1,7 @@
 """Auditable operation figures from exactly the paged source-list cohorts."""
 
 from collections import defaultdict
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -15,6 +16,7 @@ from analytics.operations_sources import (
     fuel_sources,
     incident_sources,
     source_filters,
+    source_scope_allows,
     task_sources,
 )
 from analytics.permissions import OPERATIONS_READ
@@ -94,12 +96,11 @@ def _stats(
     member: Membership, filters: DashboardFilters, options: tuple[str | None, str | None]
 ) -> dict[str, dict[str, Any]]:
     group_by, metric = options
-    scope = effective_scope(member)
     groups: dict[str, dict[str, Any]] = defaultdict(dict)
     if group_by is None:
         groups[""] = {}
     batches = []
-    if scope.allows("schedule.read") and metric in (
+    if source_scope_allows(member, filters, "schedule.read") and metric in (
         None,
         "tasks_planned",
         "tasks_done",
@@ -115,7 +116,11 @@ def _stats(
                 },
             )
         )
-    if scope.allows("incident.read") and metric in (None, "incidents_open", "incidents_closed"):
+    if source_scope_allows(member, filters, "incident.read") and metric in (
+        None,
+        "incidents_open",
+        "incidents_closed",
+    ):
         incidents = incident_sources(member, filters)
         start, end = filters.bounds(member.organization)
         batches.append(
@@ -156,9 +161,8 @@ def _fleet_stats(
     member: Membership, filters: DashboardFilters, options: tuple[str | None, str | None]
 ) -> list[list[dict[str, Any]]]:
     group_by, metric = options
-    scope = effective_scope(member)
     batches = []
-    if scope.allows("shift.read"):
+    if source_scope_allows(member, filters, "shift.read"):
         uses = fleet_uses(member, filters)
         start, end = filters.bounds(member.organization)
         batches.append(
@@ -185,8 +189,8 @@ def _fleet_stats(
             )
         )
     if (
-        scope.allows("motorcycle.read")
-        and scope.allows("shift.read")
+        source_scope_allows(member, filters, "motorcycle.read")
+        and source_scope_allows(member, filters, "shift.read")
         and metric in (None, "fuel_litres_per_km")
     ):
         fuel = fuel_sources(member, filters)
@@ -228,7 +232,7 @@ def _reason(key: str, context: tuple[Membership, DashboardFilters, str | None]) 
         return "missing_source_endpoint"
     if key in FLEET_METRICS and (filters.quadrant is not None or group_by == "quadrant"):
         return "quadrant_not_applicable"
-    if any(not effective_scope(member).allows(code) for code in METRIC_PERMISSION[key]):
+    if any(not source_scope_allows(member, filters, code) for code in METRIC_PERMISSION[key]):
         return "source_permission_denied"
     return None
 
@@ -329,8 +333,6 @@ def operations_grouped(  # noqa: PLR0913 -- grouped counterpart keeps the dashbo
     group_by: str,
     metric: str | None = None,
 ) -> dict[str, dict[str, Any]]:
-    from dataclasses import replace
-
     _validate_range(filters)
     validate_scope_filters(member, effective_scope(member), OPERATIONS_READ, filters)
     groups = {}

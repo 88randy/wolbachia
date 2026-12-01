@@ -7098,16 +7098,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description In dashboard=operations mode, dashboard_sources and its pagination describe the source cohort. Ignore the retained planning revision, load and target fields. */
         get: operations["schedule_list"];
         put?: never;
         post?: never;
@@ -24255,6 +24246,7 @@ export interface operations {
                 /** @description * `operations` - operations */
                 dashboard?: "operations";
                 date_before?: string;
+                /** @description Inclusive aware ISO 8601 datetime of fuel capture in the default mode; required organization-local YYYY-MM-DD shift opening date with dashboard=operations. */
                 date_from?: string;
                 date_to?: string;
                 /**

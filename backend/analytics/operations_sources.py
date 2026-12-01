@@ -5,6 +5,7 @@ from typing import Any
 
 from django.db.models import Exists, F, IntegerField, OuterRef, Q, QuerySet, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
+from django.http import Http404
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
@@ -19,6 +20,7 @@ from analytics.permissions import OPERATIONS_READ
 from core.exceptions import FieldValidationError
 from core.pagination import StandardPagination
 from fleet.models import FuelLoad
+from geography.models import Quadrant
 from incidents.selectors import scoped_incidents
 from organizations.models import Membership
 from organizations.scope import Dimension
@@ -126,11 +128,30 @@ def source_filters(values: dict[str, Any]) -> DashboardFilters:
     return parse_filters({**values, "granularity": "day"}, date.min, 1)
 
 
+def source_scope_allows(member: Membership, filters: DashboardFilters, permission: str) -> bool:
+    """Check a selected source area with one complete paired action grant."""
+    scope = effective_scope(member)
+    if filters.quadrant is not None and filters.center is None:
+        return (
+            scoped(Quadrant.objects.all(), member, scope, permission)
+            .filter(pk=filters.quadrant)
+            .exists()
+        )
+    return scope.allows(
+        permission,
+        str(filters.center) if filters.center is not None else None,
+        str(filters.quadrant) if filters.quadrant is not None else None,
+    )
+
+
 def validate_source_scope(member: Membership, filters: DashboardFilters, permission: str) -> None:
+    scope = effective_scope(member)
     for code in (OPERATIONS_READ, permission):
-        if not effective_scope(member).allows(code):
+        if not scope.allows(code):
             raise PermissionDenied
-        validate_scope_filters(member, effective_scope(member), code, filters)
+    validate_scope_filters(member, scope, OPERATIONS_READ, filters)
+    if not source_scope_allows(member, filters, permission):
+        raise Http404
 
 
 def task_sources(member: Membership, filters: DashboardFilters) -> QuerySet[Any]:

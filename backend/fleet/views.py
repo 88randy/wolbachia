@@ -4,6 +4,7 @@ from typing import Any, cast
 
 from django.db.models import DateTimeField, Exists, OuterRef, QuerySet, Subquery
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import filters, mixins, status, viewsets
 from rest_framework.decorators import action
@@ -177,7 +178,21 @@ class FuelLoadViewSet(OrgScopedViewSetMixin, mixins.ListModelMixin, viewsets.Gen
             .filter(**{lookups[key]: value for key, value in query.validated_data.items()})
         )
 
-    @extend_schema(parameters=[FuelFilterSerializer, OperationsSourceQuerySerializer])
+    @extend_schema(
+        parameters=[
+            FuelFilterSerializer,
+            OperationsSourceQuerySerializer,
+            OpenApiParameter(
+                "date_from",
+                OpenApiTypes.STR,
+                description=(
+                    "Inclusive aware ISO 8601 datetime of fuel capture in the default mode; "
+                    "required organization-local YYYY-MM-DD shift opening date with "
+                    "dashboard=operations."
+                ),
+            ),
+        ]
+    )
     def list(self, request: Request, *args: object, **kwargs: object) -> Response:
         return super().list(request, *args, **kwargs)
 

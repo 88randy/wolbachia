@@ -46,7 +46,12 @@ actual source for each action; unrelated grants never combine. Fuel additionally
 requires both `motorcycle.read` and `shift.read`. Fleet source projections require
 one whole center grant per action covering every motorcycle retained by the
 shift. They grant no access to that shift's work facts or detail response.
-Foreign/inaccessible selected references are 404; absent actions are 403.
+The dashboard validates selected areas against analytics authority: foreign or
+analytics-inaccessible references are 404. Missing source authority for an
+otherwise visible area makes only that figure unavailable with
+`reason:source_permission_denied` and no links. Actual source-list requests
+still validate their own authority and return 404 for inaccessible selected
+references; absent actions are 403.
 
 For operations mode only, schedule, shifts and reported incidents retain their
 legacy page envelope and `results:[]`, adding a typed `dashboard_sources` array
@@ -66,10 +71,14 @@ by code and UUID, including empty groups. Response:
 `{cutoff,metric,group_by,filters,previous_filters,count,next,previous,results}`.
 Each row has `id,center_id,center_name,quadrant_id,quadrant_code,figure,
 previous_figure,previous_value,delta`. The preceding window has equal length;
-both figures reuse the source dashboard's exact rules, exclusions and links.
+dated figures reuse the source dashboard's exact rules, exclusions and links.
 Prevalence retains Wilson 95%, `n` and the informational target. Unknown ratios
-have null deltas. Current-state figures compare current observations, so
-changing the date window does not manufacture past open incidents/shifts.
+have null deltas. For `temporal_basis:current` (`couriers_in_field` and
+`incidents_open`), only `figure` is observed. Without a retained historical
+snapshot, `previous_figure` has null value/numerator/denominator,
+`reason:historical_snapshot_unavailable`, empty `link_filters` and null
+`source_endpoint`; `previous_value` and `delta` are null. Changing the date
+window does not manufacture past open incidents/shifts.
 Dates without representable previous windows return coded 400. There is no
 MetricSnapshot or as-of replay guarantee; cutoff is the observation instant.
 

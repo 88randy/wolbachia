@@ -97,6 +97,78 @@ def test_source_read_permission_is_independent_and_foreign_filters_are_hidden(
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("permission", "metrics", "endpoint", "cohort", "area"),
+    [
+        (
+            "schedule.read",
+            ("tasks_planned", "tasks_done", "coverage"),
+            "/schedule/",
+            "planned",
+            "center",
+        ),
+        (
+            "schedule.read",
+            ("tasks_planned", "tasks_done", "coverage"),
+            "/schedule/",
+            "planned",
+            "quadrant",
+        ),
+        ("incident.read", ("incidents_open", "incidents_closed"), "/incidents/", "open", "center"),
+        (
+            "incident.read",
+            ("incidents_open", "incidents_closed"),
+            "/incidents/",
+            "open",
+            "quadrant",
+        ),
+        ("shift.read", ("couriers_in_field", "fuel_litres_per_km"), "/shifts/", "open", "center"),
+        ("motorcycle.read", ("fuel_litres_per_km",), "/fuel-loads/", "fuel", "center"),
+    ],
+)
+def test_source_scope_denies_only_its_figures_and_keeps_list_area_hidden(
+    api_client, org_a, make_member, permission, metrics, endpoint, cohort, area
+):
+    from organizations.models import Membership, Profile
+    from tests.test_core_b_27 import selected
+
+    first, second = [make_center(org_a, code) for code in ("SOURCE-A", "SOURCE-B")]
+    qa, _ = make_point(org_a, first, "SOURCE-PA")
+    qb, _ = make_point(org_a, second, "SOURCE-PB")
+    codes = {READ, "schedule.read", "incident.read", "shift.read", "motorcycle.read"}
+    user = member_with(make_member, org_a, codes - {permission})
+    member = Membership.objects.get(user=user, organization=org_a)
+    member.profiles.add(
+        Profile.objects.create(
+            organization=org_a,
+            slug="restricted-source",
+            permission_codes=[permission],
+            scope=selected((first.pk,), (qa.pk,)),
+        )
+    )
+    api_client.force_authenticate(user)
+    query = {**WINDOW, area: str(second.pk if area == "center" else qb.pk)}
+
+    response = api_client.get(URL, query)
+
+    assert response.status_code == 200, response.content
+    figures = response.json()["figures"]
+    for key in metrics:
+        figure = figures[key]
+        assert figure["reason"] == "source_permission_denied"
+        assert figure["value"] is figure["numerator"] is figure["denominator"] is None
+        assert figure["link_filters"] == {}
+        assert figure["source_endpoint"] is None
+        assert "numerator_link_filters" not in figure
+        assert "denominator_link_filters" not in figure
+    independent = "incidents_open" if permission == "schedule.read" else "tasks_planned"
+    assert figures[independent]["value"] == 0
+    assert figures[independent]["reason"] is None
+    source_query = {**query, "dashboard": "operations", "cohort": cohort, "kind": "reported"}
+    assert api_client.get(f"/api/v1{endpoint}", source_query).status_code == 404
+
+
+@pytest.mark.django_db
 def test_completed_task_figures_reuse_the_schedule_completion_projection(
     api_client, make_member, monkeypatch
 ):
