@@ -187,6 +187,30 @@ def test_own_release_record_returns_a_cursor_the_next_sync_accepts(release_conte
     assert pulled.status_code == 200, pulled.data
 
 
+def test_release_accepted_after_context_capture_returns_a_current_cursor(release_context):
+    from django.db import transaction
+
+    from field_sync.cursor import decode_cursor
+    from field_sync.selectors import build_changes, producer_context
+    from field_sync.services import lock_courier_batches
+    from tests.test_field_sync_b_13 import batch_context
+
+    context = release_context
+    first, original = downloaded(context)
+    batch = batch_context(context.phone)
+    before = producer_context(batch, "field_event.sync")
+    cursor = decode_cursor(first.data["cursor"], context.organization.pk, context.phone.user.pk)
+    # Acceptance changes real custody and completion after the batch's initial snapshot.
+    accept_release(context)
+    with transaction.atomic():
+        lock_courier_batches(batch)
+        changes = build_changes(batch, cursor, before)
+    assert changes.capture_context["scope_revision"] != first.data["scope_revision"]
+    assert original["tasks"][0]["is_completed"] is False
+    pulled = context.phone.sync([], cursor=changes.cursor)
+    assert pulled.status_code == 200, pulled.data
+
+
 def test_rebinding_eligibility_rejects_a_tampered_prepared_frame(release_context):
     from people.projections import rebind_eligibility
 

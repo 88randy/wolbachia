@@ -184,16 +184,7 @@ def producer_context(batch: BatchContext, permission: str) -> ProducerContext:
     )
 
 
-def scope_revision(ctx: ProducerContext) -> str:
-    """Canonical effective grants (SA02) bound to the configuration generation and producers.
-
-    Restoring identical grants must not revalidate a cursor: rows published while the courier was
-    outside the scope have no CourierChange for it. Any membership/profile revision bump, and any
-    producer schema change (rows that were never delivered by changes), forces a re-bootstrap.
-    """
-    from lab.samples.capture import bound_sample_capture
-
-    ctx = bound_sample_capture(ctx)
+def _scope_revision_parts(ctx: ProducerContext) -> dict[str, Any]:
     relevant = {
         FIELD_BOOTSTRAP,
         FIELD_EVENT_SYNC,
@@ -211,11 +202,31 @@ def scope_revision(ctx: ProducerContext) -> str:
         if codes & relevant
     ]
     unique = {json.dumps(grant, sort_keys=True, separators=(",", ":")) for grant in grants}
+    return {
+        "grants": [json.loads(grant) for grant in sorted(unique)],
+        "generation": ctx.configuration_generation,
+        "schema": bundle_schema_version(),
+    }
+
+
+def eligibility_scope_revision(ctx: ProducerContext) -> str:
+    """Qualification authority is independent of lab, release and sample capture visibility."""
+    return snapshot_hash(_scope_revision_parts(ctx))
+
+
+def scope_revision(ctx: ProducerContext) -> str:
+    """Canonical effective grants (SA02) bound to the configuration generation and producers.
+
+    Restoring identical grants must not revalidate a cursor: rows published while the courier was
+    outside the scope have no CourierChange for it. Any membership/profile revision bump, and any
+    producer schema change (rows that were never delivered by changes), forces a re-bootstrap.
+    """
+    from lab.samples.capture import bound_sample_capture
+
+    ctx = bound_sample_capture(ctx)
     return snapshot_hash(
         {
-            "grants": [json.loads(grant) for grant in sorted(unique)],
-            "generation": ctx.configuration_generation,
-            "schema": bundle_schema_version(),
+            **_scope_revision_parts(ctx),
             "lab_visibility": ctx.lab_visibility_revision,
             "release_visibility": ctx.release_visibility_revision,
             "sample_visibility": ctx.sample_visibility_revision,

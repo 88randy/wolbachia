@@ -1,32 +1,36 @@
 """Genuine sample source identities under the captured courier's complete paired grants."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
-from django.db.models import QuerySet
+from django.db.models import Exists, F, Model, OuterRef, Prefetch, Q, QuerySet, Subquery
 
+from core.time import local_day_start, localdate
 from field_sync.models import FieldEvent
 from field_sync.producers import ProducerContext
-from inventory.models import Lot, LotVersion
+from inventory.models import Lot, LotVersion, SupplyTypeVersion
 from inventory.transfers.scope import paired_query
-from lab.samples.models import SampleReceipt
+from lab.samples.models import SampleReceipt, WolbachiaSample
 from ovitraps.models import OvitrapReading
 from releases.models import Release
 from reviews.effect_receipts import effective_effects
+from scheduling.selectors import DAYS_PER_WEEK, week_start
 
 CAPTURE_PERMISSIONS = ("field.bootstrap", "field_event.sync", "sample.collect")
+CAPTURE_VERSIONS_ATTR = "capture_versions"
+CAPTURE_FUTURE_VERSIONS_ATTR = "capture_future_versions"
 
 
-def capture_pair_allowed(ctx: ProducerContext, center: Any, quadrant: Any) -> bool:  # noqa: ANN401 -- UUID or nullable source dimensions
-    return all(
-        ctx.scope.allows(code, str(center), None if quadrant is None else str(quadrant))
-        for code in CAPTURE_PERMISSIONS
+def capture_start(ctx: ProducerContext) -> datetime:
+    start = week_start(ctx.organization, localdate(ctx.organization, ctx.now)) - timedelta(
+        days=DAYS_PER_WEEK
     )
+    return local_day_start(ctx.organization.timezone, start)
 
 
-def _scoped(rows: QuerySet[Any], ctx: ProducerContext, lookups: tuple[str, str]) -> QuerySet[Any]:
-    from django.db.models import Q
-
+def _scoped[Row: Model](
+    rows: QuerySet[Row], ctx: ProducerContext, lookups: tuple[str, str]
+) -> QuerySet[Row]:
     for permission in CAPTURE_PERMISSIONS:
         allowed = Q(pk__in=[])
         for codes, scope in ctx.scope.grants:
@@ -60,7 +64,28 @@ def _row(kind: str, row: Any, label: str, center: Any, quadrant: Any) -> dict[st
     }
 
 
-def _readings(ctx: ProducerContext, boundaries: list[datetime]) -> list[dict[str, Any]]:
+def _sample_candidates[Row: Model](
+    rows: QuerySet[Row], ctx: ProducerContext, source: tuple[str, str, datetime]
+) -> QuerySet[Row]:
+    kind, clock, since = source
+    samples = effective_effects(
+        WolbachiaSample.objects.filter(
+            organization=ctx.organization,
+            created_by=ctx.user,
+            created_at__lte=ctx.now,
+            event__organization=ctx.organization,
+            event__created_by=ctx.user,
+            **{f"{kind}_id": OuterRef("pk")},
+        ),
+        "event",
+    )
+    pending = samples.filter(Q(receipt__isnull=True) | Q(receipt__created_at__gt=ctx.now))
+    return rows.filter(Q(Exists(pending)) | Q(~Exists(samples), **{f"{clock}__gte": since}))
+
+
+def _readings(
+    ctx: ProducerContext, boundaries: list[datetime], since: datetime
+) -> list[dict[str, Any]]:
     base = OvitrapReading.objects.filter(
         event__organization=ctx.organization,
         event__created_by=ctx.user,
@@ -74,7 +99,9 @@ def _readings(ctx: ProducerContext, boundaries: list[datetime]) -> list[dict[str
         base, ctx, (OvitrapReading.scope_center_lookup, OvitrapReading.scope_quadrant_lookup)
     )
     rows = (
-        effective_effects(scoped, "event")
+        effective_effects(
+            _sample_candidates(scoped, ctx, ("reading", "event__device_time", since)), "event"
+        )
         .select_related("event", "ovitrap__sampling_point__block__quadrant")
         .order_by("pk")
     )
@@ -97,7 +124,9 @@ def _readings(ctx: ProducerContext, boundaries: list[datetime]) -> list[dict[str
     return result
 
 
-def _releases(ctx: ProducerContext, boundaries: list[datetime]) -> list[dict[str, Any]]:
+def _releases(
+    ctx: ProducerContext, boundaries: list[datetime], since: datetime
+) -> list[dict[str, Any]]:
     rows = (
         _scoped(
             Release.objects.filter(
@@ -114,7 +143,7 @@ def _releases(ctx: ProducerContext, boundaries: list[datetime]) -> list[dict[str
         .select_related("permit_version__permit", "release_device")
         .order_by("pk")
     )
-    releases = list(rows)
+    releases = list(_sample_candidates(rows, ctx, ("release", "device_time", since)))
     events = {
         event.pk: event
         for event in effective_effects(
@@ -145,39 +174,71 @@ def _releases(ctx: ProducerContext, boundaries: list[datetime]) -> list[dict[str
     return result
 
 
-def _lots(ctx: ProducerContext, boundaries: list[datetime]) -> list[dict[str, Any]]:
-    from django.db.models import F, Prefetch, Q
-
-    rows = (
-        _scoped(
-            Lot.objects.filter(center__organization=ctx.organization).filter(
-                Q(quadrant__isnull=True)
-                | Q(quadrant__organization=ctx.organization, quadrant__center_id=F("center_id"))
-            ),
-            ctx,
-            ("center_id", "quadrant_id"),
+def _lot_candidates(ctx: ProducerContext) -> QuerySet[Lot]:
+    observed = LotVersion.objects.filter(
+        organization=ctx.organization, lot_id=OuterRef("pk"), created_at__lte=ctx.now
+    ).order_by("-revision")
+    future = LotVersion.objects.filter(
+        organization=ctx.organization, lot_id=OuterRef("pk"), created_at__gt=ctx.now
+    ).order_by("created_at")
+    supply = SupplyTypeVersion.objects.filter(
+        organization=ctx.organization,
+        supply_type_id=OuterRef("supply_id"),
+        created_at__lte=ctx.now,
+    ).order_by("-revision")
+    lots: QuerySet[Lot] = _scoped(
+        Lot.objects.filter(center__organization=ctx.organization).filter(
+            Q(quadrant__isnull=True)
+            | Q(quadrant__organization=ctx.organization, quadrant__center_id=F("center_id"))
+        ),
+        ctx,
+        ("center_id", "quadrant_id"),
+    )
+    return (
+        lots.annotate(
+            capture_is_active=Subquery(supply.values("is_active")[:1]),
+            capture_expires_at=Subquery(observed.values("expires_at")[:1]),
+            capture_next_revision=Subquery(future.values("created_at")[:1]),
+        )
+        .filter(capture_is_active=True)
+        .filter(
+            Q(capture_expires_at__isnull=True)
+            | Q(capture_expires_at__gt=ctx.now)
+            | Q(capture_next_revision__isnull=False)
         )
         .prefetch_related(
             Prefetch(
                 "versions",
-                queryset=LotVersion.objects.filter(organization=ctx.organization).order_by(
-                    "-revision"
-                ),
-            )
+                queryset=LotVersion.objects.filter(
+                    organization=ctx.organization, created_at__lte=ctx.now
+                ).order_by("-revision")[:1],
+                to_attr=CAPTURE_VERSIONS_ATTR,
+            ),
+            Prefetch(
+                "versions",
+                queryset=LotVersion.objects.filter(
+                    organization=ctx.organization, created_at__gt=ctx.now
+                ).order_by("created_at")[:1],
+                to_attr=CAPTURE_FUTURE_VERSIONS_ATTR,
+            ),
         )
         .order_by("pk")
     )
+
+
+def _lots(ctx: ProducerContext, boundaries: list[datetime]) -> list[dict[str, Any]]:
     result = []
-    for lot in rows:
+    for lot in _lot_candidates(ctx):
         if not _observed(ctx, boundaries, lot.created_at):
             continue
-        versions = []
-        for version in lot.versions.all():
-            if _observed(ctx, boundaries, version.created_at):
-                versions.append(version)
+        versions: list[LotVersion] = getattr(lot, CAPTURE_VERSIONS_ATTR)
+        future_versions: list[LotVersion] = getattr(lot, CAPTURE_FUTURE_VERSIONS_ATTR)
+        boundaries.extend(version.created_at for version in future_versions)
         if not versions:
             continue
         version = versions[0]
+        if version.expires_at is not None and version.expires_at <= ctx.now:
+            continue
         row = _row("lot", lot, lot.code, lot.center_id, lot.quadrant_id)
         row.update(
             lot_version_id=str(version.pk),
@@ -188,44 +249,40 @@ def _lots(ctx: ProducerContext, boundaries: list[datetime]) -> list[dict[str, An
     return result
 
 
-def capture_sources(ctx: ProducerContext) -> tuple[list[dict[str, Any]], list[datetime]]:
+def capture_sources(
+    ctx: ProducerContext, since: datetime | None = None
+) -> tuple[list[dict[str, Any]], list[datetime]]:
+    since = capture_start(ctx) if since is None else since
     boundaries: list[datetime] = []
     return [
-        *_readings(ctx, boundaries),
+        *_readings(ctx, boundaries, since),
         *_lots(ctx, boundaries),
-        *_releases(ctx, boundaries),
+        *_releases(ctx, boundaries, since),
     ], boundaries
 
 
-def capture_receipts(ctx: ProducerContext, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    visible = {(row["kind"], row["id"]) for row in sources}
+def capture_receipts(ctx: ProducerContext) -> list[dict[str, Any]]:
+    """Retained phone samples need every own reception fact, even after source expiry."""
     receipts = (
-        SampleReceipt.objects.filter(
-            organization=ctx.organization,
-            created_at__lte=ctx.now,
-            sample__organization=ctx.organization,
-            sample__created_by=ctx.user,
-            sample__event__organization=ctx.organization,
-            sample__event__created_by=ctx.user,
+        _scoped(
+            SampleReceipt.objects.filter(
+                created_at__lte=ctx.now,
+                sample__organization=ctx.organization,
+                sample__created_by=ctx.user,
+                sample__event__organization=ctx.organization,
+                sample__event__created_by=ctx.user,
+            ),
+            ctx,
+            (SampleReceipt.scope_center_lookup, SampleReceipt.scope_quadrant_lookup),
         )
-        .select_related("sample", "sample__event")
         .order_by("sample_id")
+        .values_list("sample_id", "sample__event_id", "created_at")
     )
-    result = []
-    for receipt in receipts:
-        sample = receipt.sample
-        reference = sample.event.payload.get("source_ref", {})
-        if (
-            not isinstance(reference, dict)
-            or (reference.get("kind"), reference.get("id")) not in visible
-            or not capture_pair_allowed(ctx, sample.center_id, sample.quadrant_id)
-        ):
-            continue
-        result.append(
-            {
-                "sample_id": str(sample.pk),
-                "event_id": str(sample.event_id),
-                "received_at": receipt.created_at.isoformat(),
-            }
-        )
-    return result
+    return [
+        {
+            "sample_id": str(sample_id),
+            "event_id": str(event_id),
+            "received_at": received_at.isoformat(),
+        }
+        for sample_id, event_id, received_at in receipts
+    ]
