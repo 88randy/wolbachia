@@ -1349,6 +1349,8 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.map.closePoint": "Close point",
   "mobile.map.nextPoint": "Next point",
   "mobile.map.dueDate": "Due date: {value}",
+  "mobile.map.dueToday": "today",
+  "mobile.map.dueYesterday": "yesterday",
   "mobile.map.ovitrap": "Ovitrap: {code}",
   "mobile.map.noOvitrap": "Ovitrap code unavailable",
   "mobile.map.dueDateUnknown": "Due date unavailable",

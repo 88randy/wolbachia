@@ -74,7 +74,7 @@ export function useCalendarMap(date: string) {
       view
         ? withRelativeMapDates(calendarMapPoints({ view, date, locale, t, fix }), {
             today: view.today,
-            locale,
+            t,
           })
         : [],
     [view, date, locale, t, fix],

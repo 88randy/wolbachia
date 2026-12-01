@@ -182,6 +182,21 @@ export default defineConfig([
       ]),
     },
   },
+  // Hermes lacks these Intl APIs while Jest (Node) has them, so tests cannot catch a crash (#426).
+  {
+    files: ["mobile/src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "MemberExpression[object.name='Intl'][property.name=/^(RelativeTimeFormat|ListFormat|PluralRules|Segmenter|DisplayNames)$/]",
+          message:
+            "Hermes does not provide this Intl API (it crashes on device while Jest passes). Use packages/i18n keys instead (#426).",
+        },
+      ],
+    },
+  },
   {
     files: [`${MOBILE}/*.{jsx,tsx}`],
     plugins: { "react-native": reactNative },
