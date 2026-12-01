@@ -535,7 +535,9 @@ anywhere, or an operational training.read holder, gets `403`.
 `GET /users/{subject_id}/evaluation-notices/` pages the subject's third-adverse causes
 under evaluation.read and accepts no filters (a known filter of another route is a
 `400 unsupported_filter`). A row exists only when ONE grant covers the contexts of every
-fact it projects (cause, trigger, routed policy versions, latest observation), and it is
+fact it projects (cause, trigger, routed policy versions, latest observation; a
+`superseded` outcome also inherits the contexts of every completion since the episode
+began, because the superseding fact is not retained), and it is
 absent from `count` otherwise. `is_current`/`adverse_count` are non-null only on the
 current cause and only when that grant also covers every completion of the current
 episode; otherwise null, so an adverse or pass result in an unseen context is not

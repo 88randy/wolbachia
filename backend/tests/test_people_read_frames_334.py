@@ -464,3 +464,51 @@ def test_notice_outcome_query_count_is_constant_and_only_the_current_cause_has_e
     assert set(rows) == {3, 7}
     assert (rows[7]["is_current"], rows[7]["adverse_count"]) == (True, 3)
     assert (rows[3]["is_current"], rows[3]["adverse_count"]) == (None, None)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_superseded_outcome_hides_the_row_when_the_resetting_pass_is_in_an_unseen_context(
+    people, make_member
+):
+    rubric = rubric_version(people)
+    center_b, quadrant_b = other_context(people)
+    client, _, _ = reader(
+        people, make_member, ("evaluation.read",), selected(people.center, people.quadrant)
+    )
+    url = f"{API}/users/{people.phone.user.pk}/evaluation-notices/"
+    adverse(people, rubric, 3)
+    cause = TrainingNoticeCause.objects.get()
+    recover_notice(cause.pk)
+    assert client.get(url).data["results"][0]["outcome"] == "recipient_unconfigured"
+    write_person(
+        people,
+        "evaluation.create",
+        {**evaluation_values(people, rubric, score="95"), **lookups(center_b, quadrant_b)},
+    )
+    recover_notice(cause.pk)
+    whole, _, _ = reader(people, make_member, ("evaluation.read",))
+    assert whole.get(url).data["results"][0]["outcome"] == "superseded"
+    hidden = client.get(url).data
+    assert (hidden["count"], hidden["results"]) == (0, [])
+    # A later pass in the reader's own context cannot bring the row back.
+    write_person(people, "evaluation.create", evaluation_values(people, rubric, score="95"))
+    recover_notice(cause.pk)
+    assert client.get(url).data["count"] == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_split_grants_still_show_a_cause_that_only_involves_one_of_them(people, make_member):
+    rubric = rubric_version(people)
+    center_b, quadrant_b = other_context(people)
+    adverse(people, rubric, 3, **lookups(center_b, quadrant_b))
+    url = f"{API}/users/{people.phone.user.pk}/evaluation-notices/"
+    only_a, _, _ = reader(
+        people, make_member, ("evaluation.read",), selected(people.center, people.quadrant)
+    )
+    split, member, _ = reader(
+        people, make_member, ("evaluation.read",), selected(people.center, people.quadrant)
+    )
+    add_profile(people, member, ("evaluation.read",), selected(center_b, quadrant_b))
+    assert only_a.get(url).data["count"] == 0
+    row = split.get(url).data["results"][0]
+    assert row["contexts"] == [{"center_id": str(center_b.pk), "quadrant_id": str(quadrant_b.pk)}]

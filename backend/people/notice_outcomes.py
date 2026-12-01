@@ -78,8 +78,21 @@ def _policy_contexts(
     return {str(pk): PeopleContext(center, quadrant) for pk, center, quadrant in rows}
 
 
+def _later_completions(
+    organization: Organization, subject_id: UUID, causes: list[TrainingNoticeCause]
+) -> list[tuple[int, PeopleContext]]:
+    """Every completion (active or retired) from the earliest episode start on."""
+    floor = min(cast(EvaluationCompletion, cause.episode_start).sequence for cause in causes)
+    rows = EvaluationCompletion.objects.filter(
+        organization=organization, subject_id=subject_id, sequence__gte=floor
+    ).values_list("sequence", "attempt__evaluation__center_id", "attempt__evaluation__quadrant_id")
+    return [(sequence, PeopleContext(center, quadrant)) for sequence, center, quadrant in rows]
+
+
 def _fact_contexts(
-    cause: TrainingNoticeCause, policies: dict[str, PeopleContext]
+    cause: TrainingNoticeCause,
+    policies: dict[str, PeopleContext],
+    later: list[tuple[int, PeopleContext]],
 ) -> tuple[PeopleContext, ...]:
     """Contexts of every fact the row projects; the current episode state is handled apart."""
     evaluation = cast(EvaluationCompletion, cause.completion).attempt.evaluation
@@ -88,6 +101,11 @@ def _fact_contexts(
     contexts.update(policies[value] for value in _policy_ids(cause) if value in policies)
     if cause._latest_assessment is not None:
         contexts.update(_context(row) for row in cause._latest_assessment["contexts"])
+    if cause._status == "superseded":
+        # The stored frame does not keep the resetting fact, so the outcome inherits the
+        # contexts of every completion since the episode began.
+        start = cast(EvaluationCompletion, cause.episode_start).sequence
+        contexts.update(context for sequence, context in later if sequence >= start)
     return tuple(sorted(contexts, key=lambda item: (str(item.center_id), str(item.quadrant_id))))
 
 
@@ -141,9 +159,10 @@ def authorized_notice_outcomes(
     state, episode = current_episode(organization, subject_id)
     episode_vector = episode_contexts(episode)
     policies = _policy_contexts(organization, causes)
+    later = _later_completions(organization, subject_id, causes)
     rows = []
     for cause in causes:
-        contexts = _fact_contexts(cause, policies)
+        contexts = _fact_contexts(cause, policies, later)
         if not allows_contexts(scope, EVALUATION_READ, contexts):
             continue
         shows_episode = episode_confirms_cause(cause, state) and allows_contexts(
