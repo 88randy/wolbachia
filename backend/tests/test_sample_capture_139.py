@@ -9,6 +9,7 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.dateparse import parse_datetime
 
+from core.time import local_day_start, localdate
 from field_sync.cursor import decode_cursor
 from field_sync.exceptions import InvalidCursorError
 from field_sync.producers import ProducerContext
@@ -24,6 +25,7 @@ from lab.samples.capture_serializers import SampleCaptureSnapshotSerializer
 from lab.samples.models import SampleReceipt, WolbachiaSample
 from organizations.models import all_scope
 from organizations.scope import EffectiveScope
+from scheduling.selectors import week_start
 from tests.factories import UserFactory
 from tests.ovitrap_support import ingest
 from tests.releases_support import accept_release, release_setup
@@ -220,18 +222,42 @@ def test_future_method_boundary_expires_original_capture_and_invalidates_cursor(
     assert fresh["sample_capture"]["version"] != first["sample_capture"]["version"]
 
 
-def test_only_real_own_lab_receipt_changes_download_and_requires_rebootstrap(sample_context):
+def test_own_lab_receipt_survives_three_weeks_with_old_latest_and_bootstrap_cursors(sample_context):
     context = sample_context
     sample, source = collect(context)
     first = bootstrap_bundle(context.field.batch)
     assert first["sample_capture"]["receipts"] == []
+    organization = context.field.batch.organization
+    monday = week_start(organization, localdate(organization, context.clock["now"])) + timedelta(
+        days=7
+    )
+    context.clock["now"] = local_day_start(organization.timezone, monday)
+    context.field.batch = replace(
+        context.field.batch, sent_at=context.clock["now"], received_at=context.clock["now"]
+    )
     sample_command(context, sample, "receive")
     receipt = SampleReceipt.objects.get(sample=sample)
-    with pytest.raises(InvalidCursorError):
-        sync_batch(context.field.batch, [], position(context, first))
+    pulled = sync_batch(context.field.batch, [], position(context, first)).changes
     fresh = bootstrap_bundle(context.field.batch)
+    assert pulled.sample_capture["receipts"] == fresh["sample_capture"]["receipts"]
+    assert fresh["sample_capture"]["sources"] == []
     (own,) = fresh["sample_capture"]["receipts"]
     assert own["sample_id"] == str(sample.pk)
     assert own["event_id"] == str(source.id)
     assert parse_datetime(own["received_at"]) == receipt.created_at
     assert set(own) == {"sample_id", "event_id", "received_at"}
+    latest_cursor = pulled.cursor
+    received_at = context.clock["now"]
+    for weeks in (1, 2, 3):
+        context.clock["now"] = received_at + timedelta(weeks=weeks)
+        batch = replace(
+            context.field.batch, sent_at=context.clock["now"], received_at=context.clock["now"]
+        )
+        for saved_cursor in (first["cursor"], latest_cursor):
+            cursor = decode_cursor(saved_cursor, organization.pk, batch.user.pk)
+            pulled = sync_batch(batch, [], cursor).changes
+            assert pulled.sample_capture["receipts"] == [own], weeks
+        latest_cursor = pulled.cursor
+        fresh = bootstrap_bundle(batch)
+        assert fresh["sample_capture"]["sources"] == []
+        assert fresh["sample_capture"]["receipts"] == [own], weeks

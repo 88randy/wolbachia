@@ -1,5 +1,12 @@
 # web — Wolbachia back-office and public portal
 
+Issue #158 completes existing W25-W27 frontend gaps at `/quadrants/assignments`,
+`/quadrants/schedule` and `/quadrants/risk`: keyboard assignment, server paging,
+visible reassignment conflicts and preview/apply with retained provenance.
+See [scheduling](src/scheduling/README.md) for the audit and the remaining B-12
+center-filter / historical-assignment contract gaps. Existing `/scheduling/*`
+addresses remain supported.
+
 W64 (#149) adds `/settings/incident-types` under `incident.manage_type` with named
 eligible assignees, versioned configuration and immutable history. W18 (#154)
 adds `/inventory/lots/<code>/conditions` with authoritative daily reading windows,

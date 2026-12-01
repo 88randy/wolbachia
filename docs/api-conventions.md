@@ -245,8 +245,11 @@ minimal exact verified method pins, genuine scoped source identities and real ow
 `lab_method.read` or `sample.read` grant for these limited own capture facts. No
 sample result, assay procedure or stock/custody authority is inferred. Origins
 reuse the archived catalog. Missing/null snapshots disable capture and replace
-cached positives; source/method changes invalidate the cursor and retain the
-local outbox through bootstrap recovery. This adds no command, queue kind or migration.
+cached positives. Method authority changes invalidate the cursor and retain the
+local outbox through bootstrap recovery. Source candidates and own reception
+proofs refresh on ordinary pulls without invalidating the cursor. Candidate
+cutoffs never expire an already downloaded snapshot; the server revalidates
+captures on ingest. This adds no command, queue kind or migration.
 
 **[ASSUMPTION]** This closed valid/invalid/disputed and positive/negative schema
 requires operational assay-protocol validation before production use.

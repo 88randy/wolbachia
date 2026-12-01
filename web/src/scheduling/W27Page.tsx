@@ -20,7 +20,7 @@ import { risksOptions } from "./scheduling-queries";
 import { RISK_PAGE_SIZE, RISK_TABLE, RISK_TABLE_SCOPE } from "./risk-table";
 import { useRiskColumns } from "./use-risk-columns";
 import { WeekSwitcher } from "./WeekSwitcher";
-import { todayIn, weekNumberOf, weekStartOf } from "./week-dates";
+import { planningWeek, todayIn, weekNumberOf } from "./week-dates";
 import { DEFAULT_TIME_ZONE } from "../format/time-zone";
 
 /** W27: the risk category of every block for a week and where it comes from. */
@@ -32,8 +32,9 @@ export function W27Page() {
   const can = useCan();
   const formatDay = useFormatCalendarDate();
   const search: Record<string, string | undefined> = useSearch({ strict: false });
-  const week = weekStartOf(
-    search["week"] ?? todayIn(me.organization?.timezone ?? DEFAULT_TIME_ZONE),
+  const week = planningWeek(
+    search["week"],
+    todayIn(me.organization?.timezone ?? DEFAULT_TIME_ZONE),
     me.organization?.epi_week ?? "iso",
   );
   const controller = useTableUrlState(RISK_TABLE, RISK_TABLE_SCOPE);
@@ -42,14 +43,16 @@ export function W27Page() {
   const canImport = can("risk_import.apply");
   const isEmpty = query.isSuccess && query.data.count === 0;
   const importLink = (variant: "primary" | "secondary") => (
-    <Link to="/scheduling/risk/import" className={buttonVariants({ variant })}>
+    <Link to="/quadrants/risk/import" search={{ week }} className={buttonVariants({ variant })}>
       <Upload aria-hidden="true" />
       {t("scheduling.risk.import")}
     </Link>
   );
   return (
     <ListPage
-      title={t("scheduling.risk.title", { week: weekNumberOf(week) })}
+      title={t("scheduling.risk.title", {
+        week: weekNumberOf(week, me.organization?.epi_week ?? "iso"),
+      })}
       description={
         <>
           {t("scheduling.risk.description", { day: formatDay(week) })}
@@ -69,7 +72,8 @@ export function W27Page() {
             tone="info"
             action={
               <Link
-                to="/scheduling/assignments"
+                to="/quadrants/assignments"
+                search={{ week }}
                 className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 {t("scheduling.risk.goAssign")}
@@ -82,7 +86,8 @@ export function W27Page() {
         )
       }
     >
-      {isEmpty ? (
+      <FilterBar controller={controller} />
+      {isEmpty && !Object.keys(controller.state.filters).length ? (
         <EmptyState
           kind="noData"
           message={`${t("scheduling.risk.emptyTitle")}. ${t(canImport ? "scheduling.risk.emptyHelp" : "scheduling.risk.emptyReadOnly")}`}
@@ -90,7 +95,6 @@ export function W27Page() {
         />
       ) : (
         <>
-          <FilterBar controller={controller} />
           <DataTable
             caption={t("scheduling.risk.caption")}
             columns={columns}

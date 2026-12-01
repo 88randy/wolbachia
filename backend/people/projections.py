@@ -15,6 +15,7 @@ from field_sync.models import CourierChange
 from field_sync.permissions import FIELD_BOOTSTRAP, FIELD_EVENT_SYNC
 from field_sync.producers import ProducerContext
 from field_sync.selectors import (
+    eligibility_scope_revision,
     latest_change_sequence,
     membership_snapshots,
     scope_revision,
@@ -219,9 +220,8 @@ def prepare_eligibility_publication(batch: BatchContext, ctx: ProducerContext) -
         and batch.observed_pair_id is not None
         and not batch.is_final_upload
     )
-    # The scope revision is read from the caller's bound context: re-clocking `now` must not
-    # invalidate the prepared sample capture frame (it binds the original clock).
-    revision = scope_revision(ctx) if genuine else ""
+    # Capture visibility can invalidate a pull cursor without changing qualification authority.
+    revision = eligibility_scope_revision(ctx) if genuine else ""
     if genuine:
         require_courier_lock(batch)
     for action, context in _contexts(current):

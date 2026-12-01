@@ -7,6 +7,7 @@ import { buttonVariants } from "../ui/button-variants";
 import { Card } from "../ui/Card";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { EmptyState } from "../ui/EmptyState";
+import { ErrorState } from "../ui/ErrorState";
 import { InfoHint } from "../ui/InfoHint";
 import { InlineNotice } from "../ui/InlineNotice";
 import { StatusPill } from "../ui/StatusPill";
@@ -68,6 +69,7 @@ export function ScheduleDayList({
     );
   }
   if (plan.isTasksLoading) return <CardSkeleton />;
+  if (plan.isTasksError) return <ErrorState onRetry={plan.retryTasks} />;
   return (
     <Card
       title={
@@ -85,7 +87,7 @@ export function ScheduleDayList({
             action={
               can("risk_import.apply") && (
                 <Link
-                  to="/scheduling/risk/import"
+                  to="/quadrants/risk/import"
                   className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   {t("scheduling.step.risk.load")}

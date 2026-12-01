@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Send } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DetailPage } from "../components/templates/DetailPage";
 import { useFormatCalendarDate } from "../format/use-formatters";
@@ -7,6 +7,9 @@ import { useCan } from "../session/use-can";
 import { Button } from "../ui/Button";
 import { ErrorState } from "../ui/ErrorState";
 import { InlineNotice } from "../ui/InlineNotice";
+import { CardSkeleton } from "../ui/CardSkeleton";
+import { FilterBar } from "../data-table/FilterBar";
+import { Pager } from "../data-table/Pager";
 import { GenerateWeekButton } from "./GenerateWeekButton";
 import { ReassignCard } from "./ReassignCard";
 import { ScheduleDayList } from "./ScheduleDayList";
@@ -24,7 +27,10 @@ export function W26Page() {
   const plan = usePlan();
   const { nameOf, ids } = useCouriers([...plan.loads.keys()]);
   const goToWeek = (week: string) => {
-    void navigate({ to: ".", search: { week } });
+    void navigate({
+      to: ".",
+      search: (previous) => ({ ...previous, week, day: undefined, page: undefined }),
+    });
   };
   const selected = plan.courier;
   const pending = plan.tasks.filter((task) => !task.is_completed && task.courier === selected);
@@ -41,7 +47,7 @@ export function W26Page() {
         from: formatDay(plan.week),
         to: formatDay(addDays(plan.week, 6)),
       })}
-      title={t("scheduling.plan.title", { week: weekNumberOf(plan.week) })}
+      title={t("scheduling.plan.title", { week: weekNumberOf(plan.week, plan.convention) })}
       subtitle={t("scheduling.plan.description")}
       actions={
         <>
@@ -57,7 +63,15 @@ export function W26Page() {
           <Button
             variant="tertiary"
             onClick={() => {
-              void navigate({ to: ".", search: {} });
+              void navigate({
+                to: ".",
+                search: (previous) => ({
+                  ...previous,
+                  week: undefined,
+                  day: undefined,
+                  page: undefined,
+                }),
+              });
             }}
           >
             {t("scheduling.plan.thisWeek")}
@@ -71,7 +85,18 @@ export function W26Page() {
           >
             {t("scheduling.plan.nextWeek")}
           </Button>
-          {canManage && <GenerateWeekButton week={plan.week} />}
+          {canManage &&
+            (plan.isCenterUnsupported ? (
+              <Button
+                leadingIcon={<CalendarPlus aria-hidden="true" />}
+                disabled
+                aria-describedby="schedule-center-gap"
+              >
+                {t("scheduling.generate.action")}
+              </Button>
+            ) : (
+              <GenerateWeekButton week={plan.week} />
+            ))}
         </>
       }
       notices={
@@ -109,10 +134,26 @@ export function W26Page() {
         )
       }
     >
-      {plan.isError ? (
+      <FilterBar controller={plan.controller} />
+      <p className="m-0 text-sm text-ink-2">{t("scheduling.plan.serverOrder")}</p>
+      {plan.isCenterUnsupported ? (
+        <InlineNotice
+          tone="warning"
+          action={
+            <Button variant="secondary" onClick={plan.viewAllCenters}>
+              {t("scheduling.plan.allCenters")}
+            </Button>
+          }
+        >
+          <p id="schedule-center-gap">{t("scheduling.plan.centerGap")}</p>
+        </InlineNotice>
+      ) : plan.isError && plan.taskCount === 0 ? (
         <ErrorState onRetry={plan.refetch} />
+      ) : plan.isLoading ? (
+        <CardSkeleton />
       ) : (
         <>
+          {plan.isError && <ErrorState onRetry={plan.refetch} />}
           <ScheduleMatrix
             plan={plan}
             nameOf={nameOf}
@@ -122,14 +163,19 @@ export function W26Page() {
           />
           {plan.taskCount > 0 && (
             <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-              <ScheduleDayList
-                plan={plan}
-                tasks={plan.tasks}
-                courierName={nameOf(selected ?? null)}
-              />
-              {pending.length > 0 && selected && (
+              <div className="flex min-w-0 flex-col gap-3">
+                <ScheduleDayList
+                  plan={plan}
+                  tasks={plan.tasks}
+                  courierName={nameOf(selected ?? null)}
+                />
+                <Pager paging={plan.paging} controller={plan.controller} />
+              </div>
+              {canManage && selected && (
                 <ReassignCard
                   key={`${selected}:${plan.day}`}
+                  week={plan.week}
+                  isReadBlocked={plan.isRefreshing || plan.isError || plan.isTasksError}
                   pending={pending}
                   fromName={nameOf(selected)}
                   revision={plan.revision}

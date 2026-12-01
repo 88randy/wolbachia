@@ -27,7 +27,7 @@ export function useCycleCards(steps: readonly CycleStep[], facts: CycleFacts): C
         : `${t("scheduling.step.risk.pending")}${canImport ? "" : ` ${t("scheduling.step.risk.noPermission")}`}`,
       actionLabel:
         canImport && !isRiskDone ? t("scheduling.step.risk.load") : t("scheduling.step.risk.see"),
-      link: { to: canImport && !isRiskDone ? "/scheduling/risk/import" : "/scheduling/risk" },
+      link: { to: canImport && !isRiskDone ? "/quadrants/risk/import" : "/quadrants/risk" },
     },
     {
       id: "assign",
@@ -47,7 +47,7 @@ export function useCycleCards(steps: readonly CycleStep[], facts: CycleFacts): C
         assignState === "done" || !canManage
           ? t("scheduling.step.assign.see")
           : t("scheduling.step.assign.action"),
-      link: { to: "/scheduling/assignments" },
+      link: { to: "/quadrants/assignments" },
     },
     {
       id: "review",
@@ -65,7 +65,7 @@ export function useCycleCards(steps: readonly CycleStep[], facts: CycleFacts): C
         reviewState === "pending" && canManage
           ? t("scheduling.step.review.build")
           : t("scheduling.step.review.action"),
-      link: { to: "/scheduling/plan" },
+      link: { to: "/quadrants/schedule" },
     },
     {
       id: "reassign",
@@ -82,7 +82,7 @@ export function useCycleCards(steps: readonly CycleStep[], facts: CycleFacts): C
         reassignState === "attention" && canManage
           ? t("scheduling.step.reassign.action")
           : t("scheduling.step.reassign.see"),
-      link: { to: "/scheduling/plan" },
+      link: { to: "/quadrants/schedule" },
     },
     {
       id: "intervention",

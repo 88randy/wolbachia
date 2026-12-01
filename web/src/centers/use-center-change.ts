@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../session/use-me";
 import type { Me } from "../session/me";
-import { centerStorageKey, readCenter, writeCenter } from "./center-selection";
+import { centerStorageKey, hasCenterScope, readCenter, writeCenter } from "./center-selection";
 /** Cancel/remove synchronously: responses from the old filter cannot repopulate its cache. */
 function discardCenterResults(queryClient: QueryClient, me: Me) {
   const filters = {
@@ -21,7 +21,7 @@ export function useCenterChange(ids: string[]) {
   const navigate = useNavigate();
   return (center: string) => {
     if (center && !ids.includes(center)) return;
-    if (!center && me.scope.centers.mode !== "all") return;
+    if (!center && !hasCenterScope(me.scope)) return;
     const key = centerStorageKey(me);
     if (readCenter(key) === center) return;
     discardCenterResults(queryClient, me);

@@ -12,7 +12,7 @@ export function CourierColumn({ column, board }: { column: BoardColumn; board: A
   const [isOver, setIsOver] = useState(false);
   const headingId = `col-${column.courier ?? "none"}`;
   const options = board.options.filter((option) => option.value !== column.courier);
-  const canDrop = board.canMove && board.dragging !== null;
+  const canDrop = board.canMove && !board.isPlaceholder && board.dragging !== null;
   return (
     <section
       aria-labelledby={headingId}
@@ -57,9 +57,10 @@ export function CourierColumn({ column, board }: { column: BoardColumn; board: A
           <p className="m-0 text-xs text-warning-fg">{t("scheduling.assign.unassignedHelp")}</p>
         ) : (
           <LoadMeter
+            state={board.loadState}
             name={column.name}
             peak={column.peak}
-            target={board.target}
+            target={column.target}
             weekPending={column.weekPending}
           />
         )}
@@ -69,7 +70,7 @@ export function CourierColumn({ column, board }: { column: BoardColumn; board: A
           <QuadrantCard
             key={row.quadrant}
             row={row}
-            canMove={board.canMove}
+            canMove={board.canMove && !board.isPlaceholder}
             isSaving={board.savingId === row.quadrant}
             isDragging={board.dragging === row.quadrant}
             options={options}

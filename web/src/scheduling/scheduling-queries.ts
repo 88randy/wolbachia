@@ -1,6 +1,10 @@
 import { ApiError, unwrap } from "@wolbachia/api-client";
 import type { ApiClient } from "@wolbachia/api-client";
-import { QUADRANT_NAME_PERMISSIONS, holdsAny } from "../lookups/lookup-permissions";
+import {
+  PERSON_NAME_PERMISSIONS,
+  QUADRANT_NAME_PERMISSIONS,
+  holdsAny,
+} from "../lookups/lookup-permissions";
 import { orgScopedQueryOptions } from "../session/org-scoped-query";
 import type { SessionIdentity } from "../session/org-scoped-query";
 import type { TableState } from "../data-table/table-types";
@@ -27,6 +31,8 @@ export interface ScheduleFilter {
   week: string;
   day?: string;
   courier?: string;
+  quadrant?: string;
+  code?: string;
   page?: number;
   pageSize: number;
 }
@@ -34,7 +40,8 @@ export interface ScheduleFilter {
 /** Tasks of a week (or a day) with the load per courier. Server-side filters only. */
 export function scheduleOptions(client: ApiClient, identity: SessionIdentity, f: ScheduleFilter) {
   const options = orgScopedQueryOptions(identity, {
-    key: ["schedule", "list", f.week, f.day ?? "", f.courier ?? "", f.pageSize, f.page ?? 1],
+    key: ["schedule", "list", f],
+    keepPlaceholder: false,
     queryFn: async ({ signal }) =>
       unwrap(
         await client.GET("/api/v1/schedule/", {
@@ -45,6 +52,8 @@ export function scheduleOptions(client: ApiClient, identity: SessionIdentity, f:
               ...(f.page ? { page: f.page } : {}),
               ...(f.day ? { day: f.day } : {}),
               ...(f.courier ? { courier: f.courier } : {}),
+              ...(f.quadrant ? { quadrant: f.quadrant } : {}),
+              ...(f.code ? { code: f.code } : {}),
             },
           },
           signal,
@@ -69,7 +78,7 @@ export function assignmentsOptions(client: ApiClient, identity: SessionIdentity)
 
 /** Display names of staff (names only). A missing or forbidden directory never blocks the screen. */
 export function couriersOptions(client: ApiClient, identity: SessionIdentity) {
-  return orgScopedQueryOptions(identity, {
+  const options = orgScopedQueryOptions(identity, {
     key: ["people", "names"],
     queryFn: async ({ signal }) =>
       unwrap(
@@ -79,11 +88,15 @@ export function couriersOptions(client: ApiClient, identity: SessionIdentity) {
         }),
       ).results,
   });
+  return {
+    ...options,
+    enabled: options.enabled && holdsAny(identity.permissions, PERSON_NAME_PERMISSIONS),
+  };
 }
 
 /** Quadrant codes and outlines (no blocks, points or history), for names and pickers. */
 export function quadrantNamesOptions(client: ApiClient, identity: SessionIdentity) {
-  return orgScopedQueryOptions(identity, {
+  const options = orgScopedQueryOptions(identity, {
     key: ["quadrants", "names"],
     queryFn: async ({ signal }) =>
       unwrap(
@@ -93,6 +106,10 @@ export function quadrantNamesOptions(client: ApiClient, identity: SessionIdentit
         }),
       ).results,
   });
+  return {
+    ...options,
+    enabled: options.enabled && holdsAny(identity.permissions, QUADRANT_NAME_PERMISSIONS),
+  };
 }
 
 export function quadrantsOptions(client: ApiClient, identity: SessionIdentity) {
@@ -126,25 +143,19 @@ export function risksOptions(
   state: ListState,
   pageSize: number,
 ) {
-  const code = state.filters["code"];
-  const ordering = orderingOf(state);
+  const query = {
+    week,
+    page: state.page,
+    page_size: pageSize,
+    code: state.filters["code"],
+    block: state.filters["block"],
+    quadrant: state.filters["quadrant"],
+    ordering: orderingOf(state),
+  };
   return orgScopedQueryOptions(identity, {
-    key: ["risk", "list", week, state.page, pageSize, code ?? null, ordering ?? null],
+    key: ["risk", "list", query],
     queryFn: async ({ signal }) =>
-      unwrap(
-        await client.GET("/api/v1/risk-categories/", {
-          params: {
-            query: {
-              week,
-              page: state.page,
-              page_size: pageSize,
-              ...(code ? { code } : {}),
-              ...(ordering ? { ordering } : {}),
-            },
-          },
-          signal,
-        }),
-      ),
+      unwrap(await client.GET("/api/v1/risk-categories/", { params: { query }, signal })),
   });
 }
 
@@ -154,34 +165,17 @@ export function interventionsOptions(
   state: ListState,
   pageSize: number,
 ) {
-  const from = state.filters["date_from"];
-  const to = state.filters["date_to"];
-  const ordering = orderingOf(state);
+  const query = {
+    page: state.page,
+    page_size: pageSize,
+    date_from: state.filters["date_from"],
+    date_to: state.filters["date_to"],
+    ordering: orderingOf(state),
+  };
   return orgScopedQueryOptions(identity, {
-    key: [
-      "interventions",
-      "list",
-      state.page,
-      pageSize,
-      from ?? null,
-      to ?? null,
-      ordering ?? null,
-    ],
+    key: ["interventions", "list", query],
     queryFn: async ({ signal }) =>
-      unwrap(
-        await client.GET("/api/v1/third-party-interventions/", {
-          params: {
-            query: {
-              page: state.page,
-              page_size: pageSize,
-              ...(from ? { date_from: from } : {}),
-              ...(to ? { date_to: to } : {}),
-              ...(ordering ? { ordering } : {}),
-            },
-          },
-          signal,
-        }),
-      ),
+      unwrap(await client.GET("/api/v1/third-party-interventions/", { params: { query }, signal })),
   });
 }
 
@@ -236,15 +230,16 @@ export function weekLoadsOptions(
   identity: SessionIdentity,
   week: string,
   days: readonly string[],
+  filters: { quadrant?: string; code?: string } = {},
 ) {
   const options = orgScopedQueryOptions(identity, {
-    key: ["schedule", "week-loads", week],
+    key: ["schedule", "week-loads", week, filters],
     queryFn: async ({ signal }) => {
       const result: DayLoad[] = [];
       for (const day of days) {
         const page = unwrap(
           await client.GET("/api/v1/schedule/", {
-            params: { query: { week, day, page_size: 1 } },
+            params: { query: { week, day, page_size: 1, ...filters } },
             signal,
           }),
         );

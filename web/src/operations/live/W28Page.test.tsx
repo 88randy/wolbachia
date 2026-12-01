@@ -55,7 +55,8 @@ const page = <T,>(results: T[]) => ({ count: results.length, next: null, previou
 
 async function openLive(options: { permissions: string[]; path?: string; routes?: FakeApiRoutes }) {
   const api = createFakeApi({
-    "GET /api/v1/me/": () => Response.json(makeMe({ permissions: options.permissions })),
+    "GET /api/v1/me/": () =>
+      Response.json(makeMe({ permissions: [...options.permissions, "user.lookup"] })),
     "GET /api/v1/shifts/": () =>
       Response.json(page([shift(LUIS, "JOR-1"), shift(ROSA, "JOR-2"), shift(PEDRO, "JOR-3")])),
     "GET /api/v1/quadrant-assignments/": () => Response.json(page([])),
@@ -178,7 +179,7 @@ function realUsers() {
 
 function realRoutes(overrides: FakeApiRoutes = {}): FakeApiRoutes {
   return {
-    "GET /api/v1/me/": () => Response.json(makeMe({ permissions: TRACKING })),
+    "GET /api/v1/me/": () => Response.json(makeMe({ permissions: [...TRACKING, "user.lookup"] })),
     "GET /api/v1/shifts/": () => Response.json(page([realShift()])),
     "GET /api/v1/quadrant-assignments/": () => Response.json(page([])),
     "GET /api/v1/quadrants/": () => Response.json(page([])),

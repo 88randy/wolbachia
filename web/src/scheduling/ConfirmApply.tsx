@@ -1,4 +1,5 @@
 import * as Primitive from "@radix-ui/react-dialog";
+import type { RefObject } from "react";
 import { ConfirmDialogContent } from "../ui/ConfirmDialogContent";
 import { OVERLAY_CLASS } from "../ui/overlay-classes";
 
@@ -10,6 +11,7 @@ export function ConfirmApply({
   consequence,
   actionLabel,
   onConfirm,
+  returnFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -17,6 +19,7 @@ export function ConfirmApply({
   consequence: string;
   actionLabel: string;
   onConfirm: () => void;
+  returnFocus?: RefObject<HTMLElement | null>;
 }) {
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
@@ -26,6 +29,11 @@ export function ConfirmApply({
           title={title}
           consequence={consequence}
           actionLabel={actionLabel}
+          onCloseAutoFocus={(event) => {
+            if (!returnFocus?.current?.isConnected) return;
+            event.preventDefault();
+            returnFocus.current.focus();
+          }}
           onConfirm={() => {
             onOpenChange(false);
             onConfirm();

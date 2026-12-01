@@ -978,9 +978,6 @@
     }
   },
   "web/src/scheduling/scheduling-queries.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "max-params": {
       "count": 3
     }
@@ -1013,11 +1010,6 @@
     "max-depth": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/scheduling/use-risk-import.ts": {
     "max-lines-per-function": {
       "count": 1
     }

@@ -83,8 +83,15 @@ Origins remain in the existing archived sample-origin catalog.
 The captured frame rejects owner/grant/generation/clock/payload replacement.
 `as_of` is excluded from semantic version, scope and ETag hashes. Known future
 source/method activation bounds `valid_until` and the common `next_change_at`.
-Changed source/method/receipt facts invalidate old cursors; bootstrap recovery
-preserves immutable captures and the transactional outbox. Missing/null legacy
+Method authority changes invalidate old cursors; bootstrap recovery preserves
+immutable captures and the transactional outbox. Candidate and receipt changes
+refresh on ordinary pulls. Candidate cutoffs and lot expiry never shorten the
+validity of an already downloaded snapshot. Reading/Release sources with pending
+effective own samples remain available regardless of age. [ASSUMPTION] Reading/Release
+sources without a sample use the current and previous local epi weeks. One own-receipt query
+retains every reception of this courier's samples, without a reception-time or
+visible-source cutoff; the phone still needs these facts for retained samples.
+Missing/null legacy
 snapshots clear cached positive capture facts. Snapshot metadata is persisted
 inside the existing bootstrap/sync SQLite transaction. No extra read grant,
 command endpoint, scientific default, queue kind or migration is introduced.
@@ -1458,7 +1465,7 @@ cannot be skipped. Device, binding, ownership and receipt clocks cannot be after
 capture. Existing eligibility1 supplies only the original self qualification pins.
 
 The prepared same-scope read cache contributes a stable dependency hash to the
-existing scope revision. Device/status, task/owner, lot/policy/safety or actual
+existing scope revision. Device/status, authored scheduling, lot/policy/safety or actual
 custody changes require full rebootstrap through invalid_cursor, without new
 CourierChange kinds, migrations, outbox writers or publication in other apps.
 Regulatory base permit deltas carry `capture:null` and cannot hydrate capture.
@@ -1466,3 +1473,49 @@ Observation `as_of` is excluded from capture and semantic bootstrap content hash
 so unchanged facts still return304; crossing an actual expiry changes blockers and
 the dependency revision. Original saved event UUID/envelope/evidence survive
 recovery. Current server safety and original-source review remain authoritative.
+
+### Bounded capture rebuilding and eligibility receipts (#360)
+
+Release capture payloads reuse the scheduling download boundary: from the current
+organization-local epi week onward. Their latest ownership and genuine release
+are prefetched, so adding tasks or retained task history adds no per-task queries.
+The authority digest uses the latest own paired release tasks without a time
+cutoff.
+
+Sample reading/release candidates retain effective own samples awaiting reception,
+regardless of age. Fully received sources leave the next snapshot. [ASSUMPTION]
+Only reading/release sources without a sample use the current and previous local
+epi weeks, based on original device time. Historical validation/replay has no new
+acceptance cutoff.
+[ASSUMPTION] Downloadable lot candidates reuse inventory's active-supply/nonexpired
+status, preserving old live stock; only the latest observed and earliest future
+lot revisions are loaded. Weekly cutoffs and lot expiry never expire a downloaded
+snapshot: bounds only reduce new candidates, while ingest remains authoritative.
+Sample receipts are permanent delivery facts for samples retained by the phone.
+One query selects all receipts whose sample was created by this courier, without
+a reception-time or visible-source filter. Each retains the same minimal
+`{sample_id,event_id,received_at}` payload and current authorization checks.
+Never drop a fact that the phone still needs, even after its capture source leaves
+the candidate snapshot.
+
+R2-B1 regression: a sample collected on February 4 and received on February 9 must
+still include its receipt when pulled on February 23, through an old cursor, the
+latest cursor or bootstrap. The phone retains samples but replaces the receipt
+snapshot; dropping this receipt would restore delivery-pending status indefinitely
+even though the PostgreSQL receipt still exists. No mobile change is required.
+
+Candidate source/receipt content does not change the cursor revision. Real method
+authority and this courier's release visibility remain bound, including ownership
+changes; an organization-wide scheduling revision does not invalidate unrelated
+couriers. The revised cursor projection invalidates pre-rollout cursors once and
+requires full bootstrap before normal pulls resume, preserving local captures and
+the transactional outbox.
+
+Eligibility receipts keep a separate revision of captured grants, configuration
+generations and schemas. Lab, release and sample authority remain part of the
+sync cursor revision, but capture-only changes mint no new eligibility receipt
+or eligibility feed row. Existing immutable receipts and their original feed
+proof remain unchanged; the first publication after rollout may issue one new
+receipt per assessment for the new revision. No model, payload shape, producer schema or lock
+order changes. Reads acquire no NOWAIT locks; contention keeps the existing
+retryable `429 sync_in_progress` mapping.
