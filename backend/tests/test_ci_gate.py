@@ -32,6 +32,7 @@ EXPECTED_COHORTS = {
     "migrations-supplies": {"tests/test_inventory_allocations_migrations_107.py"},
     "migrations-session-audit": {"tests/test_session_audit_migrations_181.py"},
     "migrations-people": {"tests/test_people_migrations_101.py"},
+    "migrations-bands": {"tests/test_bands_migration_411.py"},
     "regular-integration": {
         "tests/test_inventory_allocations_b_10.py",
         "tests/test_uploads_b_04.py",
@@ -173,8 +174,8 @@ def test_gate_requires_both_current_complete_exactly_once_fragments(fault):
         session["reports"].pop()
     if fault == "none":
         assert (
-            validate_fragments(bundles, expected) == 48
-        )  # Residual regular, ten migration owners and thirty-seven complete ordinary modules.
+            validate_fragments(bundles, expected) == 49
+        )  # Residual regular, eleven migration owners and thirty-seven complete ordinary modules.
     else:
         with pytest.raises(ValueError, match="CI evidence"):
             validate_fragments(bundles, expected)
@@ -188,6 +189,7 @@ def test_partition_keeps_whole_migration_modules_and_rejects_unclassified_owners
 
     bundles, _ = fragments()
     collected = bundles[0]["session"]["all"]
+    band_node = "tests/test_entomology_bands_411.py::test_band_creation"
     nodes = [
         *collected[:2],
         "tests/test_uploads_b_04.py::test_earlier_case",
@@ -198,10 +200,11 @@ def test_partition_keeps_whole_migration_modules_and_rejects_unclassified_owners
         "tests/test_lab_counts_114.py::test_later_case",
         "tests/test_lab_samples_b_21.py::test_later_case",
         "tests/test_lab_shipment_samples_118.py::test_later_case",
+        band_node,
     ]
     parts = partition_nodes(nodes)
     assert tuple(parts) == EXPECTED_PARTITIONS
-    assert parts["regular"] == nodes[:1]
+    assert parts["regular"] == [collected[0], band_node]
     for shard, modules in EXPECTED_COHORTS.items():
         assert parts[shard] == [node for node in nodes if node.split("::")[0] in modules]
     assert sorted(node for selected in parts.values() for node in selected) == sorted(nodes)
@@ -212,6 +215,7 @@ def test_partition_keeps_whole_migration_modules_and_rejects_unclassified_owners
         "tests/test_lab_recounts_b_19.py",
         "tests/test_lab_samples_b_21.py",
         "tests/test_lab_shipment_samples_118.py",
+        "tests/test_bands_migration_411.py",
     ):
         with pytest.raises(ValueError, match="CI evidence"):
             partition_nodes([node for node in nodes if node.split("::")[0] != absent])
