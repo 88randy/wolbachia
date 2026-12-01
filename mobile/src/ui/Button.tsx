@@ -35,8 +35,6 @@ const createStyles = (theme: Theme) =>
     },
     text: {},
     disabled: { backgroundColor: theme.color.disabled.background },
-    primaryPressed: { borderColor: theme.color.actionStrong },
-    secondaryPressed: { borderColor: theme.color.actionStrong, backgroundColor: theme.color.tint },
   });
 
 interface ButtonProps {
@@ -63,12 +61,9 @@ export function Button({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.base,
-        styles[variant],
-        disabled ? styles.disabled : null,
-        pressed ? (variant === "primary" ? styles.primaryPressed : styles.secondaryPressed) : null,
-      ]}
+      // NativeWind's interop drops a `style` callback, which left the fill and border off.
+      className="active:opacity-80"
+      style={[styles.base, styles[variant], disabled ? styles.disabled : null]}
     >
       <ButtonContent icon={icon} color={color} label={label} />
     </Pressable>

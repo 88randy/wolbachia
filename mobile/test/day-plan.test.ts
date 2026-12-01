@@ -44,7 +44,7 @@ function firstTask(result: ReturnType<typeof plan>) {
   assert.ok(row);
   return row;
 }
-void test("day plan offers today and this week's overdue tasks, while next is strictly today", () => {
+void test("day plan offers today and this week's overdue tasks, while next prefers today", () => {
   const result = plan("2026-12-01T11:00:00Z", [
     "2026-12-02",
     "2026-11-30",
@@ -64,7 +64,12 @@ void test("day plan offers today and this week's overdue tasks, while next is st
     createTranslate("es-MX")(message.key, message.params),
     "Programado para el miércoles",
   );
-  assert.equal(plan("2026-12-01T11:00:00Z", ["2026-11-30", "2026-12-02"]).nextTask, undefined);
+  // Nothing due today: the hero falls back to the oldest startable overdue task (#428).
+  assert.equal(
+    plan("2026-12-01T11:00:00Z", ["2026-11-30", "2026-12-02"]).nextTask?.task.date,
+    "2026-11-30",
+  );
+  assert.equal(plan("2026-12-01T11:00:00Z", ["2026-12-02"]).nextTask, undefined);
 });
 void test("counter uses elapsed hours from organization midnight, then whole days in both locales", () => {
   for (const [now, es, en] of [

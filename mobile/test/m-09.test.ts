@@ -1211,6 +1211,8 @@ void test("AC4: P15-P17 localized native props preserve labeled large controls a
               typeof value === "number" || typeof value === "function" ? lastPage : value,
               noop,
             ],
+            useRef: (current: unknown) => ({ current }),
+            useEffect: noop,
           },
           "use-auto-gps.ts": { useAutoGps: () => undefined },
         },

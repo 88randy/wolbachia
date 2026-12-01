@@ -29,9 +29,16 @@ function useBanners(globals: readonly GlobalState[], isWatching: boolean): Banne
   const { route } = useNavigation();
   const hidesGps = OWN_LOCATION_STATUS.has(route.name);
   const gps = hidesGps ? [] : globals.filter((state) => GPS_INFO_CAUSES.includes(state.cause));
-  const [wasReserved, setWasReserved] = useState(false);
-  const isGpsReserved = keepsGpsSlot(wasReserved, gps.length > 0, isWatching && !hidesGps);
-  if (isGpsReserved !== wasReserved) setWasReserved(isGpsReserved);
+  // The slot is kept per screen: moving to another screen shifts the layout anyway, so an
+  // invisible slot never outlives the screen where its banner showed (blank band under the status bar).
+  const [reservedOn, setReservedOn] = useState<string | null>(null);
+  const isGpsReserved = keepsGpsSlot(
+    reservedOn === route.name,
+    gps.length > 0,
+    isWatching && !hidesGps,
+  );
+  const nextReservedOn = isGpsReserved ? route.name : null;
+  if (nextReservedOn !== reservedOn) setReservedOn(nextReservedOn);
   const others = globals.filter(
     (state) => state.cause !== "speedLock" && !GPS_INFO_CAUSES.includes(state.cause),
   );

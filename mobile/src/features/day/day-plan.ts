@@ -26,9 +26,15 @@ export function planDay(rows: readonly DayTask[], clock: PlanClock) {
     };
   });
   const offeredTasks = tasks.filter((row) => row.timing.canStart);
+  const dueOf = (row: (typeof tasks)[number]) => row.currentDate ?? row.task.date;
+  // Today's task first; otherwise the oldest startable overdue one (route order breaks ties).
+  const oldest = offeredTasks.reduce<(typeof tasks)[number] | undefined>(
+    (best, row) => (best === undefined || dueOf(row) < dueOf(best) ? row : best),
+    undefined,
+  );
   return {
     tasks,
     offeredTasks,
-    nextTask: offeredTasks.find((row) => (row.currentDate ?? row.task.date) === today),
+    nextTask: offeredTasks.find((row) => dueOf(row) === today) ?? oldest,
   };
 }

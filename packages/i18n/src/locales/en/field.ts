@@ -60,6 +60,7 @@ export const field = {
   "field.capture.doneRejected": "The office did not accept it",
   "field.capture.doneRejectedHint": "Tell your supervisor.",
   "field.capture.doneReview": "The office will review it.",
+  "field.capture.doneReviewed": "The office already reviewed and accepted it.",
   "field.capture.doneSaved": "It is sent by itself when there is internet.",
   "field.capture.doneSent": "The office already has it.",
   "field.capture.doneTitle": "Saved",
@@ -258,6 +259,8 @@ export const field = {
   "field.lifecycle.save.remove": "Remove ovitrap",
   "field.lifecycle.save.replace": "Save change",
   "field.lifecycle.weekClosed": "This week is already closed",
+  "field.map.otherWeek":
+    "Tasks outside this week that are not on the map: {count}. They are in the list.",
   "field.map.someWithoutLocation": "Some points have no location and only appear in the list.",
   "field.map.title": "Map of the day",
   "field.open.checkHint": "Mark each point: Good or Faulty.",

@@ -23,24 +23,20 @@ function useTodayMapTasks(model: ReturnType<typeof useM06>) {
 
 /** Day map: every point of the route with its state; tap one, then "Cómo llegar". No scrolling here. */
 export function P10Screen() {
-  const { model, t, tasks, points, zones, popToRoot } = useP10Content();
+  const { model, t, tasks, points, zones, notes, popToRoot } = useP10Content();
   return (
     <ScreenScaffold
       tab="map"
       isScrollable={false}
       header={<AppHeader title={t("field.map.title")} onBack={null} />}
     >
-      <MapRouteHeader
-        completed={tasks.filter((row) => row.completion === "complete").length}
-        total={tasks.length}
-        onViewList={popToRoot}
-      />
+      <MapRouteHeader completed={model.completed} total={model.total} onViewList={popToRoot} />
       <View className="gap-3 px-4 pt-3">
         <RouteProblems model={model} />
         <TrackNoticeBanner />
-        {tasks.length > points.length ? (
-          <InfoNotice tone="info" message={t("field.map.someWithoutLocation")} />
-        ) : null}
+        {notes.map((message) => (
+          <InfoNotice key={message} tone="info" message={message} />
+        ))}
       </View>
       <P10Map
         model={model}
@@ -61,5 +57,12 @@ function useP10Content() {
   const points = useMemo(() => toMapPoints(tasks, t, locale), [tasks, t, locale]);
   const allZones = useFieldZones();
   const zones = useMemo(() => zonesOfTasks(allZones, tasks), [allZones, tasks]);
-  return { model, t, tasks, points, zones, popToRoot };
+  // What the map leaves out, so its total never silently disagrees with Mi ruta's.
+  const notes = [
+    model.total > tasks.length
+      ? t("field.map.otherWeek", { count: model.total - tasks.length })
+      : null,
+    tasks.length > points.length ? t("field.map.someWithoutLocation") : null,
+  ].filter((message) => message !== null);
+  return { model, t, tasks, points, zones, notes, popToRoot };
 }

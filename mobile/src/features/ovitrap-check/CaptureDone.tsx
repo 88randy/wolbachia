@@ -10,14 +10,9 @@ import { PrimaryButton } from "../../ui/PrimaryButton.tsx";
 import { ScreenScaffold } from "../../ui/ScreenScaffold.tsx";
 import { SecondaryButton } from "../../ui/SecondaryButton.tsx";
 import { PointLifecycleEntry } from "../ovitrap-lifecycle/PointLifecycleEntry.tsx";
+import { doneBodyKey } from "./done-body-key.ts";
 import type { M08Model } from "./use-m-08.ts";
-
-function bodyKey(status: OutboxEvent["status"]) {
-  if (status === "sent") return "field.capture.doneSent";
-  if (status === "in_review") return "field.capture.doneReview";
-  if (status === "rejected") return "field.capture.doneRejected";
-  return "field.capture.doneSaved";
-}
+import { useIsReviewedByOffice } from "./use-office-verdict.ts";
 
 /** Saved on the phone. Next ovitrap is the main button; the other actions of this trap sit below. */
 export function CaptureDone({
@@ -29,6 +24,7 @@ export function CaptureDone({
 }) {
   const t = useT();
   const { push, replace } = useNavigation();
+  const isReviewed = useIsReviewedByOffice(event.envelope.id);
   return (
     <ScreenScaffold
       header={<AppHeader title={t("field.capture.title")} onBack={null} />}
@@ -55,7 +51,7 @@ export function CaptureDone({
         eyebrow={t("field.capture.doneEyebrow")}
         icon={CircleCheck}
         title={t("field.capture.doneTitle")}
-        body={t(bodyKey(event.status))}
+        body={t(doneBodyKey(event.status, isReviewed))}
       />
       {event.status === "rejected" ? (
         <InfoNotice tone="danger" message={t("field.capture.doneRejectedHint")} />

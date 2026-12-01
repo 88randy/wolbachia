@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppScrollView } from "./AppScrollView.tsx";
 import { BottomTabBar } from "./BottomTabBar.tsx";
 import type { BottomTab } from "./BottomTabBar.tsx";
+import { useScrollReset } from "./use-scroll-reset.ts";
 
 export interface ScreenScaffoldProps {
   /** Usually an AppHeader. */
@@ -16,6 +17,8 @@ export interface ScreenScaffoldProps {
   readonly tab?: BottomTab;
   /** Maps and other full-screen content must not scroll (see README). */
   readonly isScrollable?: boolean;
+  /** When this value changes (a wizard moves to another page) the body scrolls back to the top. */
+  readonly scrollResetKey?: string;
 }
 
 const FOOTER_BOTTOM_GAP = 12;
@@ -43,12 +46,15 @@ export function ScreenScaffold({
   footer,
   tab,
   isScrollable = true,
+  scrollResetKey,
 }: ScreenScaffoldProps) {
+  const scroll = useScrollReset(scrollResetKey);
   return (
     <View className="flex-1 bg-bg">
       {header}
       {isScrollable ? (
         <AppScrollView
+          ref={scroll}
           className="flex-1"
           contentContainerClassName="gap-4 p-4 pb-8"
           keyboardShouldPersistTaps="handled"

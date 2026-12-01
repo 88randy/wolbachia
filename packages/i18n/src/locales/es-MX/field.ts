@@ -62,6 +62,7 @@ export const field = {
   "field.capture.doneRejected": "La oficina no lo aceptó",
   "field.capture.doneRejectedHint": "Avisa a tu supervisor.",
   "field.capture.doneReview": "La oficina lo va a revisar.",
+  "field.capture.doneReviewed": "La oficina ya lo revisó y lo aceptó.",
   "field.capture.doneSaved": "Se envía solo cuando haya internet.",
   "field.capture.doneSent": "Ya lo recibió la oficina.",
   "field.capture.doneTitle": "Guardado",
@@ -260,6 +261,8 @@ export const field = {
   "field.lifecycle.save.remove": "Retirar ovitrampa",
   "field.lifecycle.save.replace": "Guardar cambio",
   "field.lifecycle.weekClosed": "Esta semana ya se cerró",
+  "field.map.otherWeek":
+    "Tareas fuera de esta semana que no salen en el mapa: {count}. Están en la lista.",
   "field.map.someWithoutLocation": "Algunos puntos no tienen ubicación y solo salen en la lista.",
   "field.map.title": "Mapa del día",
   "field.open.checkHint": "Marca cada punto: Bien o Con falla.",
