@@ -8,6 +8,7 @@ const EVENT_LABELS: Record<string, MessageKey> = {
   "ovitrap.replace": "reviews.event.ovitrapReplace",
   "shift.open": "reviews.event.shiftOpen",
   "shift.close": "reviews.event.shiftClose",
+  "shift.motorcycle_change": "reviews.event.shiftMotorcycleChange",
   "incident.report": "reviews.event.incidentReport",
   "record.void": "reviews.event.recordVoid",
 };

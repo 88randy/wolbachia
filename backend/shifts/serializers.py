@@ -9,7 +9,7 @@ from core.exceptions import FieldValidationError
 from core.serializers import OrgScopedModelSerializer
 from reviews.detail_serializers import ShiftValidationSerializer
 from reviews.serializers import ShiftDecisionSerializer
-from shifts.models import MotorcycleCheck, Shift, ShiftStatus
+from shifts.models import MotorcycleCheck, Shift, ShiftMotorcycleUse, ShiftStatus
 from shifts.selectors import ShiftFilters
 
 
@@ -21,6 +21,48 @@ class MotorcycleCheckSerializer(OrgScopedModelSerializer):
     class Meta:
         model = MotorcycleCheck
         fields = ["id", "item", "item_code", "result", "note"]
+        read_only_fields = fields
+
+
+class MotorcycleUseSerializer(OrgScopedModelSerializer):
+    """One motorcycle's segment of a shift. Times are the phone's clock; `reason_code` is empty on
+    the first segment. No user-facing text."""
+
+    motorcycle_code = serializers.CharField(source="motorcycle.code", read_only=True)
+
+    class Meta:
+        model = ShiftMotorcycleUse
+        fields = [
+            "id",
+            "sequence",
+            "motorcycle",
+            "motorcycle_code",
+            "started_at_device",
+            "ended_at_device",
+            "start_km",
+            "end_km",
+            "reason_code",
+        ]
+        read_only_fields = fields
+
+
+class ShiftMotorcycleUseSerializer(MotorcycleUseSerializer):
+    """A segment inside the shift detail, with the incidents reported about its motorcycle."""
+
+    incident_codes = serializers.ListField(child=serializers.CharField(), read_only=True)
+
+    class Meta(MotorcycleUseSerializer.Meta):
+        fields = [*MotorcycleUseSerializer.Meta.fields, "incident_codes"]
+        read_only_fields = fields
+
+
+class MotorcycleUseHistorySerializer(MotorcycleUseSerializer):
+    """A segment in a motorcycle's history: which shift it belonged to."""
+
+    shift_code = serializers.CharField(source="shift.code", read_only=True)
+
+    class Meta(MotorcycleUseSerializer.Meta):
+        fields = [*MotorcycleUseSerializer.Meta.fields, "shift", "shift_code"]
         read_only_fields = fields
 
 
@@ -62,9 +104,15 @@ class ShiftSerializer(OrgScopedModelSerializer):
 class ShiftDetailSerializer(ShiftSerializer):
     validation = serializers.SerializerMethodField()
     validation_timeline = serializers.SerializerMethodField()
+    motorcycle_uses = serializers.SerializerMethodField()
 
     class Meta(ShiftSerializer.Meta):
-        fields = [*ShiftSerializer.Meta.fields, "validation", "validation_timeline"]
+        fields = [
+            *ShiftSerializer.Meta.fields,
+            "validation",
+            "validation_timeline",
+            "motorcycle_uses",
+        ]
         read_only_fields = fields
 
     @extend_schema_field(ShiftValidationSerializer)
@@ -72,6 +120,17 @@ class ShiftDetailSerializer(ShiftSerializer):
         from shifts.validation import validation_projection
 
         return validation_projection(obj)
+
+    @extend_schema_field(ShiftMotorcycleUseSerializer(many=True))
+    def get_motorcycle_uses(self, obj: Shift) -> list[dict[str, Any]]:
+        from incidents.selectors import motorcycle_use_incident_codes
+
+        uses = list(obj.motorcycle_uses.all())
+        member = self.context["request"].membership
+        codes = motorcycle_use_incident_codes(member, obj, uses)
+        for use in uses:
+            use.incident_codes = codes[use.pk]  # type: ignore[attr-defined]
+        return list(ShiftMotorcycleUseSerializer(uses, many=True, context=self.context).data)
 
     @extend_schema_field(ShiftDecisionSerializer(many=True))
     def get_validation_timeline(self, obj: Shift) -> list[dict[str, Any]]:

@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import type { Schemas } from "@wolbachia/api-client";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { describe, expect, test } from "vitest";
@@ -485,4 +486,38 @@ describe("W21 motorcycle record", () => {
       expect(await axe(screen.getByRole("dialog"))).toHaveNoViolations();
     },
   );
+});
+
+describe("use in shifts (#389)", () => {
+  const usesPath = `GET /api/v1/motorcycles/${motorcycle().id}/uses/`;
+  const row = (): Schemas["MotorcycleUseHistory"] => ({
+    id: "00000000-0000-4000-8000-000000000201",
+    sequence: 2,
+    motorcycle: motorcycle().id,
+    motorcycle_code: motorcycle().code,
+    started_at_device: "2026-11-03T15:00:00Z",
+    ended_at_device: null,
+    start_km: 5000,
+    end_km: null,
+    reason_code: "flat_tire",
+    shift: "00000000-0000-4000-8000-000000000034",
+    shift_code: "JOR-0034",
+  });
+  test("the tab lists shifts that used the motorcycle and needs shift.read", async () => {
+    const me = makeMe({ ...ALLOWED, permissions: [...ALLOWED.permissions, "shift.read"] });
+    await openFleet({
+      path: `${RECORD}?tab=uses`,
+      me,
+      routes: { [usesPath]: () => historyPage([row()]) },
+    });
+    const table = await screen.findByRole("table", { name: "Uso en jornadas" });
+    expect(within(table).getByText("Ponchadura")).toBeDefined();
+    expect(within(table).getByRole("link", { name: "Abrir la jornada JOR-0034" })).toBeDefined();
+    expect(within(table).getByText("En curso")).toBeDefined();
+  });
+  test("without shift.read the tab is not offered", async () => {
+    await openFleet({ path: RECORD });
+    await screen.findByRole("navigation", { name: "Secciones de la ficha de moto" });
+    expect(screen.queryByRole("link", { name: "Uso en jornadas" })).toBeNull();
+  });
 });

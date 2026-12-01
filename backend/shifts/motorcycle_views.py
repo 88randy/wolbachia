@@ -14,7 +14,7 @@ from core.filters import CodeLookupFilter
 from core.views import OrgScopedViewSetMixin
 from core.void_reason import UnblockSerializer, VoidSerializer
 from shifts.access import authorize_center, lock_authorized_motorcycle
-from shifts.models import Motorcycle
+from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 from shifts.motorcycle_serializers import (
     MotorcycleDetailSerializer,
     MotorcycleFilterSerializer,
@@ -22,13 +22,21 @@ from shifts.motorcycle_serializers import (
     MotorcycleUpdateSerializer,
     MotorcycleWriteSerializer,
 )
-from shifts.permissions import MOTORCYCLE_MANAGE, MOTORCYCLE_READ, MOTORCYCLE_UNBLOCK
+from shifts.permissions import (
+    MOTORCYCLE_MANAGE,
+    MOTORCYCLE_READ,
+    MOTORCYCLE_UNBLOCK,
+    SHIFT_READ,
+)
+from shifts.serializers import MotorcycleUseHistorySerializer
 from shifts.services import (
     create_motorcycle,
     unblock_motorcycle,
     update_motorcycle,
     void_motorcycle,
 )
+from shifts.validation import readable_shifts
+from uploads.access import actor_from_request
 
 
 class MotorcycleViewSet(
@@ -51,6 +59,7 @@ class MotorcycleViewSet(
         "partial_update": MOTORCYCLE_MANAGE,
         "void": MOTORCYCLE_MANAGE,
         "unblock": MOTORCYCLE_UNBLOCK,
+        "uses": MOTORCYCLE_READ,
     }
 
     def get_queryset(self) -> QuerySet[Any]:
@@ -152,6 +161,33 @@ class MotorcycleViewSet(
                     locked, cast(User, request.user), payload.validated_data["reason"]
                 )
             )
+
+    @extend_schema(responses=MotorcycleUseHistorySerializer(many=True))
+    @action(detail=True, methods=["get"])
+    def uses(self, request: Request, *args: object, **kwargs: object) -> Response:
+        """Segments of shifts this motorcycle was used in, newest first (paged). The motorcycle is
+        resolved like the fleet detail; only segments of shifts the caller may read (`shift.read`
+        and its scope) are returned."""
+        motorcycle = self.get_object()
+        shifts = readable_shifts(
+            actor_from_request(request),
+            Shift.objects.filter(
+                organization=request.organization,  # type: ignore[attr-defined]
+                motorcycle_uses__motorcycle=motorcycle,
+            ),
+            SHIFT_READ,
+        )
+        rows = (
+            ShiftMotorcycleUse.objects.filter(motorcycle=motorcycle, shift__in=shifts)
+            .select_related("shift", "motorcycle")
+            .order_by("-started_at_device", "-pk")
+        )
+        page = self.paginate_queryset(rows)
+        return self.get_paginated_response(
+            MotorcycleUseHistorySerializer(
+                page, many=True, context=self.get_serializer_context()
+            ).data
+        )
 
     def _response(self, motorcycle: Motorcycle, status_code: int = status.HTTP_200_OK) -> Response:
         return Response(

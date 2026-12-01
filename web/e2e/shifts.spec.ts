@@ -58,6 +58,7 @@ function closedShift(): Shift {
       blockers: [],
     },
     validation_timeline: [],
+    motorcycle_uses: [],
   };
 }
 

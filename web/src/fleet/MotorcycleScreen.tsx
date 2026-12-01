@@ -6,6 +6,7 @@ import type { MotorcycleDetail } from "./fleet-query";
 import type { FleetRecordScope } from "./use-fleet-scope";
 import { FleetTabs } from "./FleetTabs";
 import { FleetHistory } from "./FleetHistory";
+import { MotorcycleUses } from "./MotorcycleUses";
 import { canFleetAction } from "./use-fleet-scope";
 import type { useFleetOperations } from "./use-fleet-operations";
 import { FleetRecordOperations } from "./FleetRecordOperations";
@@ -39,6 +40,8 @@ function historyActions(props: Props) {
 }
 function MotorcycleBody({ screen, tab }: { screen: Props; tab: FleetTab }) {
   if (tab === "summary") return <MotorcycleSummary motorcycle={screen.motorcycle} />;
+  if (tab === "uses")
+    return <MotorcycleUses motorcycle={screen.motorcycle.id} scope={screen.scope} />;
   return (
     <FleetHistory
       key={`${screen.scope.context}|${screen.motorcycle.id}|${tab}`}

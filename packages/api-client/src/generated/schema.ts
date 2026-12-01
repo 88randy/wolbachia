@@ -4581,6 +4581,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/motorcycles/{id}/uses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Segments of shifts this motorcycle was used in, newest first (paged). The motorcycle is
+         *     resolved like the fleet detail; only segments of shifts the caller may read (`shift.read`
+         *     and its scope) are returned.
+         */
+        get: operations["motorcycles_uses_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/motorcycles/{id}/void/": {
         parameters: {
             query?: never;
@@ -12848,6 +12869,25 @@ export interface components {
             efficiency_status: string;
             due_metric_provenance: unknown;
         };
+        /** @description A segment in a motorcycle's history: which shift it belonged to. */
+        MotorcycleUseHistory: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly sequence: number;
+            /** Format: uuid */
+            readonly motorcycle: string;
+            readonly motorcycle_code: string;
+            /** Format: date-time */
+            readonly started_at_device: string;
+            /** Format: date-time */
+            readonly ended_at_device: string | null;
+            readonly start_km: number;
+            readonly end_km: number | null;
+            readonly reason_code: string;
+            /** Format: uuid */
+            readonly shift: string;
+            readonly shift_code: string;
+        };
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -14174,6 +14214,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Motorcycle"][];
+        };
+        PaginatedMotorcycleUseHistoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["MotorcycleUseHistory"][];
         };
         PaginatedMovementList: {
             /** @example 123 */
@@ -18141,6 +18196,24 @@ export interface components {
             readonly created_at: string;
             readonly validation: components["schemas"]["ShiftValidation"];
             readonly validation_timeline: components["schemas"]["ShiftDecision"][];
+            readonly motorcycle_uses: components["schemas"]["ShiftMotorcycleUse"][];
+        };
+        /** @description A segment inside the shift detail, with the incidents reported about its motorcycle. */
+        ShiftMotorcycleUse: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly sequence: number;
+            /** Format: uuid */
+            readonly motorcycle: string;
+            readonly motorcycle_code: string;
+            /** Format: date-time */
+            readonly started_at_device: string;
+            /** Format: date-time */
+            readonly ended_at_device: string | null;
+            readonly start_km: number;
+            readonly end_km: number | null;
+            readonly reason_code: string;
+            readonly incident_codes: string[];
         };
         /**
          * @description * `open` - Open
@@ -28120,6 +28193,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Motorcycle"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    motorcycles_uses_list: {
+        parameters: {
+            query?: {
+                /** @description Exact human code of the resource (for example `OV-010`); returns 0 or 1 results. Blank values are rejected. */
+                code?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this motorcycle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMotorcycleUseHistoryList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

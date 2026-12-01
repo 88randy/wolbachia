@@ -411,3 +411,33 @@ test("after a conflict the buttons say to refresh the evidence", async () => {
   await userEvent.click(screen.getAllByRole("button", { name: "Aceptar" }).at(-1) as HTMLElement);
   await expectDecisionsExplained(/Usa Actualizar evidencia vigente/);
 });
+
+test("a motorcycle change in review shows both motorcycles, the reason and the severe check", async () => {
+  await open({
+    [DETAIL]: Response.json(
+      review({
+        event_type: "shift.motorcycle_change",
+        kind: "in_review",
+        code: "severe_check",
+        original_event: {
+          ...review().original_event,
+          payload: {
+            from_motorcycle_code: "M-DEMO-01",
+            from_odometer_km: 1200,
+            to_motorcycle_code: "M-DEMO-02",
+            to_odometer_km: 800,
+            reason_code: "breakdown",
+            note: "",
+            to_checks: [{ item: "brakes", result: "severe" }],
+          },
+        },
+      }),
+    ),
+  });
+  await screen.findByRole("heading", { name: "Cambio de moto" });
+  expect(screen.getByText(/M-DEMO-01/)).toBeDefined();
+  expect(screen.getByText(/M-DEMO-02/)).toBeDefined();
+  expect(screen.getByText("Avería mecánica")).toBeDefined();
+  expect(screen.getByText("Fallas graves: 1")).toBeDefined();
+  expect(screen.getByText("Revisión con falla grave")).toBeDefined();
+});

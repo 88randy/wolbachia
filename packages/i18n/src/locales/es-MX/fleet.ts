@@ -163,4 +163,5 @@ export const fleet = {
   "fleet.menu.voided": "la moto está anulada",
   "fleet.menu.notBlocked": "la moto no está bloqueada",
   "fleet.menu.reason": "{action} ({reason})",
+  "fleet.tab.uses": "Uso en jornadas",
 } as const satisfies AreaCatalog<"fleet">;

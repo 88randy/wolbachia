@@ -1,3 +1,4 @@
+import type { Schemas } from "@wolbachia/api-client";
 import { axe } from "jest-axe";
 import { bumpEpoch, currentRevision } from "../session/session-revision";
 import { act, screen, waitFor, within } from "@testing-library/react";
@@ -421,4 +422,41 @@ test("W29 has accessible labels and regions", async () => {
   await openShift();
   await screen.findByText("Synthetic closing");
   expect(await axe(screen.getByRole("main"))).toHaveNoViolations();
+});
+
+function segment(n: 1 | 2, end: number | null, reason: string): Schemas["ShiftMotorcycleUse"] {
+  return {
+    id: `00000000-0000-4000-8000-00000000010${String(n)}`,
+    sequence: n,
+    motorcycle: `00000000-0000-4000-8000-00000000011${String(n)}`,
+    motorcycle_code: `M-0${String(n)}`,
+    started_at_device: "2026-11-03T14:12:00Z",
+    ended_at_device: end === null ? null : "2026-11-03T16:00:00Z",
+    start_km: n === 1 ? 12000 : 5000,
+    end_km: end,
+    reason_code: reason,
+    incident_codes: n === 1 ? ["I-000001"] : [],
+  };
+}
+
+test("a changed shift lists each motorcycle segment with its reason and incident link", async () => {
+  await openShift({
+    shift: shiftDetail({
+      motorcycle_code: "M-02",
+      motorcycle_uses: [segment(1, 12020, ""), segment(2, null, "breakdown")],
+    }),
+    permissions: ["shift.read", "shift.validate", "motorcycle.read"],
+  });
+  const table = await screen.findByRole("table", {
+    name: "Tramos por motocicleta (hora del teléfono)",
+  });
+  const rows = within(table).getAllByRole("row");
+  expect(rows).toHaveLength(3);
+  const [, first, second] = rows as [HTMLElement, HTMLElement, HTMLElement];
+  expect(within(second).getByText("Avería mecánica")).toBeDefined();
+  expect(within(second).getByText("En curso")).toBeDefined();
+  const incident = within(first).getByRole("link", { name: "Abrir el incidente I-000001" });
+  expect(incident.getAttribute("href")).toBe("/incidents/I-000001");
+  expect(within(first).getByRole("link", { name: "Abrir la moto M-01" })).toBeDefined();
+  expect(screen.getByText("M-01 → M-02")).toBeDefined();
 });
