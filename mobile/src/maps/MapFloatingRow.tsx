@@ -4,6 +4,7 @@ import { useStyles } from "../theme/ThemeProvider.tsx";
 import { MapFilterButton } from "./MapFilterButton.tsx";
 import { MapFilterSheet } from "./MapFilterSheet.tsx";
 import { MapListToggle } from "./MapListToggle.tsx";
+import { SyncChip } from "../ui/SyncChip.tsx";
 import { MapProgressPill } from "./MapProgressPill.tsx";
 import { createMapChromeStyles } from "./map-chrome-styles.ts";
 import type { MapChrome } from "./map-chrome-types.ts";
@@ -24,6 +25,9 @@ export function MapFloatingRow({ chrome, model, allPoints, onViewList }: Props) 
   return (
     <View style={styles.row} pointerEvents="box-none">
       <MapProgressPill completed={chrome.completed} total={chrome.total} />
+      <View style={[styles.round, styles.label]}>
+        <SyncChip />
+      </View>
       <MapFilterButton
         filter={model.filter}
         count={model.points.length}

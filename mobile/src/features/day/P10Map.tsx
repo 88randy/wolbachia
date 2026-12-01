@@ -62,6 +62,7 @@ export function P10Map({ model, points, zones, isEmptyDay, notes }: Props) {
         emptyMessage={emptyMessage}
         selectedId={model.selected?.task.id ?? null}
         onViewList={popToRoot}
+        initialFilter="pending"
         chrome={{ completed: model.completed, total: model.total, notices }}
       />
     </View>
