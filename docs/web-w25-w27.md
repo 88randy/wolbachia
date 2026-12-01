@@ -8,15 +8,15 @@ were retained; there is no second scheduling implementation.
 
 | Criterion | Existing implementation | Gap addressed / remaining |
 | --- | --- | --- |
-| Required routes | W25/W26/W27 at `/scheduling/assignments`, `/scheduling/plan`, `/scheduling/risk` | Added `/quadrants/assignments`, `/quadrants/schedule`, `/quadrants/risk` and `/quadrants/risk/import`; retained old addresses. |
+| Required routes | W25/W26/W27 at `/scheduling/assignments`, `/scheduling/plan`, `/scheduling/risk` | Added `/quadrants/assignments`, `/quadrants/schedule`, `/quadrants/risk` and `/quadrants/risk/import`; old addresses redirect with their search parameters. |
 | Assignment and load/target | Courier columns, quadrant cards, drag, immediate PUT with revision and Undo; weekly load meter | Added keyboard Move dialog, server filters/order/page, per-column target, visible blockers and workload read failure. |
 | Day/week schedule | Matrix, selected week/day/courier, risk-grouped summaries, generated tasks and pending reassignment | Added server paging, supported quadrant/code filters, read-error retry and visible authoritative order. |
 | Concurrent reassignment | Page schedule revision and completed-task exclusion | Show coded failure and exact scoped task-code lookups for current owners; retain intended destination; require another explicit confirmation. |
 | Risk preview/apply | Multipart upload, immutable preview, separate apply using import id/revision, coded row errors | Validate unknown JSON before enabling Apply; preserve server week, retry identity and keyboard focus. |
-| Persisted risk provenance | Server-paged category/source/protocol table and code/week filters | Show origin, revision, author and organization-zone timestamp; forward block/quadrant filters. |
+| Persisted risk provenance | Server-paged category/source/protocol table and code/week filters | Show source, protocol, revision, author and organization-zone timestamp; forward block/quadrant filters. |
 | Permissions/context | Org-scoped queries and action codes | Intersect both explicit scope dimensions; discard obsolete context and dialogs/previews; hide forbidden writes; guard asynchronous writes. |
 | Accessibility | Shared tokens, themes, dialogs and i18n | Keyboard picker regression fixed with the existing search input; live feedback and focus return covered by the journey. |
-| Schedule center filter | **Missing contract:** generated `schedule_list` has no `center` parameter | Stopped this slice. A URL containing `center` displays the limitation and sends no schedule reads or generation writes. Do not filter one server page locally. |
+| Schedule center filter | **Missing contract:** generated `schedule_list` has no `center` parameter | A URL or shell center displays the limitation and blocks reads/generation, with an action to view all authorized centers. Do not filter one server page locally. |
 | Historical offline assignment | Current assignment-version id and task ownership revision exist | **Missing contract:** no web history read for superseded assignment versions / late offline work. Do not manufacture history from current ownership. |
 
 ## Contract boundaries
@@ -70,35 +70,15 @@ prove live backend integration or physical phone/tablet behavior.
   ignored as the design sample suggests.
 - No server proximity/split proposal or confirmed phone-notification delivery is
   exposed by this contract; the destination is chosen explicitly.
+- The Move dialog cannot project resulting load: assignment rows expose a
+  courier-wide current-week load, not a quadrant point count, and assignment
+  changes do not reassign existing pending tasks. No generation preview exists.
+- Import previews expose accepted rows and coded errors, without the current
+  category or an authoritative full-file row count when parsing stops early.
+  The accepted-category summary is retained; the complete file/change/unmatched
+  KPI strip and Before/After columns remain unavailable.
 - Dates use the organization zone and ISO/MMWR epi convention, including labels.
 - No new library, API, backend table or production deployment is introduced.
-
-## Verification references
-
-Local verification: 40 scheduling/shared-picker tests passed, i18n catalog tests
-passed, the complete root typecheck and production build passed, and Prettier
-passed for `web/` and `packages/i18n`. The browser matrix passed in all four
-theme/language combinations; final Spanish light/dark captures also assert focus
-after a successful move. Six screenshots are committed under `screenshots/158/`.
-
-No ESLint suppression was added. ESLint passes with
-`--pass-on-unpruned-suppressions`; the plain pre-commit command stops only because
-`eslint-suppressions.json` contains obsolete entries after these simplifications.
-That root file is outside the owner's allowed paths and was left unchanged.
-All other changed-file pre-commit hooks passed. The PR records the broad-suite
-result separately from the focused tests; live backend and device checks remain
-unrun.
-
-Existing installed interfaces were checked against the official documentation for
-[TanStack Query cancellation](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation),
-[Router search parameters](https://tanstack.com/router/latest/docs/guide/search-params),
-[Radix Dialog](https://www.radix-ui.com/primitives/docs/components/dialog) and
-[cmdk in Popover](https://github.com/dip/cmdk#use-inside-popover).
-
-Required skills loaded: `ponytail`, `vercel-react-best-practices`,
-`vercel-composition-patterns`, `web-design-guidelines`, and the project
-`ui-ux-standards`. `modern-web-guidance:modern-web-guidance` is not installed in
-`~/.claude/skills`; the project engineering and accessibility rules apply.
 
 Issue #158 remains referenced rather than closed because the center-filter and
 historical-assignment contracts above belong to B-12 (#109).

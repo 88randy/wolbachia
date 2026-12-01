@@ -75,11 +75,14 @@ test("W27 preview keeps the URL week and applies the same import identity on exp
 });
 
 test("W27 coded row errors block apply without losing valid preview rows", async () => {
-  const api = riskApi(preview({ errors: [{ row: 3, code: "block_inaccessible" }] }));
+  const api = riskApi(preview({ errors: [{ code: "block_inaccessible", block_code: "MZ-159" }] }));
   const { user } = await openPreview(api);
   expect(
     await screen.findByText("You cannot access this block or it does not exist.", { exact: false }),
   ).toBeDefined();
+  expect(screen.getByText("MZ-159", { exact: false }).closest("li")?.textContent).toContain(
+    "You cannot access this block or it does not exist.",
+  );
   expect(screen.getByText("MZ-158")).toBeDefined();
   const apply = screen.getByRole("button", { name: "Apply" });
   expect(apply.getAttribute("aria-disabled")).toBe("true");
@@ -88,12 +91,17 @@ test("W27 coded row errors block apply without losing valid preview rows", async
   expect(api.requests.filter(({ path }) => path.endsWith("/apply/"))).toHaveLength(0);
 });
 
-test("W27 rejects an unrecognized preview payload instead of enabling apply", async () => {
-  const api = riskApi(preview({ errors: { code: "unknown_shape" } }));
-  await openPreview(api);
-  expect(await screen.findByText(/received preview cannot be verified/)).toBeDefined();
-  expect(screen.getByRole("button", { name: "Apply" }).getAttribute("aria-disabled")).toBe("true");
-});
+test.each([{ code: "unknown_shape" }, [{ code: "block_inaccessible", block_code: 159 }]])(
+  "W27 rejects an unrecognized preview payload instead of enabling apply: %j",
+  async (errors) => {
+    const api = riskApi(preview({ errors }));
+    await openPreview(api);
+    expect(await screen.findByText(/received preview cannot be verified/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Apply" }).getAttribute("aria-disabled")).toBe(
+      "true",
+    );
+  },
+);
 
 test("W27 exposes persisted provenance and forwards block and quadrant filters", async () => {
   const api = riskApi();
@@ -103,7 +111,7 @@ test("W27 exposes persisted provenance and forwards block and quadrant filters",
     language: "en",
   });
   const table = await screen.findByRole("table", { name: "Risk of each block" });
-  expect(within(table).getByText(IMPORT_ID)).toBeDefined();
+  expect(within(table).queryByText(IMPORT_ID)).toBeNull();
   expect(within(table).getByText("Risk Author")).toBeDefined();
   expect(within(table).getByText("Protocol 158")).toBeDefined();
   const request = api.requests.find(({ path }) => path.startsWith("/api/v1/risk-categories/"));

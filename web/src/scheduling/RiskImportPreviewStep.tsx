@@ -53,6 +53,7 @@ export function RiskImportPreviewStep({ flow }: { flow: RiskImport }) {
             {flow.errors.slice(0, 20).map((error, index) => (
               <li key={`${String(error.row ?? 0)}-${error.code}-${String(index)}`}>
                 {error.row ? t("scheduling.import.errorRow", { row: error.row }) : ""}{" "}
+                {error.block_code}{" "}
                 {t(
                   `scheduling.import.error.${(KNOWN_ERRORS as readonly string[]).includes(error.code) ? error.code : "unknown"}` as MessageKey,
                 )}

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { useFormatNumber } from "../format/use-formatters";
+import { Skeleton } from "../ui/Skeleton";
 
 const NEAR = 0.85;
 
@@ -26,9 +27,12 @@ export function LoadMeter({
   if (state === "error") return null;
   if (state === "loading")
     return (
-      <p className="m-0 text-xs text-ink-2" role="status">
-        {t("common.table.loading")}
-      </p>
+      <div className="flex flex-col gap-1.5" role="status" aria-label={t("common.table.loading")}>
+        <Skeleton />
+        <Skeleton />
+        <Skeleton />
+        <Skeleton />
+      </div>
     );
   const ratio = target > 0 ? peak / target : 0;
   const isOver = ratio > 1;

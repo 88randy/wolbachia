@@ -6,7 +6,7 @@ import { apiError, createFakeApi, makeMe } from "../test/fake-api";
 import { pinToday } from "../test/pin-today";
 import { renderApp } from "../test/render-app";
 import { groupByQuadrant } from "./group-tasks";
-import { centerStorageKey, writeCenter } from "../centers/center-selection";
+import { centerStorageKey, readCenter, writeCenter } from "../centers/center-selection";
 
 pinToday();
 const WEEK = "2026-11-09";
@@ -171,6 +171,10 @@ test("W26 refreshes current ownership on 409, preserves destination and requires
   const dialog = await screen.findByRole("dialog");
   await userEvent.click(within(dialog).getByRole("button", { name: "Yes, reassign" }));
   await screen.findByText(/Current ownership/);
+  expect(screen.getAllByText(/Ownership changed\. Review each task/)).toHaveLength(1);
+  expect(screen.queryByText(/Someone else made a change/)).toBeNull();
+  const notice = screen.getByText("Current ownership").closest('[role="status"]');
+  expect(notice?.querySelector('[role="status"]')).toBeNull();
   expect(screen.getByRole("combobox", { name: "Pass them to" }).textContent).toContain("Courier B");
   expect(writes).toBe(1);
   await waitFor(() => {
@@ -223,23 +227,44 @@ test("W26 preserves highest-risk-first summaries and counts completed work witho
   });
 });
 
-test.each(["url", "shell"])(
-  "W26 stops the unsupported %s center filter instead of showing broader tasks",
+test.each(["url", "shell", "selected-shell"])(
+  "W26 clears the unsupported %s center filter through an explicit recovery action",
   async (source) => {
     const api = fixture();
     const key = centerStorageKey(makeMe());
-    if (source === "shell") writeCenter(key, "center-a");
+    if (source === "selected-shell") {
+      api.setRoute("GET /api/v1/me/", () =>
+        Response.json(
+          makeMe({
+            permissions: ["schedule.read", "schedule.manage", "user.lookup", "quadrant.lookup"],
+            scope: { ...SCOPE, centers: { mode: "selected", ids: ["center-a", "center-b"] } },
+          }),
+        ),
+      );
+    }
+    if (source !== "url") writeCenter(key, "center-a");
     try {
-      await renderApp({
+      const app = await renderApp({
         path: source === "url" ? `${PATH}&center=center-a` : PATH,
         fetch: api.fetch,
         language: "en",
       });
-      await screen.findByText(/Scheduling cannot filter by center yet/);
+      await screen.findByRole("button", { name: "View all my centers" });
       expect(api.requests.filter(({ path }) => path.startsWith("/api/v1/schedule/"))).toHaveLength(
         0,
       );
-      expect(screen.queryByRole("button", { name: /Build the week/ })).toBeNull();
+      const generate = screen.getByRole("button", { name: /Build the week/ });
+      expect(generate.getAttribute("aria-disabled")).toBe("true");
+      expect(generate.getAttribute("aria-describedby")).toBeTruthy();
+      await userEvent.click(generate);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "View all my centers" }));
+      await screen.findByText("C-01");
+      expect(readCenter(key)).toBe("");
+      expect(app.router.state.location.search["center"]).toBeUndefined();
+      expect(
+        screen.getByRole("button", { name: /Build the week/ }).getAttribute("aria-disabled"),
+      ).not.toBe("true");
     } finally {
       act(() => {
         writeCenter(key, "");

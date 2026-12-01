@@ -8,6 +8,7 @@ export interface RiskPreviewRow {
 
 export interface RiskPreviewError {
   row?: number;
+  block_code?: string;
   code: string;
 }
 
@@ -30,6 +31,7 @@ function isPreviewError(value: unknown): value is RiskPreviewError {
   return (
     isRecord(value) &&
     typeof value["code"] === "string" &&
+    (value["block_code"] === undefined || typeof value["block_code"] === "string") &&
     (value["row"] === undefined ||
       (typeof value["row"] === "number" && Number.isInteger(value["row"]) && value["row"] >= 0))
   );

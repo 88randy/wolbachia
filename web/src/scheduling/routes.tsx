@@ -1,4 +1,4 @@
-import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import "../router/crumb";
 import { tableSearchSchema } from "../data-table/table-search-schema";
 import { areaHomeRoute } from "../router/area-route";
@@ -20,71 +20,28 @@ const planRoute = createRoute({
   path: "/scheduling/plan",
   staticData: { crumb: "scheduling.plan.menu" },
   validateSearch: tableSearchSchema,
-  beforeLoad: ({ context }) => {
-    requirePermission("scheduling", context.me, "schedule.read");
-  },
-  component: withPreload(
-    () => (
-      <SchedulingAccess>
-        <W26Page />
-      </SchedulingAccess>
-    ),
-    W26Page,
-  ),
-  errorComponent: AreaErrorState,
+  beforeLoad: ({ search }) => redirect({ to: "/quadrants/schedule", search, replace: true }),
 });
 const assignmentsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/scheduling/assignments",
   staticData: { crumb: "scheduling.assign.title" },
   validateSearch: tableSearchSchema,
-  beforeLoad: ({ context }) => {
-    requirePermission("scheduling", context.me, "schedule.read");
-  },
-  component: withPreload(
-    () => (
-      <SchedulingAccess>
-        <W25Page />
-      </SchedulingAccess>
-    ),
-    W25Page,
-  ),
-  errorComponent: AreaErrorState,
+  beforeLoad: ({ search }) => redirect({ to: "/quadrants/assignments", search, replace: true }),
 });
 const riskRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/scheduling/risk",
   staticData: { crumb: "scheduling.risk.menu" },
   validateSearch: tableSearchSchema,
-  beforeLoad: ({ context }) => {
-    requirePermission("scheduling", context.me, "schedule.read");
-  },
-  component: withPreload(
-    () => (
-      <SchedulingAccess>
-        <W27Page />
-      </SchedulingAccess>
-    ),
-    W27Page,
-  ),
-  errorComponent: AreaErrorState,
+  beforeLoad: ({ search }) => redirect({ to: "/quadrants/risk", search, replace: true }),
 });
 const riskImportRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/scheduling/risk/import",
   staticData: { crumb: "scheduling.import.title" },
-  beforeLoad: ({ context }) => {
-    requirePermission("scheduling", context.me, "risk_import.apply");
-  },
-  component: withPreload(
-    () => (
-      <SchedulingAccess permission="risk_import.apply">
-        <RiskImportPage />
-      </SchedulingAccess>
-    ),
-    RiskImportPage,
-  ),
-  errorComponent: AreaErrorState,
+  validateSearch: tableSearchSchema,
+  beforeLoad: ({ search }) => redirect({ to: "/quadrants/risk/import", search, replace: true }),
 });
 const interventionsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,

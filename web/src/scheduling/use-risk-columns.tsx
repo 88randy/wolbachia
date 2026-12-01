@@ -9,11 +9,6 @@ const TONE = { high: "critical", medium: "warning", low: "success" } as const;
 
 function provenanceColumns(formatTime: (iso: string) => string): readonly DataTableColumn<Risk>[] {
   return [
-    {
-      id: "origin",
-      headerKey: "scheduling.risk.originId",
-      cell: (row) => <span className="break-all">{row.origin}</span>,
-    },
     { id: "protocol", headerKey: "scheduling.risk.protocol", cell: (row) => row.protocol || "—" },
     { id: "revision", headerKey: "scheduling.risk.revision", cell: (row) => row.revision },
     {

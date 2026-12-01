@@ -56,7 +56,9 @@ export function useReassignPending(onDone: () => void) {
     },
     onError: async (error) => {
       if (error instanceof CancelledError) return;
-      showToast({ message: t(failureKey(error)), tone: "critical" });
+      if (!(error instanceof ApiError && error.status === CONFLICT)) {
+        showToast({ message: t(failureKey(error)), tone: "critical" });
+      }
       await refresh();
     },
   });

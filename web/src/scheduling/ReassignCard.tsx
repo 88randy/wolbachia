@@ -63,7 +63,7 @@ export function ReassignCard({
       }
     >
       <div className="flex flex-col gap-4">
-        {reassign.error && (
+        {reassign.error && !conflict.hasConflict && (
           <div role="status">
             <p>{t(failureKey(reassign.error))}</p>
           </div>

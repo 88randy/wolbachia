@@ -1,4 +1,4 @@
-﻿import { CancelledError, useMutation, useQueryClient } from "@tanstack/react-query";
+import { CancelledError, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { unwrap } from "@wolbachia/api-client";
 import type { Schemas } from "@wolbachia/api-client";

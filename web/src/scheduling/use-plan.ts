@@ -10,6 +10,7 @@ import { scheduleOptions, weekLoadsOptions } from "./scheduling-queries";
 import { daysOfWeek, todayIn, planningWeek } from "./week-dates";
 import { PLAN_PAGE_SIZE, PLAN_TABLE, PLAN_TABLE_SCOPE } from "./plan-table";
 import { DEFAULT_TIME_ZONE } from "../format/time-zone";
+import { useCenterChange } from "../centers/use-center-change";
 
 /** Pending points of days before today, and the first courier and day that still has some. */
 function pastPending(days: readonly string[], loads: ReturnType<typeof loadTable>, today: string) {
@@ -33,6 +34,7 @@ export function usePlan() {
   const search: Record<string, string | undefined> = useSearch({ strict: false });
   const controller = useTableUrlState(PLAN_TABLE, PLAN_TABLE_SCOPE);
   const navigate = useNavigate();
+  const changeCenter = useCenterChange([]);
   const today = todayIn(me.organization?.timezone ?? DEFAULT_TIME_ZONE);
   const week = planningWeek(search["week"], today, me.organization?.epi_week ?? "iso");
   const days = useMemo(() => daysOfWeek(week), [week]);
@@ -84,6 +86,10 @@ export function usePlan() {
     convention: me.organization?.epi_week ?? "iso",
     controller,
     isCenterUnsupported,
+    viewAllCenters: () => {
+      changeCenter("");
+      void navigate({ to: ".", search: {} });
+    },
     paging: {
       mode: "page" as const,
       page: controller.state.page,

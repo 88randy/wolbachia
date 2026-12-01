@@ -14,22 +14,20 @@ export function ReassignmentConflict({
   const { t } = useTranslation();
   if (!conflict.hasConflict) return null;
   return (
-    <InlineNotice tone="warning">
-      <div role="status">
-        <p>{t("scheduling.reassign.review")}</p>
-        <h3 className="text-sm font-semibold">{t("scheduling.reassign.owners")}</h3>
-        {conflict.query.isError ? (
-          <ErrorState
-            onRetry={() => {
-              void conflict.query.refetch();
-            }}
-          />
-        ) : conflict.query.isPending ? (
-          <CardSkeleton />
-        ) : (
-          <CurrentTaskOwners tasks={conflict.query.data} />
-        )}
-      </div>
+    <InlineNotice tone="warning" role="status">
+      <p>{t("scheduling.reassign.review")}</p>
+      <h3 className="text-sm font-semibold">{t("scheduling.reassign.owners")}</h3>
+      {conflict.query.isError ? (
+        <ErrorState
+          onRetry={() => {
+            void conflict.query.refetch();
+          }}
+        />
+      ) : conflict.query.isPending ? (
+        <CardSkeleton />
+      ) : (
+        <CurrentTaskOwners tasks={conflict.query.data} />
+      )}
     </InlineNotice>
   );
 }

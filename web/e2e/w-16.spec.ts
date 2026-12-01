@@ -156,12 +156,15 @@ for (const theme of THEMES) {
       await confirm
         .getByRole("button", { name: copy["scheduling.reassign.confirm"], exact: true })
         .press("Enter");
-      await expect(
-        page.getByText(copy["scheduling.error.changed"], { exact: true }).first(),
-      ).toBeVisible();
       const ownership = page
         .getByRole("status")
         .filter({ hasText: copy["scheduling.reassign.owners"] });
+      await expect(
+        ownership.getByText(copy["scheduling.reassign.review"], { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText(copy["scheduling.error.changed"], { exact: true })).toHaveCount(
+        0,
+      );
       await expect(
         ownership.getByRole("listitem").filter({ hasText: "OV-158-B:check:2026-11-09" }),
       ).toContainText("Courier Cora");
@@ -169,9 +172,6 @@ for (const theme of THEMES) {
       expect(
         server.commands.filter(({ path }) => path.endsWith("/reassign-pending/")),
       ).toHaveLength(1);
-      await saved
-        .getByRole("button", { name: copy["ui.actions.dismiss"], exact: true })
-        .press("Enter");
       await expectNoAxeViolations(page);
       await attachScreen(page, testInfo, "W26");
       const retry = page.getByRole("button", {

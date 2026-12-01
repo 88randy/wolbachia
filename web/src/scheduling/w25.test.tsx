@@ -8,6 +8,7 @@ import { centerStorageKey, writeCenter } from "../centers/center-selection";
 import {
   assignment,
   assignmentApi,
+  assignmentPage,
   W25_CENTER,
   W25_FROM,
   W25_QUADRANT,
@@ -87,9 +88,13 @@ test("a retained Undo cannot write after changing the active center", async () =
 
 test("assignment URL filters, order and page reach the server without truncating the board", async () => {
   const api = assignmentApi();
+  api.setRoute("GET /api/v1/quadrant-assignments/", () =>
+    Response.json(assignmentPage([assignment()], 51)),
+  );
   const path = `/scheduling/assignments?week=2026-11-16&center=${W25_CENTER}&courier=${W25_FROM}&quadrant=${W25_QUADRANT}&code=Q-158&ordering=-load&page=2`;
   await renderApp({ path, fetch: api.fetch });
   await screen.findByText("Q-158");
+  expect(await screen.findByText("Cuadrantes en esta página: 1")).toBeDefined();
   const request = api.requests.find((entry) =>
     entry.path.startsWith("/api/v1/quadrant-assignments/"),
   );

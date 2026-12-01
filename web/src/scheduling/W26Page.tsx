@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Send } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DetailPage } from "../components/templates/DetailPage";
 import { useFormatCalendarDate } from "../format/use-formatters";
@@ -37,7 +37,7 @@ export function W26Page() {
   const options = ids
     .filter((id) => id !== selected)
     .map((id) => ({ id, name: nameOf(id), load: plan.loads.get(id)?.get(plan.day) ?? 0 }));
-  const canManage = can("schedule.manage") && !plan.isCenterUnsupported;
+  const canManage = can("schedule.manage");
   const past = plan.pastPending;
   const isPastShown =
     past.first !== undefined && plan.day === past.first.day && selected === past.first.courier;
@@ -85,7 +85,18 @@ export function W26Page() {
           >
             {t("scheduling.plan.nextWeek")}
           </Button>
-          {canManage && <GenerateWeekButton week={plan.week} />}
+          {canManage &&
+            (plan.isCenterUnsupported ? (
+              <Button
+                leadingIcon={<CalendarPlus aria-hidden="true" />}
+                disabled
+                aria-describedby="schedule-center-gap"
+              >
+                {t("scheduling.generate.action")}
+              </Button>
+            ) : (
+              <GenerateWeekButton week={plan.week} />
+            ))}
         </>
       }
       notices={
@@ -126,8 +137,15 @@ export function W26Page() {
       <FilterBar controller={plan.controller} />
       <p className="m-0 text-sm text-ink-2">{t("scheduling.plan.serverOrder")}</p>
       {plan.isCenterUnsupported ? (
-        <InlineNotice tone="warning">
-          <p>{t("scheduling.plan.centerGap")}</p>
+        <InlineNotice
+          tone="warning"
+          action={
+            <Button variant="secondary" onClick={plan.viewAllCenters}>
+              {t("scheduling.plan.allCenters")}
+            </Button>
+          }
+        >
+          <p id="schedule-center-gap">{t("scheduling.plan.centerGap")}</p>
         </InlineNotice>
       ) : plan.isError && plan.taskCount === 0 ? (
         <ErrorState onRetry={plan.refetch} />

@@ -33,7 +33,7 @@ export const scheduling = {
   "scheduling.plan.taskCode": "Código exacto de tarea",
   "scheduling.plan.serverOrder": "Orden del servidor: riesgo, fecha, código de punto y acción.",
   "scheduling.plan.centerGap":
-    "La programación no permite filtrar por centro todavía. Se muestra tu alcance autorizado; pide el filtro de centro a quien administra la programación.",
+    "La programación aún no puede filtrar por centro. Consulta todos tus centros autorizados para continuar o pide el filtro a quien administra la programación.",
   "scheduling.reassign.owners": "Asignación actual",
   "scheduling.reassign.review":
     "La asignación cambió. Revisa quién tiene cada tarea y confirma de nuevo; conservamos tu destino.",
@@ -289,7 +289,7 @@ export const scheduling = {
   "scheduling.assign.emptyHelp":
     "Los cuadrantes se crean en Geografía. Cuando existan, aquí los repartes entre los repartidores.",
   "scheduling.assign.emptyAction": "Ir a cuadrantes",
-  "scheduling.assign.columnSummary": "Cuadrantes: {count}",
+  "scheduling.assign.columnSummary": "Cuadrantes en esta página: {count}",
   "scheduling.assign.columnEmpty": "Sin cuadrantes. Arrastra uno aquí.",
   "scheduling.assign.columnDrop": "Suelta aquí para asignar",
   "scheduling.assign.loadPeak": "Día con más pendientes: {load} de {target}",
@@ -305,7 +305,8 @@ export const scheduling = {
   "scheduling.assign.drag": "Arrastra para mover",
   "scheduling.assign.saving": "Guardando…",
   "scheduling.assign.move": "Mover a…",
-  "scheduling.assign.moveAria": "Mover a… cuadrante {code}",
+  "scheduling.assign.moveAria": "Mover a… (cuadrante {code})",
+  "scheduling.plan.allCenters": "Ver todos mis centros",
   "scheduling.assign.unassign": "Dejar sin repartidor",
   "scheduling.assign.moved":
     "{code} ahora es de {name}. Los puntos ya programados esta semana siguen con su repartidor anterior.",
