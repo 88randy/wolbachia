@@ -8,7 +8,7 @@ only when the caller can read the referenced record.
 import base64
 import binascii
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, TypedDict
@@ -22,6 +22,7 @@ from geography.models import ExcludedPointResolution, PointVersion, QuadrantVers
 from incidents.models import IncidentEvent
 from lab.shipments.models import ShipmentVoid, UiebShipment
 from shifts.models import Motorcycle, MotorcycleBlockEvent
+from uploads.access import UploadActor
 
 REASON_ACTIONS = frozenset({"close", "void"})
 
@@ -83,6 +84,19 @@ class RowSource:
         if self.source_type == cursor.source_type:
             return before | Q(**{field: cursor.at, "pk__lt": cursor.source_id})
         return before
+
+
+@dataclass(frozen=True)
+class EntrySource:
+    """One fact already loaded while resolving the authorized record."""
+
+    entry: TimelineEntry
+
+    def page(self, cursor: Cursor | None, limit: int) -> list[TimelineEntry]:
+        key = (self.entry["occurred_at"], self.entry["source_type"], UUID(self.entry["source_id"]))
+        if cursor is not None and key >= (cursor.at, cursor.source_type, cursor.source_id):
+            return []
+        return [self.entry][:limit]
 
 
 def _author(user: Any) -> dict[str, str] | None:  # noqa: ANN401 -- nullable user relation
@@ -326,11 +340,16 @@ def sources_for(  # noqa: PLR0913 -- record, visible rows and the permission pro
     record: Any,  # noqa: ANN401 -- the resolved, already authorized record
     visible: QuerySet[Any],
     can_read: Callable[[str], bool] = lambda _code: False,
-) -> list[RowSource]:
+    *,
+    actor: UploadActor | None = None,
+) -> Sequence[RowSource | EntrySource]:
     """`can_read` answers whether the caller holds a permission for this record's center/quadrant."""
-    from discovery import timeline_extra
+    from discovery import lab_timeline, timeline_extra
 
-    builders: dict[str, Callable[[], list[RowSource]]] = {
+    if record_type == "bag" and actor is not None:
+        return lab_timeline.bag_sources(record, actor)
+
+    builders: dict[str, Callable[[], Sequence[RowSource | EntrySource]]] = {
         "incident": lambda: _incident_sources(record),
         "motorcycle": lambda: [
             *_motorcycle_sources(record),
@@ -345,12 +364,13 @@ def sources_for(  # noqa: PLR0913 -- record, visible rows and the permission pro
             *timeline_extra.point_extra_sources(record, can_read),
         ],
         "shipment": lambda: _shipment_sources(record, visible),
+        "sample": lambda: lab_timeline.sample_sources(record),
     }
     return builders[record_type]()
 
 
 def timeline_page(
-    sources: list[RowSource], cursor: Cursor | None, limit: int
+    sources: Sequence[RowSource | EntrySource], cursor: Cursor | None, limit: int
 ) -> tuple[list[TimelineEntry], str | None]:
     """Merge the per-source windows; `limit + 1` rows tell whether another page exists."""
     merged = [entry for source in sources for entry in source.page(cursor, limit + 1)]

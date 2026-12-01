@@ -18601,9 +18601,11 @@ export interface components {
          *     * `quadrant` - quadrant
          *     * `sampling_point` - sampling_point
          *     * `shipment` - shipment
+         *     * `sample` - sample
+         *     * `bag` - bag
          * @enum {string}
          */
-        TypeEnum: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment";
+        TypeEnum: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag";
         /**
          * @description * `rule_context_unavailable` - rule_context_unavailable
          *     * `organization_context_unavailable` - organization_context_unavailable
@@ -31578,8 +31580,10 @@ export interface operations {
                  *     * `quadrant` - quadrant
                  *     * `sampling_point` - sampling_point
                  *     * `shipment` - shipment
+                 *     * `sample` - sample
+                 *     * `bag` - bag
                  */
-                type?: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment";
+                type?: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag";
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */

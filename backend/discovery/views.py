@@ -23,6 +23,7 @@ from discovery.serializers import (
 from discovery.timeline import decode_cursor, sources_for, timeline_page
 from organizations.models import Center, Membership
 from organizations.services import effective_scope
+from uploads.access import actor_from_request
 
 
 def _record_scope(record_type: str, record: Any) -> tuple[str | None, str | None]:  # noqa: ANN401
@@ -94,9 +95,10 @@ class DiscoveryViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
         values: dict[str, Any] = query.validated_data
         member = self._member(request)
         source, record = selectors.resolve_record(member, record_type, code)
-        visible = source.rows(member, effective_scope(member))
-        cursor = decode_cursor(values["cursor"]) if "cursor" in values else None
+        actor = actor_from_request(request) if source.publish is not None else None
         effective = effective_scope(member)
+        visible = source.rows(member, effective)
+        cursor = decode_cursor(values["cursor"]) if "cursor" in values else None
         center_id, quadrant_id = _record_scope(record_type, record)
         entries, next_cursor = timeline_page(
             sources_for(
@@ -104,6 +106,7 @@ class DiscoveryViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
                 record,
                 visible,
                 lambda code: effective.allows(code, center_id, quadrant_id),
+                actor=actor,
             ),
             cursor,
             values["page_size"],
@@ -116,4 +119,6 @@ class DiscoveryViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
         body = HistoryResponseSerializer(
             {"record": header, "results": entries, "next_cursor": next_cursor}
         ).data
+        if source.publish is not None and actor is not None:
+            source.publish(actor, entries)
         return Response(body, headers={"Cache-Control": "private, no-store"})

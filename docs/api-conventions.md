@@ -2162,7 +2162,7 @@ entomologist, coordinator, warehouse); courier, community promoter, regulatory a
 do not get it, so the phone cannot call them. `/search/` also has a per-user `search` throttle
 scope (`THROTTLE_SEARCH_RATE`, default `60/min`, answers `429 throttled`). Each record type then rechecks its own read permission and both scope
 dimensions through the visibility rule of its domain (incidents: `scoped_incidents`; shipments:
-`shipment_rows`; motorcycles, quadrants, sampling points: the paired action/center/quadrant
+`shipment_rows`; samples: `sample_rows` from `lab.samples.selectors`; bags: `scoped_bags` from `lab.access` with `egg_count.read`; motorcycles, quadrants, sampling points: the paired action/center/quadrant
 filter). A type the caller cannot read is absent from search (no group, no count) and its history
 is `404`; unknown, foreign, out-of-scope and hidden-type codes give the same `404` or empty
 answer. Responses are `Cache-Control: private, no-store`. The organization is the membership's,
@@ -2171,11 +2171,55 @@ never a parameter.
 | Endpoint | Contract |
 | --- | --- |
 | `GET /home/summary/` | `{cutoff, cards[{key, value, resource, filters, cutoff}], critical[], attention[], link_filters{critical, attention}, support}`. Card values use the same function and filters as the incident list they link to (`kind=reported` plus `state`, `severity`, `overdue`, `escalated`), so card and list cannot differ. `critical` is open critical incidents, `attention` is overdue ones (5 each, `{type, code, severity, deadline}`). A member with `home.read` but no readable type gets empty lists and `support: {contact}` (the organization `support_contact`); everyone else gets `support: null`. |
-| `GET /search/?q=&include_voided=&type=&page=&page_size=` | `q` is a case-insensitive code prefix (1-50 chars, no NUL; else `400 validation_error` on `fields.q`). Groups per readable type: `{type, count, hits[{type, id, code, is_voided}]}`; `count` covers only accessible records; `page`/`page_size` (default 5, max 50) slice every group, `type` limits to one. Voided records are excluded unless `include_voided=true`, then flagged `is_voided`. Types: `incident`, `motorcycle`, `quadrant`, `sampling_point`, `shipment`. |
+| `GET /search/?q=&include_voided=&type=&page=&page_size=` | `q` is a case-insensitive code prefix (1-50 chars, no NUL; else `400 validation_error` on `fields.q`). Groups per readable type: `{type, count, hits[{type, id, code, is_voided}]}`; `count` covers only accessible records; `page`/`page_size` (default 5, max 50) slice every group, `type` limits to one. Voided records are excluded unless `include_voided=true`, then flagged `is_voided`. Types: `incident`, `motorcycle`, `quadrant`, `sampling_point`, `shipment`, `sample`, `bag`. |
 | `GET /records/{type}/{code}/history/?cursor=&page_size=` | The path segment is the human code, never a database id. `{record, results[], next_cursor}`, newest first (default 25, max 100). Entry: `{source_type, source_id, occurred_at, kind, author{username} or null, reason or null, refs[{type, code}], params}`; `kind` is a code, never text. The cursor is opaque and keyed by (time, source type, row id), so it stays stable while rows are appended; a malformed one, or one whose time has no UTC offset, is `400` with `fields.cursor` code `invalid_cursor`. Voided provenance (reason, author, time) is always included. Sources: incident events, its field event and that event void; motorcycle block events and void; quadrant and sampling-point versions and point decisions; shipment creation, revisions (`supersedes`) and void. A related shipment is listed only when the caller can read it. |
 
-No model, migration or write path is added. Samples and lab count facts are not yet producers:
-they are a follow-up (they need the sample source-context rule of `lab.samples.selectors`).
+### Laboratory sample and bag discovery (#363)
+
+The `sample` type uses `sample.read` and the sample's existing human `code`.
+One complete action grant covers both its retained center/quadrant and its actual
+Reading, Lot or Release source context before search, counts or history. Split
+grants cannot combine those contexts; a center-only Lot keeps its genuine null
+quadrant. Unknown, foreign and out-of-scope codes remain indistinguishable.
+
+Sample history includes collection (`sample.collect`), reception (`sample.receive`),
+all result attempts (`sample.result`, with `revision`, `status`, nullable `result`
+and `repeat_of` params) and the source event's real `record.void` provenance.
+Invalid/disputed attempts remain visible without contributing to prevalence.
+Attempts have no independent human code or individual void model; a sample event's
+void applies to the retained sample, and existing receipt/result dependencies
+still block a new void. No laboratory write or analytical rule is changed.
+
+Identity decision: result attempts stay inside their sample history; egg counts
+stay inside the `bag` history reached by the existing `Bag.code`. Neither
+attempts nor counts have their own human codes, and
+discovery does not manufacture any. The additional record types are `sample`
+and `bag`.
+
+The `bag` type requires `egg_count.read` and reuses `lab.access.scoped_bags`:
+one grant must cover the actual Reading's center/quadrant pair before search,
+counts or history. History includes reception (`bag.receive`, requiring the
+existing reception selector's paired `bag.receive` authority), counts
+(`lab.count`, with `value` and `ordinal`), rejections (`lab.rejection`), each real
+result void (`record.void`, with `count_id` or `rejection_id` and `reason_code`)
+and the Bag source event's void provenance.
+Voiding a count does not void the Bag; voided source Bags are hidden from search
+unless `include_voided=true` and remain resolvable for history.
+
+Count, rejection and result-void entries use `lab.selectors.result_rows` with voids included,
+preserving the independent-QA blindness predicate before the timeline's limit.
+The Bag identity remains readable while blind numeric facts are hidden. Numeric
+history resolves the authorized human code before writer arbitration. Only pages
+containing numeric facts enter `publish_history_batch` and its own
+`numeric_read_transaction` (waiting locks, never NOWAIT), which revalidates the
+session, current scope and blindness under the lock and records disclosure for
+the returned page only, including inferential count-void entries.
+An unseen lookahead row does not create a disclosure or affect recount eligibility.
+
+Web search cards, "View all" filters and related-record links accept both types
+and translate their labels and timeline kinds through shared es-MX/en messages.
+Sample and Bag links open `/records/{type}/{code}`; the web router has no
+dedicated Sample or Bag detail screen.
 
 ## Platform administration (`/api/v1/platform/`)
 
