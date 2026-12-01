@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import { makeMe, makeOrganization, apiError } from "../test/fake-api";
 import { fakePassword } from "../test/fake-credentials";
@@ -19,6 +18,8 @@ import {
   chooseMenuAction,
   pickDay,
   pickOption,
+  instant,
+  fill,
 } from "./fleet-test-helpers";
 import { observeFleetBody } from "../test/fleet-read-test-helpers";
 import { currentRevision } from "../session/session-revision";
@@ -57,20 +58,20 @@ describe("fleet session isolation", () => {
         },
       });
       document.cookie = "csrftoken=synthetic-csrf; path=/";
-      await userEvent.click(await screen.findByRole("button", { name: "Registrar servicio" }));
+      await instant().click(await screen.findByRole("button", { name: "Registrar servicio" }));
       let dialog = within(screen.getByRole("dialog"));
       await pickOption(dialog, "Tipo de servicio", "Inspección");
       await pickDay(dialog, "Fecha del servicio", "2026-11-01");
-      await userEvent.type(dialog.getByRole("spinbutton", { name: "Odómetro (km)" }), "12600");
-      await userEvent.click(dialog.getByRole("textbox", { name: "Observaciones" }));
-      await userEvent.paste("Private retained service attempt");
+      await instant().type(dialog.getByRole("spinbutton", { name: "Odómetro (km)" }), "12600");
+      await instant().click(dialog.getByRole("textbox", { name: "Observaciones" }));
+      await instant().paste("Private retained service attempt");
       const beforeAttempt = reads.length;
-      await userEvent.click(dialog.getByRole("button", { name: "Registrar servicio" }));
+      await instant().click(dialog.getByRole("button", { name: "Registrar servicio" }));
       if (outcome === "expired") {
-        await userEvent.click(await screen.findByLabelText("Contraseña"));
-        await userEvent.paste(fakePassword());
+        await instant().click(await screen.findByLabelText("Contraseña"));
+        await instant().paste(fakePassword());
         expect(screen.queryByRole("textbox", { name: "Observaciones" })).toBeNull();
-        await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+        await instant().click(screen.getByRole("button", { name: "Continuar" }));
         await waitFor(() => {
           expect(screen.queryByLabelText("Contraseña")).toBeNull();
         });
@@ -111,10 +112,10 @@ describe("fleet session isolation", () => {
         expect(
           dialog.getByRole("button", { name: "Registrar servicio" }).getAttribute("aria-disabled"),
         ).toBe("true");
-        await userEvent.click(dialog.getByRole("button", { name: "Registrar servicio" }));
+        await instant().click(dialog.getByRole("button", { name: "Registrar servicio" }));
         expect(attempts).toBe(1);
         const beforeInspection = reads.length;
-        await userEvent.click(
+        await instant().click(
           dialog.getByRole("button", { name: "Actualizar ficha sin repetir el comando" }),
         );
         await settleFleet({ api, app, reads }, { since: beforeInspection });
@@ -126,7 +127,7 @@ describe("fleet session isolation", () => {
         expect(
           dialog.getByRole<HTMLTextAreaElement>("textbox", { name: "Observaciones" }).value,
         ).toBe("Private retained service attempt");
-        await userEvent.click(dialog.getByRole("button", { name: "Descartar este intento" }));
+        await instant().click(dialog.getByRole("button", { name: "Descartar este intento" }));
       } else {
         await waitFor(() => {
           expect(
@@ -135,7 +136,7 @@ describe("fleet session isolation", () => {
               .getAttribute("aria-disabled"),
           ).toBe("false");
         });
-        await userEvent.click(dialog.getByRole("button", { name: "Registrar servicio" }));
+        await instant().click(dialog.getByRole("button", { name: "Registrar servicio" }));
         await waitFor(() => {
           expect(screen.queryByRole("dialog")).toBeNull();
         });
@@ -181,12 +182,12 @@ describe("fleet session isolation", () => {
         [`POST /api/v1/field/uploads/${upload}/finalize/`]: () => late.promise,
       },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Liberar esta falla grave" }));
+    await instant().click(await screen.findByRole("button", { name: "Liberar esta falla grave" }));
     let dialog = within(screen.getByRole("dialog"));
-    await userEvent.click(dialog.getByRole("textbox"));
-    await userEvent.paste("Private proof before real revocation");
-    await userEvent.upload(dialog.getByLabelText("Evidencia JPEG/PNG"), evidenceFile().file);
-    await userEvent.click(dialog.getByRole("button", { name: "Cargar y verificar evidencia" }));
+    await instant().click(dialog.getByRole("textbox"));
+    await instant().paste("Private proof before real revocation");
+    await instant().upload(dialog.getByLabelText("Evidencia JPEG/PNG"), evidenceFile().file);
+    await instant().click(dialog.getByRole("button", { name: "Cargar y verificar evidencia" }));
     await waitFor(() => {
       expect(api.requests.some((request) => request.path.endsWith("/finalize/"))).toBe(true);
     });
@@ -210,7 +211,7 @@ describe("fleet session isolation", () => {
     });
     await settleFleet({ api, app, reads }, { since: regrantBoundary, me });
     await settleFleet({ api, app, reads }, { since: regrantBoundary, me, kind: "incidents" });
-    await userEvent.click(await screen.findByRole("button", { name: "Liberar esta falla grave" }));
+    await instant().click(await screen.findByRole("button", { name: "Liberar esta falla grave" }));
     dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole<HTMLTextAreaElement>("textbox").value).toBe("");
     const obsolete = observeFleetBody(
@@ -250,8 +251,8 @@ describe("fleet session isolation", () => {
         },
       },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Registrar servicio" }));
-    await userEvent.type(
+    await instant().click(await screen.findByRole("button", { name: "Registrar servicio" }));
+    await fill(
       within(screen.getByRole("dialog")).getByRole("textbox", { name: "Observaciones" }),
       "Retained authorized inspection draft",
     );
@@ -320,7 +321,7 @@ describe("fleet session isolation", () => {
       await app.queryClient.refetchQueries({ queryKey: ["me"] });
     });
     await settleFleet({ api, app, reads }, { since: restoreBoundary, center });
-    await userEvent.click(await screen.findByRole("button", { name: "Registrar servicio" }));
+    await instant().click(await screen.findByRole("button", { name: "Registrar servicio" }));
     expect(
       within(screen.getByRole("dialog")).getByRole<HTMLTextAreaElement>("textbox", {
         name: "Observaciones",
@@ -399,16 +400,16 @@ describe("fleet session isolation", () => {
       routes: { [`POST /api/v1/motorcycles/${motorcycle().id}/unblock/`]: () => late.promise },
     });
     await chooseMenuAction("Desbloquear");
-    await userEvent.type(
+    await fill(
       within(screen.getByRole("dialog")).getByRole("textbox"),
       "Private inspection evidence",
     );
-    await userEvent.click(
+    await instant().click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Desbloquear" }),
     );
     const busyDialog = within(screen.getByRole("dialog"));
-    await userEvent.click(busyDialog.getByRole("button", { name: "Desbloqueando…" }));
-    await userEvent.click(busyDialog.getByRole("button", { name: "Cancelar" }));
+    await instant().click(busyDialog.getByRole("button", { name: "Desbloqueando…" }));
+    await instant().click(busyDialog.getByRole("button", { name: "Cancelar" }));
     expect(screen.getByRole("dialog")).toBeDefined();
     expect(
       api.requests.filter(({ method, path }) => method === "POST" && path.endsWith("/unblock/")),
@@ -458,19 +459,19 @@ describe("fleet session isolation", () => {
     });
     document.cookie = "csrftoken=test-csrf; path=/";
     await chooseMenuAction("Desbloquear");
-    await userEvent.type(
+    await fill(
       within(screen.getByRole("dialog")).getByRole("textbox"),
       "Repair checked and recorded",
     );
     const reauthBoundary = reads.length;
-    await userEvent.click(
+    await instant().click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Desbloquear" }),
     );
     const password = await screen.findByLabelText("Contraseña");
     expect(screen.queryByRole("dialog", { name: "Desbloquear M-03" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: /Motivo y evidencia/ })).toBeNull();
-    await userEvent.type(password, fakePassword());
-    await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await fill(password, fakePassword());
+    await instant().click(screen.getByRole("button", { name: "Continuar" }));
     await waitFor(() => {
       expect(screen.queryByLabelText("Contraseña")).toBeNull();
     });

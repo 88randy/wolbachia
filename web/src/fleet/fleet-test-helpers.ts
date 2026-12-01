@@ -10,6 +10,14 @@ import { FAKE_IDENTITY } from "../test/fake-api";
 import { traceFleetReads, acceptFleetRead } from "../test/fleet-read-test-helpers";
 import type { FleetRead, FleetReadTarget } from "../test/fleet-read-test-helpers";
 
+/** Direct `userEvent.*` waits a macrotask between actions; each call here is the same fresh setup without it. */
+export const instant = () => userEvent.setup({ delay: null });
+/** Fills a text field in one input event (per-keystroke renders of the heavy form dominate otherwise). */
+export async function fill(field: HTMLElement, text: string) {
+  const user = instant();
+  await user.click(field);
+  await user.paste(text);
+}
 export const LIST = "/fleet/motorcycles";
 export const GET = "GET /api/v1/motorcycles/";
 export const ALLOWED = makeMe({
@@ -270,7 +278,7 @@ type HistoryTarget = "services" | "responsibility" | "fuel" | "incidents";
 /** The shared void dialog (#80) asks for a catalog reason first; "Other" shows the free-text field. */
 export async function otherReasonField(): Promise<HTMLTextAreaElement> {
   const dialog = within(await screen.findByRole("dialog"));
-  await userEvent.selectOptions(await dialog.findByRole("combobox"), "other");
+  await instant().selectOptions(await dialog.findByRole("combobox"), "other");
   return dialog.getByRole<HTMLTextAreaElement>("textbox");
 }
 
@@ -278,28 +286,28 @@ export async function otherReasonField(): Promise<HTMLTextAreaElement> {
 export async function menuItem(name: string | RegExp) {
   const open = screen.queryByRole("menuitem", { name });
   if (open) return open;
-  await userEvent.click(await screen.findByRole("button", { name: /Más opciones|More options/ }));
+  await instant().click(await screen.findByRole("button", { name: /Más opciones|More options/ }));
   return screen.findByRole("menuitem", { name });
 }
 /** Opens the "⋯" menu and activates an enabled item. */
 export async function chooseMenuAction(name: string | RegExp) {
-  await userEvent.click(await menuItem(name));
+  await instant().click(await menuItem(name));
 }
 
 type Dialog = BoundFunctions<typeof queries>;
 
 /** Chooses an option of a Combobox (the app dropdown) by its visible label. */
 export async function pickOption(dialog: Dialog, name: string, label: string) {
-  await userEvent.click(dialog.getByRole("combobox", { name }));
-  await userEvent.click(await screen.findByRole("option", { name: label }));
+  await instant().click(dialog.getByRole("combobox", { name }));
+  await instant().click(await screen.findByRole("option", { name: label }));
 }
 /** Picks a day (`YYYY-MM-DD`) in a DateField calendar. */
 export async function pickDay(dialog: Dialog, label: string, iso: string) {
-  await userEvent.click(dialog.getByRole("button", { name: new RegExp(label) }));
+  await instant().click(dialog.getByRole("button", { name: new RegExp(label) }));
   const cell = await waitFor(() => {
     const found = document.querySelector<HTMLElement>(`[data-day="${iso}"] button`);
     if (!found) throw new Error(`day ${iso} not shown`);
     return found;
   });
-  await userEvent.click(cell);
+  await instant().click(cell);
 }
