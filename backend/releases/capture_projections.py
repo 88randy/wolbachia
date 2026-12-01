@@ -5,7 +5,7 @@ from datetime import date
 from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
-from django.db.models import Prefetch, QuerySet
+from django.db.models import OuterRef, Prefetch, QuerySet, Subquery
 
 from core.snapshots import snapshot_hash
 from core.time import localdate
@@ -20,7 +20,7 @@ from releases.selectors import (
     permit_revision,
 )
 from scheduling.models import TaskOwnership
-from scheduling.selectors import schedule_revision, week_start
+from scheduling.selectors import week_start
 
 CAPTURE_OWNERSHIPS_ATTR = "capture_ownerships"
 CAPTURE_RELEASES_ATTR = "capture_releases"
@@ -127,6 +127,23 @@ def _capture(ctx: ProducerContext, permit: Permit, start: date) -> dict[str, Any
     return {"as_of": ctx.now.isoformat(), "version": snapshot_hash(body), **body}
 
 
+def _own_task_revisions(ctx: ProducerContext, permit_ids: list[str]) -> dict[str, int]:
+    """Current release ownership is independent of the candidate download window."""
+    latest = TaskOwnership.objects.filter(
+        organization=ctx.organization, task_id=OuterRef("task_id")
+    ).order_by("-revision")
+    owners = TaskOwnership.objects.filter(
+        organization=ctx.organization,
+        courier=ctx.user,
+        task__action="release",
+        task__release_schedule__permit_version__permit_id__in=permit_ids,
+        pk=Subquery(latest.values("pk")[:1]),
+    )
+    return {
+        str(task_id): revision for task_id, revision in owners.values_list("task_id", "revision")
+    }
+
+
 def prepare_release_capture(ctx: ProducerContext) -> ProducerContext:
     """Compute once from the captured scope; no new membership read, lock or write."""
     payloads = {}
@@ -151,7 +168,7 @@ def prepare_release_capture(ctx: ProducerContext) -> ProducerContext:
         release_visibility_revision=snapshot_hash(
             {
                 "permits": versions,
-                "schedule_revision": schedule_revision(ctx.organization) if payloads else None,
+                "owner_revisions": _own_task_revisions(ctx, list(payloads)),
             }
         ),
         release_capture_frame=_capture_frame(ctx, payloads),

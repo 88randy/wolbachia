@@ -28,13 +28,6 @@ def capture_start(ctx: ProducerContext) -> datetime:
     return local_day_start(ctx.organization.timezone, start)
 
 
-def capture_pair_allowed(ctx: ProducerContext, center: Any, quadrant: Any) -> bool:  # noqa: ANN401 -- UUID or nullable source dimensions
-    return all(
-        ctx.scope.allows(code, str(center), None if quadrant is None else str(quadrant))
-        for code in CAPTURE_PERMISSIONS
-    )
-
-
 def _scoped[Row: Model](
     rows: QuerySet[Row], ctx: ProducerContext, lookups: tuple[str, str]
 ) -> QuerySet[Row]:
@@ -268,43 +261,28 @@ def capture_sources(
     ], boundaries
 
 
-def capture_receipts(
-    ctx: ProducerContext, sources: list[dict[str, Any]], since: datetime | None = None
-) -> list[dict[str, Any]]:
-    since = capture_start(ctx) if since is None else since
-    visible = {(row["kind"], row["id"]) for row in sources}
-    source_filter = Q(pk__in=[])
-    for kind in ("reading", "lot", "release"):
-        source_filter |= Q(
-            **{
-                f"sample__{kind}_id__in": [
-                    identifier for source_kind, identifier in visible if source_kind == kind
-                ]
-            }
-        )
+def capture_receipts(ctx: ProducerContext) -> list[dict[str, Any]]:
+    """Retained phone samples need every own reception fact, even after source expiry."""
     receipts = (
-        SampleReceipt.objects.filter(
-            Q(created_at__gte=since) | source_filter,
-            organization=ctx.organization,
-            created_at__lte=ctx.now,
-            sample__organization=ctx.organization,
-            sample__created_by=ctx.user,
-            sample__event__organization=ctx.organization,
-            sample__event__created_by=ctx.user,
+        _scoped(
+            SampleReceipt.objects.filter(
+                created_at__lte=ctx.now,
+                sample__organization=ctx.organization,
+                sample__created_by=ctx.user,
+                sample__event__organization=ctx.organization,
+                sample__event__created_by=ctx.user,
+            ),
+            ctx,
+            (SampleReceipt.scope_center_lookup, SampleReceipt.scope_quadrant_lookup),
         )
-        .select_related("sample")
         .order_by("sample_id")
+        .values_list("sample_id", "sample__event_id", "created_at")
     )
-    result = []
-    for receipt in receipts:
-        sample = receipt.sample
-        if not capture_pair_allowed(ctx, sample.center_id, sample.quadrant_id):
-            continue
-        result.append(
-            {
-                "sample_id": str(sample.pk),
-                "event_id": str(sample.event_id),
-                "received_at": receipt.created_at.isoformat(),
-            }
-        )
-    return result
+    return [
+        {
+            "sample_id": str(sample_id),
+            "event_id": str(event_id),
+            "received_at": received_at.isoformat(),
+        }
+        for sample_id, event_id, received_at in receipts
+    ]

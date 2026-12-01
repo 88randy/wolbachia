@@ -66,10 +66,11 @@ existing validity boundary; neither the weekly candidate cutoff nor lot expiry
 expires a downloaded snapshot. Historical source validation/replay stays unchanged,
 including expired lot provenance.
 
-One bounded query selects receipts for the courier's own samples independently
-of candidate status: every receipt received in the current or previous epi week,
-plus every receipt whose typed source remains visible. Current paired grants still
-apply. An expired lot or a completed source cannot hide a recent reception.
+One query selects all receipts for samples created by the courier, independently
+of reception age or candidate status. Current paired grants still apply. The
+minimal `{sample_id,event_id,received_at}` facts remain available after the source
+leaves the candidate window because the phone retains the corresponding samples.
+Dropping an old receipt would restore delivery-pending status on the phone (R2-B1).
 
 `tests/test_sync_capture_bounds_360.py` guards constant query counts with retained
 source/task history, current owner/completion, and old live versus expired stock.

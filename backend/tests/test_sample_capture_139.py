@@ -222,7 +222,7 @@ def test_future_method_boundary_expires_original_capture_and_invalidates_cursor(
     assert fresh["sample_capture"]["version"] != first["sample_capture"]["version"]
 
 
-def test_own_lab_receipt_from_previous_week_reconciles_with_the_existing_cursor(sample_context):
+def test_own_lab_receipt_survives_three_weeks_with_old_latest_and_bootstrap_cursors(sample_context):
     context = sample_context
     sample, source = collect(context)
     first = bootstrap_bundle(context.field.batch)
@@ -246,3 +246,18 @@ def test_own_lab_receipt_from_previous_week_reconciles_with_the_existing_cursor(
     assert own["event_id"] == str(source.id)
     assert parse_datetime(own["received_at"]) == receipt.created_at
     assert set(own) == {"sample_id", "event_id", "received_at"}
+    latest_cursor = pulled.cursor
+    received_at = context.clock["now"]
+    for weeks in (1, 2, 3):
+        context.clock["now"] = received_at + timedelta(weeks=weeks)
+        batch = replace(
+            context.field.batch, sent_at=context.clock["now"], received_at=context.clock["now"]
+        )
+        for saved_cursor in (first["cursor"], latest_cursor):
+            cursor = decode_cursor(saved_cursor, organization.pk, batch.user.pk)
+            pulled = sync_batch(batch, [], cursor).changes
+            assert pulled.sample_capture["receipts"] == [own], weeks
+        latest_cursor = pulled.cursor
+        fresh = bootstrap_bundle(batch)
+        assert fresh["sample_capture"]["sources"] == []
+        assert fresh["sample_capture"]["receipts"] == [own], weeks

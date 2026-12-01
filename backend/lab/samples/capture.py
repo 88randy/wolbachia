@@ -40,7 +40,7 @@ def _snapshot(ctx: ProducerContext) -> tuple[dict[str, Any] | None, str]:
         "valid_until": min(boundaries).isoformat() if boundaries else None,
         "methods": methods if sources else [],
         "sources": sources,
-        "receipts": capture_receipts(ctx, sources, start),
+        "receipts": capture_receipts(ctx),
     }
     payload = {**content, "version": snapshot_hash(content), "as_of": ctx.now.isoformat()}
     serializer = SampleCaptureSnapshotSerializer(data=payload)

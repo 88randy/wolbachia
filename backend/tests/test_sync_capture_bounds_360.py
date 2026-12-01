@@ -353,19 +353,59 @@ def test_sample_reading_in_flight_outlives_candidate_window_until_received(sampl
     )
     sources, _boundaries = capture_sources(ctx)
     assert {row["id"] for row in sources} == {str(context.reading.pk)}
-    assert [row["sample_id"] for row in capture_receipts(ctx, sources)] == [str(received_sample.pk)]
+    assert [row["sample_id"] for row in capture_receipts(ctx)] == [str(received_sample.pk)]
     sample_command(context, sample, "receive")
     received, _boundaries = capture_sources(ctx)
     assert received == []
     with CaptureQueriesContext(connection) as queries:
-        receipts = capture_receipts(ctx, received)
+        receipts = capture_receipts(ctx)
     assert len(queries) == 1
-    assert [row["sample_id"] for row in receipts] == [str(sample.pk)]
-    assert capture_receipts(replace(ctx, now=ctx.now + timedelta(days=7)), []) == receipts
-    assert capture_receipts(replace(ctx, now=ctx.now + timedelta(days=14)), []) == []
+    assert {row["sample_id"] for row in receipts} == {str(received_sample.pk), str(sample.pk)}
+    assert capture_receipts(replace(ctx, now=ctx.now + timedelta(days=7))) == receipts
+    assert capture_receipts(replace(ctx, now=ctx.now + timedelta(days=14))) == receipts
 
 
 def producer_scope():
     return EffectiveScope(
         ((frozenset({"field.bootstrap", "field_event.sync", "sample.collect"}), all_scope()),)
     )
+
+
+def test_old_sample_receipts_use_one_query_for_one_or_many_own_samples(
+    samples_context, make_member, record_property
+):
+    from lab.samples.capture_sources import capture_receipts
+    from tests.test_lab_samples_b_21 import collect, sample_command
+
+    context = samples_context
+    sample, _capture = collect(context)
+    receiver, member = make_member(sample.organization, ("sample.receive",))
+    member.scope = all_scope()
+    member.save(update_fields=["scope"])
+    profile = member.profiles.get()
+    profile.scope = all_scope()
+    profile.save(update_fields=["scope"])
+    context.actor = replace(context.actor, user=receiver)
+    sample_command(context, sample, "receive")
+    ctx = ProducerContext(
+        sample.organization,
+        sample.created_by,
+        producer_scope(),
+        context.clock["now"] + timedelta(weeks=4),
+        "field.bootstrap",
+    )
+    with CaptureQueriesContext(connection) as one:
+        first = capture_receipts(ctx)
+    assert [row["sample_id"] for row in first] == [str(sample.pk)]
+    own_ids = {str(sample.pk)}
+    for offset in range(24):
+        retained, _capture = collect(context, code=f"SYNTHETIC-360-OLD-RECEIPT-{offset}")
+        sample_command(context, retained, "receive")
+        own_ids.add(str(retained.pk))
+    with CaptureQueriesContext(connection) as many:
+        receipts = capture_receipts(ctx)
+    record_property("old_receipt_queries_one", len(one))
+    record_property("old_receipt_queries_many", len(many))
+    assert len(one) == len(many) == 1
+    assert {row["sample_id"] for row in receipts} == own_ids
+    assert capture_receipts(replace(ctx, user=receiver)) == []
