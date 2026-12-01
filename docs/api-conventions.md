@@ -518,6 +518,27 @@ lists accept center/quadrant, training_version and proof; requirement and notice
 policy lists accept center/quadrant. Known filters from another route return a
 typed unsupported_filter400 and are absent from that route's OpenAPI parameters.
 
+#334 adds three private evaluation.read frames; none takes a lock, so none can answer 429.
+`GET /evaluations/{id}/` returns the evaluation parent (current attempt, void) with
+its pinned original `rubric_version` content (id, version, weights, pass_threshold,
+critical_checks, rubric code/name), independent of any list page or later rubric
+version. `GET /evaluations/{id}/correction-frame/` additionally needs evaluation.create
+over the same original context and returns `expected_revision`,
+`expected_completion_sequence` (subject-global, so it may exceed every visible row;
+0 when no completion exists) and `is_voided` for `/revisions/` and `/void/`, which still
+conflict (`stale_completion_sequence`) on a changed sequence. Out-of-scope, foreign and
+unknown ids are `404`; an operational training.read holder gets `403`.
+`GET /users/{subject_id}/evaluation-notices/` pages the subject's third-adverse causes
+under evaluation.read, shown only when one grant covers the cause's whole current
+context vector (retained plus current episode contexts). Each row pins the trigger
+completion (sequence, attempt, evaluation, rubric_version, context), `adverse_count`
+(a fourth result raises it, never adds a cause), `is_current`, routing (`route_revision`,
+`policy_version_ids`), `has_intent` and the observed `outcome`: `pending` (no
+observation yet), `recipient_unconfigured`, `recipient_unavailable`,
+`delivery_unavailable` (absent transport) or `superseded`. `is_published` is true only
+for a retained publication proven delivered; none exists today. No recipient identity
+is exposed. Certificate-expiry causes are not part of this projection.
+
 `GET /users/{id}/eligibility/?action=&center=&quadrant=&at=` is factual qualification
 under current training.read. Retrospective/future queries never mint capture proof
 or release permission. Genuine self DeviceBearer bootstrap/changes can publish

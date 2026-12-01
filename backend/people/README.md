@@ -51,6 +51,12 @@ Current evaluation rows include the retained void fact rather than hiding its
 reason or replacing the original author. Operational training.read summaries do
 not include evidence, attestation, issuer reference or private evaluations.
 
+#334 read frames (evaluation.read, lock-free): `GET /evaluations/{id}/` (parent plus
+pinned original rubric version), `GET /evaluations/{id}/correction-frame/` (also
+evaluation.create; subject-global `expected_completion_sequence`) and
+`GET /users/{id}/evaluation-notices/` (`notice_outcomes.py`: cause, intent and
+observed outcome kept distinct; the whole current context vector must be covered).
+
 Evaluation lists accept center/quadrant, subject and include_voided; certification
 lists accept center/quadrant, training_version and proof. Requirement and notice
 policy lists accept only center/quadrant. A known filter belonging to another

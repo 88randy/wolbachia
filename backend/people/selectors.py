@@ -1,6 +1,6 @@
 """Current authorization is applied before count/order/page, independently of qualification."""
 
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 from django.db.models import Exists, IntegerField, Model, OuterRef, Q, QuerySet, Subquery, Value
@@ -88,12 +88,14 @@ def scoped_evaluations(actor: UploadActor, permission: str) -> QuerySet[Evaluati
         scoped_facts(rows, current_scope(actor), permission)
         .select_related("void_record", "rubric_version")
         .annotate(
-            **{"_current_attempt_id": Subquery(attempts.values("id")[:1])},
-            _read_revision=Greatest(
-                Coalesce(Subquery(attempts.values("revision")[:1]), Value(0)),
-                Coalesce(Subquery(voids.values("revision")[:1]), Value(0)),
-            ),
-            _is_voided=Exists(voids),
+            **{
+                "_current_attempt_id": Subquery(attempts.values("id")[:1]),
+                "_read_revision": Greatest(
+                    Coalesce(Subquery(attempts.values("revision")[:1]), Value(0)),
+                    Coalesce(Subquery(voids.values("revision")[:1]), Value(0)),
+                ),
+                "_is_voided": Exists(voids),
+            }
         )
         .order_by("-created_at", "id")
     )
@@ -169,6 +171,18 @@ def completion_sequence(organization_id: UUID, subject_id: UUID) -> int:
         .first()
     )
     return 0 if row is None else row.sequence
+
+
+def correction_frame(evaluation: Evaluation) -> dict[str, Any]:
+    """Current CAS values for revise/void; the sequence is subject-global, never list-derived."""
+    return {
+        "evaluation_id": evaluation.pk,
+        "expected_revision": evaluation._read_revision,
+        "expected_completion_sequence": completion_sequence(
+            evaluation.organization_id, evaluation.subject_id
+        ),
+        "is_voided": evaluation._is_voided,
+    }
 
 
 def active_completions(organization_id: UUID, subject_id: UUID) -> QuerySet[EvaluationCompletion]:

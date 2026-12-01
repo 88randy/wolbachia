@@ -4987,6 +4987,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/evaluations/{id}/:
+    get:
+      operationId: evaluations_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - evaluations
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationDetail'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/evaluations/{id}/attempts/:
     get:
       operationId: evaluations_attempts_list
@@ -5035,6 +5078,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedEvaluationAttemptReadList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/evaluations/{id}/correction-frame/:
+    get:
+      operationId: evaluations_correction_frame_retrieve
+      description: Both actions must cover the original context, as the revise/void
+        commands require.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - evaluations
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationCorrectionFrame'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -19728,6 +19807,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/users/{subject_id}/evaluation-notices/:
+    get:
+      operationId: users_evaluation_notices_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: ordering
+        required: false
+        in: query
+        description: 'Comma-separated fields: created_at, id. Prefix with - for descending.
+          Unsupported or blank terms return 400. Ties use id ascending.'
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: subject_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNoticeOutcomeReadList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/users/{subject_id}/trainings/:
     get:
       operationId: users_trainings_list
@@ -24948,6 +25089,25 @@ components:
       - predecessor_id
       - revision
       - section_scores
+    EvaluationCorrectionFrame:
+      type: object
+      properties:
+        evaluation_id:
+          type: string
+          format: uuid
+        expected_revision:
+          type: integer
+          minimum: 0
+        expected_completion_sequence:
+          type: integer
+          minimum: 0
+        is_voided:
+          type: boolean
+      required:
+      - evaluation_id
+      - expected_completion_sequence
+      - expected_revision
+      - is_voided
     EvaluationCreateRequest:
       type: object
       properties:
@@ -24994,6 +25154,71 @@ components:
       - rubric_version
       - section_scores
       - subject
+    EvaluationDetail:
+      type: object
+      description: The evaluation parent with its pinned original rubric version content.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject_id:
+          type: string
+          format: uuid
+          readOnly: true
+        rubric_version_id:
+          type: string
+          format: uuid
+          readOnly: true
+        rubric_version_number:
+          type: integer
+          readOnly: true
+        center_id:
+          type: string
+          format: uuid
+          readOnly: true
+        quadrant_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+        is_voided:
+          type: boolean
+          readOnly: true
+        current:
+          allOf:
+          - $ref: '#/components/schemas/EvaluationAttemptRead'
+          nullable: true
+          readOnly: true
+        void:
+          allOf:
+          - $ref: '#/components/schemas/EvaluationVoidRead'
+          readOnly: true
+          nullable: true
+        rubric_version:
+          allOf:
+          - $ref: '#/components/schemas/EvaluationRubricProvenance'
+          readOnly: true
+      required:
+      - center_id
+      - created_at
+      - current
+      - id
+      - is_voided
+      - quadrant_id
+      - revision
+      - rubric_version
+      - rubric_version_id
+      - rubric_version_number
+      - subject_id
+      - void
     EvaluationEnum:
       enum:
       - normal
@@ -25151,6 +25376,58 @@ components:
       - observed_at
       - reason_code
       - section_scores
+    EvaluationRubricProvenance:
+      type: object
+      description: |-
+        Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+
+        Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+        never link a record to another organization's data. Relations to models that are not
+        org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+        build with `ImproperlyConfigured`.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        rubric_id:
+          type: string
+          format: uuid
+          readOnly: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        weights: {}
+        pass_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+        critical_checks: {}
+        effective_from:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        rubric_code:
+          type: string
+          readOnly: true
+        rubric_name:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - critical_checks
+      - effective_from
+      - id
+      - pass_threshold
+      - rubric_code
+      - rubric_id
+      - rubric_name
+      - version
+      - weights
     EvaluationVoidRead:
       type: object
       description: |-
@@ -30258,6 +30535,98 @@ components:
       - code
       - due_date
       - id
+    NoticeContext:
+      type: object
+      properties:
+        center_id:
+          type: string
+          format: uuid
+        quadrant_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - center_id
+      - quadrant_id
+    NoticeOutcomeRead:
+      type: object
+      description: Cause, durable intent and observed outcome stay distinct; no recipient
+        identity.
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        is_current:
+          type: boolean
+        adverse_count:
+          type: integer
+          minimum: 0
+        episode_start_sequence:
+          type: integer
+          minimum: 1
+        trigger:
+          $ref: '#/components/schemas/NoticeTrigger'
+        contexts:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoticeContext'
+        policy_version_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        route_revision:
+          type: integer
+          minimum: 0
+        has_intent:
+          type: boolean
+        outcome:
+          $ref: '#/components/schemas/NoticeOutcomeReadOutcomeEnum'
+        observation_count:
+          type: integer
+          minimum: 0
+        observed_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_published:
+          type: boolean
+      required:
+      - adverse_count
+      - contexts
+      - created_at
+      - episode_start_sequence
+      - has_intent
+      - id
+      - is_current
+      - is_published
+      - observation_count
+      - observed_at
+      - outcome
+      - policy_version_ids
+      - route_revision
+      - subject_id
+      - trigger
+    NoticeOutcomeReadOutcomeEnum:
+      enum:
+      - pending
+      - recipient_unconfigured
+      - recipient_unavailable
+      - delivery_unavailable
+      - superseded
+      type: string
+      description: |-
+        * `pending` - pending
+        * `recipient_unconfigured` - recipient_unconfigured
+        * `recipient_unavailable` - recipient_unavailable
+        * `delivery_unavailable` - delivery_unavailable
+        * `superseded` - superseded
     NoticePolicyRead:
       type: object
       description: |-
@@ -30334,6 +30703,35 @@ components:
       - command_id
       - expected_revision
       - recipient_membership_id
+    NoticeTrigger:
+      type: object
+      properties:
+        completion_sequence:
+          type: integer
+          minimum: 1
+        attempt_id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        rubric_version_id:
+          type: string
+          format: uuid
+        center_id:
+          type: string
+          format: uuid
+        quadrant_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - attempt_id
+      - center_id
+      - completion_sequence
+      - evaluation_id
+      - quadrant_id
+      - rubric_version_id
     Notification:
       type: object
       description: |-
@@ -32442,6 +32840,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Movement'
+    PaginatedNoticeOutcomeReadList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoticeOutcomeRead'
     PaginatedNoticePolicyReadList:
       type: object
       required:

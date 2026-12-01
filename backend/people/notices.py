@@ -52,7 +52,7 @@ class NoticeReroute:
     identifiers: tuple[UUID, ...]
 
 
-def _episode(
+def current_episode(
     organization: Organization, subject_id: UUID
 ) -> tuple[StreakState, list[EvaluationCompletion]]:
     state = StreakState()
@@ -109,7 +109,7 @@ def _completion_contexts(episode: list[EvaluationCompletion]) -> tuple[PeopleCon
 
 
 def _record_current_episode(organization: Organization, subject_id: UUID) -> None:
-    state, episode = _episode(organization, subject_id)
+    state, episode = current_episode(organization, subject_id)
     if state.count < NOTICE_STREAK_LENGTH:
         return
     trigger = next(row for row in episode if row.sequence == state.trigger_sequence)
@@ -131,7 +131,10 @@ def _record_current_episode(organization: Organization, subject_id: UUID) -> Non
     )
 
 
-def notice_contexts(cause: TrainingNoticeCause) -> tuple[PeopleContext, ...]:
+def notice_contexts(
+    cause: TrainingNoticeCause, episode: list[EvaluationCompletion] | None = None
+) -> tuple[PeopleContext, ...]:
+    """Captured contexts plus the current episode's; reads pass a preloaded `episode`."""
     captured = tuple(
         PeopleContext(
             UUID(row["center_id"]), None if row["quadrant_id"] is None else UUID(row["quadrant_id"])
@@ -140,7 +143,8 @@ def notice_contexts(cause: TrainingNoticeCause) -> tuple[PeopleContext, ...]:
     )
     if cause.kind != "third_adverse":
         return captured
-    _, episode = _episode(cause.organization, cause.subject_id)
+    if episode is None:
+        _, episode = current_episode(cause.organization, cause.subject_id)
     return tuple(
         sorted(
             {*captured, *_completion_contexts(episode)},
@@ -177,6 +181,14 @@ def _retained_route(cause: TrainingNoticeCause) -> NoticeRoute:
     return NoticeRoute(contexts, identifiers, policies[0].recipient_membership)
 
 
+def episode_confirms_cause(cause: TrainingNoticeCause, state: StreakState) -> bool:
+    return (
+        cause.episode_start is not None
+        and state.count >= NOTICE_STREAK_LENGTH
+        and state.episode_start == cause.episode_start.sequence
+    )
+
+
 def _current_cause(cause: TrainingNoticeCause) -> tuple[bool, list[str]]:
     if cause.kind == "certification_expired":
         valid = (
@@ -187,13 +199,8 @@ def _current_cause(cause: TrainingNoticeCause) -> tuple[bool, list[str]]:
             ).exists()
         )
         return valid, [str(cause.certification_id)]
-    state, episode = _episode(cause.organization, cause.subject_id)
-    return (
-        cause.episode_start is not None
-        and state.count >= NOTICE_STREAK_LENGTH
-        and state.episode_start == cause.episode_start.sequence,
-        [str(row.pk) for row in episode],
-    )
+    state, episode = current_episode(cause.organization, cause.subject_id)
+    return episode_confirms_cause(cause, state), [str(row.pk) for row in episode]
 
 
 def _recipient_available(cause: TrainingNoticeCause, route: NoticeRoute) -> bool:
@@ -354,7 +361,7 @@ def notice_participants(cause: TrainingNoticeCause) -> tuple[UUID, ...]:
     if cause.completion is not None and cause.completion.created_by_id is not None:
         identifiers.add(cause.completion.created_by_id)
     if cause.kind == "third_adverse":
-        _, episode = _episode(cause.organization, cause.subject_id)
+        _, episode = current_episode(cause.organization, cause.subject_id)
         for completion in episode:
             identifiers.update(
                 identifier

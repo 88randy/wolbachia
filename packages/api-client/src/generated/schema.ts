@@ -1859,6 +1859,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evaluations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["evaluations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/evaluations/{id}/attempts/": {
         parameters: {
             query?: never;
@@ -1877,6 +1903,23 @@ export interface paths {
          *     `APIView`s do not have.
          */
         get: operations["evaluations_attempts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/{id}/correction-frame/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Both actions must cover the original context, as the revise/void commands require. */
+        get: operations["evaluations_correction_frame_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7643,6 +7686,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{subject_id}/evaluation-notices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["users_evaluation_notices_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{subject_id}/trainings/": {
         parameters: {
             query?: never;
@@ -9783,6 +9852,13 @@ export interface components {
             readonly completion_sequence: number | null;
             readonly created_by_name?: string | null;
         };
+        EvaluationCorrectionFrame: {
+            /** Format: uuid */
+            evaluation_id: string;
+            expected_revision: number;
+            expected_completion_sequence: number;
+            is_voided: boolean;
+        };
         EvaluationCreateRequest: {
             /** Format: uuid */
             command_id: string;
@@ -9803,6 +9879,27 @@ export interface components {
             subject: string;
             /** Format: uuid */
             rubric_version: string;
+        };
+        /** @description The evaluation parent with its pinned original rubric version content. */
+        EvaluationDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly subject_id: string;
+            /** Format: uuid */
+            readonly rubric_version_id: string;
+            readonly rubric_version_number: number;
+            /** Format: uuid */
+            readonly center_id: string;
+            /** Format: uuid */
+            readonly quadrant_id: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly revision: number;
+            readonly is_voided: boolean;
+            readonly current: components["schemas"]["EvaluationAttemptRead"] | null;
+            readonly void: components["schemas"]["EvaluationVoidRead"] | null;
+            readonly rubric_version: components["schemas"]["EvaluationRubricProvenance"];
         };
         /**
          * @description * `normal` - normal
@@ -9873,6 +9970,31 @@ export interface components {
             };
             /** Format: date-time */
             observed_at: string;
+        };
+        /**
+         * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+         *
+         *     Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+         *     never link a record to another organization's data. Relations to models that are not
+         *     org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+         *     build with `ImproperlyConfigured`.
+         */
+        EvaluationRubricProvenance: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly rubric_id: string;
+            version: number;
+            weights: unknown;
+            /** Format: decimal */
+            pass_threshold: string;
+            critical_checks: unknown;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly rubric_code: string;
+            readonly rubric_name: string;
         };
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
@@ -12010,6 +12132,43 @@ export interface components {
             /** Format: date */
             due_date: string;
         };
+        NoticeContext: {
+            /** Format: uuid */
+            center_id: string;
+            /** Format: uuid */
+            quadrant_id: string | null;
+        };
+        /** @description Cause, durable intent and observed outcome stay distinct; no recipient identity. */
+        NoticeOutcomeRead: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            subject_id: string;
+            /** Format: date-time */
+            created_at: string;
+            is_current: boolean;
+            adverse_count: number;
+            episode_start_sequence: number;
+            trigger: components["schemas"]["NoticeTrigger"];
+            contexts: components["schemas"]["NoticeContext"][];
+            policy_version_ids: string[];
+            route_revision: number;
+            has_intent: boolean;
+            outcome: components["schemas"]["NoticeOutcomeReadOutcomeEnum"];
+            observation_count: number;
+            /** Format: date-time */
+            observed_at: string | null;
+            is_published: boolean;
+        };
+        /**
+         * @description * `pending` - pending
+         *     * `recipient_unconfigured` - recipient_unconfigured
+         *     * `recipient_unavailable` - recipient_unavailable
+         *     * `delivery_unavailable` - delivery_unavailable
+         *     * `superseded` - superseded
+         * @enum {string}
+         */
+        NoticeOutcomeReadOutcomeEnum: "pending" | "recipient_unconfigured" | "recipient_unavailable" | "delivery_unavailable" | "superseded";
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -12043,6 +12202,19 @@ export interface components {
             /** Format: uuid */
             recipient_membership_id: string;
             reroute_cause_ids?: string[];
+        };
+        NoticeTrigger: {
+            completion_sequence: number;
+            /** Format: uuid */
+            attempt_id: string;
+            /** Format: uuid */
+            evaluation_id: string;
+            /** Format: uuid */
+            rubric_version_id: string;
+            /** Format: uuid */
+            center_id: string;
+            /** Format: uuid */
+            quadrant_id: string | null;
         };
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
@@ -13147,6 +13319,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Movement"][];
+        };
+        PaginatedNoticeOutcomeReadList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["NoticeOutcomeRead"][];
         };
         PaginatedNoticePolicyReadList: {
             /** @example 123 */
@@ -21934,6 +22121,39 @@ export interface operations {
             };
         };
     };
+    evaluations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationDetail"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     evaluations_attempts_list: {
         parameters: {
             query?: {
@@ -21959,6 +22179,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedEvaluationAttemptReadList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    evaluations_correction_frame_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationCorrectionFrame"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -32481,6 +32734,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EligibilityRead"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    users_evaluation_notices_list: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated fields: created_at, id. Prefix with - for descending. Unsupported or blank terms return 400. Ties use id ascending. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                subject_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNoticeOutcomeReadList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
