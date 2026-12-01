@@ -17487,6 +17487,8 @@ paths:
           - quadrant
           - sampling_point
           - shipment
+          - sample
+          - bag
           type: string
           minLength: 1
         description: |-
@@ -17495,6 +17497,8 @@ paths:
           * `quadrant` - quadrant
           * `sampling_point` - sampling_point
           * `shipment` - shipment
+          * `sample` - sample
+          * `bag` - bag
       tags:
       - search
       security:
@@ -43769,6 +43773,8 @@ components:
       - quadrant
       - sampling_point
       - shipment
+      - sample
+      - bag
       type: string
       description: |-
         * `incident` - incident
@@ -43776,6 +43782,8 @@ components:
         * `quadrant` - quadrant
         * `sampling_point` - sampling_point
         * `shipment` - shipment
+        * `sample` - sample
+        * `bag` - bag
     UnavailableReasonEnum:
       enum:
       - rule_context_unavailable

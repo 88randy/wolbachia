@@ -22,6 +22,7 @@ from geography.models import ExcludedPointResolution, PointVersion, QuadrantVers
 from incidents.models import IncidentEvent
 from lab.shipments.models import ShipmentVoid, UiebShipment
 from shifts.models import Motorcycle, MotorcycleBlockEvent
+from uploads.access import UploadActor
 
 REASON_ACTIONS = frozenset({"close", "void"})
 
@@ -326,9 +327,11 @@ def sources_for(  # noqa: PLR0913 -- record, visible rows and the permission pro
     record: Any,  # noqa: ANN401 -- the resolved, already authorized record
     visible: QuerySet[Any],
     can_read: Callable[[str], bool] = lambda _code: False,
+    *,
+    actor: UploadActor,
 ) -> list[RowSource]:
     """`can_read` answers whether the caller holds a permission for this record's center/quadrant."""
-    from discovery import timeline_extra
+    from discovery import lab_timeline, timeline_extra
 
     builders: dict[str, Callable[[], list[RowSource]]] = {
         "incident": lambda: _incident_sources(record),
@@ -345,6 +348,8 @@ def sources_for(  # noqa: PLR0913 -- record, visible rows and the permission pro
             *timeline_extra.point_extra_sources(record, can_read),
         ],
         "shipment": lambda: _shipment_sources(record, visible),
+        "sample": lambda: lab_timeline.sample_sources(record),
+        "bag": lambda: lab_timeline.bag_sources(record, actor),
     }
     return builders[record_type]()
 
