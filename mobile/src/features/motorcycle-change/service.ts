@@ -34,7 +34,9 @@ interface Dependencies {
   readonly now: () => Date;
   readonly uuid: () => string;
 }
-export type ChangePatch = Partial<Omit<ChangeDraft, "shiftId" | "changeEventId" | "fromCode">>;
+export type ChangePatch = Partial<
+  Omit<ChangeDraft, "shiftId" | "changeEventId" | "fromCode" | "startedAt">
+>;
 
 export interface ChangeState {
   /** True while the shift allows capture: the only time a change can start or be saved. */
@@ -96,7 +98,7 @@ export class MotorcycleChangeService {
   ): Promise<ChangeState> {
     const change = shiftId ? await this.#deps.store.latestChange(shiftId) : null;
     return {
-      canChange: captureShiftId(snapshot) !== "",
+      canChange: canChange(snapshot, shiftId),
       shiftId,
       current: snapshot.currentMotorcycle,
       startKm: snapshot.currentStartKm,
@@ -120,6 +122,7 @@ export class MotorcycleChangeService {
         {
           shiftId: state.shiftId,
           changeEventId: this.#deps.uuid(),
+          startedAt: this.#deps.now().toISOString(),
           fromCode: state.current,
           reasonCode: "",
           note: "",
@@ -157,9 +160,9 @@ export class MotorcycleChangeService {
   save(incidentDraftId?: string): Promise<void> {
     return this.#write(async () => {
       const plan = await this.#plan();
-      if (plan.withReport && incidentDraftId !== undefined)
-        await this.#saveWithReport(plan, incidentDraftId);
-      else await this.#deps.engine.enqueue(plan.event, plan.consume);
+      if (!plan.withReport) await this.#deps.engine.enqueue(plan.event, plan.consume);
+      else if (incidentDraftId === undefined) throw new ChangeError("invalid");
+      else await this.#saveWithReport(plan, incidentDraftId);
     });
   }
   /** Everything that can refuse a save, before anything is written. */
@@ -188,12 +191,14 @@ export class MotorcycleChangeService {
     return {
       event,
       consume,
+      startedAt: draft.startedAt,
       withReport: isBreakdown(draft) && draft.reportIncident,
       fromId: from?.id,
     };
   }
   #saveWithReport(
     plan: {
+      startedAt: string;
       event: FieldEventEnvelope;
       consume: readonly SqlStatement[];
       fromId: string | undefined;
@@ -203,11 +208,16 @@ export class MotorcycleChangeService {
     if (plan.fromId === undefined) throw new ChangeError("catalog");
     const insert = eventInsertStatement(plan.event, this.#deps.now().toISOString());
     return this.#deps.incidents.saveWith(
-      { statements: [insert, ...plan.consume] },
+      { statements: [insert, ...plan.consume], notBefore: plan.startedAt },
       { kind: "motorcycle", id: plan.fromId },
       incidentDraftId,
     );
   }
+}
+/** Capture is open, or the only block is a severe replacement (the courier may change again). */
+function canChange(snapshot: ShiftSnapshot, shiftId: string | null): boolean {
+  if (captureShiftId(snapshot) !== "") return true;
+  return shiftId !== null && snapshot.gate === "severe" && snapshot.hasSevereChange === true;
 }
 /** The open, not locally closed shift, or null. */
 function openShiftId(snapshot: ShiftSnapshot): string | null {

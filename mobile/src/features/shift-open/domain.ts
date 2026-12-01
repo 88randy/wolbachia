@@ -135,6 +135,8 @@ export interface GateInput {
   readonly map: MapPreparation | null;
   /** Organization rule: when false the offline map is recommended, never a reason to block. */
   readonly requiresOfflineMap: boolean;
+  /** The opening is stored: what it proved (motorcycle, catalog version, checklist) is frozen. */
+  readonly isOpened?: boolean;
 }
 /** Shared by the opening and by a motorcycle change (#389): every item answered, notes where required. */
 export function checklistIssue(
@@ -161,9 +163,19 @@ function needsPhoto(draft: OpenShiftDraft, catalog: ChecklistCatalog | null): bo
     draft.checks.some((check) => check.result === "minor")
   );
 }
+/**
+ * After the opening is stored, a later block of its motorcycle or a new catalog version must not
+ * take capture away from the shift (a motorcycle change updates the fleet): only the severe
+ * evidence and the offline map still count.
+ */
+function openedGate({ draft, map, requiresOfflineMap }: GateInput): Gate | null {
+  if (draft.checks.some((check) => check.result === "severe")) return "severe";
+  return !requiresOfflineMap || isMapReady(map) ? null : "map";
+}
 /** Severe evidence may be captured, but can never authorize departure. */
 export function departureGate(input: GateInput): Gate | null {
   const { draft, catalog, map, requiresOfflineMap } = input;
+  if (input.isOpened) return openedGate(input);
   if (isMotorcycleBlocked(draft, catalog)) return "motorcycle";
   const incomplete = checklistGate(input);
   if (incomplete !== null) return incomplete;

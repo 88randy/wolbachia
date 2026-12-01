@@ -26,17 +26,19 @@ export const motoChange = {
     "Es menor al último dato de esta moto. Puedes seguir; tu supervisor lo revisará.",
   "motoChange.warn.severe":
     "Hay una falla grave en la moto nueva. Se guarda el cambio y avisamos a tu supervisor.",
-  "motoChange.action.start": "Empezar el cambio",
   "motoChange.action.save": "Guardar cambio",
   "motoChange.action.discard": "Descartar este cambio",
   "motoChange.action.reportIncident": "Sí, reportar la avería",
   "motoChange.action.skipIncident": "Ahora no",
   "motoChange.incident.incomplete":
     "Completa el tipo y la descripción del reporte, o elige Ahora no.",
+  "motoChange.incident.older":
+    "Tienes un reporte sin enviar de antes. Envíalo en Reportar problema o elige Ahora no.",
   "motoChange.issue.unconfigured":
     "Falta la lista de motivos o de revisión. Conéctate y vuelve a intentar.",
   "motoChange.issue.reason": "Elige el motivo del cambio.",
   "motoChange.issue.note": "Cuéntanos qué pasó para continuar.",
+  "motoChange.issue.noteLong": "La nota es muy larga (máximo 500 caracteres).",
   "motoChange.issue.motorcycle": "Elige la moto nueva.",
   "motoChange.issue.sameMotorcycle": "Elige una moto distinta a la que traes.",
   "motoChange.issue.motorcycleBlocked": "Esa moto está bloqueada. Elige otra.",
@@ -51,6 +53,7 @@ export const motoChange = {
   "motoChange.error.shift": "Para cambiar de moto necesitas un día abierto y sin bloqueo.",
   "motoChange.error.stale": "La moto cambió mientras llenabas esto. Empieza de nuevo.",
   "motoChange.error.catalog": "Falta bajar la lista de motos. Conéctate y vuelve a intentar.",
+  "motoChange.close.hint": "Cierras con {code}.",
   "motoChange.saved.title": "Cambio guardado",
   "motoChange.saved.change": "Cambio de moto",
   "motoChange.saved.incident": "Reporte de avería",

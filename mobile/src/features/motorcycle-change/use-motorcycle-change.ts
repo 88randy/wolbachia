@@ -11,7 +11,8 @@ import type { ChangePatch, ChangeState } from "./service.ts";
 function errorKeyOf(error: unknown): MessageKey {
   if (error instanceof ChangeError) {
     if (error.code === "invalid" && error.issue !== null) return `motoChange.issue.${error.issue}`;
-    return `motoChange.error.${error.code === "invalid" ? "stale" : error.code}`;
+    if (error.code === "invalid") return "motoChange.incident.incomplete";
+    return `motoChange.error.${error.code}`;
   }
   return error instanceof OutboxWriteError ? writeErrorKey(error) : "mobile.storage.actionFailed";
 }

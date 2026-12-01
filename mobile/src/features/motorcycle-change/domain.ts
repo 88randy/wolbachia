@@ -5,6 +5,8 @@ import type { Check, ChecklistCatalog } from "../shift-open/domain.ts";
 /** `breakdown` is the catalog code that also reports an incident (docs/sync.md, decision 185). */
 export const BREAKDOWN_REASON = "breakdown";
 const WHOLE_NUMBER = /^\d+$/;
+/** The backend's NOTE_MAX_LENGTH for `shift.motorcycle_change.note` (backend/shifts/models.py). */
+export const NOTE_MAX_LENGTH = 500;
 
 export type ChangeStep = "reason" | "motorcycle" | "odometer" | "checklist" | "incident";
 export const CHANGE_STEPS: readonly ChangeStep[] = [
@@ -19,6 +21,8 @@ export const CHANGE_STEPS: readonly ChangeStep[] = [
 export interface ChangeDraft {
   readonly shiftId: string;
   readonly changeEventId: string;
+  /** When the draft began: a breakdown report older than this is not this change's report. */
+  readonly startedAt: string;
   readonly fromCode: string;
   readonly reasonCode: string;
   readonly note: string;
@@ -36,6 +40,7 @@ export type ChangeIssue =
   | "unconfigured"
   | "reason"
   | "note"
+  | "noteLong"
   | "motorcycle"
   | "sameMotorcycle"
   | "motorcycleBlocked"
@@ -64,6 +69,7 @@ function reasonIssue({ draft, catalog }: ChangeInput): ChangeIssue | null {
   const reason = catalog?.changeReasons?.find((item) => item.code === draft.reasonCode);
   if (!catalog?.changeReasons?.length) return "unconfigured";
   if (!reason) return "reason";
+  if (draft.note.trim().length > NOTE_MAX_LENGTH) return "noteLong";
   return reason.is_other && !draft.note.trim() ? "note" : null;
 }
 function motorcycleIssue({ draft, catalog, current }: ChangeInput): ChangeIssue | null {

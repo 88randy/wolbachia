@@ -4,9 +4,11 @@ import { IncidentFeedback } from "../incidents/IncidentFeedback.tsx";
 import { IncidentForm } from "../incidents/IncidentForm.tsx";
 import { useM12 } from "../incidents/use-m-12.ts";
 import { StepQuestion } from "../field-ui/StepQuestion.tsx";
+import { InfoNotice } from "../../ui/InfoNotice.tsx";
 import { ChangeFrame } from "./ChangeFrame.tsx";
 import { IncidentSaveButton } from "./IncidentSaveButton.tsx";
 import { ReportChoice } from "./ReportChoice.tsx";
+import { isOlderReport } from "./report-ready.ts";
 import type { ChangeModel } from "./use-motorcycle-change.ts";
 
 /** Starts the breakdown report draft once, when the courier is reporting and none exists for this shift. */
@@ -32,6 +34,7 @@ export function IncidentStep({ model }: { readonly model: ChangeModel }) {
   const m12 = useM12();
   const isReporting = model.draft?.reportIncident === true;
   useBeginReport(isReporting, m12);
+  const isOlder = isOlderReport(m12.state, model.draft?.startedAt);
   return (
     <ChangeFrame
       model={model}
@@ -43,7 +46,10 @@ export function IncidentStep({ model }: { readonly model: ChangeModel }) {
         hint={t("motoChange.incident.hint")}
       />
       <ReportChoice model={model} />
-      {isReporting ? (
+      {isReporting && isOlder ? (
+        <InfoNotice tone="warning" message={t("motoChange.incident.older")} />
+      ) : null}
+      {isReporting && !isOlder ? (
         <>
           <IncidentFeedback model={m12} />
           <IncidentForm model={m12} />

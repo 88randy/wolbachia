@@ -25,6 +25,8 @@ import type { ChecklistCatalog } from "../src/features/shift-open/domain.ts";
 import { UNAVAILABLE_MAP } from "../src/features/shift-open/domain.ts";
 import { ShiftOpenService } from "../src/features/shift-open/service.ts";
 import { ShiftOpenStore } from "../src/features/shift-open/store.ts";
+import { captureShiftId } from "../src/features/ovitrap-check/shift-authorization.ts";
+import { isBelowUseStart } from "../src/features/shift-close/close-odometer.ts";
 import { runSyncPass } from "../src/sync/sync-pass.ts";
 import type { SyncBatchRequest, SyncCallResult } from "../src/sync/sync-transport.ts";
 import { attachmentSyncHooks } from "../src/attachments/sync-hooks.ts";
@@ -98,12 +100,14 @@ type Journal = Pick<Harness, "db" | "engine" | "attachments" | "bundle" | "outbo
 /** The real shift opening, incident and change services over one journal, as the app composes them. */
 function stack(journal: Journal) {
   let sequence = 5000;
+  const clock = { t: NOW.getTime() };
+  const now = () => new Date(clock.t);
   const uuid = () => receiptId(sequence++);
   const shiftStore = new ShiftOpenStore(journal.db);
   const shiftOpen = new ShiftOpenService({
     store: shiftStore,
     engine: journal.engine,
-    now: () => NOW,
+    now,
     uuid,
     maps: { prepare: () => Promise.resolve(UNAVAILABLE_MAP) },
     photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
@@ -124,7 +128,7 @@ function stack(journal: Journal) {
     remote,
     dialer: { open: () => Promise.resolve() },
     uuid,
-    now: () => NOW,
+    now,
   });
   const change = new MotorcycleChangeService({
     store: new MotorcycleChangeStore(journal.db),
@@ -132,10 +136,10 @@ function stack(journal: Journal) {
     shiftOpen,
     incidents,
     engine: journal.engine,
-    now: () => NOW,
+    now,
     uuid,
   });
-  return { journal, shiftStore, shiftOpen, incidents, change };
+  return { journal, shiftStore, shiftOpen, incidents, change, clock };
 }
 type Stack = Awaited<ReturnType<typeof environment>>;
 
@@ -180,6 +184,7 @@ async function outboxTypes(s: Stack): Promise<string[]> {
 const DRAFT: ChangeDraft = {
   shiftId: receiptId(1),
   changeEventId: receiptId(2),
+  startedAt: NOW.toISOString(),
   fromCode: "M-03",
   reasonCode: "flat_tire",
   note: "",
@@ -549,3 +554,149 @@ void test("neither event is sent before the opening is settled", async (t) => {
     ["shift.open"],
   );
 });
+
+async function insertClose(s: Stack, shiftId: string, odometer: number) {
+  await s.journal.db.runAtomically([
+    {
+      sql: `INSERT INTO outbox_event (id, type, schema_version, device_time, payload, shift_id, gps,
+        rules_version, catalog_version, manual_capture, voids_event_id, updated_at)
+        VALUES (?, 'shift.close', 1, ?, ?, ?, NULL, 'r', 'c', 1, NULL, ?)`,
+      params: [
+        receiptId(6100),
+        NOW.toISOString(),
+        JSON.stringify({ odometer_km: odometer }),
+        shiftId,
+        NOW.toISOString(),
+      ],
+    },
+  ]);
+}
+async function claimTypes(s: Stack): Promise<string[]> {
+  const selection = await s.journal.attachments.session.selection();
+  const claimed = await s.journal.outbox.claimPending(50, selection);
+  return claimed.map((event) => event.envelope.type);
+}
+async function setStatus(s: Stack, type: string, status: string) {
+  await s.journal.db.runAtomically([
+    { sql: "UPDATE outbox_event SET local_status=? WHERE type=?", params: [status, type] },
+  ]);
+}
+
+void test("a later block of the old motorcycle or a new catalog version does not take capture from the shift", async (t) => {
+  const s = await environment(t);
+  const shiftId = await openShift(s);
+  await fillChange(s, "flat_tire");
+  await s.change.save();
+  await s.shiftStore.saveCatalog({
+    ...CATALOG,
+    version: "v2",
+    motorcycles: [{ ...OLD, isBlocked: true }, NEW],
+    blockedMotorcycles: ["M-03"],
+  });
+  const snapshot = await s.shiftOpen.read();
+  assert.equal(snapshot.gate, null);
+  assert.equal(captureShiftId(snapshot), shiftId);
+  assert.equal((await s.change.read()).canChange, true);
+});
+
+void test("a severe check on the replacement blocks capture like the opening, and the courier can change again", async (t) => {
+  const s = await environment(t);
+  const shiftId = await openShift(s);
+  await fillChange(s, "flat_tire", {
+    checks: [{ item: "brakes", result: "severe", note: "Cracked" }],
+  });
+  await s.change.save();
+  const blocked = await s.shiftOpen.read();
+  assert.equal(blocked.gate, "severe");
+  assert.equal(captureShiftId(blocked), "");
+  assert.equal((await s.change.read()).canChange, true);
+  await fillChange(s, "flat_tire", { toCode: "M-03", fromOdometer: "5100", toOdometer: "12600" });
+  await s.change.save();
+  const cleared = await s.shiftOpen.read();
+  assert.equal(cleared.gate, null);
+  assert.equal(captureShiftId(cleared), shiftId);
+});
+
+void test("a severe_check answer for the change blocks capture", async (t) => {
+  const s = await environment(t);
+  await openShift(s);
+  await fillChange(s, "flat_tire");
+  await s.change.save();
+  const run = verdicts({ "shift.motorcycle_change": ["in_review", "severe_check"] });
+  await syncAll(s, run.transport);
+  assert.equal((await s.shiftOpen.read()).gate, "severe");
+});
+
+void test("the closing odometer is compared with where the motorcycle in use started, in both directions", async (t) => {
+  const s = await environment(t);
+  await openShift(s);
+  const before = (await s.shiftOpen.read()).currentStartKm;
+  assert.equal(isBelowUseStart("6000", before), true);
+  assert.equal(isBelowUseStart("", before), false);
+  await fillChange(s, "flat_tire");
+  await s.change.save();
+  const after = (await s.shiftOpen.read()).currentStartKm;
+  assert.equal(after, 5000);
+  assert.equal(isBelowUseStart("6000", after), false);
+  assert.equal(isBelowUseStart("4999", after), true);
+});
+
+void test("an older unsent report is refused for this breakdown; once sent, the change carries a new report dated after its start", async (t) => {
+  const s = await environment(t);
+  await openShift(s);
+  await s.incidents.refresh();
+  await s.incidents.begin("report");
+  const stale = (await s.incidents.read()).draft?.eventId;
+  assert.ok(stale);
+  await s.incidents.edit("type", INCIDENT_TYPE.current_version_id, stale);
+  await s.incidents.edit("description", "Old unsent report", stale);
+  s.clock.t += 60_000;
+  await fillChange(s, "breakdown");
+  const startedAt = (await s.change.read()).draft?.startedAt;
+  assert.ok(startedAt);
+  await assert.rejects(s.change.save(stale), IncidentError);
+  assert.deepEqual(await outboxTypes(s), ["shift.open"]);
+  await s.incidents.save(stale);
+  await s.incidents.begin("report");
+  const fresh = (await s.incidents.read()).draft?.eventId;
+  assert.ok(fresh);
+  assert.notEqual(fresh, stale);
+  await s.incidents.edit("type", INCIDENT_TYPE.current_version_id, fresh);
+  await s.incidents.edit("description", "Engine died", fresh);
+  await s.change.save(fresh);
+  const [report] = await s.journal.db.query(
+    "SELECT id, device_time FROM outbox_event WHERE type='incident.report' AND id=?",
+    [fresh],
+  );
+  assert.ok(report);
+  assert.ok(String(report.device_time) >= startedAt);
+});
+
+void test("a breakdown with its report chosen but no report draft is refused, and a long note blocks", async (t) => {
+  const s = await environment(t);
+  await openShift(s);
+  await fillChange(s, "breakdown");
+  await assert.rejects(
+    s.change.save(),
+    (error: unknown) => error instanceof ChangeError && error.code === "invalid",
+  );
+  assert.deepEqual(await outboxTypes(s), ["shift.open"]);
+  const long = { ...DRAFT, note: "x".repeat(501) };
+  assert.equal(stepIssue("reason", { ...INPUT, draft: long }), "noteLong");
+  const limit = { ...DRAFT, note: "x".repeat(500) };
+  assert.equal(stepIssue("reason", { ...INPUT, draft: limit }), null);
+});
+
+for (const status of ["in_review", "rejected"]) {
+  void test("a pending change holds the close; once " + status + " the close goes", async (t) => {
+    const s = await environment(t);
+    const shiftId = await openShift(s);
+    await fillChange(s, "flat_tire");
+    await s.change.save();
+    await setStatus(s, "shift.open", "sent");
+    await insertClose(s, shiftId, 5300);
+    assert.deepEqual(await claimTypes(s), ["shift.motorcycle_change"]);
+    await setStatus(s, "shift.motorcycle_change", status);
+    assert.deepEqual(await claimTypes(s), ["shift.close"]);
+  });
+}

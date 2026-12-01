@@ -321,20 +321,7 @@ export class IncidentService {
     this.#publish();
   }
   save = (expected?: string): Promise<void> =>
-    this.#queue(
-      (identity, id) =>
-        this.#context(identity, id, async ({ draft, guards, fence }) => {
-          await this.deps.engine.enqueue(incidentEvent(draft), [
-            ...this.deps.store.saveStatements(draft, guards),
-            ...this.deps.attachments.store.bindingStatements({
-              eventId: draft.eventId,
-              evidenceIds: draft.evidence.map((photo) => photo.id),
-              fence,
-            }),
-          ]);
-        }),
-      expected,
-    );
+    this.saveWith({ statements: [] }, undefined, expected);
   /**
    * Saves the selected report in the SAME local transaction as other statements (#389: the
    * breakdown report is stored with the motorcycle change). The report is inserted first and the
@@ -342,14 +329,18 @@ export class IncidentService {
    * Each event keeps its own server result.
    */
   saveWith = (
-    companion: { readonly statements: readonly SqlStatement[] },
-    resourceRef: ResourceRef,
+    companion: { readonly statements: readonly SqlStatement[]; readonly notBefore?: string },
+    resourceRef: ResourceRef | undefined,
     expected?: string,
   ): Promise<void> =>
     this.#queue(
       (identity, id) =>
         this.#context(identity, id, async ({ draft, guards, fence }) => {
-          if (draft.kind !== "report") throw new IncidentError("type_required");
+          if (resourceRef !== undefined && draft.kind !== "report")
+            throw new IncidentError("type_required");
+          // An older unsent draft is not about this breakdown (its time is immutable): send it first.
+          if (companion.notBefore !== undefined && draft.deviceTime < companion.notBefore)
+            throw new IncidentError("stale_draft");
           await this.deps.engine.enqueue(incidentEvent(draft, resourceRef), [
             ...this.deps.store.saveStatements(draft, guards),
             ...this.deps.attachments.store.bindingStatements({

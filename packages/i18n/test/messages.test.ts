@@ -332,6 +332,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["mobile.unlock.passwordRequired", ["count"]],
   ["mobile.unlock.pinProgress", ["count"]],
   ["mobile.unlock.wrongPin", ["count"]],
+  ["motoChange.close.hint", ["code"]],
   ["motoChange.field.fromKm", ["code"]],
   ["motoChange.field.toKm", ["code"]],
   ["motoChange.motorcycle.hint", ["code"]],

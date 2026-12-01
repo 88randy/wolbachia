@@ -26,6 +26,11 @@ const LATEST_CHANGE = (
 ) => `(SELECT CAST(json_extract(ch.payload,'$.${field}') AS TEXT)
   FROM outbox_event ch WHERE ch.type='shift.motorcycle_change' AND ch.shift_id=e.shift_id
   AND ch.local_status<>'rejected' ORDER BY ch.seq DESC LIMIT 1)`;
+/** "1" when the latest non-rejected change has a severe check or the server answered `severe_check`. */
+const CHANGE_SEVERE = `(SELECT CASE WHEN ch.result_code='severe_check' OR EXISTS(SELECT 1
+  FROM json_each(ch.payload,'$.to_checks') c WHERE json_extract(c.value,'$.result')='severe')
+  THEN '1' ELSE '0' END FROM outbox_event ch WHERE ch.type='shift.motorcycle_change'
+  AND ch.shift_id=e.shift_id AND ch.local_status<>'rejected' ORDER BY ch.seq DESC LIMIT 1)`;
 const FACTS = [
   ["s.draft", "shift_draft"],
   ["s.opening_event_id", "state_opening_id"],
@@ -40,6 +45,7 @@ const FACTS = [
   [RECOVERY_CLOSE, "recovery_close_id"],
   [LATEST_CHANGE("to_motorcycle_code"), "changed_motorcycle"],
   [LATEST_CHANGE("to_odometer_km"), "changed_odometer"],
+  [CHANGE_SEVERE, "changed_severe"],
   [
     "(SELECT device_time FROM outbox_event closing WHERE closing.type='shift.close' AND closing.shift_id=e.shift_id ORDER BY closing.seq LIMIT 1)",
     "locally_closed_at",
@@ -59,6 +65,8 @@ export interface ShiftGateFacts extends StoredShift {
   readonly changedMotorcycle: string | null;
   /** Starting odometer the courier entered for that replacement. */
   readonly changedOdometer: string | null;
+  /** The replacement has a severe check: it blocks capture like a severe opening. */
+  readonly hasSevereChange: boolean;
 }
 /** One durable read supplies both the existing gate's inputs and their original CAS guard. */
 export async function readShiftGateFacts(db: SqlExecutor): Promise<ShiftGateFacts> {
@@ -75,6 +83,7 @@ export async function readShiftGateFacts(db: SqlExecutor): Promise<ShiftGateFact
     locallyClosedAt: readOptionalText(row, "locally_closed_at"),
     changedMotorcycle: readOptionalText(row, "changed_motorcycle"),
     changedOdometer: readOptionalText(row, "changed_odometer"),
+    hasSevereChange: readOptionalText(row, "changed_severe") === "1",
     recoveryShift: recoveryShift(row),
     ...recoveryGuards(row),
   };

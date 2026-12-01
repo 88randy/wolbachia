@@ -44,6 +44,8 @@ export interface ShiftSnapshot extends StoredShift {
   readonly currentMotorcycle: string;
   /** Odometer the motorcycle in use started this use with (NaN while no draft exists). */
   readonly currentStartKm: number;
+  /** The latest local change has a severe check: capture is blocked, but another change is allowed. */
+  readonly hasSevereChange?: boolean;
 }
 function outcomeGate(opening: OutboxEvent | null, gate: Gate | null): Gate | null {
   if (opening?.status === "rejected") return "rejected";
@@ -52,6 +54,9 @@ function outcomeGate(opening: OutboxEvent | null, gate: Gate | null): Gate | nul
 }
 function draftGate(draft: OpenShiftDraft | null, facts: Omit<GateInput, "draft">): Gate | null {
   return draft === null ? null : departureGate({ draft, ...facts });
+}
+function changeGate(facts: ShiftGateFacts, gate: Gate | null): Gate | null {
+  return gate === null && facts.hasSevereChange ? "severe" : gate;
 }
 interface GuardedShift {
   readonly snapshot: ShiftSnapshot;
@@ -62,7 +67,9 @@ interface GuardedShift {
 function snapshotGate(facts: ShiftGateFacts): Gate | null {
   if (facts.recoveryShift !== null) return "recover";
   if (facts.locallyClosedAt) return "closed";
-  return outcomeGate(facts.opening, draftGate(facts.draft, facts));
+  const opened = facts.opening !== null;
+  const gate = outcomeGate(facts.opening, draftGate(facts.draft, { ...facts, isOpened: opened }));
+  return changeGate(facts, gate);
 }
 /** The motorcycle in use now and the odometer its use started with (a change replaces the opening values). */
 function currentUse(facts: ShiftGateFacts) {

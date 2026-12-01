@@ -44,14 +44,14 @@ decisions 184 and 185). This feature only consumes it.
 
 ## Criterion to test
 
-| Criterion | Test (`test/motorcycle-change*.test.ts`) |
-| --- | --- |
-| Other needs a note; same motorcycle; odometer decrease | "a complete draft passes..." |
-| Payload equals the backend serializer | "the event payload is exactly..." |
-| Reasons and ids from the snapshot | "the downloaded snapshot supplies..." |
-| Offline enqueue, client UUID, no duplicate | "a change is saved offline..." |
-| Restart mid-draft | "a draft survives a restart..." |
-| Breakdown sends both events atomically | "a breakdown stores the change and the report..." and the two atomicity tests |
-| Each event has its own result | "each event keeps its own result", "a rejected change...", "the report may be rejected..." |
-| Attribution after the change | "after the change the shift, fuel baseline..." |
-| Results to i18n | `motorcycle-change-ui.test.ts` |
+| Criterion                                              | Test (`test/motorcycle-change*.test.ts`)                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Other needs a note; same motorcycle; odometer decrease | "a complete draft passes..."                                                               |
+| Payload equals the backend serializer                  | "the event payload is exactly..."                                                          |
+| Reasons and ids from the snapshot                      | "the downloaded snapshot supplies..."                                                      |
+| Offline enqueue, client UUID, no duplicate             | "a change is saved offline..."                                                             |
+| Restart mid-draft                                      | "a draft survives a restart..."                                                            |
+| Breakdown sends both events atomically                 | "a breakdown stores the change and the report..." and the two atomicity tests              |
+| Each event has its own result                          | "each event keeps its own result", "a rejected change...", "the report may be rejected..." |
+| Attribution after the change                           | "after the change the shift, fuel baseline..."                                             |
+| Results to i18n                                        | `motorcycle-change-ui.test.ts`                                                             |
