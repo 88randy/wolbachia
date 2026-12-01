@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { MessageKey } from "@wolbachia/i18n";
@@ -9,7 +9,7 @@ import type { AllocationScope } from "./allocation-query";
 import type { IntentDraft, ReviseDraft } from "./allocation-intent";
 import type { DeliveredLine } from "./delivery-compare";
 
-export type ScanState = "idle" | "loading" | "notFound" | "duplicate" | "piece" | "failed";
+export type ScanState = "idle" | "loading" | "notFound" | "duplicate" | "failed";
 interface Context {
   courierId: string;
   date: string;
@@ -23,24 +23,32 @@ async function scanOutcome(
 ): Promise<{ state: ScanState; line?: DeliveredLine }> {
   const lot = await findLot(scope, request.code, signal);
   if (!lot) return { state: "notFound" };
-  if (lot.supply_version.identity_kind === "piece") return { state: "piece" };
-  if (request.lines.some((line) => line.lotId === lot.id)) return { state: "duplicate" };
+  const isPieceTracked = lot.supply_version.identity_kind === "piece";
+  if (!isPieceTracked && request.lines.some((line) => line.lotId === lot.id))
+    return { state: "duplicate" };
   const line = {
     key: crypto.randomUUID(),
     lotId: lot.id,
     lotCode: lot.code,
     supplyVersionId: lot.supply_version_id,
-    quantity: "",
+    quantity: isPieceTracked ? "1" : "",
+    isPieceTracked,
+    pieceId: null,
   };
   return { state: "idle", line };
 }
 
 function assignmentBlockers(originId: string, lines: readonly DeliveredLine[]): MessageKey[] {
   const hasBadQuantity = lines.some((line) => (quantityUnits(line.quantity) ?? 0n) === 0n);
+  const hasMissingPiece = lines.some((line) => line.isPieceTracked && !line.pieceId);
+  const pieceIds = lines.flatMap((line) => (line.pieceId ? [line.pieceId] : []));
+  const hasDuplicatePiece = new Set(pieceIds).size !== pieceIds.length;
   return [
     ...(originId === "" ? (["allocation.assignment.blockerOrigin"] as const) : []),
     ...(lines.length === 0 ? (["allocation.assignment.blockerLines"] as const) : []),
     ...(hasBadQuantity ? (["allocation.assignment.blockerQuantity"] as const) : []),
+    ...(hasMissingPiece ? (["allocation.piece.required"] as const) : []),
+    ...(hasDuplicatePiece ? (["allocation.piece.duplicate"] as const) : []),
   ];
 }
 
@@ -55,7 +63,7 @@ function assignDraft(context: Context, originId: string, lines: readonly Deliver
       lines: lines.map((line) => ({
         id: line.key,
         lot_id: line.lotId,
-        piece_id: null,
+        piece_id: line.pieceId ?? null,
         unit_version_id: line.supplyVersionId,
         quantity: line.quantity,
       })),
@@ -77,7 +85,7 @@ function reviseDraftOf(
         id: crypto.randomUUID(), // every revision writes new rows: a line id is never reused
 
         lot_id: line.lotId,
-        piece_id: null,
+        piece_id: line.pieceId ?? null,
         unit_version_id: line.supplyVersionId,
         quantity: line.quantity,
       })),
@@ -111,25 +119,58 @@ function useScan(
   return { scan, addLot };
 }
 
-/** Delivery scans resolve a human lot code in the scoped collection and add one line per lot. */
-export function useAssignmentDraft(scope: AllocationScope, context: Context) {
-  const [lines, setLines] = useState<DeliveredLine[]>([]);
-  const [originId, setOriginId] = useState("");
-  const { scan, addLot } = useScan(scope, lines, setLines);
-  const blockers = assignmentBlockers(originId, lines);
+function useEditedLines() {
+  const [lines, replaceLines] = useState<DeliveredLine[]>([]);
+  const isDirty = useRef(false);
+  const setLines: Dispatch<SetStateAction<DeliveredLine[]>> = (next) => {
+    isDirty.current = true;
+    replaceLines(next);
+  };
+  const hydrateLines = (next: DeliveredLine[]) => {
+    isDirty.current = false;
+    replaceLines(next);
+  };
+  return { lines, setLines, hydrateLines, hasEdits: isDirty.current };
+}
+
+function useDraftLines() {
+  const capture = useEditedLines();
+  const { setLines } = capture;
   const setQuantity = (key: string, quantity: string) => {
     setLines((current) => current.map((line) => (line.key === key ? { ...line, quantity } : line)));
   };
   const removeLine = (key: string) => {
     setLines((current) => current.filter((line) => line.key !== key));
   };
-  /** Start editing a saved plan: its lines and origin become the draft. */
+  const setPiece = (key: string, pieceId: string, supplyVersionId: string) => {
+    setLines((current) =>
+      current.map((line) => (line.key === key ? { ...line, pieceId, supplyVersionId } : line)),
+    );
+  };
+  return { ...capture, setQuantity, removeLine, setPiece };
+}
+/** Delivery scans resolve a lot code and retain exactly one identity per piece line. */
+export function useAssignmentDraft(scope: AllocationScope, context: Context) {
+  const capture = useDraftLines();
+  const { lines, setLines } = capture;
+  const [originId, changeOriginId] = useState("");
+  const scan = useScan(scope, lines, setLines);
+  const blockers = assignmentBlockers(originId, lines);
+  const setOriginId = (next: string) => {
+    changeOriginId(next);
+    setLines((current) => current.map((line) => ({ ...line, pieceId: null })));
+  };
   const hydrate = (saved: { origin_id: string }, next: DeliveredLine[]) => {
-    setOriginId(saved.origin_id);
-    setLines(next);
+    changeOriginId(saved.origin_id);
+    capture.hydrateLines(next);
   };
   return {
-    ...{ lines, originId, scan, blockers, addLot, setOriginId, setQuantity, removeLine, hydrate },
+    ...capture,
+    ...scan,
+    originId,
+    blockers,
+    setOriginId,
+    hydrate,
     draft: () => (blockers.length > 0 ? null : assignDraft(context, originId, lines)),
     revision: (saved: { id: string; revision: number }) =>
       blockers.length > 0 ? null : reviseDraftOf(saved, lines),

@@ -5,8 +5,9 @@ import type { Schemas } from "@wolbachia/api-client";
 import { useLanguage } from "../../i18n/use-language";
 import { formatInventoryQuantity } from "../format-inventory-quantity";
 import { NO_NAME } from "../../lookups/use-reference-names";
-import type { DeliveryRow } from "./delivery-compare";
+import type { DeliveryRow, DeliveredLine } from "./delivery-compare";
 import styles from "../inventory.module.css";
+import { ScrollRegion } from "../../ui/ScrollRegion";
 
 const STATE_KEYS: Record<DeliveryRow["state"], MessageKey> = {
   complete: "allocation.assignment.stateComplete",
@@ -16,20 +17,34 @@ const STATE_KEYS: Record<DeliveryRow["state"], MessageKey> = {
   invalid: "allocation.assignment.stateInvalid",
 };
 type Lots = readonly Schemas["Lot"][] | undefined;
+interface DeliveryTableProps {
+  rows: readonly DeliveryRow[];
+  lots: Lots;
+  lines: readonly DeliveredLine[];
+}
 
-function materialLabel(lots: Lots, supplyVersionId: string) {
-  const lot = lots?.find((item) => item.supply_version_id === supplyVersionId);
+function materialLabel(lots: Lots, supplyVersionId: string, lines: readonly DeliveredLine[]) {
+  const lotId = lines.find((line) => line.supplyVersionId === supplyVersionId)?.lotId;
+  const lot = lots?.find((item) => item.id === lotId || item.supply_version_id === supplyVersionId);
   return lot?.supply_version.label ?? NO_NAME;
 }
 
-function DeliveryLine({ row, lots }: { row: DeliveryRow; lots: Lots }) {
+function DeliveryLine({
+  row,
+  lots,
+  lines,
+}: {
+  row: DeliveryRow;
+  lots: Lots;
+  lines: readonly DeliveredLine[];
+}) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const format = (value: string) => formatInventoryQuantity(value, language);
   const Icon = row.state === "complete" ? Check : AlertTriangle;
   return (
     <tr>
-      <th scope="row">{materialLabel(lots, row.supplyVersionId)}</th>
+      <th scope="row">{materialLabel(lots, row.supplyVersionId, lines)}</th>
       <td className={styles.number}>{row.suggested === null ? "—" : format(row.suggested)}</td>
       <td className={styles.number}>{format(row.delivered || "0")}</td>
       <td className={styles.nowrap}>
@@ -40,10 +55,10 @@ function DeliveryLine({ row, lots }: { row: DeliveryRow; lots: Lots }) {
 }
 
 /** Suggested vs delivered per material; each state has an icon and text, never color alone. */
-export function DeliveryTable({ rows, lots }: { rows: readonly DeliveryRow[]; lots: Lots }) {
+export function DeliveryTable({ rows, lots, lines }: DeliveryTableProps) {
   const { t } = useTranslation();
   return (
-    <div className={styles.scrollX}>
+    <ScrollRegion className={styles.scrollX} label={t("allocation.assignment.deliveryCaption")}>
       <table className={styles.matrix}>
         <caption>{t("allocation.assignment.deliveryCaption")}</caption>
         <thead>
@@ -56,10 +71,10 @@ export function DeliveryTable({ rows, lots }: { rows: readonly DeliveryRow[]; lo
         </thead>
         <tbody>
           {rows.map((row) => (
-            <DeliveryLine key={row.supplyVersionId} row={row} lots={lots} />
+            <DeliveryLine key={row.supplyVersionId} row={row} lots={lots} lines={lines} />
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }

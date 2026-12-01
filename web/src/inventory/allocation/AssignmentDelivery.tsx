@@ -5,6 +5,7 @@ import { Combobox } from "../../ui/Combobox";
 import { LineItemEditor } from "../line-items/LineItemEditor";
 import type { LineChoice } from "../line-items/LineItemEditor";
 import { LotAdder } from "./LotAdder";
+import { AssignmentPieceLine } from "./AssignmentPieceLine";
 import type { AssignmentDraft } from "./use-assignment-draft";
 
 function OriginPicker({
@@ -77,10 +78,15 @@ export function AssignmentDelivery(props: {
         description={t("allocation.assignment.sectionLotsHint")}
       >
         <LotAdder lots={lots} draft={draft} />
-        {draft.lines.length > 0 && (
+        {draft.lines
+          .filter((line) => line.isPieceTracked)
+          .map((line) => (
+            <AssignmentPieceLine key={line.key} line={line} draft={draft} />
+          ))}
+        {draft.lines.some((line) => !line.isPieceTracked) && (
           <LineItemEditor
             idPrefix="delivery-line"
-            items={draft.lines}
+            items={draft.lines.filter((line) => !line.isPieceTracked)}
             choices={choices}
             showAvailable={false}
             isLotFixed

@@ -9,6 +9,7 @@ import type { VoidResult } from "./submit-void";
 import type { VoidLimits } from "./void-limits";
 
 export interface VoidDialogProps {
+  reasonPolicy?: "catalog" | "required-note";
   /** Code or name of the record, shown in the title ("Void OV-010"). */
   record: string;
   /** From `useVoidLimits()` (the server's values in `GET /me/`). */
@@ -45,11 +46,12 @@ function keepOpenWhileBusy(dialog: HTMLDialogElement, isBusy: boolean, onCancel:
  * button that opened it. It starts on Cancel; Escape and Cancel give up, unless a
  * request is in flight. Nothing here deletes anything: the server stores who, when and why.
  */
-export function VoidDialog({ record, limits, submit, onVoided, onCancel }: VoidDialogProps) {
+export function VoidDialog(props: VoidDialogProps) {
+  const { record, limits, submit, onVoided, onCancel, reasonPolicy } = props;
   const { t } = useTranslation();
   const titleId = useId();
   const dialogRef = useModalDialog("[data-void-cancel]");
-  const form = useVoidForm({ limits, submit, onVoided });
+  const form = useVoidForm({ limits, submit, onVoided, reasonPolicy });
   return (
     <dialog
       ref={dialogRef}

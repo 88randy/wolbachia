@@ -76,6 +76,12 @@
   box-shadow: 0 0 0 var(--web-focus-ring-halo-spread) var(--web-focus-ring-halo-color);
 }
 
+.textarea[readonly],
+.select[data-capture-locked="true"] {
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+}
+
 .invalid {
   border-color: var(--color-status-critical-fg);
   background: var(--color-status-critical-bg);

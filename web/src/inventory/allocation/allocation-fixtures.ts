@@ -65,6 +65,7 @@ export function reconciliation(
     revision: 3,
     frame_id: RECON_ID,
     discrepancy_id: DISCREPANCY_ID,
+    discrepancy_code: "SD-10700000000040008000000000000002",
     justification_ids: [],
     frame: { assignment_id: RECON_ID, lines: lines.map(frameLine) },
     assignment: assignment(),

@@ -1,4 +1,4 @@
-/* eslint jsx-a11y/no-noninteractive-tabindex: ["error", {"roles": ["region"]}] -- Named scroll regions must be keyboard-scrollable (WCAG 2.1.1). */
+import { ScrollRegion } from "../ui/ScrollRegion";
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import utilities from "../styles/utilities.module.css";
 import { DataTableHead } from "./DataTableHead";
@@ -25,7 +25,7 @@ export function DataTableGrid<TRow extends RowData>(props: DataTableGridProps<TR
   const { caption, table, columns, controller, selection } = props;
   const selectAll = useSelectAll(table);
   return (
-    <div className={styles.scroll} role="region" tabIndex={0} aria-label={caption}>
+    <ScrollRegion className={styles.scroll} label={caption}>
       <table className={styles.table}>
         <caption className={utilities.srOnly}>{caption}</caption>
         <DataTableHead
@@ -36,6 +36,6 @@ export function DataTableGrid<TRow extends RowData>(props: DataTableGridProps<TR
         />
         <DataTableBody {...props} />
       </table>
-    </div>
+    </ScrollRegion>
   );
 }

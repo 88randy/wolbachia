@@ -1,5 +1,6 @@
 import type { AreaCatalog } from "../area.ts";
 export const inventory = {
+  "inventory.source.writeOffVoid": "Anulación de baja",
   "inventory.context.invalidTitle": "Contexto de custodia no válido",
   "inventory.context.invalid":
     "Verifica el enlace de la ubicación o vuelve a la página anterior. No se usará la ubicación de admisión.",

@@ -67,8 +67,7 @@ function FormBody(props: {
 
 function Summary({ panel }: { panel: AssignmentPanelState }) {
   const { t } = useTranslation();
-  const rows = compareDelivery(
-    panel.suggestion.data,
+  const lines =
     panel.saved && !panel.isEditable
       ? panel.saved.lines.map((line) => ({
           key: line.id,
@@ -77,15 +76,15 @@ function Summary({ panel }: { panel: AssignmentPanelState }) {
           supplyVersionId: line.unit_version_id,
           quantity: line.quantity,
         }))
-      : panel.draft.lines,
-  );
+      : panel.draft.lines;
+  const rows = compareDelivery(panel.suggestion.data, lines);
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <Card title={t("allocation.assignment.summaryTitle")} headingLevel={2}>
         <div className="flex min-w-0 flex-col gap-4" aria-busy={panel.suggestion.isFetching}>
           <SuggestionNotice suggestion={panel.suggestion} />
           {rows.length > 0 ? (
-            <DeliveryTable rows={rows} lots={panel.lots.data} />
+            <DeliveryTable rows={rows} lots={panel.lots.data} lines={lines} />
           ) : (
             <p className="m-0 text-sm text-ink-2">{t("allocation.assignment.summaryEmpty")}</p>
           )}

@@ -71,6 +71,24 @@ test("a balanced line has no corrective actions", async () => {
   expect(screen.queryByRole("button", { name: "Justificar" })).toBeNull();
 });
 
+test("Open discrepancy uses the exact human code, including a closed record", async () => {
+  const user = userEvent.setup();
+  const { app } = await openInventory({
+    path: "/inventory/reconciliations",
+    me: allocationMe(["inventory.reconcile", "discrepancy.read"]),
+    routes: routes(),
+  });
+  const rows = await screen.findAllByRole("row");
+  const difference = rows.find((row) => /\+2/.test(row.textContent));
+  await openRowMenu(user, difference as HTMLElement);
+  await user.click(await screen.findByRole("menuitem", { name: "Abrir diferencia" }));
+  await waitFor(() => {
+    expect(app.router.state.location.pathname).toBe(
+      "/inventory/discrepancies/SD-10700000000040008000000000000002",
+    );
+  });
+});
+
 test("justify prepares then executes with the revision the user saw, and keeps the explicit retry", async () => {
   const user = userEvent.setup();
   const { api } = await openInventory({

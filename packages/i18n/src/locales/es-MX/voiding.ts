@@ -10,6 +10,8 @@ export const voiding = {
   "voiding.dialog.placeholder": "Selecciona un motivo",
   "voiding.dialog.loading": "Cargando motivos…",
   "voiding.dialog.retry": "Reintentar",
+  "voiding.dialog.retryOriginal":
+    "El motivo y el detalle están bloqueados. Reintentar enviará el motivo y el detalle originales.",
   "voiding.dialog.required": "obligatorio",
   "voiding.dialog.minHelp": "Escribe al menos {min} caracteres para que el motivo sirva después.",
   "voiding.dialog.counterBelow": "{count} de {min} caracteres mínimos",

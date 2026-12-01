@@ -7,7 +7,7 @@ import type { VoidForm } from "./use-void-form";
 
 type FieldState = Pick<
   VoidForm,
-  "reason" | "setReason" | "count" | "minLength" | "maxLength" | "reasonError"
+  "reason" | "setReason" | "count" | "minLength" | "maxLength" | "reasonError" | "isCaptureLocked"
 >;
 
 /** Focus the conditional textarea when it appears or receives a field error. */
@@ -67,6 +67,7 @@ export function VoidReasonField(props: FieldState) {
         id={id}
         className={classNames(styles.textarea, reasonError !== undefined && styles.invalid)}
         value={reason}
+        readOnly={props.isCaptureLocked}
         rows={4}
         maxLength={maxLength}
         required

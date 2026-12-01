@@ -11,6 +11,8 @@ export const voiding: Record<keyof typeof source, string> = {
   "voiding.dialog.placeholder": "Select a reason",
   "voiding.dialog.loading": "Loading reasons…",
   "voiding.dialog.retry": "Retry",
+  "voiding.dialog.retryOriginal":
+    "The reason and details are locked. Retrying will send the original reason and details.",
   "voiding.dialog.required": "required",
   "voiding.dialog.minHelp": "Write at least {min} characters so the reason is useful later.",
   "voiding.dialog.counterBelow": "{count} of {min} minimum characters",

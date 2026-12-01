@@ -77,9 +77,19 @@ const inventoryRoutes = [
     permission: "discrepancy.read",
     component: W14Page,
   }),
-  inventoryRoute("/inventory/discrepancies/$code", {
-    permission: "discrepancy.read",
+  createRoute({
+    getParentRoute: () => inventoryLayout,
+    path: "/inventory/discrepancies/$code",
+    validateSearch: tableSearchSchema,
+    beforeLoad: ({ context, params }) => {
+      requirePermission(
+        "inventory",
+        context.me,
+        params.code.startsWith("SD-") ? "inventory.reconcile" : "discrepancy.read",
+      );
+    },
     component: W14Page,
+    errorComponent: AreaErrorState,
   }),
   inventoryRoute("/inventory/assignments", {
     crumb: "allocation.assignment.title",

@@ -22,8 +22,9 @@ export function VoidReasonSelect({ form }: { form: VoidForm }) {
         className={styles.select}
         value={form.reasonCode}
         required
-        disabled={form.isCatalogBlocked}
-        aria-disabled={form.isBusy || form.isCatalogBlocked}
+        disabled={form.isCatalogBlocked || form.isCaptureLocked}
+        aria-disabled={form.isBusy || form.isCatalogBlocked || form.isCaptureLocked}
+        data-capture-locked={form.isCaptureLocked || undefined}
         aria-invalid={form.hasSelectionError || undefined}
         aria-describedby={form.hasSelectionError ? `${id}-error` : undefined}
       >

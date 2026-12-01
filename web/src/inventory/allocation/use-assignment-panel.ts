@@ -45,12 +45,12 @@ function useHydration(
   lots: readonly Schemas["Lot"][] | undefined,
   draft: ReturnType<typeof useAssignmentDraft>,
 ) {
-  const done = useRef("");
+  const done = useRef<{ id: string; revision: number } | null>(null);
   useEffect(() => {
     if (!saved || !lots) return;
-    const key = `${saved.id}:${String(saved.revision)}`;
-    if (done.current === key) return;
-    done.current = key;
+    const sameAssignment = done.current?.id === saved.id;
+    if (sameAssignment && (done.current?.revision === saved.revision || draft.hasEdits)) return;
+    done.current = { id: saved.id, revision: saved.revision };
     draft.hydrate(
       saved,
       saved.lines.map((line) => ({
@@ -58,6 +58,8 @@ function useHydration(
         lotId: line.lot_id,
         lotCode: lots.find((lot) => lot.id === line.lot_id)?.code ?? "",
         supplyVersionId: line.unit_version_id,
+        pieceId: line.piece_id,
+        isPieceTracked: line.piece_id !== null,
         quantity: line.quantity.replace(/\.?0+$/, ""),
       })),
     );

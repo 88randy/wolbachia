@@ -7,6 +7,8 @@ export interface DeliveredLine {
   lotCode: string;
   supplyVersionId: string;
   quantity: string;
+  pieceId?: string | null;
+  isPieceTracked?: boolean;
 }
 export type DeliveryState = "complete" | "short" | "over" | "unsuggested" | "invalid";
 export interface DeliveryRow {
