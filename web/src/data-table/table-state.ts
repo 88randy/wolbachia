@@ -163,7 +163,9 @@ export function patchForFilter(key: string, value: string | undefined): SearchPa
 }
 
 export function patchForClearFilters(config: TableQueryConfig): SearchPatch {
-  const cleared = Object.fromEntries(config.filters.map((filter) => [filter.key, undefined]));
+  const cleared = Object.fromEntries(
+    config.filters.filter((filter) => !filter.locked).map((filter) => [filter.key, undefined]),
+  );
   return { ...FIRST_PAGE, ...cleared };
 }
 

@@ -41,6 +41,12 @@ function periodFields(translate: (key: PeriodLabel) => string) {
   ] as const;
 }
 
+const isFiltered = (filters: DashboardFilters) =>
+  filters.period !== W54_PERIOD ||
+  filters.granularity !== "week" ||
+  filters.center !== "" ||
+  filters.quadrant !== "";
+
 export function useW54FilterFields(
   filters: DashboardFilters,
   change: (next: DashboardFilters) => void,
@@ -67,5 +73,5 @@ export function useW54FilterFields(
   const clear = () => {
     change({ period: W54_PERIOD, granularity: "week", center: "", quadrant: "" });
   };
-  return { choices, set, clear, fields: visibleFields };
+  return { choices, set, clear, hasActiveFilters: isFiltered(filters), fields: visibleFields };
 }

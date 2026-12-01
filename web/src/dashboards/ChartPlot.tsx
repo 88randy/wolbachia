@@ -32,6 +32,8 @@ interface ChartPlotProps {
   ariaLabel: string;
   connectNulls?: boolean;
   referenceValue?: number;
+  /** Translated name of the dashed reference line. */
+  referenceLabel?: string;
 }
 
 const AXIS_HEIGHT = 280;
@@ -90,6 +92,11 @@ export function ChartPlot(props: ChartPlotProps) {
             y={props.referenceValue}
             stroke="var(--web-chart-axis)"
             strokeDasharray="5 4"
+            label={{
+              value: props.referenceLabel,
+              position: "insideTopRight",
+              fill: "var(--color-text-secondary)",
+            }}
           />
         )}
         {kind === "line" && bandKey !== null && (

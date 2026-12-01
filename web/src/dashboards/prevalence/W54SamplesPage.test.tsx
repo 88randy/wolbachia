@@ -91,7 +91,7 @@ test("sample details return keyboard focus and scope loss removes their rows and
     "GET /api/v1/wolbachia-samples/": page([SAMPLE]),
   });
   const app = await renderApp({
-    path: `/samples?cohort_status=unreceived&center=${CENTER}`,
+    path: `/samples?cohort_status=unreceived&date_from=2026-11-02&date_to=2026-11-08&center=${CENTER}`,
     language: "en",
     fetch: api.fetch,
   });
@@ -123,4 +123,41 @@ test("sample details return keyboard focus and scope loss removes their rows and
     expect(screen.queryByText(SAMPLE.code)).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+test("a direct visit without a period asks for one and sends no request", async () => {
+  const api = createFakeApi({
+    "GET /api/v1/me/": Response.json(ME),
+    "GET /api/v1/wolbachia-samples/": page([SAMPLE]),
+  });
+  await renderApp({ path: "/samples?cohort_status=positive", language: "en", fetch: api.fetch });
+  await screen.findByText(/Choose a period/);
+  expect(screen.queryByRole("table", { name: "Prevalence samples" })).toBeNull();
+  expect(api.requests.some(({ path }) => path.includes("wolbachia-samples"))).toBe(false);
+});
+
+test("the period and dashboard are not removable and the 366-day rule is a readable error", async () => {
+  const api = createFakeApi({
+    "GET /api/v1/me/": Response.json(ME),
+    "GET /api/v1/wolbachia-samples/": () =>
+      Response.json(
+        {
+          code: "validation_error",
+          detail: "x",
+          fields: { date_to: [{ code: "range_too_long", params: {} }] },
+        },
+        { status: 400 },
+      ),
+  });
+  await renderApp({
+    path: "/samples?dashboard=prevalence&date_from=2020-01-01&date_to=2026-11-08",
+    language: "en",
+    fetch: api.fetch,
+  });
+  await screen.findByText(/maximum is 366 days/);
+  const chips = screen.getByRole("list", { name: "Active filters" });
+  expect(within(chips).getAllByText(/Period/)).toHaveLength(2);
+  expect(within(chips).queryByRole("button")).toBeNull();
+  expect(within(chips).queryByText(/Prevalence samples/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
 });

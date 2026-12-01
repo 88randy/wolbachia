@@ -22,7 +22,9 @@ export function FilterDateRange({ from, to, controller }: FilterDateRangeProps) 
     from: dateOfFilter(controller.state.filters[from.key]),
     to: dateOfFilter(controller.state.filters[to.key], to.dateFormat === "datetime"),
   };
+  const locked = from.locked === true;
   const apply = (range: DateRange | undefined) => {
+    if (locked && !(range?.from && range.to)) return;
     const patch = {
       [from.key]: range?.from ? filterValueOfDate(range.from, from, "start", timeZone) : undefined,
       [to.key]: range?.to ? filterValueOfDate(range.to, to, "end", timeZone) : undefined,
@@ -41,7 +43,7 @@ export function FilterDateRange({ from, to, controller }: FilterDateRangeProps) 
         onSelect={apply}
         className="self-center rounded-lg border border-line bg-surface p-2"
       />
-      {(selected.from ?? selected.to) && (
+      {!locked && (selected.from ?? selected.to) && (
         <button
           type="button"
           className="self-start text-[13px] font-semibold text-action-strong hover:underline"

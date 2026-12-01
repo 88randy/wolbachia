@@ -19,6 +19,8 @@ export const errors = {
     "No tienes permiso para hacer esto. Pídele acceso a tu supervisor.",
   "errors.api.blocked": "Esta acción está bloqueada por ahora. Quien puede desbloquearla: {role}.",
   "errors.api.sessionRevoked": "Tu sesión terminó. Inicia sesión de nuevo para continuar.",
+  "errors.api.rangeTooLong":
+    "El periodo es demasiado largo: el máximo es de 366 días. Acorta las fechas de inicio y fin.",
   "errors.api.rateLimited":
     "Hiciste muchas solicitudes seguidas. Espera un momento e inténtalo de nuevo.",
   "errors.api.serverError":

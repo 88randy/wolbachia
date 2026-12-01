@@ -33,6 +33,8 @@ interface LabListScreenProps<Row extends RowData> {
   /** The "⋯" menu of the row. */
   rowActions?: (row: Row) => ReactNode;
   actions?: ReactNode;
+  /** A node replaces the table (and `options` must be disabled) while the filters are not queryable. */
+  gate?: (state: TableState) => ReactNode;
 }
 
 /** The first cell of a row opens its detail; it is a real button (keyboard and screen readers). */
@@ -66,6 +68,8 @@ function useRowDetail<Row extends RowData>(
 ) {
   const [detail, setDetail] = useState<LabDetail | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
+  // Memoized on purpose: this screen re-renders on every query/sheet change while its props stay
+  // the same, and rebuilt columns would remount the opener button and lose the focus return.
   const columns = useMemo(
     () =>
       detailOf
@@ -97,18 +101,21 @@ export function LabListScreen<Row extends RowData>(props: LabListScreenProps<Row
   const scope = useLabScope();
   const controller = useTableUrlState(table);
   const query = useQuery(options(scope, controller.state));
+  const gated = props.gate?.(controller.state);
   const { columns, detail, close, restoreFocus } = useRowDetail(props.columns, detailOf);
   return (
     <ListPage title={t(titleKey)} description={t(descriptionKey)} actions={props.actions}>
       <FilterBar controller={controller} />
-      <DataTable
-        caption={t(titleKey)}
-        columns={columns}
-        getRowId={getRowId}
-        controller={controller}
-        data={pageTableData(query, controller.state.page, table.pageSize)}
-        rowActions={props.rowActions}
-      />
+      {gated ?? (
+        <DataTable
+          caption={t(titleKey)}
+          columns={columns}
+          getRowId={getRowId}
+          controller={controller}
+          data={pageTableData(query, controller.state.page, table.pageSize)}
+          rowActions={props.rowActions}
+        />
+      )}
       <LabDetailSheet detail={detail} onClose={close} onCloseAutoFocus={restoreFocus} />
     </ListPage>
   );

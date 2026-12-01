@@ -20,6 +20,7 @@ export function W54FilterChips({
         .map((key) => (
           <W53FilterChip
             key={key}
+            dimension={t(`analytics.filters.${key}`)}
             value={filters[key]}
             options={choices[key === "center" ? "centers" : "quadrants"]}
             onRemove={() => {

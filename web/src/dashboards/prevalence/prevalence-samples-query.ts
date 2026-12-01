@@ -29,6 +29,7 @@ export const PREVALENCE_SAMPLES_TABLE: TableQueryConfig = {
       key: "dashboard",
       labelKey: "analytics.w54.samplesTitle",
       input: "hidden",
+      locked: true,
       maxLength: 10,
     },
     {
@@ -36,6 +37,7 @@ export const PREVALENCE_SAMPLES_TABLE: TableQueryConfig = {
       key: "date_from",
       labelKey: "analytics.filters.period",
       input: "date-from",
+      locked: true,
       dateFormat: "date",
       maxLength: 10,
     },
@@ -44,6 +46,7 @@ export const PREVALENCE_SAMPLES_TABLE: TableQueryConfig = {
       key: "date_to",
       labelKey: "analytics.filters.period",
       input: "date-to",
+      locked: true,
       dateFormat: "date",
       maxLength: 10,
     },
@@ -96,6 +99,10 @@ function sourceFilters(state: TableState): Record<string, string> {
   return selected;
 }
 
+/** The API requires both dates (at most 366 days apart); without them nothing is queried. */
+export const hasPeriod = (state: TableState) =>
+  Boolean(state.filters["date_from"] && state.filters["date_to"]);
+
 export function prevalenceSamplesOptions(scope: LabScope, state: TableState) {
   const query = prevalenceSamplesQuery(state);
   return {
@@ -106,6 +113,7 @@ export function prevalenceSamplesOptions(scope: LabScope, state: TableState) {
         unwrap(await scope.client.GET("/api/v1/wolbachia-samples/", { params: { query }, signal })),
     }),
     enabled:
+      hasPeriod(state) &&
       scope.identity.isSettled &&
       ["analytics.wolbachia.read", "sample.read"].every((permission) =>
         scope.identity.permissions?.includes(permission),

@@ -18,6 +18,8 @@ export const errors: Record<keyof typeof source, string> = {
     "You don't have permission to do this. Ask your supervisor for access.",
   "errors.api.blocked": "This action is blocked for now. Who can unblock it: {role}.",
   "errors.api.sessionRevoked": "Your session ended. Sign in again to continue.",
+  "errors.api.rangeTooLong":
+    "The period is too long: the maximum is 366 days. Shorten the start and end dates.",
   "errors.api.rateLimited": "Too many requests in a row. Wait a moment and try again.",
   "errors.api.serverError":
     "Something went wrong on our side. Try again in a few minutes; if it keeps happening, contact support.",

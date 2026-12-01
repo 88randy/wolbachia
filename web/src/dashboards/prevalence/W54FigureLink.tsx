@@ -12,9 +12,11 @@ export function W54FigureLink({
   filters,
   children,
 }: {
-  filters: SourceFilters;
+  /** `null`: nothing to list behind it (an unavailable value), so it stays plain text. */
+  filters: SourceFilters | null;
   children: ReactNode;
 }) {
+  if (filters === null) return children;
   return (
     <Link
       to="/samples"

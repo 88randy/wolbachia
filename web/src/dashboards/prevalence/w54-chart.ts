@@ -4,16 +4,17 @@ import type { PrevalencePeriod } from "./prevalence-query";
 /** The plot and table share server values, null buckets and exact API epi week labels. */
 export function prevalenceChart(
   series: readonly PrevalencePeriod[],
-  partialLabel: string,
+  label: { partial: string; period: (period: PrevalencePeriod) => string },
 ): ChartData {
-  const rows = series.map(({ period, epi_week, metric }): ChartRow => ({
-    x: `${epi_week ?? period}${metric.partial ? ` · ${partialLabel}` : ""}`,
-    s0: metric.value,
-    s0n: metric.n,
+  const rows = series.map((point): ChartRow => ({
+    x: `${label.period(point)}${point.metric.partial ? ` · ${label.partial}` : ""}`,
+    s0: point.metric.value,
+    s0n: point.metric.n,
     b0:
-      metric.confidence_interval.lower === null || metric.confidence_interval.upper === null
+      point.metric.confidence_interval.lower === null ||
+      point.metric.confidence_interval.upper === null
         ? null
-        : [metric.confidence_interval.lower, metric.confidence_interval.upper],
+        : [point.metric.confidence_interval.lower, point.metric.confidence_interval.upper],
   }));
   return {
     rows,

@@ -184,6 +184,10 @@ export const analytics = {
   "analytics.w54.interval": "IC de Wilson del 95 %",
   "analytics.w54.zeroDenominator":
     "No hay muestras analizadas válidas; la prevalencia y su intervalo no están disponibles.",
+  "analytics.w54.reasonUnavailable": "Sin valor disponible; la API no dio un motivo conocido.",
+  "analytics.w54.choosePeriod":
+    "Elige un periodo (fechas de inicio y fin, máximo 366 días) para ver las muestras de esta cohorte.",
+  "analytics.w54.targetLine": "Meta interna informativa",
   "analytics.w54.partialWeek": "Semana parcial",
   "analytics.w54.partialPeriod": "Periodo parcial; las cifras pueden cambiar.",
   "analytics.w54.target": "Meta interna informativa:",

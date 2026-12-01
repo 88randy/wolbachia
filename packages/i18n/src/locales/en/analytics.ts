@@ -182,6 +182,10 @@ export const analytics: Record<keyof typeof spanish, string> = {
   "analytics.w54.interval": "Wilson 95% CI",
   "analytics.w54.zeroDenominator":
     "No valid tested samples; prevalence and its interval are unavailable.",
+  "analytics.w54.reasonUnavailable": "No value available; the API gave no known reason.",
+  "analytics.w54.choosePeriod":
+    "Choose a period (start and end dates, 366 days at most) to see this cohort's samples.",
+  "analytics.w54.targetLine": "Informational internal target",
   "analytics.w54.partialWeek": "Partial week",
   "analytics.w54.partialPeriod": "Partial period; figures may change.",
   "analytics.w54.target": "Informational internal target:",

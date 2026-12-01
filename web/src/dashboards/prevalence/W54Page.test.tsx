@@ -85,7 +85,8 @@ test("W54 shows server Wilson, valid cohort, exclusions and the identical keyboa
   expect(summary.textContent).toContain("23.7–76.3 %");
   expect(summary.textContent).toContain("80 %");
   const table = screen.getByRole("table", { name: "Prevalence by period" });
-  expect(table.textContent).toContain("2026-W45");
+  expect(table.textContent).toContain("Epidemiological week 45 of 2026");
+  expect(table.textContent).not.toContain("2026-W45");
   expect(table.textContent).toContain("23.7–76.3 %");
   expect(within(table).getByText("Partial week")).toBeDefined();
   expect(within(table).getByRole("link", { name: "5" }).getAttribute("href")).toContain(
@@ -138,6 +139,62 @@ test("denominator zero shows an unavailable value with its reason rather than a 
     ),
   ).toBeDefined();
   expect(within(summary).queryByRole("link", { name: "0 %" })).toBeNull();
+  // An unavailable value or interval has no cohort to list: plain text, not a link to nothing.
+  expect(within(summary).queryByRole("link", { name: "—" })).toBeNull();
+  const table = screen.getByRole("table", { name: "Prevalence by period" });
+  expect(within(table).queryByRole("link", { name: "—" })).toBeNull();
+  expect(within(table).getAllByText("—").length).toBeGreaterThanOrEqual(2);
+});
+
+test("an unknown reason code still explains the unavailable value", async () => {
+  await openDashboard({
+    figure: metric({
+      value: null,
+      reason: "something_new",
+      confidence_interval: { method: "wilson", level: 0.95, lower: null, upper: null },
+    }),
+  });
+  const summary = await screen.findByRole("region", { name: "Valid sample summary" });
+  expect(within(summary).getByText(/No value available/)).toBeDefined();
+  expect(within(summary).queryByText(/No valid tested samples/)).toBeNull();
+});
+
+test("the informational target is plain text, never a link to a cohort", async () => {
+  await openDashboard();
+  const summary = await screen.findByRole("region", { name: "Valid sample summary" });
+  expect(within(summary).getByText("80 %")).toBeDefined();
+  expect(within(summary).queryByRole("link", { name: "80 %" })).toBeNull();
+});
+
+test("the week label is localized from the API label and area chips name their dimension", async () => {
+  const me = makeMe({ permissions: PERMISSIONS });
+  const api = createFakeApi({
+    "GET /api/v1/me/": Response.json(me),
+    "GET /api/v1/dashboards/prevalence/": Response.json(dashboard()),
+  });
+  await renderApp({
+    path: "/dashboards/prevalence?center=a&quadrant=b",
+    language: "es-MX",
+    fetch: api.fetch,
+  });
+  const table = await screen.findByRole("table", { name: "Prevalencia por periodo" });
+  expect(table.textContent).toContain("Semana epidemiológica 45 de 2026");
+  expect(table.textContent).not.toContain("2026-W45");
+  const chips = screen.getByRole("group", { name: "Filtros aplicados" });
+  expect(within(chips).getByRole("button", { name: /Centro:/ })).toBeDefined();
+  expect(within(chips).getByRole("button", { name: /Cuadrante:/ })).toBeDefined();
+});
+
+test("Clear filters appears only when a filter differs from the default", async () => {
+  await openDashboard();
+  await screen.findByRole("region", { name: "Valid sample summary" });
+  expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+});
+
+test("Clear filters is offered once a non-default period is chosen", async () => {
+  await openDashboard({ path: "/dashboards/prevalence?period=4w" });
+  await screen.findByRole("region", { name: "Valid sample summary" });
+  expect(screen.getByRole("button", { name: "Clear filters" })).toBeDefined();
 });
 
 test.each([{ permissions: ["sample.read"] }, { permissions: ["analytics.wolbachia.read"] }])(
@@ -173,7 +230,10 @@ test("the chart preserves API week labels, Wilson bounds, n and null gaps withou
       confidence_interval: { method: "wilson", level: 0.95, lower: null, upper: null },
     }),
   };
-  const chart = prevalenceChart([...known, unknown], "Partial week");
+  const chart = prevalenceChart([...known, unknown], {
+    partial: "Partial week",
+    period: (point) => point.epi_week ?? point.period,
+  });
   expect(chart.rows).toEqual([
     { x: "2026-W45 · Partial week", s0: 0, s0n: 10, b0: [0, 27.8] },
     { x: "2026-W46", s0: null, s0n: 0, b0: null },

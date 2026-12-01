@@ -14,10 +14,19 @@ Null value/bounds render `—` with a reason; a measured negative remains zero.
 Unconfigured biological bands stay neutral. Missing periods interrupt the line.
 The chart and the permanently available keyboard table use the same server rows.
 
+The API `epi_week` label (`YYYY-Www`) is split and formatted with `analytics.epiWeek`
+(chart axis) and `analytics.epiWeekLong` (table); the week is never derived from dates.
+The 80 % target and unavailable (`—`) values are plain text, not links. A `reason` is
+mapped by its code (`zero_denominator`); an unknown code gets a generic explanation.
+
 Every figure uses its `link_filters` (or `numerator_link_filters`). Exclusion
 links use the documented exclusion facet on those exact filters. `/samples`
 reuses W40 columns/detail and the shared DataTable. Paging, ordering, date/area
-and cohort remain server-owned. The default `valid` cohort hides voided rows;
+and cohort remain server-owned. `/samples` requires `date_from` and `date_to` (the API caps the range at 366 days): the
+period filters and the hidden `dashboard` marker are `locked` table filters (editable,
+never removable or cleared; no chip for `dashboard`). Without a period nothing is queried
+and a "choose a period" state shows; `range_too_long` renders its own message.
+The default `valid` cohort hides voided rows;
 `voided` is an explicit alternative, never combined with `include_voided` or
 `pending_result`. Code+badge mark voided samples. The current API does not expose
 their void reason/author; that provenance remains a backend gap.
@@ -27,13 +36,13 @@ AbortSignal and no previous-cohort placeholder. Source detail state remounts on
 identity/authorization changes. No shell center is silently substituted into an
 API-provided source filter.
 
-| Criterion | Evidence |
-| --- | --- |
-| Wilson/n/target, measured zero vs missing denominator, partial API week, equivalent table and exact source filters | `W54Page.test.tsx` |
-| Both route permissions and indistinguishable unavailable area filter | `W54Page.test.tsx` |
-| Scope transition discards the old dashboard before a held response resolves | `W54Page.test.tsx` |
-| Cohort whitelist/default, no conflicting legacy flags and exact paging/filter request | `prevalence-samples-query.test.ts` |
-| Explicit voided badge, paging and scope loss clearing rows/detail | `W54SamplesPage.test.tsx` |
+| Criterion                                                                                                                 | Evidence                            |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Wilson/n/target, measured zero vs missing denominator, partial API week, equivalent table and exact source filters        | `W54Page.test.tsx`                  |
+| Both route permissions and indistinguishable unavailable area filter                                                      | `W54Page.test.tsx`                  |
+| Scope transition discards the old dashboard before a held response resolves                                               | `W54Page.test.tsx`                  |
+| Cohort whitelist/default, no conflicting legacy flags and exact paging/filter request                                     | `prevalence-samples-query.test.ts`  |
+| Explicit voided badge, paging and scope loss clearing rows/detail                                                         | `W54SamplesPage.test.tsx`           |
 | Actual dashboard → positive sample detail → back, keyboard focus return, light/dark es-MX/en, axe and 320px expanded text | W54 cases in `web/e2e/w-53.spec.ts` |
 
 Release/intervention context, a multi-quadrant overlay/map and complete W55/W56

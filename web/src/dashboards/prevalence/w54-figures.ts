@@ -6,7 +6,11 @@ export function prevalenceFigures(
   format: ReturnType<typeof useW54Format>,
 ) {
   return [
-    { key: "value", text: format.percent(metric.value), filters: metric.link_filters },
+    {
+      key: "value",
+      text: format.percent(metric.value),
+      filters: metric.value === null ? null : metric.link_filters,
+    },
     {
       key: "positive",
       text: format.number(metric.numerator),
@@ -14,6 +18,10 @@ export function prevalenceFigures(
     },
     { key: "valid", text: format.number(metric.denominator), filters: metric.link_filters },
     { key: "n", text: format.number(metric.n), filters: metric.link_filters },
-    { key: "interval", text: format.interval(metric), filters: metric.link_filters },
+    {
+      key: "interval",
+      text: format.interval(metric),
+      filters: metric.confidence_interval.lower === null ? null : metric.link_filters,
+    },
   ] as const;
 }

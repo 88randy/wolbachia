@@ -14,5 +14,7 @@ export function tableErrorKey(error: unknown): MessageKey {
   if (!(error instanceof ApiError)) return SERVICE_FAILURE_KEYS.generic;
   if (error.status === FORBIDDEN) return "errors.api.permissionDenied";
   if (error.status === NOT_FOUND) return "errors.api.notFound";
+  if (error.envelope?.fields?.["date_to"]?.some((field) => field.code === "range_too_long"))
+    return "errors.api.rangeTooLong";
   return SERVICE_FAILURE_KEYS[serviceFailureOf(error.status)];
 }

@@ -86,6 +86,14 @@ describe("tableErrorKey", () => {
     [new ApiError(429, undefined), "errors.api.rateLimited"],
     [new ApiError(502, undefined), "errors.api.serverError"],
     [new ApiError(400, undefined), "errors.api.generic"],
+    [
+      new ApiError(400, {
+        code: "validation_error",
+        detail: "x",
+        fields: { date_to: [{ code: "range_too_long", params: {} }] },
+      }),
+      "errors.api.rangeTooLong",
+    ],
     [new Error("anything else"), "errors.api.generic"],
   ])("%s maps to %s", (error, key) => {
     expect(tableErrorKey(error)).toBe(key);
