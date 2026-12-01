@@ -30,9 +30,10 @@ MOTORCYCLE_EVENT_KEYS = {"fuel.load": "motorcycle_id", "shift.open": "motorcycle
 
 
 def _event_motorcycle(event: FieldEvent) -> Motorcycle | None:
+    code = event.payload.get(MOTORCYCLE_EVENT_KEYS[event.type])
     return Motorcycle.objects.filter(
         organization_id=event.organization_id,
-        code=event.payload.get(MOTORCYCLE_EVENT_KEYS[event.type]),
+        code=code.strip() if isinstance(code, str) else code,
     ).first()
 
 

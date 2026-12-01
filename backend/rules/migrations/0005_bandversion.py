@@ -6,6 +6,12 @@ import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
 
+LOCK_TIMEOUT_SQL = """
+DO $$ BEGIN
+    SET LOCAL lock_timeout = '2s';
+END $$;
+"""
+
 FORWARD_SQL = """
 CREATE FUNCTION rules_bandversion_guard() RETURNS trigger AS $$
 BEGIN
@@ -17,10 +23,13 @@ BEFORE UPDATE OR DELETE ON rules_bandversion
 FOR EACH ROW EXECUTE FUNCTION rules_bandversion_guard();
 """
 
-REVERSE_SQL = """
+REVERSE_SQL = (
+    LOCK_TIMEOUT_SQL
+    + """
 DROP TRIGGER rules_bandversion_guard ON rules_bandversion;
 DROP FUNCTION rules_bandversion_guard();
 """
+)
 
 
 class Migration(migrations.Migration):
@@ -31,6 +40,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunSQL(LOCK_TIMEOUT_SQL, migrations.RunSQL.noop),
         migrations.CreateModel(
             name="BandVersion",
             fields=[
