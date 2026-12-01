@@ -21,6 +21,8 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce, JSONObject, NullIf
 
+from catalogs.models import CatalogItem
+from field_sync.models import FieldEvent
 from inventory.exceptions import InventoryConflictError
 from inventory.models import Piece
 from inventory.transfers.models import Transfer, TransferEvent, TransferLine
@@ -68,10 +70,10 @@ def _label_identity(code: str) -> tuple[str, UUID | str] | None:
 def _matches_label(line: TransferLine, label: tuple[str, tuple[str, UUID | str] | None]) -> bool:
     code, identity = label
     actual_piece_code = piece_code(line)
-    if code == line.lot.code or (actual_piece_code is not None and code == actual_piece_code):
-        return True
     if identity is None:
-        return False
+        return code == line.lot.code or (
+            actual_piece_code is not None and code == actual_piece_code
+        )
     kind, value = identity
     return (kind == "lot" and value == line.lot_id) or (
         kind == "paddle" and actual_piece_code is not None and value == actual_piece_code
@@ -92,7 +94,9 @@ def _match_projection(line: TransferLine) -> dict[str, Any]:
 
 def resolve_manifest_code(transfer: Transfer, values: dict[str, Any]) -> dict[str, Any]:
     """Resolve only the already authorized manifest, preserving ambiguity and unknown opacity."""
-    revision = max((event.revision for event in transfer.events.all()), default=0)
+    revision = getattr(transfer, "_current_revision", None)
+    if revision is None:
+        revision = max((event.revision for event in transfer.events.all()), default=0)
     if values["expected_revision"] != revision:
         raise InventoryConflictError("transfer_revision_conflict", revision)
     label = (values["code"], _label_identity(values["code"]))
@@ -105,6 +109,34 @@ def resolve_manifest_code(transfer: Transfer, values: dict[str, Any]) -> dict[st
     return {"status": status, "revision": revision, "matches": matches}
 
 
+def terminal_source_voids() -> QuerySet[ReviewDecision]:
+    """Canonical terminal review voids count even when no custody event was materialized."""
+    return ReviewDecision.objects.filter(is_terminal=True, kind="void")
+
+
+def void_reason_label_annotations(code_path: str) -> dict[str, Subquery]:
+    reasons = CatalogItem.objects.filter(
+        organization_id=OuterRef("organization_id"),
+        catalog__organization_id=OuterRef("organization_id"),
+        catalog__slug="void-reason",
+        code=OuterRef(code_path),
+    )
+    return {
+        f"void_reason_label_{language}": Subquery(reasons.values(f"label_{language}")[:1])
+        for language in ("es", "en")
+    }
+
+
+def _terminal_source_void(source: FieldEvent) -> ReviewDecision | None:
+    review = getattr(source, "review_item", None)
+    if review is None:
+        return None
+    retained = getattr(review, "_transfer_terminal_voids", None)
+    if retained is not None:
+        return retained[0] if retained else None
+    return terminal_source_voids().filter(review_item=review).select_related("created_by").first()
+
+
 def source_lifecycle(event: TransferEvent) -> dict[str, Any] | None:
     """Initial ingest status remains distinct from the canonical effective-source receipt."""
     link = getattr(event, "source_link", None)
@@ -113,11 +145,15 @@ def source_lifecycle(event: TransferEvent) -> dict[str, Any] | None:
     source = link.source_event
     audit = getattr(event, "void_audit", None)
     receipt = getattr(source, "review_effect_receipt", None)
-    is_voided = source.voided_at is not None or audit is not None
+    terminal = _terminal_source_void(source)
+    is_voided = source.voided_at is not None or audit is not None or terminal is not None
     is_applied = source.status == "accepted" or (
         receipt is not None and receipt.payload_sha256 == source.payload_sha256
     )
-    author = getattr(source, "voided_by", None)
+    author = getattr(source, "voided_by", None) or (
+        terminal.created_by if terminal is not None else None
+    )
+    author_id = source.voided_by_id or (terminal.created_by_id if terminal is not None else None)
     return {
         "source_event_id": str(source.pk),
         "status": source.status,
@@ -125,10 +161,12 @@ def source_lifecycle(event: TransferEvent) -> dict[str, Any] | None:
         "params": source.status_params,
         "is_effective": is_applied and not is_voided,
         "is_voided": is_voided,
-        "voided_at": source.voided_at,
+        "voided_at": source.voided_at or (terminal.created_at if terminal is not None else None),
         "void_reason_code": source.void_reason_code,
-        "void_reason": source.void_reason,
-        "voided_by_id": str(source.voided_by_id) if source.voided_by_id else None,
+        "void_reason_label_es": getattr(event, "void_reason_label_es", None),
+        "void_reason_label_en": getattr(event, "void_reason_label_en", None),
+        "void_reason": source.void_reason or (terminal.reason if terminal is not None else ""),
+        "voided_by_id": str(author_id) if author_id else None,
         "voided_by_label": author.username if author is not None else None,
     }
 
@@ -136,7 +174,9 @@ def source_lifecycle(event: TransferEvent) -> dict[str, Any] | None:
 def transfer_lifecycle(transfer: Transfer) -> str:
     """Source lifecycle is independent of the retained operational transfer phase."""
     events = list(transfer.events.all())
-    sources = [source_lifecycle(event) for event in events]
+    sources = [*getattr(transfer, "_source_lifecycles", [])] + [
+        source_lifecycle(event) for event in events
+    ]
     if any(getattr(event, "void_audit", None) is not None for event in events) or any(
         source is not None and source["is_voided"] for source in sources
     ):
@@ -159,11 +199,9 @@ def _captured_sources() -> QuerySet[ReviewSourceSnapshot]:
 
 
 def _source_lifecycles() -> ArraySubquery:
-    terminal = ReviewDecision.objects.filter(
+    terminal = terminal_source_voids().filter(
         organization_id=OuterRef("organization_id"),
         review_item__field_event_id=OuterRef("source_event_id"),
-        is_terminal=True,
-        kind="void",
     )
     voided = (
         Q(source_event__voided_at__isnull=False)
@@ -176,6 +214,7 @@ def _source_lifecycles() -> ArraySubquery:
     sources = (
         _captured_sources()
         .annotate(
+            **void_reason_label_annotations("source_event__void_reason_code"),
             _is_voided=ExpressionWrapper(voided, output_field=BooleanField()),
             _is_effective=Case(
                 When(applied & ~voided, then=Value(True)),
@@ -195,6 +234,8 @@ def _source_lifecycles() -> ArraySubquery:
                     "source_event__voided_at", Subquery(terminal.values("created_at")[:1])
                 ),
                 void_reason_code=F("source_event__void_reason_code"),
+                void_reason_label_es=F("void_reason_label_es"),
+                void_reason_label_en=F("void_reason_label_en"),
                 void_reason=Coalesce(
                     NullIf("source_event__void_reason", Value(""), output_field=TextField()),
                     Subquery(terminal.values("reason")[:1]),
@@ -218,11 +259,9 @@ def _source_lifecycles() -> ArraySubquery:
 
 def transfer_lifecycle_annotations() -> dict[str, Any]:
     """Use the typed captured resource, never a client payload claiming a transfer UUID."""
-    terminal_void = ReviewDecision.objects.filter(
+    terminal_void = terminal_source_voids().filter(
         organization_id=OuterRef("organization_id"),
         review_item__field_event_id=OuterRef("source_event_id"),
-        is_terminal=True,
-        kind="void",
     )
     pending = (
         _captured_sources()

@@ -3,7 +3,18 @@
 from decimal import Decimal
 from typing import Any, cast
 
-from django.db.models import Case, CharField, Exists, OuterRef, Prefetch, QuerySet, Value, When
+from django.db.models import (
+    Case,
+    CharField,
+    Exists,
+    OuterRef,
+    Prefetch,
+    QuerySet,
+    Subquery,
+    Value,
+    When,
+)
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from rest_framework.filters import BaseFilterBackend
 from rest_framework.request import Request
@@ -17,7 +28,9 @@ from inventory.transfers.models import (
 )
 from inventory.transfers.presentation import (
     piece_ordinal_expression,
+    terminal_source_voids,
     transfer_lifecycle_annotations,
+    void_reason_label_annotations,
 )
 from inventory.transfers.scope import visible_transfers
 from inventory.transfers.serializers import TransferQuerySerializer
@@ -38,24 +51,62 @@ def transfer_state(transfer: Transfer) -> str:
     )
 
 
+def _manifest_lines() -> QuerySet[TransferLine]:
+    return TransferLine.objects.annotate(piece_ordinal=piece_ordinal_expression()).select_related(
+        "lot", "piece__egg_paddle", "unit_version"
+    )
+
+
+def with_manifest_resolution(rows: QuerySet[Any]) -> QuerySet[Any]:
+    """A scanner needs only manifest identities and the current revision, not the custody history."""
+    revision = TransferEvent.objects.filter(transfer_id=OuterRef("pk")).order_by("-revision")
+    return cast(
+        QuerySet[Any],
+        rows.annotate(
+            _current_revision=Coalesce(Subquery(revision.values("revision")[:1]), 0)
+        ).prefetch_related(Prefetch("lines", queryset=_manifest_lines())),
+    )
+
+
 def with_transfer_projection(rows: QuerySet[Any], prefix: str = "") -> QuerySet[Any]:
     """Everything `TransferSerializer` reads, loaded once for the page. `prefix` is the path to the
     transfer when the rows are not transfers (e.g. `transfer__` for discrepancies)."""
-    events = TransferEvent.objects.select_related(
-        "stock_operation",
-        "resolution",
-        "discrepancy",
-        "source_link__source_event__review_effect_receipt",
-        "source_link__source_event__voided_by",
-        "void_audit",
-    ).prefetch_related("receipt_lines")
-    lines = TransferLine.objects.annotate(piece_ordinal=piece_ordinal_expression()).select_related(
-        "lot",
-        "piece__egg_paddle",
-        "unit_version",
+    events = (
+        TransferEvent.objects.annotate(
+            **void_reason_label_annotations("source_link__source_event__void_reason_code")
+        )
+        .select_related(
+            "stock_operation",
+            "resolution",
+            "discrepancy",
+            "source_link__source_event__review_effect_receipt",
+            "source_link__source_event__voided_by",
+            "void_audit",
+        )
+        .prefetch_related(
+            "receipt_lines",
+            Prefetch(
+                "source_link__source_event__review_item__decisions",
+                queryset=terminal_source_voids().select_related("created_by"),
+                to_attr="_transfer_terminal_voids",
+            ),
+        )
+    )
+    lines = _manifest_lines().select_related(
         "origin_version__location",
         "destination_version__location",
     )
+    if prefix:
+        rows = rows.prefetch_related(
+            Prefetch(
+                prefix.removesuffix("__"),
+                queryset=Transfer.objects.annotate(
+                    **transfer_lifecycle_annotations()
+                ).select_related("origin", "destination"),
+            )
+        )
+    else:
+        rows = rows.annotate(**transfer_lifecycle_annotations())
     return rows.prefetch_related(
         Prefetch(f"{prefix}lines", queryset=lines),
         Prefetch(f"{prefix}events", queryset=events),
@@ -69,7 +120,6 @@ def transfer_rows(actor: UploadActor, permission: str) -> QuerySet[Transfer]:
     query = (
         visible_transfers(actor, permission)
         .annotate(
-            **transfer_lifecycle_annotations(),
             _received=Exists(events.filter(kind="receive")),
             _dispatched=Exists(events.filter(kind="dispatch")),
             _open=Exists(discrepancies.filter(resolution__isnull=True)),
@@ -96,12 +146,6 @@ def discrepancy_rows(actor: UploadActor, permission: str) -> QuerySet[Discrepanc
         )
         .select_related("receipt_event", "resolution__event__stock_operation")
         .prefetch_related(
-            Prefetch(
-                "transfer",
-                queryset=Transfer.objects.annotate(
-                    **transfer_lifecycle_annotations()
-                ).select_related("origin", "destination"),
-            ),
             "lines",
             "holds__lot",
             "holds__resolution",

@@ -1670,15 +1670,19 @@ Both choice collections use the standard bounded page-number envelope. Scope is
 applied before search, count and page. Availability uses the existing signed stock
 ledger minus active uncredited reservations for the **exact** lot, piece and unit
 version at the selected origin. Safety blockers come from the canonical inventory
-policy and current destination requirements. These reads refresh current identity
-and action scope under the existing identity then Organization NOWAIT arbiter and
-finish their bounded projections before releasing it. Reading availability neither
-reserves stock nor authorizes custody; dispatch revalidates availability, scope and safety
-under the existing shared Organization arbiter. Contention retains bounded `429`.
+policy and current destination requirements. All three GETs refresh current action
+scope without taking actor or Organization row locks. They do not return lock-contention
+`429` or block dispatch. Stock is projected in one SQL statement; safety and location
+metadata may reflect an adjacent committed state. Reading availability neither reserves
+stock nor authorizes custody; dispatch revalidates availability, scope and safety
+atomically under the existing shared Organization arbiter. Writer contention retains
+bounded `429`.
 
 The resolver searches only the already authorized manifest. It reuses existing
 `wbf:1` label parsers and exact human codes, without a global foreign-resource
-lookup or a new QR grammar. A Piece has a human physical code only when its actual
+lookup or a new QR grammar. A parsed typed QR resolves only by its typed identity,
+before any textual code comparison; a plain short code resolves by code. Lot QR
+resolution also covers lines without a Piece. A Piece has a human physical code only when its actual
 EggPaddle owns one; no generic Piece code is fabricated. Unknown and foreign codes
 return the same empty `unknown` result. They can become only the existing
 `unidentified_extra` uncredited observation when the operator submits a receipt.
@@ -1689,7 +1693,12 @@ retained source lifecycle independently of the operational phase, including type
 `source_lifecycles` for captured sources that produced no operational event. An original
 `in_review` source remains an ingest fact after a canonical effective receipt;
 voided source facts remain visible as voided without inferring void from balances
-or adding an HTTP void command. Signed manifests, hashes and command/retry bodies
+or adding an HTTP void command. A terminal review `void` counts even if it never
+materialized an operational event. Source void reasons retain their code and free
+text, plus nullable organization catalog `void_reason_label_es` / `void_reason_label_en`
+data for localized display without a separate catalog permission. Empty English
+labels fall back to Spanish; absent catalog items fall back to the retained code.
+Signed manifests, hashes and command/retry bodies
 are unchanged. The generated schema is the exact field reference.
 
 ## Laboratory reception and authoritative counts (#114)

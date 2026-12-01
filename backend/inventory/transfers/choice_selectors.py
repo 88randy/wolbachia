@@ -37,6 +37,7 @@ from inventory.policy import LotSafety
 from inventory.selectors import current_location, lot_safety_batch
 from inventory.transfers.presentation import piece_ordinal_expression
 from inventory.transfers.scope import allows_transfer_vector, paired_query
+from inventory.transfers.stock import destination_safety_blocker
 from organizations.scope import EffectiveScope, WorkScope, contains
 from uploads.access import UploadActor, current_scope
 
@@ -112,7 +113,7 @@ def _location_labels(query: QuerySet[Location], search: str) -> QuerySet[Any]:
     )
 
 
-def _stock_places(actor: UploadActor, values: dict[str, Any]) -> tuple[Location, Location]:
+def stock_places(actor: UploadActor, values: dict[str, Any]) -> tuple[Location, Location]:
     scope, permission = _action_scope(actor, values["action"])
     places = {
         row.pk: row
@@ -162,9 +163,13 @@ def _reservation_sum(actor: UploadActor, origin: Location, kind: str) -> Subquer
     return Subquery(totals.values("total")[:1])
 
 
-def preparation_stock(actor: UploadActor, values: dict[str, Any]) -> QuerySet[Any]:
+def preparation_stock(
+    actor: UploadActor,
+    values: dict[str, Any],
+    places: tuple[Location, Location] | None = None,
+) -> QuerySet[Any]:
     """One statement observes signed quantity and all active uncredited reservations together."""
-    origin, _destination = _stock_places(actor, values)
+    origin, _destination = places or stock_places(actor, values)
     quantity = DecimalField(max_digits=QUANTITY_DIGITS, decimal_places=QUANTITY_PLACES)
     zero = Value(Decimal(0), output_field=quantity)
     query = StockMovement.objects.filter(organization=actor.organization, location=origin)
@@ -204,10 +209,10 @@ def preparation_stock(actor: UploadActor, values: dict[str, Any]) -> QuerySet[An
 
 
 def project_stock_choices(
-    actor: UploadActor, rows: list[dict[str, Any]], values: dict[str, Any]
+    actor: UploadActor, rows: list[dict[str, Any]], places: tuple[Location, Location]
 ) -> list[dict[str, Any]]:
     """Only the bounded SQL page enters the shared safety batch; no per-choice queries."""
-    origin, destination = _stock_places(actor, values)
+    origin, destination = places
     versions = list(
         LotVersion.objects.filter(
             organization=actor.organization, lot_id__in={row["lot_id"] for row in rows}
@@ -234,14 +239,11 @@ def _stock_choice(
         blockers.append("inventory_not_dispatchable")
     if row["available"] <= 0:
         blockers.append("transfer_insufficient_stock")
-    if version.supply_version.is_biological and (
-        version.supply_version.requires_insecticide_free is None
-        or (
-            version.supply_version.requires_insecticide_free
-            and pins[1].is_insecticide_free is not True
-        )
-    ):
-        blockers.append("storage_safety_not_configured")
+    destination_blocker = destination_safety_blocker(
+        version.supply_version, pins[1].is_insecticide_free
+    )
+    if destination_blocker is not None:
+        blockers.append(destination_blocker)
     return {
         "lot_id": row["lot_id"],
         "lot_code": row["lot__code"],

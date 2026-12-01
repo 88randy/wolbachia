@@ -44196,6 +44196,12 @@ components:
           nullable: true
         void_reason_code:
           type: string
+        void_reason_label_es:
+          type: string
+          nullable: true
+        void_reason_label_en:
+          type: string
+          nullable: true
         void_reason:
           type: string
         voided_by_id:
@@ -44214,6 +44220,8 @@ components:
       - status
       - void_reason
       - void_reason_code
+      - void_reason_label_en
+      - void_reason_label_es
       - voided_at
       - voided_by_id
       - voided_by_label

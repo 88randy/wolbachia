@@ -1082,19 +1082,31 @@ def test_review_cannot_invent_original_proof_or_override_current_context_and_saf
 
 
 def test_real_fully_returned_source_void_keeps_legs_and_durable_history_across_download_loss(
-    custody, void_catalog
+    custody, void_catalog, make_member
 ):
     from uuid import UUID
 
+    from rest_framework.test import APIClient
+
+    from catalogs.models import Catalog, CatalogItem
     from field_sync.models import CourierChange, FieldEvent
     from inventory.models import StockMovement
     from inventory.transfers.commands import ReceiveTransferCommand, ResolutionCommand
     from inventory.transfers.models import Discrepancy, TransferEvent, TransferVoidAudit
     from inventory.transfers.policy import json_facts
     from inventory.transfers.services import receive_transfer, resolve_discrepancy
+    from tests.inventory_support import allow_all
     from tests.sync_support import configure_clock_skew, event
 
     context, _ = custody
+    reason = CatalogItem.objects.create(
+        organization=context.actor.organization,
+        created_by=context.actor.user,
+        catalog=Catalog.objects.get(organization=context.actor.organization, slug="void-reason"),
+        code="source-correction",
+        label_es="Corrección verificada de origen",
+        label_en="Verified source correction",
+    )
     configure_clock_skew(context.actor.organization)
     phone = custody_phone(context)
     first = prepared(custody)
@@ -1159,7 +1171,7 @@ def test_real_fully_returned_source_void_keeps_legs_and_durable_history_across_d
         type="record.void",
         voids_event_id=capture["id"],
         payload={
-            "reason_code": "other",
+            "reason_code": reason.code,
             "reason": "Correct the source after its genuine signed return",
         },
     )
@@ -1189,3 +1201,20 @@ def test_real_fully_returned_source_void_keeps_legs_and_durable_history_across_d
     assert bootstrap.status_code == 200, bootstrap.data
     retained = next(row for row in bootstrap.data["history"] if row["id"] == str(sent.pk))
     assert retained["voided_at"] is not None
+    reason.is_active = False
+    reason.save(update_fields=["is_active"])
+    reader, member = make_member(context.actor.organization, ("transfer.read",))
+    allow_all(member)
+    client = APIClient()
+    client.force_authenticate(reader)
+    response = client.get(f"/api/v1/transfers/{sent.transfer_id}/")
+    assert response.status_code == 200, response.data
+    source_projection = response.data["source_lifecycles"][0]
+    event_projection = next(row for row in response.data["events"] if row["id"] == str(sent.pk))[
+        "source_lifecycle"
+    ]
+    for lifecycle in (source_projection, event_projection):
+        assert lifecycle["void_reason_code"] == reason.code
+        assert lifecycle["void_reason_label_es"] == reason.label_es
+        assert lifecycle["void_reason_label_en"] == reason.label_en
+        assert lifecycle["void_reason"] == "Correct the source after its genuine signed return"

@@ -37,6 +37,8 @@ class TransferSourceLifecycleSerializer(serializers.Serializer[Any]):
     is_voided = serializers.BooleanField()
     voided_at = serializers.DateTimeField(allow_null=True)
     void_reason_code = serializers.CharField(allow_blank=True)
+    void_reason_label_es = serializers.CharField(allow_null=True)
+    void_reason_label_en = serializers.CharField(allow_null=True)
     void_reason = serializers.CharField(allow_blank=True)
     voided_by_id = serializers.UUIDField(allow_null=True)
     voided_by_label = serializers.CharField(allow_null=True)

@@ -17,6 +17,26 @@ from tests.test_inventory_transfers_106 import custody as custody_fixture
 custody = custody_fixture
 
 
+@pytest.mark.parametrize(
+    ("biological", "required", "insecticide_free", "blocker"),
+    [
+        (False, None, False, None),
+        (True, None, True, "storage_safety_not_configured"),
+        (True, False, None, None),
+        (True, True, None, "storage_safety_not_configured"),
+        (True, True, False, "storage_safety_not_configured"),
+        (True, True, True, None),
+    ],
+)
+def test_preparation_and_dispatch_share_the_destination_biological_storage_rule(
+    biological, required, insecticide_free, blocker
+):
+    from inventory.transfers.stock import destination_safety_blocker
+
+    supply = SimpleNamespace(is_biological=biological, requires_insecticide_free=required)
+    assert destination_safety_blocker(supply, insecticide_free) == blocker
+
+
 def manifest_line(*, lot=None, piece_code=None, unit="piece"):
     lot = lot or SimpleNamespace(pk=uuid4(), code="LOT-337")
     piece = (
@@ -97,6 +117,21 @@ def test_foreign_known_resource_and_unknown_label_are_indistinguishable():
     assert responses == [{"status": "unknown", "revision": 2, "matches": []}] * len(labels)
 
 
+@pytest.mark.parametrize("kind", ["lot", "paddle", "motorcycle"])
+def test_typed_qr_identity_never_matches_a_colliding_bare_human_code(kind):
+    target = manifest_line(piece_code="P-337" if kind == "paddle" else None)
+    value = target.lot_id if kind == "lot" else "P-337"
+    label = f"wbf:1:{kind}:{value}"
+    collision = manifest_line(lot=SimpleNamespace(pk=uuid4(), code=label))
+    result = resolve_manifest_code(
+        manifest_transfer([target, collision]), {"code": label, "expected_revision": 2}
+    )
+    assert result["status"] == ("unknown" if kind == "motorcycle" else "expected")
+    assert [match["line_id"] for match in result["matches"]] == (
+        [] if kind == "motorcycle" else [str(target.pk)]
+    )
+
+
 def test_ambiguous_lot_preserves_each_exact_line_and_unit_without_guessing():
     first = manifest_line(unit="g")
     second = manifest_line(lot=first.lot, unit="kg")
@@ -175,6 +210,14 @@ def test_http_transfer_event_has_no_invented_source_lifecycle():
     event = SimpleNamespace(source_link=None, void_audit=None)
     assert source_lifecycle(event) is None
     assert transfer_lifecycle(manifest_transfer([], events=[event])) == "active"
+
+
+def test_review_only_void_marks_a_transfer_without_a_materialized_custody_event():
+    transfer = manifest_transfer([], events=[])
+    transfer._source_lifecycles = [
+        {"status": "in_review", "is_effective": False, "is_voided": True}
+    ]
+    assert transfer_lifecycle(transfer) == "voided"
 
 
 @pytest.mark.django_db
@@ -258,10 +301,18 @@ def test_actual_pending_review_is_distinct_from_its_later_terminal_outcome(
         ReviewDecisionRequest(decision, 0, "Verify the real retained signed custody source"),
     )
     projected = query.get(pk=first.event.transfer_id)
-    assert transfer_lifecycle(projected) == "active"
+    assert transfer_lifecycle(projected) == ("voided" if decision == "void" else "active")
     assert projected._source_lifecycles[0]["is_effective"] is (decision == "accept")
     assert projected._source_lifecycles[0]["is_voided"] is (decision == "void")
     if decision == "void":
+        source = item.field_event
+        lifecycle = source_lifecycle(
+            SimpleNamespace(source_link=SimpleNamespace(source_event=source), void_audit=None)
+        )
+        assert lifecycle["is_voided"] is True
+        assert lifecycle["is_effective"] is False
+        assert lifecycle["void_reason"] == projected._source_lifecycles[0]["void_reason"]
+        assert lifecycle["voided_by_label"] == reviewer.username
         assert (
             projected._source_lifecycles[0]["void_reason"]
             == "Verify the real retained signed custody source"

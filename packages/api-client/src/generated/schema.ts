@@ -18224,6 +18224,8 @@ export interface components {
             /** Format: date-time */
             voided_at: string | null;
             void_reason_code: string;
+            void_reason_label_es: string | null;
+            void_reason_label_en: string | null;
             void_reason: string;
             /** Format: uuid */
             voided_by_id: string | null;

@@ -7,7 +7,11 @@ import pytest
 from django.http import Http404
 
 from inventory.masters import MasterChange, revise_location, revise_supply_type
-from inventory.transfers.choice_selectors import preparation_locations, preparation_stock
+from inventory.transfers.choice_selectors import (
+    preparation_locations,
+    preparation_stock,
+    stock_places,
+)
 from organizations.models import Center, Profile, all_scope
 from tests.inventory_support import allow_all
 from tests.test_inventory_allocations_b_10 import allocation as allocation_fixture
@@ -116,7 +120,7 @@ def test_inactive_supply_is_returned_with_advisory_blocker(custody):
     revise_supply_type(MasterChange(context.actor, {"is_active": False}, context.supply.pk, 1))
     values = {"action": "create", "origin": context.location.pk, "destination": destination.pk}
     rows = list(preparation_stock(context.actor, values))
-    choices = project_stock_choices(context.actor, rows, values)
+    choices = project_stock_choices(context.actor, rows, stock_places(context.actor, values))
     assert choices[0]["available"] == "5"
     assert {row["code"] for row in choices[0]["blocked_by"]} == {"supply_type_inactive"}
 
@@ -215,7 +219,7 @@ def test_availability_subtracts_real_active_uncredited_reservations(allocation):
         line = SupplyAssignmentLine.objects.get(pk=allocation.line_id)
         expected = spendable_balance(line, context.location)
         rows = list(preparation_stock(context.actor, values))
-        choices = project_stock_choices(context.actor, rows, values)
+        choices = project_stock_choices(context.actor, rows, stock_places(context.actor, values))
     assert rows[0]["available"] == expected == 0
     assert choices[0]["blocked_by"] == [{"code": "transfer_insufficient_stock", "params": {}}]
 
@@ -292,7 +296,9 @@ def test_choice_units_and_labels_remain_pinned_to_each_real_ledger_identity(cust
     )
     values = {"action": "create", "origin": context.location.pk, "destination": destination.pk}
     choices = project_stock_choices(
-        context.actor, list(preparation_stock(context.actor, values)), values
+        context.actor,
+        list(preparation_stock(context.actor, values)),
+        stock_places(context.actor, values),
     )
     assert {
         (row["unit_version_id"], row["unit"], row["supply_label"], row["available"])
@@ -314,7 +320,9 @@ def test_expiry_blocks_advisory_choices_before_dispatch_revalidation(custody):
     )
     values = {"action": "dispatch", "origin": context.location.pk, "destination": destination.pk}
     choices = project_stock_choices(
-        context.actor, list(preparation_stock(context.actor, values)), values
+        context.actor,
+        list(preparation_stock(context.actor, values)),
+        stock_places(context.actor, values),
     )
     assert choices[0]["available"] == "5"
     assert choices[0]["blocked_by"] == [{"code": "lot_expired", "params": {}}]
@@ -322,15 +330,16 @@ def test_expiry_blocks_advisory_choices_before_dispatch_revalidation(custody):
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("first", ["choices", "dispatch"])
-def test_advisory_choices_and_stock_writer_use_one_arbiter_in_both_orders(
-    custody, make_member, first
+@pytest.mark.parametrize("endpoint", ["preparation-locations", "preparation-stock", "resolve-code"])
+def test_advisory_reads_and_dispatch_do_not_block_each_other_in_either_order(
+    custody, make_member, first, endpoint
 ):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
 
     from rest_framework.test import APIClient
 
-    from inventory.exceptions import InventoryConflictError, InventoryInProgressError
+    from inventory.exceptions import InventoryConflictError
     from inventory.transfers.services import dispatch_transfer
     from tests.test_inventory_allocations_b_10 import held_supply_operation
     from tests.test_inventory_transfers_106 import dispatch_request, prepared
@@ -339,33 +348,40 @@ def test_advisory_choices_and_stock_writer_use_one_arbiter_in_both_orders(
     user, member = make_member(context.actor.organization, ("transfer.dispatch", "field.upload"))
     allow_all(member)
     actor = UploadActor(user, context.actor.organization)
-    command = dispatch_request(actor, prepared(custody, "5"))
+    transfer = prepared(custody, "5")
+    command = dispatch_request(actor, transfer)
     stale = dispatch_request(actor, prepared(custody, "5"))
     query = {"action": "dispatch", "origin": context.location.pk, "destination": destination.pk}
 
     def read_choices():
         client = APIClient()
         client.force_authenticate(context.actor.user)
-        return client.get("/api/v1/transfers/preparation-stock/", query)
+        if endpoint == "resolve-code":
+            return client.get(
+                f"/api/v1/transfers/{transfer.event.transfer_id}/resolve-code/",
+                {"code": context.lot.code, "expected_revision": 1},
+            )
+        return client.get(f"/api/v1/transfers/{endpoint}/", query)
 
     operations = {"choices": read_choices, "dispatch": lambda: dispatch_transfer(command)}
     holding, release = Event(), Event()
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = pool.submit(held_supply_operation, operations[first], holding, release)
         try:
-            assert holding.wait(10), "The real read/writer did not retain its arbiter"
+            assert holding.wait(10), "The real read/writer did not reach the transaction barrier"
             if first == "choices":
-                with pytest.raises(InventoryInProgressError):
-                    dispatch_transfer(command)
+                dispatch_transfer(command)
             else:
-                assert read_choices().status_code == 429
+                response = read_choices()
+                assert response.status_code == 200, response.data
         finally:
             release.set()
         winner = future.result(timeout=20)
     if first == "choices":
-        assert winner.data["results"][0]["available"] == "5"
-        dispatch_transfer(command)
-    assert read_choices().data["results"] == []
+        assert winner.status_code == 200, winner.data
+    client = APIClient()
+    client.force_authenticate(context.actor.user)
+    assert client.get("/api/v1/transfers/preparation-stock/", query).data["results"] == []
     with pytest.raises(InventoryConflictError) as error:
         dispatch_transfer(stale)
     assert error.value.blocked_by[0]["reason"] == "transfer_insufficient_stock"

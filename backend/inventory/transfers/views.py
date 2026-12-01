@@ -12,11 +12,11 @@ from rest_framework.response import Response
 from core.filters import CodeLookupFilter
 from core.table_filters import TableOrderingFilter, TableSearchFilter
 from core.views import OrgScopedViewSetMixin
-from inventory.transactions import inventory_transaction
 from inventory.transfers.choice_selectors import (
     preparation_locations,
     preparation_stock,
     project_stock_choices,
+    stock_places,
 )
 from inventory.transfers.choice_serializers import (
     TransferPreparationLocationQuerySerializer,
@@ -40,6 +40,7 @@ from inventory.transfers.selectors import (
     TransferTableFilter,
     discrepancy_rows,
     transfer_rows,
+    with_manifest_resolution,
     with_transfer_projection,
 )
 from inventory.transfers.serializers import (
@@ -106,11 +107,11 @@ class TransferViewSet(
         rows = transfer_rows(
             actor_from_request(self.request), self.required_permissions[self.action]
         )
-        return (
-            with_transfer_projection(rows)
-            if self.action in {"list", "retrieve", "resolve_code"}
-            else rows
-        )
+        if self.action in {"list", "retrieve"}:
+            return with_transfer_projection(rows)
+        if self.action == "resolve_code":
+            return with_manifest_resolution(rows)
+        return rows
 
     @extend_schema(
         parameters=[TransferPreparationLocationQuerySerializer],
@@ -122,12 +123,11 @@ class TransferViewSet(
         body = TransferPreparationLocationQuerySerializer(data=request.query_params)
         body.is_valid(raise_exception=True)
         actor = actor_from_request(request)
-        with inventory_transaction(actor):
-            rows = preparation_locations(actor, dict(body.validated_data))
-            page = self.paginate_queryset(rows)
-            return self.get_paginated_response(
-                TransferPreparationLocationSerializer(page, many=True).data
-            )
+        rows = preparation_locations(actor, dict(body.validated_data))
+        page = self.paginate_queryset(rows)
+        return self.get_paginated_response(
+            TransferPreparationLocationSerializer(page, many=True).data
+        )
 
     @extend_schema(
         parameters=[TransferPreparationStockQuerySerializer],
@@ -139,12 +139,12 @@ class TransferViewSet(
         body = TransferPreparationStockQuerySerializer(data=request.query_params)
         body.is_valid(raise_exception=True)
         actor, values = actor_from_request(request), dict(body.validated_data)
-        with inventory_transaction(actor):
-            page = self.paginate_queryset(preparation_stock(actor, values))
-            choices = project_stock_choices(actor, list(page or []), values)
-            return self.get_paginated_response(
-                TransferPreparationStockSerializer(choices, many=True).data
-            )
+        places = stock_places(actor, values)
+        page = self.paginate_queryset(preparation_stock(actor, values, places))
+        choices = project_stock_choices(actor, list(page or []), places)
+        return self.get_paginated_response(
+            TransferPreparationStockSerializer(choices, many=True).data
+        )
 
     @extend_schema(
         parameters=[TransferCodeQuerySerializer],
@@ -155,10 +155,9 @@ class TransferViewSet(
     def resolve_code(self, request: Request, pk: str | None = None) -> Response:
         body = TransferCodeQuerySerializer(data=request.query_params)
         body.is_valid(raise_exception=True)
-        with inventory_transaction(actor_from_request(request)):
-            parent = self.get_object()
-            result = resolve_manifest_code(parent, dict(body.validated_data))
-            return Response(TransferCodeResolutionSerializer(result).data)
+        parent = self.get_object()
+        result = resolve_manifest_code(parent, dict(body.validated_data))
+        return Response(TransferCodeResolutionSerializer(result).data)
 
     @extend_schema(
         request=PrepareTransferSerializer,
