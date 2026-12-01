@@ -34,22 +34,42 @@ El orquestador (sesión principal) planea, delega, revisa, integra y decide; no 
 
 **Equipo** (`.claude/agents/`): `planner` (opus), `backend-dev`, `mobile-dev`, `web-dev`, `qa` (sonnet), `code-reviewer`, `security-reviewer` (opus), `docs-writer` (haiku). Antes de crear un agente nuevo se reutilizan los existentes (por ejemplo `ecc:django-reviewer`, `ecc:database-reviewer`, `ecc:react-reviewer`, `ecc:a11y-architect`). Modelo según la tarea: opus para planear, arquitectura y revisión final; sonnet para implementación acotada; haiku para tareas mecánicas.
 
-**Flujo por issue**
+**Ritmo de trabajo (desde 2026-12-01): construir primero, endurecer por hito.** Esto manda sobre los puntos 2 y 4 de abajo. Motivo: el ciclo de programar, compilar, probar y repetir en cada PR consumía más tiempo que programar. En el modo rápido de noviembre se avanzó más del 60 % y las pruebas posteriores tomaron poco tiempo.
+
+*Fase 1. Construcción (rama `develop`; cada agente en `develop-<área>` dentro de su propio worktree):*
+- No hay PR por issue, ni revisión, ni espera de CI. El orquestador mergea las sub-ramas a `develop` varias veces al día, con merge normal.
+- Antes de cada commit local se corre solo esto: typecheck del paquete tocado, lint y formato de los archivos cambiados, y las pruebas que ya existen de los módulos tocados. No se corren suites completas, ni e2e, ni `pre-commit --all-files`, ni se genera APK.
+- Las pruebas nuevas se escriben solo cuando la lógica es de riesgo: sync, permisos y aislamiento, concurrencia, migraciones, y cálculos con cifras que ve el usuario. Las pruebas de UI se dejan para la fase 2.
+- Backend: cada agente levanta su Postgres de compose una sola vez y corre pytest con `--reuse-db`; el `down -v` se hace al terminar el bloque de trabajo, no en cada corrida. El cliente de API se regenera una vez al final del bloque, no en cada cambio.
+- Móvil: se itera con Metro y recarga en caliente en el S24 (`adb reverse` del puerto de Metro y del 8000). El APK se genera solo por hito.
+- Los no negociables siguen igual:
+  - sin secretos ni datos reales;
+  - aislamiento por organización y auth;
+  - la API responde `code` + `params`;
+  - migraciones seguras (CLAUDE.md, lecciones);
+  - nunca el puerto 5432.
+
+*Fase 2. Endurecimiento por hito* (cuando un flujo completo está listo; como máximo 2–3 días de construcción):
+- Una sola pasada. `qa` escribe las pruebas que faltan para los criterios de aceptación. Corre el CI completo. Hay una sola revisión: Codex o `code-reviewer`, en una ronda; la revisión adversarial se hace solo si el hito toca sync, auth o migraciones. Después, prueba en el S24 por adb.
+- Un PR `develop → master` con `Closes #a #b #c` por todos los issues del hito. Solo bloquea un hallazgo con reproducción; lo demás se corrige en ese mismo PR o se descarta.
+
+**Flujo por issue** (aplica completo solo en la fase 2 y en arreglos urgentes directos a master)
 1. `planner` parte el issue en tareas, interfaces y riesgos.
 2. El implementador trabaja en su propio git worktree y rama (`feat|fix|chore/<n>-<slug>`). Solo se paralelizan issues sin dependencias entre sí ni archivos compartidos.
 3. Cada delegación lleva: el issue, los archivos relevantes, el PNG y la fuente de diseño de la pantalla, los criterios de aceptación y **las skills de su área** (tabla "Required skills by area" en `.claude/agents/README.md`: `ponytail` siempre; Django → `django-expert` y afines; React web → skills de Vercel React + `modern-web-guidance`; React Native → `vercel-react-native-skills`). El agente las invoca, las aplica y las nombra en su reporte; el orquestador también las usa al revisar o integrar. Nada de instrucciones vagas.
 4. **Revisión según riesgo (desde 2026-11-09, para avanzar rápido):**
-   - **Riesgo alto** (sync, auth, permisos/aislamiento por organización, migraciones, concurrencia): `code-reviewer` + revisión adversarial de Codex, **máximo 2 rondas**. Después de la segunda, solo bloquea un hallazgo con reproducción concreta; lo demás se abre como issue de seguimiento y se mergea.
+   - **Riesgo alto** (sync, auth, permisos/aislamiento por organización, migraciones, concurrencia): `code-reviewer` + revisión adversarial de Codex, **máximo 2 rondas**. Después de la segunda, solo bloquea un hallazgo con reproducción concreta; lo demás se corrige en el mismo PR si es chico o se descarta si es un detalle, y se mergea.
    - **Riesgo normal** (pantallas web, UI móvil, docs, tooling): una sola revisión (`code-reviewer` o Codex), sin ronda adversarial.
    - Una sola ronda consolidada por vez. Si la misma clase de problema aparece 2 veces, el orquestador fija una regla de diseño (decisión nueva) en vez de parchar casos.
    - **Prohibida la ceremonia de evidencia** que no piden estas reglas: huellas SHA de archivos, "source freezes", manifiestos, paquetes de evidencia o bitácoras extensas. La evidencia es el PR (criterio → prueba) y el CI.
    - **PRs chicos e independientes.** No apilar ramas salvo dependencia real; si un PR crece mucho, se parte.
    - **Pruebas en dispositivo por hito** (APK de master cuando un flujo completo está listo), no por PR.
    - **Prioridad a flujos completos y visibles** (vertical slices que el dueño puede recorrer de punta a punta) sobre backend aislado.
+   - **El conteo de issues abiertos debe bajar (desde 2026-12-01).** Los hallazgos de revisión se corrigen en el mismo PR y los detalles se descartan. Solo se abre un issue nuevo si es alcance nuevo de verdad o lo pide el dueño. Antes de abrir frentes nuevos se terminan los issues a medias; un issue demasiado grande se parte en issues chicos y se cierra el original. Cada reporte diario da el neto: cerrados menos abiertos.
 5. Si algo no cumple, regresa al agente con observaciones concretas. Si un agente se atora dos veces en lo mismo: cambiar de enfoque o de modelo, o escalar al dueño con opciones.
 6. Tablero en el PR: tarea · agente · estado.
 
-**Definición de terminado:** criterios de aceptación cumplidos · pruebas · lint y formato limpios · reglas de `docs/engineering-rules.md` · documentación actualizada · CI en verde · revisión aprobada (según riesgo, punto 4). Sin TODOs sueltos (lo que queda fuera se abre como issue con las 9 secciones y se liga en el PR), sin código muerto, cada dependencia nueva justificada en el PR.
+**Definición de terminado:** criterios de aceptación cumplidos · pruebas · lint y formato limpios · reglas de `docs/engineering-rules.md` · documentación actualizada · CI en verde · revisión aprobada (según riesgo, punto 4). Sin TODOs sueltos (lo que de verdad queda fuera del alcance se agrega como checklist a un issue abierto existente; solo si no encaja en ninguno se abre uno nuevo con las 9 secciones), sin código muerto, cada dependencia nueva justificada en el PR.
 
 **Codex** (autorizado por el dueño el 2026-11-03; desde el 2026-11-04 también **implementador en paralelo** para ahorrar límites de sesión de Claude, con las mismas reglas vía `AGENTS.md`): segundo revisor, implementador por rol y apoyo en tareas acotadas (`/codex:review`, `/codex:adversarial-review`, `/codex:rescue`; CLI `codex exec` solo si el plugin no cubre la tarea). Nunca se le envían secretos, `.env`, llaves ni datos reales de personas. Si contradice a otro revisor, se resuelve con evidencia (prueba o documentación oficial) y se anota en el PR. Si no está disponible, se sigue sin él.
 
