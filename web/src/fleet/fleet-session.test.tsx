@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
+import "../test/november-2026-clock";
 import { makeMe, makeOrganization, apiError } from "../test/fake-api";
 import { fakePassword } from "../test/fake-credentials";
 import {
