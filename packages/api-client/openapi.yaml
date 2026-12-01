@@ -20623,37 +20623,12 @@ paths:
           type: string
         description: Slug of the active organization. Required only for users with
           more than one active membership; when sent it is always validated.
-      - in: query
-        name: center
-        schema:
-          type: string
-          format: uuid
-      - in: query
-        name: created_at_before
-        schema:
-          type: string
-          format: date-time
-      - in: query
-        name: created_at_from
-        schema:
-          type: string
-          format: date-time
-      - in: query
-        name: date
-        schema:
-          type: string
-          format: date
       - in: path
         name: id
         schema:
           type: string
           pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
         required: true
-      - in: query
-        name: include_voided
-        schema:
-          type: boolean
-          default: false
       - in: query
         name: kind
         schema:
@@ -20665,23 +20640,7 @@ paths:
         description: |-
           * `lot` - lot
           * `bag` - bag
-      - in: query
-        name: ordering
-        schema:
-          enum:
-          - created_at
-          - -created_at
-          type: string
-          minLength: 1
-        description: |-
-          * `created_at` - created_at
-          * `-created_at` - -created_at
-      - in: query
-        name: reason_code
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 64
+        required: true
       tags:
       - write-offs
       requestBody:
@@ -44535,7 +44494,10 @@ components:
         params:
           type: object
           additionalProperties:
-            type: integer
+            oneOf:
+            - type: integer
+            - type: string
+              nullable: true
           description: Values for the client message of `reason`, e.g. `{count}`.
         unblocked_by_role:
           type: string

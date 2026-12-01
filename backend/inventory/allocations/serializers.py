@@ -333,6 +333,10 @@ class WriteOffQuerySerializer(SupplyDateRangeQuerySerializer):
     include_voided = serializers.BooleanField(required=False, default=False)
 
 
+class VoidWriteOffQuerySerializer(serializers.Serializer[Any]):
+    kind = serializers.ChoiceField(choices=["lot", "bag"])
+
+
 class VoidWriteOffSerializer(StrictPayloadSerializer):
     command_id = serializers.UUIDField()
     reason_code = serializers.CharField(max_length=64)

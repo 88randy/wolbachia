@@ -1,4 +1,5 @@
 from http import HTTPStatus
+from typing import Any
 
 from core.exceptions import DomainError
 
@@ -8,7 +9,9 @@ class InventoryConflictError(DomainError):
     status_code = HTTPStatus.CONFLICT
     default_detail = "The inventory operation conflicts with retained facts."
 
-    def __init__(self, reason: str, revision: int | None = None) -> None:
+    def __init__(
+        self, reason: str, revision: int | None = None, params: dict[str, Any] | None = None
+    ) -> None:
         super().__init__()
         self.blocked_by = [
             {
@@ -16,6 +19,7 @@ class InventoryConflictError(DomainError):
                 "unblocked_by_role": "warehouse",
                 "link": "",
                 **({"current_revision": revision} if revision is not None else {}),
+                **({"params": params} if params is not None else {}),
             }
         ]
 

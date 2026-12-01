@@ -25,10 +25,12 @@ def test_reconciliation_code_is_optional_for_existing_projection_consumers():
 
 
 @pytest.fixture
-def write_off(org_a, make_member, void_catalog):
+def write_off(org_a, make_member, request):
     from tests.inventory_support import inventory_context
 
-    context = inventory_context(org_a, make_member)
+    request.getfixturevalue("void_catalog")
+    identity = getattr(request, "param", "lot")
+    context = inventory_context(org_a, make_member, identity_kind=identity)
     context.profile.permission_codes.append("inventory.write_off")
     context.profile.save(update_fields=["permission_codes"])
     written = create_write_off(context)
@@ -40,8 +42,10 @@ def write_off(org_a, make_member, void_catalog):
 def create_write_off(context):
     from inventory.allocations.commands import IntentExecution
     from inventory.allocations.intents import execute_inventory_intent, prepare_inventory_intent
+    from inventory.models import Piece
     from tests.inventory_support import AT
 
+    piece = Piece.objects.filter(lot=context.lot).first()
     prepared = prepare_inventory_intent(
         context.actor,
         {
@@ -49,7 +53,7 @@ def create_write_off(context):
             "kind": "lot_write_off",
             "lot_id": context.lot.pk,
             "location_id": context.location.pk,
-            "piece_id": None,
+            "piece_id": None if piece is None else piece.pk,
             "unit_version_id": context.supply_version.pk,
             "quantity": Decimal(1),
             "expected_revision": 1,
@@ -64,6 +68,63 @@ def create_write_off(context):
         context.actor, IntentExecution(UUID(prepared.body["intent"]["id"]), "lot_write_off")
     )
     return written.body["write_off"]
+
+
+def test_void_query_publishes_only_required_kind():
+    from drf_spectacular.generators import SchemaGenerator
+
+    schema = SchemaGenerator(urlconf="config.urls").get_schema(public=True)
+    parameters = schema["paths"]["/api/v1/write-offs/{id}/void/"]["post"]["parameters"]
+    query = [parameter for parameter in parameters if parameter["in"] == "query"]
+    assert [(parameter["name"], parameter.get("required")) for parameter in query] == [
+        ("kind", True)
+    ]
+    assert set(query[0]["schema"]["enum"]) == {"bag", "lot"}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("kind", "status"), [(None, 400), ("bag", 404)])
+def test_void_requires_kind_and_conceals_mismatched_write_off_kind(write_off, kind, status):
+    context, client, original = write_off
+    context.profile.permission_codes.append("bag.dispose")
+    context.profile.save(update_fields=["permission_codes"])
+    suffix = "" if kind is None else f"?kind={kind}"
+    response = client.post(
+        f"/api/v1/write-offs/{original['id']}/void/{suffix}",
+        {
+            "command_id": str(uuid4()),
+            "reason_code": "other",
+            "reason": "Correct an authored write-off",
+        },
+        format="json",
+    )
+    assert response.status_code == status, response.data
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("write_off", ["piece"], indirect=True)
+def test_piece_write_off_void_restores_same_piece_location_and_unit(write_off):
+    from inventory.models import StockMovement
+
+    context, client, original = write_off
+    response = client.post(
+        f"/api/v1/write-offs/{original['id']}/void/?kind=lot",
+        {
+            "command_id": str(uuid4()),
+            "reason_code": "other",
+            "reason": "Correct the identified piece write-off",
+        },
+        format="json",
+    )
+    assert response.status_code == 201, response.data
+    movements = StockMovement.objects.filter(lot=context.lot, piece_id=original["piece_id"])
+    inverse = movements.get(operation__source_kind="write_off_void")
+    assert (inverse.location_id, inverse.unit_version_id, inverse.quantity) == (
+        context.location.pk,
+        context.supply_version.pk,
+        Decimal(1),
+    )
+    assert sum(movements.values_list("quantity", flat=True)) == Decimal(1)
 
 
 @pytest.mark.django_db
@@ -359,6 +420,7 @@ def test_piece_stock_is_pageable_and_reserved_piece_cannot_be_assigned(allocatio
     assert stock.data["results"][0]["piece_id"] == str(piece.pk)
     assert stock.data["results"][0]["unit_version_id"] == str(context.supply_version.pk)
     assert len(queries) <= 30
+    new_line_id = uuid4()
     with pytest.raises(InventoryConflictError) as conflict:
         write_assignment(
             AssignmentWrite(
@@ -371,7 +433,7 @@ def test_piece_stock_is_pageable_and_reserved_piece_cannot_be_assigned(allocatio
                     "shift_id": None,
                     "lines": [
                         {
-                            "id": uuid4(),
+                            "id": new_line_id,
                             "lot_id": context.lot.pk,
                             "piece_id": piece.pk,
                             "unit_version_id": context.supply_version.pk,
@@ -382,3 +444,49 @@ def test_piece_stock_is_pageable_and_reserved_piece_cannot_be_assigned(allocatio
             )
         )
     assert conflict.value.blocked_by[0]["reason"] == "supply_insufficient_stock"
+    assert conflict.value.blocked_by[0]["params"] == {
+        "line_id": str(new_line_id),
+        "lot_id": str(context.lot.pk),
+        "piece_id": str(piece.pk),
+    }
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("allocation", ["piece"], indirect=True)
+def test_released_assignment_revision_can_retain_its_own_reserved_piece(allocation):
+    from inventory.allocations.commands import AssignmentWrite
+    from inventory.allocations.models import OriginReleaseLine, SupplyAssignment
+    from inventory.allocations.services import write_assignment
+
+    assignment = SupplyAssignment.objects.get(pk=allocation.assignment_id)
+    released = OriginReleaseLine.objects.select_related("line").get(
+        release_id=allocation.release_id
+    )
+    line_id = uuid4()
+    result = write_assignment(
+        AssignmentWrite(
+            allocation.context.actor,
+            {
+                "command_id": uuid4(),
+                "expected_revision": 1,
+                "courier_id": assignment.courier_id,
+                "origin_id": assignment.origin_id,
+                "date": assignment.date,
+                "shift_id": assignment.shift_id,
+                "lines": [
+                    {
+                        "id": line_id,
+                        "lot_id": released.line.lot_id,
+                        "piece_id": released.line.piece_id,
+                        "unit_version_id": released.line.unit_version_id,
+                        "quantity": Decimal(1),
+                    }
+                ],
+            },
+            assignment.pk,
+        )
+    )
+    assert result.status == 201
+    assert result.body["assignment"]["revision"] == 2
+    assert result.body["assignment"]["lines"][0]["piece_id"] == str(released.line.piece_id)
+    assert OriginReleaseLine.objects.count() == 1

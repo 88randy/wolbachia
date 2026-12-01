@@ -79,6 +79,7 @@ from inventory.allocations.serializers import (
     SupplySuggestionQuerySerializer,
     SupplySuggestionSerializer,
     TransitPolicySerializer,
+    VoidWriteOffQuerySerializer,
     VoidWriteOffSerializer,
     WriteOffOutcomeSerializer,
     WriteOffQuerySerializer,
@@ -317,15 +318,13 @@ class WriteOffViewSet(SupplyViewSet):
         return Response(get_write_off(actor_from_request(request), UUID(str(pk)), kind))
 
     @extend_schema(
-        parameters=[WriteOffQuerySerializer],
+        parameters=[VoidWriteOffQuerySerializer],
         request=VoidWriteOffSerializer,
         responses={201: WriteOffOutcomeSerializer},
     )
     @action(detail=True, methods=["post"])
     def void(self, request: Request, pk: str | None = None) -> Response:
-        kind = self._query().get("kind")
-        if kind not in ("lot", "bag"):
-            raise serializers.ValidationError({"kind": ["invalid_choice"]})
+        kind = self._query(VoidWriteOffQuerySerializer)["kind"]
         body = VoidWriteOffSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         result = void_write_off(

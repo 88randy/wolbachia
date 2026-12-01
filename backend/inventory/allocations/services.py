@@ -264,7 +264,14 @@ def _release_plan(
         if remaining <= 0:
             raise InventoryConflictError("supply_already_released")
         if spendable_balance(line, origin) < remaining:
-            raise InventoryConflictError("supply_insufficient_stock")
+            raise InventoryConflictError(
+                "supply_insufficient_stock",
+                params={
+                    "line_id": str(line.pk),
+                    "lot_id": str(line.lot_id),
+                    "piece_id": None if line.piece_id is None else str(line.piece_id),
+                },
+            )
         OriginReleaseLine.objects.create(
             organization=actor.organization,
             created_by=actor.user,

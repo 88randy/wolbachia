@@ -1887,6 +1887,16 @@ the existing inventory arbiter when a release or write-off executes. A competing
 reservation returns the existing coded `409 inventory_state_conflict`; clients
 retain the draft and selection so the person can review and retry.
 
+**Owner default:** planning does not reserve pieces. Multiple drafts can select
+the same piece; only release reserves it. Revising a released assignment excludes
+that assignment's own reservations from the availability check, while reservations
+held by other assignments still block it. `supply_insufficient_stock` blockers
+carry `params` with the actual `line_id`, `lot_id` and nullable `piece_id` when
+there is an assignment line, so the web can mark it and name the affected material.
+The web keeps the reviewed `expected_revision` after a 409. An inline notice lists
+server changes; only choosing to keep the local draft or load the saved version
+adopts the refreshed revision. A background read never authorizes an overwrite.
+
 **Documented defaults:** a write-off correction appends an immutable void fact
 with the actual author and a required catalog reason plus normalized note; it never
 edits or deletes the original. A lot correction compensates its exact stock debit
@@ -1911,7 +1921,10 @@ reconciliation reads always populate it with the actual code or null; clients
 without it keep their existing behavior, and the web explains the unavailable link.
 
 `POST /write-offs/{id}/void/?kind=lot|bag` takes
-`{command_id, reason_code, reason}`. The existing `inventory.write_off` and
+`{command_id, reason_code, reason}`. The `kind` query parameter is required and
+accepts only `lot` or `bag`; list filters are not part of this POST contract.
+A lot identifier requested with `kind=bag` is an opaque 404.
+The existing `inventory.write_off` and
 `bag.dispose` permissions apply to their respective real source and current full
 scope. A retry with the same command and canonical body returns the same retained correction;
 a second correction cannot compensate the same write-off twice. A required reason
@@ -1919,6 +1932,9 @@ never substitutes for current authority. `GET /write-offs/` accepts
 `include_voided=false` by default; explicit inclusion does not expand scope.
 Read projections expose `is_voided`, `voided_at`, `voided_by`, `voided_by_name`,
 `void_reason_code` and `void_reason`, leaving original reason/author facts intact.
+The confirmation explains the consequence: a lot's quantity returns to the
+original location's stock; a Bag correction changes only the record and leaves
+the Bag disposed.
 
 `GET /supply-discrepancies/` and `/{id}/` expose the actual reconciliation case
 under `inventory.reconcile`. Exact `code`, status, ordinary page/page_size and

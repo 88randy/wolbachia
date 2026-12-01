@@ -41,6 +41,9 @@ writer checks selected piece availability under the existing Organization arbite
 with batched identity reads and four aggregate custody/reservation queries for
 the entire plan. A stale/reserved selection returns the existing coded 409
 `inventory_state_conflict` / `supply_insufficient_stock` without saving a partial plan.
+The owner default remains that planning reserves no pieces: only an actual release
+holds a reservation. A revision excludes its own assignment's reservations from
+this availability check; another assignment's outstanding reservation still blocks it.
 
 `POST /write-offs/{id}/void/?kind=lot|bag` takes `command_id`, `reason_code` and
 `reason`, rechecks the original current paired scope, and appends one immutable
@@ -63,6 +66,17 @@ organization/command uniqueness enforces idempotency. No broad search index was
 added. Metadata DDL fails fast after 2 seconds; the existing stock check/FK are
 validated separately and the nullable compensation link uses a concurrent unique
 index. Reverse migration refuses once correction facts exist.
+
+Migration `0016_allocation_followup_guards.py` installs deferred row triggers on
+every stock operation and movement insert, including unrelated inventory writes.
+An ordinary operation returns immediately when `write_off_void_id` is null; an
+ordinary movement first performs an indexed lookup of its operation, then returns.
+A lot void inserts one audit, operation and movement, so the deferred exact-source
+and inverse-leg validation runs three times at commit, each with indexed source
+lookups and a count/existence check of that operation's movements. A Bag audit
+runs once and checks that no stock operation exists. This is fixed work per row,
+not a scan of the whole stock ledger; ordinary bulk movement inserts still pay
+one trigger invocation and operation lookup per row.
 
 Reconciliation exposes `discrepancy_code` alongside its existing discrepancy UUID.
 Courier discrepancies are genuine `SupplyDiscrepancy` rows, not facility transfer

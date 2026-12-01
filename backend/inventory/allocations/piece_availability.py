@@ -14,7 +14,9 @@ from inventory.allocations.models import (
 from inventory.models import Location, StockMovement
 
 
-def spendable_pieces(origin: Location, identifiers: set[UUID]) -> dict[tuple[UUID, UUID], Decimal]:
+def spendable_pieces(
+    origin: Location, identifiers: set[UUID], assignment_id: UUID
+) -> dict[tuple[UUID, UUID], Decimal]:
     """Four aggregate queries for the entire submitted plan, never one per piece."""
     quantities: dict[tuple[UUID, UUID], Decimal] = defaultdict(Decimal)
     movements = StockMovement.objects.filter(
@@ -26,7 +28,7 @@ def spendable_pieces(origin: Location, identifiers: set[UUID]) -> dict[tuple[UUI
         organization_id=origin.organization_id,
         release__version__assignment__origin=origin,
         line__piece_id__in=identifiers,
-    )
+    ).exclude(release__version__assignment_id=assignment_id)
     groups = (
         (releases, "line__", -1),
         (

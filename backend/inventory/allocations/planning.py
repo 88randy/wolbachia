@@ -24,7 +24,11 @@ def append_plan_lines(
         organization=version.organization,
         pk__in={row["piece_id"] for row in values if row.get("piece_id") is not None},
     ).in_bulk()
-    available = spendable_pieces(version.assignment.origin, set(pieces)) if pieces else {}
+    available = (
+        spendable_pieces(version.assignment.origin, set(pieces), version.assignment_id)
+        if pieces
+        else {}
+    )
     rows = []
     for row in values:
         lot, unit, piece = (
@@ -42,7 +46,14 @@ def append_plan_lines(
         ):
             raise InventoryConflictError("supply_identity_conflict")
         if piece is not None and available.get((piece.pk, unit.pk), 0) < quantity:
-            raise InventoryConflictError("supply_insufficient_stock")
+            raise InventoryConflictError(
+                "supply_insufficient_stock",
+                params={
+                    "line_id": str(row["id"]),
+                    "lot_id": str(lot.pk),
+                    "piece_id": str(piece.pk),
+                },
+            )
         rows.append(
             SupplyAssignmentLine(
                 id=row["id"],

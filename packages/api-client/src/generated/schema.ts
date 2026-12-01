@@ -18391,7 +18391,7 @@ export interface components {
             point?: string;
             /** @description Values for the client message of `reason`, e.g. `{count}`. */
             params?: {
-                [key: string]: number;
+                [key: string]: number | (string | null);
             };
             unblocked_by_role: string;
             link: string;
@@ -33198,23 +33198,12 @@ export interface operations {
     };
     write_offs_void_create: {
         parameters: {
-            query?: {
-                center?: string;
-                created_at_before?: string;
-                created_at_from?: string;
-                date?: string;
-                include_voided?: boolean;
+            query: {
                 /**
                  * @description * `lot` - lot
                  *     * `bag` - bag
                  */
-                kind?: "lot" | "bag";
-                /**
-                 * @description * `created_at` - created_at
-                 *     * `-created_at` - -created_at
-                 */
-                ordering?: "created_at" | "-created_at";
-                reason_code?: string;
+                kind: "lot" | "bag";
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
