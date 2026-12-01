@@ -5,6 +5,7 @@ import { useVoidLimits } from "../../void/use-void-limits";
 import { useOnlineStatus } from "../../shell/use-online-status";
 import { reviewDetailOptions } from "./review-query";
 import type { Review, ReviewScope } from "./review-query";
+import { reviewBlockKey } from "./review-block-reason";
 import { useReviewCommand } from "./use-review-command";
 
 function useReviewRead(scope: ReviewScope, id: string) {
@@ -46,14 +47,16 @@ export function useReviewRecord({ scope, id }: { scope: ReviewScope; id: string 
       resetCommand();
     }
   }, [read.isDenied, resetCommand]);
-  const isBlocked =
-    !read.isFresh ||
-    !isValid ||
-    !isOnline ||
-    read.command.isBusy ||
-    read.command.needsReview ||
-    read.review?.decision_state.terminal !== false;
-  return { ...read, id, scope, limits, reason, setReason, canDecide, isBlocked };
+  const blockKey = reviewBlockKey({
+    review: read.review,
+    isFresh: read.isFresh,
+    isOnline,
+    isBusy: read.command.isBusy,
+    needsReview: read.command.needsReview,
+    isReasonValid: isValid,
+  });
+  const isBlocked = blockKey !== null;
+  return { ...read, id, scope, limits, reason, setReason, canDecide, isBlocked, blockKey };
 }
 
 export type ReviewRecordState = ReturnType<typeof useReviewRecord>;

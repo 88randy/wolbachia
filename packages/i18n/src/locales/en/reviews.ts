@@ -172,4 +172,15 @@ export const reviews = {
   "reviews.reason.sampleStateConflict": "Sample state conflict",
   "reviews.reason.sampleEvidenceRequired": "Sample evidence missing",
   "reviews.reason.sampleVoidBlocked": "Sample void blocked",
+  "reviews.block.final":
+    "This review already has a final decision ({state} by {author}, {date}). It accepts no more decisions.",
+  "reviews.block.finalNoAuthor":
+    "This review already has a final decision ({state}). It accepts no more decisions.",
+  "reviews.block.loading": "Loading the current evidence. Decisions unlock when it finishes.",
+  "reviews.block.offline": "You are offline. Decisions unlock when the connection returns.",
+  "reviews.block.refresh":
+    "A decision is waiting to be confirmed. Use Refresh current evidence to decide again.",
+  "reviews.block.busy": "Your decision is being sent. Wait for the confirmation.",
+  "reviews.block.reasonShort":
+    "Write the decision reason (at least {min} visible characters) to unlock decisions.",
 } as const;

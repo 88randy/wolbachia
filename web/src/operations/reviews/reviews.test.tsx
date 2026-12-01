@@ -6,6 +6,9 @@ import { createFakeApi, makeMe, apiError } from "../../test/fake-api";
 import type { FakeApiRoutes } from "../../test/fake-api";
 import { renderApp } from "../../test/render-app";
 import { invalidateOrgScoped } from "../../session/org-scoped-query";
+import { pinToday } from "../../test/pin-today";
+
+pinToday("2026-12-01T12:00:00Z");
 
 const ID = "00000000-0000-4000-8000-000000000160";
 const LIST = "GET /api/v1/review-items/";
@@ -302,4 +305,109 @@ test("a nonempty scope change purges a denied private reason and old cached evid
   );
   const input = await screen.findByLabelText<HTMLInputElement>("Motivo de la decisión");
   expect(input.value).toBe("");
+});
+
+function finalDecision(kind: "accept" | "void"): Schemas["ReviewDecision"] {
+  const state = kind === "accept" ? "accepted" : "voided";
+  return {
+    id: ID,
+    review_item: ID,
+    revision: 1,
+    expected_revision: 0,
+    is_terminal: true,
+    decision_state: state,
+    audit_only: false,
+    kind,
+    reason: "Final reason",
+    evidence_ids: [],
+    evaluation: review().evaluation,
+    created_by: ID,
+    created_by_name: "Ana Supervisora",
+    created_at: "2026-12-01T18:00:00Z",
+    safety_disposition: null,
+    incident_id: null,
+    effect_receipt: null,
+  };
+}
+
+async function expectDecisionsExplained(text: RegExp) {
+  const reason = await screen.findByText(text);
+  for (const name of ["Aceptar", "Anular con motivo", "Abrir incidente"]) {
+    const button = screen.getByRole("button", { name });
+    expect(button.hasAttribute("disabled") || button.getAttribute("aria-disabled") === "true").toBe(
+      true,
+    );
+    expect(button.getAttribute("aria-describedby")).toBe(reason.id);
+  }
+}
+
+test.each([
+  ["accept", /decisión final \(Aceptado por Ana Supervisora, .*2026.*\)/],
+  ["void", /decisión final \(Anulado por Ana Supervisora, .*2026.*\)/],
+] as const)("a terminal %s explains why every decision is disabled", async (kind, text) => {
+  const decision = finalDecision(kind);
+  await open({
+    [DETAIL]: Response.json(
+      review({
+        decision_state: {
+          revision: 1,
+          kind: decision.decision_state,
+          latest_kind: kind,
+          audit_only: false,
+          terminal: true,
+        },
+        timeline: [decision],
+      }),
+    ),
+  });
+  await expectDecisionsExplained(text);
+});
+
+test("a terminal review without a timeline entry still explains the block", async () => {
+  await open({
+    [DETAIL]: Response.json(
+      review({
+        decision_state: {
+          revision: 1,
+          kind: "accepted",
+          latest_kind: "accept",
+          audit_only: false,
+          terminal: true,
+        },
+      }),
+    ),
+  });
+  await expectDecisionsExplained(/^Esta revisión ya tiene una decisión final \(Aceptado\)/);
+});
+
+test("a short reason explains the block and clears it once valid", async () => {
+  await open({
+    [DETAIL]: Response.json(
+      review({ evaluation: { ...review().evaluation, can_accept: true, blockers: [] } }),
+    ),
+  });
+  await expectDecisionsExplained(/Escribe el motivo de la decisión/);
+  await userEvent.type(screen.getByLabelText("Motivo de la decisión"), "Review original evidence");
+  await waitFor(() => {
+    expect(screen.queryByText(/Escribe el motivo de la decisión/)).toBeNull();
+  });
+  expect(screen.getByRole("button", { name: "Aceptar" }).hasAttribute("aria-describedby")).toBe(
+    false,
+  );
+});
+
+test("after a conflict the buttons say to refresh the evidence", async () => {
+  await open({
+    [DETAIL]: Response.json(
+      review({ evaluation: { ...review().evaluation, can_accept: true, blockers: [] } }),
+    ),
+    [ACCEPT]: apiError(409, "review_revision_conflict"),
+  });
+  await userEvent.type(
+    await screen.findByLabelText("Motivo de la decisión"),
+    "Review original evidence",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Aceptar" }));
+  await userEvent.click(screen.getAllByRole("button", { name: "Aceptar" }).at(-1) as HTMLElement);
+  await expectDecisionsExplained(/Usa Actualizar evidencia vigente/);
 });
