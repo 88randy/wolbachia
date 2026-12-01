@@ -2001,26 +2001,35 @@ void applies to the retained sample, and existing receipt/result dependencies
 still block a new void. No laboratory write or analytical rule is changed.
 
 Identity decision: result attempts stay inside their sample history; egg counts
-stay inside the `bag` history reached by the existing `Bag.code`, matching
-`/lab/bags/<code>`. Neither attempts nor counts have their own human codes, and
+stay inside the `bag` history reached by the existing `Bag.code`. Neither
+attempts nor counts have their own human codes, and
 discovery does not manufacture any. The additional record types are `sample`
 and `bag`.
 
 The `bag` type requires `egg_count.read` and reuses `lab.access.scoped_bags`:
 one grant must cover the actual Reading's center/quadrant pair before search,
-counts or history. History includes reception (`bag.receive`), counts
-(`lab.count`, with `value` and `ordinal`), each real count void (`record.void`,
-with `count_id` and `reason_code`) and the Bag source event's void provenance.
+counts or history. History includes reception (`bag.receive`, requiring the
+existing reception selector's paired `bag.receive` authority), counts
+(`lab.count`, with `value` and `ordinal`), rejections (`lab.rejection`), each real
+result void (`record.void`, with `count_id` or `rejection_id` and `reason_code`)
+and the Bag source event's void provenance.
 Voiding a count does not void the Bag; voided source Bags are hidden from search
 unless `include_voided=true` and remain resolvable for history.
 
-Count and count-void entries use `lab.selectors.result_rows` with voids included,
+Count, rejection and result-void entries use `lab.selectors.result_rows` with voids included,
 preserving the independent-QA blindness predicate before the timeline's limit.
 The Bag identity remains readable while blind numeric facts are hidden. Numeric
-history uses `numeric_read_transaction` (waiting locks, never NOWAIT) across
-authorization, projection and publication; `publish_history_batch` records
-disclosure for the returned page only, including inferential count-void entries.
+history resolves the authorized human code before writer arbitration. Only pages
+containing numeric facts enter `publish_history_batch` and its own
+`numeric_read_transaction` (waiting locks, never NOWAIT), which revalidates the
+session, current scope and blindness under the lock and records disclosure for
+the returned page only, including inferential count-void entries.
 An unseen lookahead row does not create a disclosure or affect recount eligibility.
+
+Web search cards, "View all" filters and related-record links accept both types
+and translate their labels and timeline kinds through shared es-MX/en messages.
+Sample and Bag links open `/records/{type}/{code}`; the web router has no
+dedicated Sample or Bag detail screen.
 
 ## Platform administration (`/api/v1/platform/`)
 

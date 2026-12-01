@@ -19,6 +19,11 @@ const PLAIN_KINDS = {
   "field.received": "discovery.kind.field.received",
   "export.created": "discovery.kind.export.created",
   "export.revised": "discovery.kind.export.revised",
+  "sample.collect": "discovery.kind.sampleCollect",
+  "sample.receive": "discovery.kind.sampleReceive",
+  "sample.result": "discovery.kind.sampleResult",
+  "bag.receive": "discovery.kind.bagReceive",
+  "lab.rejection": "discovery.kind.labRejection",
 } as const satisfies Record<string, MessageKey>;
 
 function readingKey(params: Record<string, unknown>): MessageKey {

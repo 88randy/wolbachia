@@ -11,6 +11,8 @@ from typing import Any
 
 from django.db.models import Q, QuerySet
 
+from discovery.lab_timeline import publish_bag_history
+from discovery.timeline import TimelineEntry
 from geography.models import Quadrant, SamplingPoint
 from geography.permissions import QUADRANT_READ
 from incidents.permissions import INCIDENT_READ
@@ -38,6 +40,7 @@ class RecordSource:
     permission: str
     rows: Callable[[Membership, EffectiveScope], QuerySet[Any]]
     voided: Q | None = None
+    publish: Callable[[UploadActor, list[TimelineEntry]], None] | None = None
 
 
 def _scoped(model: Any, permission: str) -> Callable[[Membership, EffectiveScope], QuerySet[Any]]:  # noqa: ANN401
@@ -58,7 +61,9 @@ def _shipment_rows(member: Membership, effective: EffectiveScope) -> QuerySet[An
 
 
 def _sample_rows(member: Membership, effective: EffectiveScope) -> QuerySet[Any]:
-    return sample_rows(UploadActor(member.user, member.organization), SAMPLE_READ)
+    return sample_rows(UploadActor(member.user, member.organization), SAMPLE_READ).select_related(
+        "created_by"
+    )
 
 
 def _bag_rows(member: Membership, effective: EffectiveScope) -> QuerySet[Any]:
@@ -77,7 +82,9 @@ SOURCES: tuple[RecordSource, ...] = (
     RecordSource("sampling_point", QUADRANT_READ, _scoped(SamplingPoint, QUADRANT_READ)),
     RecordSource("shipment", SHIPMENT_READ, _shipment_rows, Q(void__isnull=False)),
     RecordSource("sample", SAMPLE_READ, _sample_rows, Q(event__voided_at__isnull=False)),
-    RecordSource("bag", COUNT_READ, _bag_rows, Q(event__voided_at__isnull=False)),
+    RecordSource(
+        "bag", COUNT_READ, _bag_rows, Q(event__voided_at__isnull=False), publish_bag_history
+    ),
 )
 SOURCE_BY_TYPE = {source.type: source for source in SOURCES}
 RECORD_TYPES = tuple(SOURCE_BY_TYPE)

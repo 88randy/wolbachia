@@ -1,6 +1,5 @@
 """Thin views: validate the query, delegate to selectors, answer with codes and params."""
 
-from contextlib import nullcontext
 from typing import Any, cast
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -12,7 +11,6 @@ from rest_framework.throttling import BaseThrottle, ScopedRateThrottle
 from core.time import server_now
 from core.views import OrgScopedViewSetMixin
 from discovery import selectors
-from discovery.lab_timeline import publish_bag_history
 from discovery.permissions import HOME_READ
 from discovery.selectors import SearchPage, SearchRequest
 from discovery.serializers import (
@@ -23,7 +21,6 @@ from discovery.serializers import (
     SearchResponseSerializer,
 )
 from discovery.timeline import decode_cursor, sources_for, timeline_page
-from lab.independent_qa.services import numeric_read_transaction
 from organizations.models import Center, Membership
 from organizations.services import effective_scope
 from uploads.access import actor_from_request
@@ -97,32 +94,31 @@ class DiscoveryViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
         query.is_valid(raise_exception=True)
         values: dict[str, Any] = query.validated_data
         member = self._member(request)
-        actor = actor_from_request(request)
-        with numeric_read_transaction(actor) if record_type == "bag" else nullcontext():
-            source, record = selectors.resolve_record(member, record_type, code)
-            visible = source.rows(member, effective_scope(member))
-            cursor = decode_cursor(values["cursor"]) if "cursor" in values else None
-            effective = effective_scope(member)
-            center_id, quadrant_id = _record_scope(record_type, record)
-            entries, next_cursor = timeline_page(
-                sources_for(
-                    record_type,
-                    record,
-                    visible,
-                    lambda code: effective.allows(code, center_id, quadrant_id),
-                    actor=actor,
-                ),
-                cursor,
-                values["page_size"],
-            )
-            flag = (
-                source.voided is not None
-                and visible.filter(pk=record.pk).filter(source.voided).exists()
-            )
-            header = {"type": record_type, "id": record.pk, "code": record.code, "is_voided": flag}
-            body = HistoryResponseSerializer(
-                {"record": header, "results": entries, "next_cursor": next_cursor}
-            ).data
-            if record_type == "bag":
-                publish_bag_history(actor, entries)
+        source, record = selectors.resolve_record(member, record_type, code)
+        actor = actor_from_request(request) if source.publish is not None else None
+        effective = effective_scope(member)
+        visible = source.rows(member, effective)
+        cursor = decode_cursor(values["cursor"]) if "cursor" in values else None
+        center_id, quadrant_id = _record_scope(record_type, record)
+        entries, next_cursor = timeline_page(
+            sources_for(
+                record_type,
+                record,
+                visible,
+                lambda code: effective.allows(code, center_id, quadrant_id),
+                actor=actor,
+            ),
+            cursor,
+            values["page_size"],
+        )
+        flag = (
+            source.voided is not None
+            and visible.filter(pk=record.pk).filter(source.voided).exists()
+        )
+        header = {"type": record_type, "id": record.pk, "code": record.code, "is_voided": flag}
+        body = HistoryResponseSerializer(
+            {"record": header, "results": entries, "next_cursor": next_cursor}
+        ).data
+        if source.publish is not None and actor is not None:
+            source.publish(actor, entries)
         return Response(body, headers={"Cache-Control": "private, no-store"})

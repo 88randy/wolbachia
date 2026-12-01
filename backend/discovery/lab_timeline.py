@@ -1,19 +1,16 @@
 """Laboratory provenance from authorized samples, Bags and their retained facts."""
 
-from discovery.timeline import RowSource, TimelineEntry, _entry
+from discovery.timeline import EntrySource, RowSource, TimelineEntry, _entry
 from field_sync.models import FieldEvent
 from lab.independent_qa.services import publish_history_batch
-from lab.models import BagReceipt, EggCountAttempt, LabResultVoid
+from lab.models import BagReceipt, EggCountAttempt, LabRejection, LabResultVoid
 from lab.samples.models import SampleReceipt, WolbachiaResultAttempt, WolbachiaSample
-from lab.selectors import result_rows
+from lab.selectors import reception_rows, result_rows
 from ovitraps.models import Bag
 from uploads.access import UploadActor
 
 
-def sample_sources(record: WolbachiaSample) -> list[RowSource]:
-    def collected(row: WolbachiaSample) -> TimelineEntry:
-        return _entry("sample", row, "sample.collect", row.created_at, row.created_by)
-
+def sample_sources(record: WolbachiaSample) -> list[RowSource | EntrySource]:
     def received(row: SampleReceipt) -> TimelineEntry:
         return _entry("sample_receipt", row, "sample.receive", row.created_at, row.created_by)
 
@@ -44,13 +41,8 @@ def sample_sources(record: WolbachiaSample) -> list[RowSource]:
         )
 
     return [
-        RowSource(
-            "sample",
-            WolbachiaSample.objects.filter(
-                organization_id=record.organization_id, pk=record.pk
-            ).select_related("created_by"),
-            "created_at",
-            collected,
+        EntrySource(
+            _entry("sample", record, "sample.collect", record.created_at, record.created_by)
         ),
         RowSource(
             "sample_receipt",
@@ -83,6 +75,7 @@ def sample_sources(record: WolbachiaSample) -> list[RowSource]:
 
 def bag_sources(record: Bag, actor: UploadActor) -> list[RowSource]:
     counts = result_rows(actor, EggCountAttempt, {"include_voided": True}).filter(bag=record)
+    rejections = result_rows(actor, LabRejection, {"include_voided": True}).filter(bag=record)
 
     def received(row: BagReceipt) -> TimelineEntry:
         return _entry(
@@ -104,15 +97,29 @@ def bag_sources(record: Bag, actor: UploadActor) -> list[RowSource]:
             params={"value": row.value, "ordinal": row.ordinal},
         )
 
-    def count_voided(row: LabResultVoid) -> TimelineEntry:
+    def rejected(row: LabRejection) -> TimelineEntry:
         return _entry(
-            "lab_count_void",
+            "lab_rejection",
+            row,
+            "lab.rejection",
+            row.created_at,
+            row.created_by,
+            reason=row.reason,
+        )
+
+    def result_voided(row: LabResultVoid) -> TimelineEntry:
+        is_count = row.count_id is not None
+        target = (
+            {"count_id": str(row.count_id)} if is_count else {"rejection_id": str(row.rejection_id)}
+        )
+        return _entry(
+            "lab_count_void" if is_count else "lab_rejection_void",
             row,
             "record.void",
             row.created_at,
             row.created_by,
             reason=row.reason or None,
-            params={"count_id": str(row.count_id), "reason_code": row.reason_code},
+            params={**target, "reason_code": row.reason_code},
         )
 
     def source_voided(row: FieldEvent) -> TimelineEntry:
@@ -129,20 +136,27 @@ def bag_sources(record: Bag, actor: UploadActor) -> list[RowSource]:
     return [
         RowSource(
             "bag_receipt",
-            BagReceipt.objects.filter(
-                organization_id=record.organization_id, bag=record
-            ).select_related("created_by"),
+            reception_rows(actor, {}).filter(bag=record).select_related("created_by"),
             "created_at",
             received,
         ),
         RowSource("lab_count", counts.select_related("created_by"), "created_at", counted),
+        RowSource("lab_rejection", rejections.select_related("created_by"), "created_at", rejected),
         RowSource(
             "lab_count_void",
             LabResultVoid.objects.filter(
                 organization_id=record.organization_id, count__in=counts
             ).select_related("created_by"),
             "created_at",
-            count_voided,
+            result_voided,
+        ),
+        RowSource(
+            "lab_rejection_void",
+            LabResultVoid.objects.filter(
+                organization_id=record.organization_id, rejection__in=rejections
+            ).select_related("created_by"),
+            "created_at",
+            result_voided,
         ),
         RowSource(
             "bag_void",

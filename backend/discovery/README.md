@@ -12,14 +12,21 @@ invalid/disputed attempts) and the source event's real void provenance. Result
 attempts have no independent human code; they belong to the sample's history.
 Discovery does not change the laboratory prevalence selectors.
 
-Egg counts use the `bag` record type and the existing `Bag.code`, matching the web
-route `/lab/bags/<code>`. Attempts and counts have no human codes of their own.
+Egg counts use the `bag` record type and the existing `Bag.code`. Attempts and
+counts have no human codes of their own.
 Bag visibility reuses `lab.access.scoped_bags` with `egg_count.read`; count and
 count-void rows reuse `lab.selectors.result_rows`, including independent-QA
-blindness before timeline pagination. History retains receipts, every visible
-count, its actual `LabResultVoid` and the Bag source event's void provenance.
-Numeric history delivery uses the existing waiting read transaction and records
-only the delivered page's disclosures through `publish_history_batch`.
+blindness before timeline pagination. History retains receipts authorized by the
+existing `bag.receive` reception selector, every visible count and rejection,
+their actual `LabResultVoid` facts and the Bag source event's void provenance.
+Authorization and human-code resolution precede any writer arbitration. Only a
+delivered page containing numeric facts enters the existing waiting read
+transaction through `publish_history_batch`, which revalidates identity, scope
+and independent-QA blindness and records that page's disclosures.
+
+Web search, filters and record links support both Lab types with shared es-MX/en
+labels. Neither type currently has a dedicated web detail route; links open its
+universal record history.
 
 No new domain model, permission, migration, dependency or index is needed.
 See [API conventions](../../docs/api-conventions.md#home-universal-search-and-record-history-123-b-27).

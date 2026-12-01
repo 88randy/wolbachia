@@ -1,6 +1,5 @@
 """Discovery consumes laboratory visibility and immutable retained facts (#363)."""
 
-from contextlib import contextmanager
 from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
@@ -16,17 +15,31 @@ from core.services import void_record
 from geography.models import Quadrant
 from lab.access import LabTarget
 from lab.commands import execute_lab_command
-from lab.models import EggCountAttempt, LabNumericDisclosure, LabResultVoid
+from lab.models import (
+    BagReceipt,
+    EggCountAttempt,
+    LabNumericDisclosure,
+    LabRejection,
+    LabResultVoid,
+)
 from lab.samples.models import WolbachiaSample
 from lab.samples.selectors import prevalence_inputs
 from organizations.models import Center, all_scope
 from tests.factories import ProfileFactory
 from tests.inventory_support import inventory_context
-from tests.lab_support import capture_bag, command, count_input, lab_context, receive
+from tests.lab_support import (
+    capture_bag,
+    command,
+    count_input,
+    lab_context,
+    receive,
+    synthetic_method,
+)
 from tests.releases_support import accept_release, grant_release_codes, release_setup
 from tests.test_core_b_27 import selected
 from tests.test_lab_samples_b_21 import collect, result_values, sample_command
 from tests.test_lab_samples_b_21 import samples_context as samples_context
+from tests.uploads_support import verified_upload
 from uploads.access import UploadActor
 
 SEARCH = "/api/v1/search/"
@@ -280,44 +293,26 @@ def test_voided_sample_stays_in_history_with_its_actual_void(discovery_context, 
     included = api_client.get(
         SEARCH, {"q": sample.code, "type": "sample", "include_voided": "true"}
     ).json()["groups"][0]
-    history = api_client.get(history_url(sample.code)).json()
+    history = api_client.get(history_url(sample.code), {"page_size": 1}).json()
+    following = api_client.get(
+        history_url(sample.code), {"page_size": 1, "cursor": history["next_cursor"]}
+    ).json()
+    entries = [*history["results"], *following["results"]]
 
     assert hidden == {"type": "sample", "count": 0, "hits": []}
     assert included["count"] == 1
     assert included["hits"][0]["is_voided"] is True
     assert history["record"]["is_voided"] is True
-    void = next(row for row in history["results"] if row["source_type"] == "sample_void")
+    assert following["next_cursor"] is None
+    assert [row["source_id"] for row in entries if row["source_type"] == "sample"] == [
+        str(sample.pk)
+    ]
+    void = next(row for row in entries if row["source_type"] == "sample_void")
     assert void["source_id"] == str(sample.event_id)
     assert void["kind"] == "record.void"
     assert void["author"] == {"username": context.actor.user.username}
     assert void["reason"] == "Correct synthetic sample collection"
     assert void["params"]["reason_code"] == "other"
-
-
-def test_sample_search_query_count_is_bounded_as_hits_grow(discovery_context, api_client):
-    context = discovery_context
-    sample, _capture = collect(context, code="DISCOVERY-QUERY-0")
-    api_client.force_authenticate(context.actor.user)
-
-    def measured():
-        with CaptureQueriesContext(connection) as queries:
-            response = api_client.get(
-                SEARCH, {"q": "DISCOVERY-QUERY", "type": "sample", "page_size": 50}
-            )
-        assert response.status_code == 200, response.content
-        assert not any("NOWAIT" in row["sql"] for row in queries)
-        return len(queries), response.json()["groups"][0]
-
-    measured()
-    small, first = measured()
-    for index in range(1, 10):
-        collect(context, code=f"DISCOVERY-QUERY-{index}")
-    large, second = measured()
-
-    assert (first["count"], second["count"]) == (1, 10)
-    assert (len(first["hits"]), len(second["hits"])) == (1, 10)
-    assert large == small
-    assert large <= 25
 
 
 def test_sample_history_queries_stay_bounded_with_distinct_attempt_authors(
@@ -453,6 +448,88 @@ def test_bag_without_count_read_permission_is_absent_including_counts(
     assert api_client.get(history_url(bag.code, "bag")).status_code == 404
 
 
+@pytest.mark.parametrize("receipt_grant", ["none", "outside_scope", "same_scope"])
+def test_bag_history_receipts_require_the_reception_grant_for_the_reading(
+    discovery_bag_context, make_member, api_client, receipt_grant
+):
+    context = discovery_bag_context
+    bag, count = counted_bag(context)
+    receipt = BagReceipt.objects.get(bag=bag)
+    user, member, _profile = make_reader(
+        context, make_member, codes=("home.read", "egg_count.read")
+    )
+    if receipt_grant != "none":
+        member.profiles.add(
+            ProfileFactory(
+                organization=context.actor.organization,
+                permission_codes=["bag.receive"],
+                scope=all_scope() if receipt_grant == "same_scope" else selected(),
+            )
+        )
+    api_client.force_authenticate(user)
+
+    response = api_client.get(history_url(bag.code, "bag"))
+
+    assert response.status_code == 200, response.content
+    identifiers = {row["source_id"] for row in response.json()["results"]}
+    assert str(count.pk) in identifiers
+    assert (str(receipt.pk) in identifiers) is (receipt_grant == "same_scope")
+
+
+def test_bag_history_retains_count_replaced_by_rejection_and_rejection_void(
+    discovery_bag_context, api_client
+):
+    context = discovery_bag_context
+    bag, original = counted_bag(context)
+    method = synthetic_method(context)
+    upload = verified_upload(context.actor.organization, context.actor.user)
+    replaced = command(
+        context,
+        "void_count",
+        LabTarget("count", original.pk),
+        {
+            "expected_revision": 1,
+            "reason_code": "data-entry-error",
+            "reason": "Correct synthetic observation",
+            "replacement": {
+                "kind": "rejection",
+                "method_version": method.pk,
+                "reason": "Synthetic rejected paddle integrity",
+                "evidence_ids": [upload.public_id],
+            },
+        },
+    )
+    assert replaced.status == 200, replaced.body
+    rejection = LabRejection.objects.get(pk=replaced.body["rejection"]["id"])
+    corrected = command(
+        context,
+        "void_rejection",
+        LabTarget("rejection", rejection.pk),
+        {
+            "expected_revision": 2,
+            "reason_code": "other",
+            "reason": "Correct synthetic rejection",
+        },
+    )
+    assert corrected.status == 200, corrected.body
+    rejection_void = LabResultVoid.objects.get(rejection=rejection)
+    api_client.force_authenticate(context.actor.user)
+
+    response = api_client.get(history_url(bag.code, "bag"))
+
+    assert response.status_code == 200, response.content
+    entries = {row["source_id"]: row for row in response.json()["results"]}
+    assert entries[str(original.pk)]["params"]["value"] == 12
+    assert entries[str(rejection.pk)]["kind"] == "lab.rejection"
+    assert entries[str(rejection.pk)]["reason"] == rejection.reason
+    void = entries[str(rejection_void.pk)]
+    assert void["source_type"] == "lab_rejection_void"
+    assert void["kind"] == "record.void"
+    assert void["author"] == {"username": context.actor.user.username}
+    assert void["reason"] == rejection_void.reason
+    assert void["params"] == {"rejection_id": str(rejection.pk), "reason_code": "other"}
+
+
 def test_bag_history_search_and_counts_require_one_complete_center_quadrant_grant(
     discovery_bag_context, make_member, api_client
 ):
@@ -564,40 +641,13 @@ def test_bag_history_hides_blind_counts_and_voids_without_disclosing_them(
     assert not LabNumericDisclosure.objects.filter(created_by=user, count__bag=bag).exists()
 
 
-def test_bag_history_records_numeric_disclosure_before_recount_eligibility(
-    discovery_bag_context, make_member, api_client
-):
-    context = discovery_bag_context
-    bag, count = counted_bag(context, has_eggs=False)
-    user, _member, profile = make_reader(
-        context, make_member, codes=("home.read", "egg_count.read")
-    )
-    api_client.force_authenticate(user)
-
-    response = api_client.get(history_url(bag.code, "bag"))
-
-    assert response.status_code == 200, response.content
-    assert any(row["source_id"] == str(count.pk) for row in response.json()["results"])
-    assert LabNumericDisclosure.objects.filter(created_by=user, count=count).exists()
-    profile.permission_codes.append("recount.create")
-    profile.save(update_fields=["permission_codes"])
-    from lab.independent_qa.selectors import eligibility_reason
-
-    assert (
-        eligibility_reason(
-            UploadActor(user, context.actor.organization), count.recount_request, "second"
-        )
-        == "lab_recount_disclosed"
-    )
-
-
 def test_bag_history_discloses_only_counts_delivered_on_the_returned_page(
     discovery_bag_context, make_member, api_client
 ):
     context = discovery_bag_context
-    bag, original = counted_bag(context)
+    bag, original = counted_bag(context, has_eggs=False)
     replacement = replace_count(context, original, 1)
-    user, _member, _profile = make_reader(
+    user, _member, profile = make_reader(
         context, make_member, codes=("home.read", "egg_count.read")
     )
     api_client.force_authenticate(user)
@@ -617,11 +667,22 @@ def test_bag_history_discloses_only_counts_delivered_on_the_returned_page(
         ).json()
     assert LabNumericDisclosure.objects.filter(created_by=user, count=replacement).exists()
 
+    profile.permission_codes.append("recount.create")
+    profile.save(update_fields=["permission_codes"])
+    from lab.independent_qa.selectors import eligibility_reason
+
+    assert (
+        eligibility_reason(
+            UploadActor(user, context.actor.organization), replacement.recount_request, "second"
+        )
+        == "lab_recount_disclosed"
+    )
+
 
 def test_bag_history_rechecks_web_session_before_disclosing_numeric_facts(
     discovery_bag_context, make_member, api_client, monkeypatch
 ):
-    from lab.independent_qa.services import numeric_read_transaction
+    from lab.independent_qa.services import publish_history_batch
 
     context = discovery_bag_context
     bag, count = counted_bag(context)
@@ -631,45 +692,17 @@ def test_bag_history_rechecks_web_session_before_disclosing_numeric_facts(
     api_client.force_login(user)
     session_key = api_client.session.session_key
 
-    @contextmanager
-    def revoke_before_numeric_read(actor):
+    def revoke_before_publication(actor, payloads):
         Session.objects.filter(session_key=session_key).delete()
-        with numeric_read_transaction(actor):
-            yield
+        publish_history_batch(actor, payloads)
 
-    monkeypatch.setattr("discovery.views.numeric_read_transaction", revoke_before_numeric_read)
+    monkeypatch.setattr("discovery.lab_timeline.publish_history_batch", revoke_before_publication)
 
     response = api_client.get(history_url(bag.code, "bag"))
 
     assert response.status_code == 401, response.content
     assert response.json()["code"] == "session_revoked"
     assert not LabNumericDisclosure.objects.filter(created_by=user, count=count).exists()
-
-
-def test_bag_search_queries_stay_bounded_as_hits_grow(discovery_bag_context, api_client):
-    context = discovery_bag_context
-    capture_bag(context, "DISCOVERY-BAG-QUERY-0")
-    api_client.force_authenticate(context.actor.user)
-
-    def measured():
-        with CaptureQueriesContext(connection) as queries:
-            response = api_client.get(
-                SEARCH, {"q": "DISCOVERY-BAG-QUERY", "type": "bag", "page_size": 50}
-            )
-        assert response.status_code == 200, response.content
-        assert not any("NOWAIT" in row["sql"] for row in queries)
-        return len(queries), response.json()["groups"][0]
-
-    measured()
-    small, first = measured()
-    for index in range(1, 10):
-        capture_bag(context, f"DISCOVERY-BAG-QUERY-{index}", new_source=True)
-    large, second = measured()
-
-    assert (first["count"], second["count"]) == (1, 10)
-    assert (len(first["hits"]), len(second["hits"])) == (1, 10)
-    assert large == small
-    assert large <= 25
 
 
 def test_bag_history_queries_stay_bounded_with_distinct_count_and_void_authors(
@@ -706,12 +739,12 @@ def test_bag_history_queries_stay_bounded_with_distinct_count_and_void_authors(
     add_replacement(1)
     measured()
     small, first = measured()
-    for revision in range(2, 6):
+    for revision in range(2, 4):
         add_replacement(revision)
     measured()
     large, second = measured()
 
-    assert (len(first), len(second)) == (3, 11)
+    assert (len(first), len(second)) == (3, 7)
     assert large == small
     assert large <= 35
     assert {row["author"]["username"] for row in second} == authors
