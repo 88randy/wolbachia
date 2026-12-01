@@ -813,6 +813,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.eventType.recordVoid": "Voids",
   "mobile.eventType.shiftOpen": "Shift openings",
   "mobile.eventType.shiftClose": "Shift closings",
+  "mobile.eventType.shiftMotorcycleChange": "Motorcycle changes",
   "mobile.eventType.locationPing": "Locations",
   "mobile.eventType.trackSegment": "Track segments",
   "mobile.eventType.suppliesReceive": "Supply receipts",

@@ -5,13 +5,15 @@ import { PrimaryButton } from "../../ui/PrimaryButton.tsx";
 import { StepQuestion } from "../field-ui/StepQuestion.tsx";
 import { ShiftField } from "../shift-open/ShiftField.tsx";
 import { CloseFrame } from "./CloseFrame.tsx";
+import { useCurrentUse } from "../shift-open/use-current-use.ts";
 import type { StepProps } from "./close-steps.ts";
+import { isBelowUseStart } from "./close-odometer.ts";
 
 /** Last step: the kilometers at the end, then "Cerrar jornada". */
 export function CloseOdometerStep({ model, draft, step, onBack }: StepProps) {
   const t = useT();
-  const opening = model.state?.opening?.envelope.payload as { odometer_km?: number } | undefined;
-  const isLow = Number(draft.odometer) < (opening?.odometer_km ?? 0);
+  const use = useCurrentUse();
+  const isLow = isBelowUseStart(draft.odometer, use?.startKm ?? Number.NaN);
   return (
     <CloseFrame
       step={step}
@@ -31,10 +33,14 @@ export function CloseOdometerStep({ model, draft, step, onBack }: StepProps) {
     >
       <StepQuestion
         title={t("field.close.odometerQuestion")}
-        hint={t("field.close.odometerHint")}
+        hint={
+          use?.code ? t("motoChange.close.hint", { code: use.code }) : t("field.close.odometerHint")
+        }
       />
       <ShiftField
-        label={t("field.open.odometerKm")}
+        label={
+          use?.code ? t("motoChange.field.fromKm", { code: use.code }) : t("field.open.odometerKm")
+        }
         value={draft.odometer}
         numeric
         disabled={model.isBusy}
@@ -42,9 +48,7 @@ export function CloseOdometerStep({ model, draft, step, onBack }: StepProps) {
           model.edit({ odometer });
         }}
       />
-      {isLow && draft.odometer !== "" ? (
-        <InfoNotice tone="warning" message={t("field.open.odometerLow")} />
-      ) : null}
+      {isLow ? <InfoNotice tone="warning" message={t("field.open.odometerLow")} /> : null}
       <ShiftField
         label={t("field.open.noteOptional")}
         value={draft.note}

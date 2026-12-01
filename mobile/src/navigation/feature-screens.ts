@@ -6,3 +6,4 @@ import "../features/calendar/screens.ts";
 import "../features/community/screens.ts";
 import "../features/diagnostics/screens.ts";
 import "../features/help/screens.ts";
+import "../features/motorcycle-change/screens.ts";

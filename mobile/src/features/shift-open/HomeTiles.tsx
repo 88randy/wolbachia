@@ -4,6 +4,7 @@ import {
   Fuel,
   Package,
   QrCode,
+  Repeat,
   Siren,
   TriangleAlert,
   Users,
@@ -28,6 +29,8 @@ import type { HomeLock } from "./home-lock.ts";
 interface HomeTilesProps {
   /** A local shift that allows capture exists (same rule the old P3 entries used). */
   readonly canCapture: boolean;
+  /** The motorcycle can be changed (capture open, or only a severe replacement blocks it). */
+  readonly canChange: boolean;
   /** The shift is open (or closed on the phone): Cerrar día opens its flow or summary. */
   readonly hasShift: boolean;
   /** Why the capture tiles are off; drives the single notice and the line under each tile. */
@@ -35,7 +38,7 @@ interface HomeTilesProps {
 }
 
 /** Which local fact enables a tile: a capture-ready shift, any shift, or always. */
-type Gate = "capture" | "shift" | "always";
+type Gate = "capture" | "change" | "shift" | "always";
 
 interface TileSpec {
   readonly icon: LucideIcon;
@@ -60,6 +63,12 @@ const TILES: readonly TileSpec[] = [
     gate: "capture",
   },
   { icon: Fuel, labelKey: "courier.tile.fuel", route: { name: "fuel" }, gate: "capture" },
+  {
+    icon: Repeat,
+    labelKey: "courier.tile.changeMoto",
+    route: { name: "motorcycleChange" },
+    gate: "change",
+  },
   {
     icon: TriangleAlert,
     labelKey: "courier.tile.incident",
@@ -121,7 +130,7 @@ function tileItem(spec: TileSpec, { t, push, isOpen, lock }: TileContext) {
 }
 
 /** "Otras acciones" grid of Mi día: two tiles per row, emergency always available. */
-export function HomeTiles({ canCapture, hasShift, lock }: HomeTilesProps) {
+export function HomeTiles({ canCapture, canChange, hasShift, lock }: HomeTilesProps) {
   const t = useT();
   const { push } = useNavigation();
   const { auth } = useServices();
@@ -129,6 +138,7 @@ export function HomeTiles({ canCapture, hasShift, lock }: HomeTilesProps) {
   const canSeeCommunity = profile?.permissions.includes(COMMUNITY_PERMISSION) ?? false;
   const isOpen: Readonly<Record<Gate, boolean>> = {
     capture: canCapture,
+    change: canChange,
     shift: hasShift,
     always: true,
   };

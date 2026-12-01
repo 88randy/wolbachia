@@ -11,6 +11,7 @@ import type { EvidencePort } from "../ovitrap-check/types.ts";
 import type { FieldEventEnvelope } from "../../outbox/outbox-event.ts";
 import { FuelError } from "../fuel/domain.ts";
 import { IncidentError, incidentEvent, callWorkContact, telephoneNumber } from "./domain.ts";
+import type { ResourceRef } from "./domain.ts";
 import type { Dialer } from "./domain.ts";
 import { IncidentStore } from "./store.ts";
 import { readIncidentAuthority } from "./authority.ts";
@@ -320,16 +321,34 @@ export class IncidentService {
     this.#publish();
   }
   save = (expected?: string): Promise<void> =>
+    this.saveWith({ statements: [] }, undefined, expected);
+  /**
+   * Saves the selected report in the SAME local transaction as other statements (#389: the
+   * breakdown report is stored with the motorcycle change). The report is inserted first and the
+   * `companion` statements follow its own guards, so they may change facts those guards read.
+   * Each event keeps its own server result.
+   */
+  saveWith = (
+    companion: { readonly statements: readonly SqlStatement[]; readonly notBefore?: string },
+    resourceRef: ResourceRef | undefined,
+    expected?: string,
+  ): Promise<void> =>
     this.#queue(
       (identity, id) =>
         this.#context(identity, id, async ({ draft, guards, fence }) => {
-          await this.deps.engine.enqueue(incidentEvent(draft), [
+          if (resourceRef !== undefined && draft.kind !== "report")
+            throw new IncidentError("type_required");
+          // An older unsent draft is not about this breakdown (its time is immutable): send it first.
+          if (companion.notBefore !== undefined && draft.deviceTime < companion.notBefore)
+            throw new IncidentError("stale_draft");
+          await this.deps.engine.enqueue(incidentEvent(draft, resourceRef), [
             ...this.deps.store.saveStatements(draft, guards),
             ...this.deps.attachments.store.bindingStatements({
               eventId: draft.eventId,
               evidenceIds: draft.evidence.map((photo) => photo.id),
               fence,
             }),
+            ...companion.statements,
           ]);
         }),
       expected,

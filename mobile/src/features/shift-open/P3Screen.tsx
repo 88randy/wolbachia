@@ -1,4 +1,5 @@
 import { captureShiftId } from "../ovitrap-check/shift-authorization.ts";
+import { canChangeMotorcycle } from "./can-change.ts";
 import { homeLock } from "./home-lock.ts";
 import { UnfinishedNotice } from "../ovitrap-check/UnfinishedNotice.tsx";
 import { HomeNextCard } from "./HomeNextCard.tsx";
@@ -25,6 +26,7 @@ export function P3Screen() {
       {model.state?.opening ? <HomeShiftDetails state={model.state} /> : null}
       <HomeTiles
         canCapture={Boolean(captureShiftId(model.state))}
+        canChange={canChangeMotorcycle(model.state)}
         hasShift={hasShift}
         lock={homeLock(model.state)}
       />

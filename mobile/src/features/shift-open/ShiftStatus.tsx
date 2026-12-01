@@ -16,7 +16,7 @@ export function ShiftStatus({ state }: { readonly state: ShiftSnapshot }) {
     <>
       {state.draft ? (
         <AppText variant="bodyStrong">
-          {t("field.open.summaryMotorcycle", { code: state.draft.motorcycle_code })}
+          {t("field.open.summaryMotorcycle", { code: state.currentMotorcycle })}
         </AppText>
       ) : null}
       <Notice tone="info" icon="check" message={t(deliveryKey(opening))} />

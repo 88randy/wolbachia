@@ -316,6 +316,8 @@ void test("M12 no operational shift is wire null for an accident and cannot auth
           canDepart: false,
           hasOdometerWarning: false,
           lastOdometer: null,
+          currentMotorcycle: "",
+          currentStartKm: Number.NaN,
         },
       }),
   });

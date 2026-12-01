@@ -29,6 +29,11 @@ function mapSummaryKey(state: ShiftSnapshot, hasLocalMap: boolean) {
   return state.map?.status === "failed" ? "field.open.mapFailed" : "field.open.mapPreparing";
 }
 
+/** The opening reading, or where the motorcycle in use started once it was changed. */
+function shownKm(state: ShiftSnapshot): string | number {
+  return state.opening ? state.currentStartKm : (state.draft?.odometer_km ?? "");
+}
+
 /** What the courier is about to leave with: moto, kilometers, safety result and map. */
 export function DepartureSummary({ state }: { readonly state: ShiftSnapshot }) {
   const t = useT();
@@ -39,8 +44,11 @@ export function DepartureSummary({ state }: { readonly state: ShiftSnapshot }) {
   const mapKey = mapSummaryKey(state, hasLocalMap);
   return (
     <View className="gap-4 rounded-card border border-line bg-surface p-4" style={kitShadow.card}>
-      <Row icon={Bike} text={t("field.open.summaryMotorcycle", { code: draft.motorcycle_code })} />
-      <Row icon={Gauge} text={t("field.open.summaryOdometer", { km: draft.odometer_km })} />
+      <Row
+        icon={Bike}
+        text={t("field.open.summaryMotorcycle", { code: state.currentMotorcycle })}
+      />
+      <Row icon={Gauge} text={t("field.open.summaryOdometer", { km: shownKm(state) })} />
       <Row
         icon={faults === 0 ? CircleCheck : TriangleAlert}
         text={

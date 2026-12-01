@@ -21,8 +21,19 @@ function incidentDescription(draft: IncidentDraft): string {
   if (draft.evidence.length > MAX_INCIDENT_EVIDENCE) throw new IncidentError("evidence_limit");
   return description || ACCIDENT_WITHOUT_DETAILS;
 }
-function incidentPayload(draft: IncidentDraft): FieldEventEnvelope["payload"] {
+/** `incident.report` `resource_ref` (docs/sync.md "Scoped incident capture"); the id is the server UUID. */
+export interface ResourceRef {
+  readonly kind: "motorcycle";
+  readonly id: string;
+}
+function incidentPayload(
+  draft: IncidentDraft,
+  resourceRef?: ResourceRef,
+): FieldEventEnvelope["payload"] {
   return {
+    ...(resourceRef === undefined
+      ? {}
+      : { resource_ref: { kind: resourceRef.kind, id: resourceRef.id } }),
     ...(draft.kind === "report" ? { type_id: draft.type?.current_version_id } : {}),
     description: incidentDescription(draft),
     evidence_ids: draft.evidence.map((photo) => photo.id),
@@ -32,7 +43,7 @@ function incidentPayload(draft: IncidentDraft): FieldEventEnvelope["payload"] {
   };
 }
 /** Immutable original type version and clocks, never an inferred work scope or delivery receipt. */
-export function incidentEvent(draft: IncidentDraft): FieldEventEnvelope {
+export function incidentEvent(draft: IncidentDraft, resourceRef?: ResourceRef): FieldEventEnvelope {
   return {
     id: draft.eventId,
     type: draft.kind === "report" ? "incident.report" : "emergency.accident",
@@ -44,7 +55,7 @@ export function incidentEvent(draft: IncidentDraft): FieldEventEnvelope {
     catalog_version: draft.catalogVersion,
     manual_capture: true,
     voids_event_id: null,
-    payload: incidentPayload(draft),
+    payload: incidentPayload(draft, resourceRef),
   };
 }
 /** Work contacts are free text upstream; only a complete telephone value can reach a URI. */

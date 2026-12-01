@@ -59,6 +59,8 @@ void test("Home severe review shows one receipt and one actionable blocker witho
     canDepart: false,
     hasOdometerWarning: false,
     lastOdometer: null,
+    currentMotorcycle: "",
+    currentStartKm: Number.NaN,
   };
   for (const locale of ["es-MX", "en"] as const) {
     const renderer = componentHarness({ locale, scheme: "light", fontScale: 1.3 });

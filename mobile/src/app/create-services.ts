@@ -43,6 +43,8 @@ import type { SupplyReceiptService } from "../features/supply-receipt/service.ts
 import { createFuel } from "../features/fuel/create-fuel.ts";
 import type { FuelService } from "../features/fuel/service.ts";
 import { createIncidents } from "../features/incidents/create-incidents.ts";
+import { createMotorcycleChange } from "../features/motorcycle-change/create-motorcycle-change.ts";
+import type { MotorcycleChangeService } from "../features/motorcycle-change/service.ts";
 import type { IncidentService } from "../features/incidents/service.ts";
 import type { ScannerService } from "../features/scanner/service.ts";
 import { createScanner } from "../features/scanner/create-scanner.ts";
@@ -73,6 +75,7 @@ export interface AppServices {
   readonly supplyReceipt: SupplyReceiptService;
   readonly fuel: FuelService;
   readonly incidents: IncidentService;
+  readonly motorcycleChange: MotorcycleChangeService;
   readonly day: DayService;
   readonly auth: AuthController;
   readonly ovitrapCheck: OvitrapService;
@@ -198,11 +201,13 @@ function createCaptures(
 function createLocalForms(
   input: Parameters<typeof createShiftClose>[0] & { readonly requests: SessionRequests },
 ) {
+  const incidents = createIncidents(input);
   return {
     shiftClose: createShiftClose(input),
     supplyReceipt: createSupplyReceipt(input),
     fuel: createFuel(input),
-    incidents: createIncidents(input),
+    incidents,
+    motorcycleChange: createMotorcycleChange({ ...input, incidents }),
     releases: createReleases(input),
     samples: createSamples(input),
   };

@@ -16,18 +16,18 @@ Rule from `docs/api-conventions.md`: the API never returns user-facing text. It 
 ## API
 
 ```ts
-import { defaultLocale, messages } from '@wolbachia/i18n';
-import type { Locale, MessageKey } from '@wolbachia/i18n';
+import { defaultLocale, messages } from "@wolbachia/i18n";
+import type { Locale, MessageKey } from "@wolbachia/i18n";
 
-const text = messages['es-MX']['common.actions.save']; // "Guardar"
+const text = messages["es-MX"]["common.actions.save"]; // "Guardar"
 ```
 
-| Export | What |
-|---|---|
-| `messages` | `Record<Locale, Record<MessageKey, string>>` |
-| `MessageKey` | Union of every key, derived from `src/locales/es-MX/index.ts` |
-| `Locale` | `'es-MX' \| 'en'` |
-| `defaultLocale` | `'es-MX'` |
+| Export          | What                                                          |
+| --------------- | ------------------------------------------------------------- |
+| `messages`      | `Record<Locale, Record<MessageKey, string>>`                  |
+| `MessageKey`    | Union of every key, derived from `src/locales/es-MX/index.ts` |
+| `Locale`        | `'es-MX' \| 'en'`                                             |
+| `defaultLocale` | `'es-MX'`                                                     |
 
 `es-MX` is the source of the key list. `en` is typed `Record<MessageKey, string>`, so a missing or extra key fails `tsc` (checked), and a test also compares both key sets.
 

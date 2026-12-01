@@ -151,13 +151,25 @@ export class ShiftOpenStore {
   async saveRules(snapshot: { readonly version: string }): Promise<void> {
     await this.#kv.set("shift_open_rules", JSON.stringify(snapshot));
   }
+  /** Highest odometer the phone knows for a motorcycle; a close counts for the motorcycle in use at that moment (#389). */
   async lastOdometer(code: string): Promise<number | null> {
+    const km = (type: string, field: string, match: string) =>
+      `SELECT CAST(json_extract(payload, '$.${field}') AS INTEGER) AS km FROM outbox_event
+        WHERE type = '${type}' AND ${match}`;
     const [row] = await this.#db.query(
-      `SELECT MAX(CAST(json_extract(payload, '$.odometer_km') AS INTEGER)) AS km
-      FROM outbox_event WHERE type IN ('shift.open', 'shift.close') AND
-      (json_extract(payload, '$.motorcycle_code') = ? OR shift_id IN
-        (SELECT shift_id FROM outbox_event WHERE type = 'shift.open' AND json_extract(payload, '$.motorcycle_code') = ?))`,
-      [code.trim(), code.trim()],
+      `SELECT MAX(km) AS km FROM (
+        ${km("shift.open", "odometer_km", "json_extract(payload, '$.motorcycle_code') = ?")}
+        UNION ALL ${km("shift.motorcycle_change", "from_odometer_km", "local_status <> 'rejected' AND json_extract(payload, '$.from_motorcycle_code') = ?")}
+        UNION ALL ${km("shift.motorcycle_change", "to_odometer_km", "local_status <> 'rejected' AND json_extract(payload, '$.to_motorcycle_code') = ?")}
+        UNION ALL SELECT CAST(json_extract(c.payload, '$.odometer_km') AS INTEGER) FROM outbox_event c
+          WHERE c.type = 'shift.close' AND ? = COALESCE(
+            (SELECT json_extract(ch.payload, '$.to_motorcycle_code') FROM outbox_event ch
+              WHERE ch.type = 'shift.motorcycle_change' AND ch.shift_id = c.shift_id AND ch.local_status <> 'rejected'
+              ORDER BY ch.seq DESC LIMIT 1),
+            (SELECT json_extract(o.payload, '$.motorcycle_code') FROM outbox_event o
+              WHERE o.type = 'shift.open' AND o.shift_id = c.shift_id))
+      )`,
+      [code.trim(), code.trim(), code.trim(), code.trim()],
     );
     return typeof row?.km === "number" ? row.km : null;
   }
