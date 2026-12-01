@@ -25,13 +25,14 @@ export function DashboardsHome() {
       title: t("analytics.dashboards.entomology.title"),
       description: t("analytics.dashboards.entomology.description"),
     },
-    can(me, WOLBACHIA_READ) && {
-      id: "prevalence",
-      icon: ChartLine,
-      link: { to: "/dashboards/wolbachia-prevalence" },
-      title: t("analytics.dashboards.prevalence.title"),
-      description: t("analytics.dashboards.prevalence.description"),
-    },
+    can(me, WOLBACHIA_READ) &&
+      can(me, "sample.read") && {
+        id: "prevalence",
+        icon: ChartLine,
+        link: { to: "/dashboards/prevalence" },
+        title: t("analytics.dashboards.prevalence.title"),
+        description: t("analytics.dashboards.prevalence.description"),
+      },
     canAny(me, [OPERATIONS_READ, ENTOMOLOGY_READ]) && {
       id: "comparison",
       icon: ChartNoAxesColumn,

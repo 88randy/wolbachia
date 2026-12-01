@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 import { useApiClient } from "../api/ApiClientProvider";
 import { PageFrame } from "../components/templates/PageFrame";
 import { PageHeader } from "../components/templates/PageHeader";
@@ -28,13 +29,14 @@ interface DashboardPageProps {
   title: string;
   description: string;
   defaultPeriod: Period;
+  notice?: ReactNode;
   /** Charts that span the full width of the page (others share two columns). */
   wideCharts?: readonly string[];
 }
 
 /** Shared body of W53, W54 and W55: filters in the URL, KPI cards, charts, each with its table. */
 export function DashboardPage(props: DashboardPageProps) {
-  const { kind, title, description, defaultPeriod, wideCharts = [] } = props;
+  const { kind, title, description, defaultPeriod, notice, wideCharts = [] } = props;
   const { t } = useTranslation();
   const text = useDashboardText();
   const formatDateTime = useFormatDateTime();
@@ -65,6 +67,7 @@ export function DashboardPage(props: DashboardPageProps) {
           ) : undefined
         }
       />
+      {notice}
       <DashboardFilterBar filters={filters} defaultPeriod={defaultPeriod} onChange={change} />
       {query.isFetching && dashboard && <Refreshing />}
       {dashboard === undefined && query.isError && (

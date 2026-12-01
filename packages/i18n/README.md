@@ -1,5 +1,9 @@
 # @wolbachia/i18n
 
+The analytics W54 catalog covers valid-positive/valid-tested prevalence, Wilson
+95%, neutral/missing/partial states and explicit source cohorts. W55/W56 copy
+identifies missing data without inventing metrics or scientific bands (#169).
+
 The `incidentTypes` (W64, #149) and `conditions` (W18, #154) areas cover explicit
 configuration, immutable history, observed readings, missing protocol/window
 states and manual recovery in both es-MX and en. No scientific limits, SLA values,

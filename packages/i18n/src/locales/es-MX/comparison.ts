@@ -5,6 +5,8 @@ export const comparison = {
   "comparison.title": "Comparativo",
   "comparison.description":
     "Compara un mismo indicador entre cuadrantes o entre centros, en el mismo periodo.",
+  "comparison.state.contractLimit":
+    "Algunos detalles del comparativo no están disponibles. Las cifras mostradas no incluyen prevalencia, intervalos de confianza, exclusiones, semanas parciales ni enlaces a las listas exactas de origen.",
   "comparison.hub": "Pon lado a lado cuadrantes o centros para ver cuáles van mejor.",
   "comparison.crumb": "Comparativo",
   "comparison.filter.indicator": "Indicador",

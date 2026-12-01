@@ -1,6 +1,3 @@
-/* eslint-disable max-lines-per-function -- presentational JSX of a dashboard widget; splitting it into one-use fragments would hurt readability. */
-import { Link } from "@tanstack/react-router";
-import type { LinkProps } from "@tanstack/react-router";
 import {
   Activity,
   Bike,
@@ -38,12 +35,6 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   prevalence: Percent,
 };
 
-/** Every number links to the records behind it, when the screen for them exists. */
-const LINKS: Readonly<Record<string, Pick<LinkProps, "to" | "search">>> = {
-  incidents_open: { to: "/incidents", search: { state: "open" } },
-  incidents_closed: { to: "/incidents", search: { state: "closed" } },
-};
-
 function Body({ indicator }: { indicator: Indicator }) {
   const text = useDashboardText();
   const Icon = ICONS[indicator.key] ?? Activity;
@@ -63,7 +54,7 @@ function Body({ indicator }: { indicator: Indicator }) {
 const CELL =
   "flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-surface p-4 text-ink no-underline shadow-card";
 
-/** KPI cards: label, one big number with its unit. Linked when the records behind exist. */
+/** Legacy figures have no exact source filters; a broad list would misrepresent their cohort. */
 export function IndicatorCards({
   indicators,
   label,
@@ -76,28 +67,13 @@ export function IndicatorCards({
       aria-label={label}
       className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,11.5rem),1fr))] gap-4 p-0"
     >
-      {indicators.map((indicator) => {
-        const link = LINKS[indicator.key];
-        return (
-          <li key={indicator.key} className="min-w-0">
-            {link ? (
-              <Link
-                {...link}
-                className={cn(
-                  CELL,
-                  "h-full transition-colors hover:border-action/40 hover:shadow-overlay",
-                )}
-              >
-                <Body indicator={indicator} />
-              </Link>
-            ) : (
-              <div className={cn(CELL, "h-full")}>
-                <Body indicator={indicator} />
-              </div>
-            )}
-          </li>
-        );
-      })}
+      {indicators.map((indicator) => (
+        <li key={indicator.key} className="min-w-0">
+          <div className={cn(CELL, "h-full")}>
+            <Body indicator={indicator} />
+          </div>
+        </li>
+      ))}
     </ul>
   );
 }

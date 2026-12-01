@@ -3,6 +3,8 @@ export const comparison: Record<keyof typeof esComparison, string> = {
   "comparison.title": "Comparison",
   "comparison.description":
     "Compare one indicator across quadrants or across centers, over the same period.",
+  "comparison.state.contractLimit":
+    "Some comparison details are unavailable. The figures shown do not include prevalence, confidence intervals, exclusions, partial weeks or links to the exact source lists.",
   "comparison.hub": "Put quadrants or centers side by side to see which ones do better.",
   "comparison.crumb": "Comparison",
   "comparison.filter.indicator": "Indicator",
