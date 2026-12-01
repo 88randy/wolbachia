@@ -8,8 +8,9 @@ export function formatDistanceValue(
   meters: number,
   locale: string,
 ): { readonly unit: "meters" | "km"; readonly value: string } {
-  if (meters < KILOMETER_FROM_METERS)
-    return { unit: "meters", value: new Intl.NumberFormat(locale).format(Math.round(meters)) };
+  const wholeMeters = Math.round(meters);
+  if (wholeMeters < KILOMETER_FROM_METERS)
+    return { unit: "meters", value: new Intl.NumberFormat(locale).format(wholeMeters) };
   const kilometers = meters / KILOMETER_FROM_METERS;
   const km = new Intl.NumberFormat(locale, {
     maximumFractionDigits: kilometers < WHOLE_KILOMETERS_FROM ? 1 : 0,

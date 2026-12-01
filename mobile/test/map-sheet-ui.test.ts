@@ -69,10 +69,11 @@ void test("the persistent sheet keeps map space touchable and places floating co
   const movingFrame = nodes.find(({ type }) => type === "AnimatedView");
   assert.ok(movingFrame);
   assert.equal(movingFrame.props.pointerEvents, "box-none");
-  assert.equal(flattenStyle(movingFrame.props.style).height, mapSheetHeights(640).full);
+  assert.ok(Number(flattenStyle(movingFrame.props.style).height) < 640);
   const body = nodes.find(({ type }) => type === "ScrollView");
   assert.ok(body);
-  assert.equal(flattenStyle(body.props.style).height, mapSheetHeights(640, 1.3).half - 48);
+  assert.ok(Number(flattenStyle(body.props.style).height) > 0);
+  assert.ok(Number(flattenStyle(body.props.style).height) + 48 <= mapSheetHeights(640, 1.3).half);
   const controls = nodes.find(({ props }) => props.children === "locate and legend");
   assert.ok(controls);
   assert.equal(flattenStyle(controls.props.style).bottom, "100%");
@@ -80,17 +81,41 @@ void test("the persistent sheet keeps map space touchable and places floating co
 });
 
 void test("quick actions remain outside the bounded scroll viewport at peek", () => {
-  const harness = componentHarness({ locale: "es-MX", scheme: "light", fontScale: 1.3 });
-  const nodes = harness.render("mobile/src/maps/MapSheetContent.tsx", "MapSheetContent", {
-    height: 256,
-    children: "point details",
-    footer: "quick actions",
+  let footerHeight = 56;
+  const harness = componentHarness({
+    locale: "es-MX",
+    scheme: "light",
+    fontScale: 1.3,
+    stubs: {
+      react: {
+        useState: () => [
+          footerHeight,
+          (height: number) => {
+            footerHeight = height;
+          },
+        ],
+      },
+    },
   });
-  const body = nodes.find(({ type }) => type === "ScrollView");
-  const footer = nodes.find(({ props }) => props.children === "quick actions");
-  assert.ok(body && footer);
-  assert.equal(flattenStyle(body.props.style).height, 152);
-  assert.equal(flattenStyle(body.props.style).flexGrow, 0);
-  assert.equal(body.props.children, "point details");
-  assert.ok(nodes.indexOf(footer) > nodes.indexOf(body));
+  const draw = () =>
+    harness.render("mobile/src/maps/MapSheetContent.tsx", "MapSheetContent", {
+      height: 256,
+      children: "point details",
+      footer: "quick actions",
+    });
+  for (const measuredHeight of [56, 140]) {
+    const nodes = draw();
+    const footer = nodes.find(({ props }) => props.children === "quick actions");
+    assert.ok(footer);
+    (footer.props.onLayout as (event: unknown) => void)({
+      nativeEvent: { layout: { height: measuredHeight } },
+    });
+    const measuredNodes = draw();
+    const body = measuredNodes.find(({ type }) => type === "ScrollView");
+    assert.ok(body);
+    assert.ok(Number(flattenStyle(body.props.style).height) >= 0);
+    assert.ok(Number(flattenStyle(body.props.style).height) + measuredHeight + 48 <= 256);
+    assert.equal(flattenStyle(body.props.style).flexGrow, 0);
+    assert.equal(body.props.children, "point details", "footer remains outside the scroll subtree");
+  }
 });

@@ -5,6 +5,9 @@ import { MapMarkerLabels } from "./MapMarkerLabels.tsx";
 import { createMapPointStyles } from "./map-point-styles.ts";
 import type { MapPoint } from "./map-types.ts";
 
+const STATUS_ICON_SIZE = 20;
+const ACTION_ICON_SIZE = 12;
+
 interface Props {
   readonly point: MapPoint;
   readonly hasLabel: boolean;
@@ -26,11 +29,13 @@ export function MapMarkerBody({ point, hasLabel, isSelected }: Props) {
     <View style={styles.body}>
       <View style={surface}>
         <View style={styles.glyphs}>
-          <Icon name={point.icon} color={color} size={20} />
-          {point.actionIcon ? <Icon name={point.actionIcon} color={color} size={12} /> : null}
+          <Icon name={point.icon} color={color} size={STATUS_ICON_SIZE} />
+          {point.actionIcon ? (
+            <Icon name={point.actionIcon} color={color} size={ACTION_ICON_SIZE} />
+          ) : null}
         </View>
       </View>
-      {hasLabel && (isSelected || point.isNext) ? <MapMarkerLabels point={point} /> : null}
+      {hasLabel ? <MapMarkerLabels point={point} /> : null}
     </View>
   );
 }

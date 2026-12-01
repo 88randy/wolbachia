@@ -50,7 +50,8 @@ function fixturePoints(t) {
 export function DayMapPreview() {
   const t = useT();
   const { theme } = useTheme();
-  const isEmpty = new URLSearchParams(window.location.search).has("empty");
+  const query = new URLSearchParams(window.location.search);
+  const isEmpty = query.has("empty") || query.has("loading");
   const points = useMemo(() => (isEmpty ? [] : fixturePoints(t)), [t, isEmpty]);
   const [selectedId, select] = useState(null);
   return (
@@ -67,6 +68,7 @@ export function DayMapPreview() {
         onViewList={() => undefined}
       />
       <MapView
+        isLoading={query.has("loading")}
         points={points}
         zones={[]}
         lines={[]}

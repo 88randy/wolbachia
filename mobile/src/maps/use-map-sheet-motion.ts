@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { PanResponder } from "react-native";
 import {
   cancelAnimation,
   ReduceMotion,
-  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -23,71 +22,85 @@ interface Options {
   readonly onVisibleHeightChange?: (height: number) => void;
 }
 
-/** Transform-only animation keeps the map and the controls usable without a scrim. */
+interface MotionOptions extends Options {
+  readonly translateY: SharedValue<number>;
+}
+
+/** Only settled insets cross to React; animation and dragging never rerender map markers. */
 export function useMapSheetMotion(options: Options) {
-  const { snap, heights, onVisibleHeightChange } = options;
-  const translateY = useSharedValue(heights.full - heights[snap]);
-  useEffect(() => {
-    translateY.set(
-      withTiming(heights.full - heights[snap], {
-        duration: SHEET_ANIMATION_MS,
-        reduceMotion: ReduceMotion.System,
-      }),
-    );
-  }, [heights, snap, translateY]);
-  useAnimatedReaction(
-    () => Math.round(Math.max(0, Math.min(heights.full, heights.full - translateY.get()))),
-    (height, previous) => {
-      if (height !== previous && onVisibleHeightChange) scheduleOnRN(onVisibleHeightChange, height);
-    },
-    [heights.full, onVisibleHeightChange, translateY],
-  );
+  const translateY = useSharedValue(0);
+  const latest = useRef({ ...options, translateY });
+  latest.current = { ...options, translateY };
+  useSheetPosition(latest);
   const animatedStyle = useAnimatedStyle(
     () => ({ transform: [{ translateY: translateY.get() }] }),
     [translateY],
   );
-  const panHandlers = useSheetPan({ ...options, translateY });
+  const panHandlers = useSheetPan(latest);
   return { animatedStyle, panHandlers };
 }
 
-interface PanOptions extends Pick<Options, "heights" | "onSnapChange"> {
-  readonly translateY: SharedValue<number>;
+function useSheetPosition(latest: { current: MotionOptions }) {
+  const hasMeasured = useRef(false);
+  const {
+    heights: { full, half, peek },
+    snap,
+    translateY,
+  } = latest.current;
+  useEffect(() => {
+    if (full <= 0) return;
+    if (!hasMeasured.current) {
+      hasMeasured.current = true;
+      translateY.set(full - peek);
+      latest.current.onVisibleHeightChange?.(peek);
+      return;
+    }
+    animateSheet(latest.current);
+  }, [full, half, peek, snap, translateY, latest]);
 }
 
-function useSheetPan({ translateY, heights, onSnapChange }: PanOptions) {
-  const origin = useRef(0);
-  return useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) =>
-          Math.abs(gesture.dy) > DRAG_THRESHOLD && Math.abs(gesture.dy) > Math.abs(gesture.dx),
-        onPanResponderGrant: () => {
-          cancelAnimation(translateY);
-          origin.current = translateY.get();
-        },
-        onPanResponderMove: (_, gesture) => {
-          translateY.set(
-            Math.max(0, Math.min(heights.full - heights.peek, origin.current + gesture.dy)),
-          );
-        },
-        onPanResponderRelease: () => {
-          settleSheet({ translateY, heights, onSnapChange });
-        },
-        onPanResponderTerminate: () => {
-          settleSheet({ translateY, heights, onSnapChange });
-        },
-      }).panHandlers,
-    [heights, onSnapChange, translateY],
-  );
-}
-
-function settleSheet({ translateY, heights, onSnapChange }: PanOptions) {
-  const snap = nearestSheetSnap(heights.full - translateY.get(), heights);
+function animateSheet({ translateY, heights, snap, onVisibleHeightChange }: MotionOptions) {
+  const height = heights[snap];
   translateY.set(
-    withTiming(heights.full - heights[snap], {
-      duration: SHEET_ANIMATION_MS,
-      reduceMotion: ReduceMotion.System,
-    }),
+    withTiming(
+      heights.full - height,
+      { duration: SHEET_ANIMATION_MS, reduceMotion: ReduceMotion.System },
+      (finished) => {
+        if (finished && onVisibleHeightChange) scheduleOnRN(onVisibleHeightChange, height);
+      },
+    ),
   );
+}
+
+function useSheetPan(latest: { current: MotionOptions }) {
+  const origin = useRef(0);
+  const responder = useRef<ReturnType<typeof PanResponder.create> | null>(null);
+  responder.current ??= PanResponder.create({
+    onMoveShouldSetPanResponder: (_, gesture) =>
+      Math.abs(gesture.dy) > DRAG_THRESHOLD && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+    onPanResponderGrant: () => {
+      cancelAnimation(latest.current.translateY);
+      origin.current = latest.current.translateY.get();
+    },
+    onPanResponderMove: (_, gesture) => {
+      const { heights, translateY } = latest.current;
+      translateY.set(
+        Math.max(0, Math.min(heights.full - heights.peek, origin.current + gesture.dy)),
+      );
+    },
+    onPanResponderRelease: () => {
+      settleSheet(latest.current);
+    },
+    onPanResponderTerminate: () => {
+      settleSheet(latest.current);
+    },
+  });
+  return responder.current.panHandlers;
+}
+
+function settleSheet(options: MotionOptions) {
+  const { translateY, heights, onSnapChange } = options;
+  const snap = nearestSheetSnap(heights.full - translateY.get(), heights);
+  if (snap === options.snap) animateSheet(options);
   onSnapChange(snap);
 }

@@ -9,9 +9,8 @@ export interface MapSheetState {
 
 export type MapSheetEvent =
   | { readonly type: "select"; readonly id: string }
-  | { readonly type: "background" | "close" | "legend" }
-  | { readonly type: "snap"; readonly snap: MapSheetSnap }
-  | { readonly type: "filter"; readonly visibleIds: readonly string[] };
+  | { readonly type: "close" | "legend" }
+  | { readonly type: "snap"; readonly snap: MapSheetSnap };
 
 export const INITIAL_MAP_SHEET: MapSheetState = { snap: "peek", selectedId: null };
 export const MAP_SHEET_SNAPS: readonly MapSheetSnap[] = ["peek", "half", "full"];
@@ -21,7 +20,6 @@ export function transitionMapSheet(state: MapSheetState, event: MapSheetEvent): 
   switch (event.type) {
     case "select":
       return { snap: "peek", selectedId: event.id };
-    case "background":
     case "close":
       return INITIAL_MAP_SHEET;
     case "legend":
@@ -31,18 +29,7 @@ export function transitionMapSheet(state: MapSheetState, event: MapSheetEvent): 
       };
     case "snap":
       return { ...state, snap: event.snap };
-    case "filter":
-      return retainVisibleSelection(state, event.visibleIds);
   }
-}
-
-function retainVisibleSelection(
-  state: MapSheetState,
-  visibleIds: readonly string[],
-): MapSheetState {
-  return state.selectedId !== null && !visibleIds.includes(state.selectedId)
-    ? INITIAL_MAP_SHEET
-    : state;
 }
 
 /** Leave one control row of map visible even at the full detent. */

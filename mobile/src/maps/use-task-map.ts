@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { filterMapPoints } from "./map-status-filter.ts";
 import type { MapStatusFilter } from "./map-status-filter.ts";
 import type { MapPoint } from "./map-types.ts";
@@ -72,9 +72,9 @@ function useSheetSelection({
   readonly onDeselect?: () => void;
 }) {
   const [sheet, setSheet] = useState(INITIAL_MAP_SHEET);
-  const dispatch = (event: MapSheetEvent) => {
+  const dispatch = useCallback((event: MapSheetEvent) => {
     setSheet((current) => transitionMapSheet(current, event));
-  };
+  }, []);
   useEffect(() => {
     if (selectedId !== null && pointId === null) {
       setSheet(INITIAL_MAP_SHEET);

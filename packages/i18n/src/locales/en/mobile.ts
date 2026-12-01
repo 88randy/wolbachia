@@ -1335,6 +1335,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.map.go": "Go",
   "mobile.map.allStatuses": "All",
   "mobile.map.noFilterResults": "No points with this status. Choose another filter.",
+  "mobile.map.clearFilter": "Clear filter",
   "mobile.map.distanceKm": "{value} km",
   "mobile.map.sheetPeek": "Compact panel",
   "mobile.map.sheetHalf": "Half-height panel",

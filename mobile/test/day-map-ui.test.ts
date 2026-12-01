@@ -57,6 +57,7 @@ function buttonLabeled(nodes: readonly RenderNode[], label: string): RenderNode 
   return button;
 }
 const REACT = {
+  useCallback: (callback: unknown) => callback,
   memo: (component: unknown) => component,
   useMemo: (factory: () => unknown) => factory(),
   useState: (value: unknown) => [

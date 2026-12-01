@@ -19,6 +19,7 @@ interface Props {
   readonly emptyMessage?: string;
   readonly locate?: MapDisplayProps["locate"];
   readonly onViewList?: () => void;
+  readonly isLoading?: boolean;
 }
 const NO_POINTS: readonly MapPoint[] = [];
 const NO_ZONES: readonly MapZone[] = [];
@@ -37,6 +38,7 @@ export function MapView(props: Props) {
         display={viewport}
         onStart={props.onStart}
         showDirections={showDirections}
+        isLoading={props.isLoading}
       />
     </View>
   );

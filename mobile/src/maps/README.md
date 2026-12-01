@@ -47,11 +47,13 @@ The nonmodal Reanimated sheet has peek/half/full detents, a native PanResponder
 grip, accessible expand/collapse actions and system reduced motion. Locate,
 legend and next-point controls travel in the same transform. Primary directions
 and Start actions stay outside the bounded scrolling details. No scrim or new
-dependency is used. MapLibre content insets follow the visible height; the initial
-camera fit waits for a measured inset, then live updates preserve manual panning.
+dependency is used. MapLibre content insets update only at settled detents; the first
+measurement places the sheet at peek immediately before mounting the initial camera fit.
+One responder survives rerenders during a drag; live updates preserve manual panning.
 
-Pins show a status glyph; selected pins grow with a ring/code label, and the
-next task is emphasized. Dense low-zoom views retain distinct patterned dots
+At zoom 15 and above, every pin shows its folio code and status glyph; selected pins
+grow with a ring, and the next task is emphasized. Below zoom 15 there are only patterned dots,
+without labels. Dense low-zoom views retain distinct patterned dots
 rather than clustering. The next selector still reaches co-located identities.
 Distances use whole meters, decimal kilometers below 100 km and grouped whole
 kilometers beyond; due dates use organization-local today/yesterday where useful.

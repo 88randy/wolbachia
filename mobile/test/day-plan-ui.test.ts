@@ -86,7 +86,7 @@ void test("Mi ruta's next card opens today's task and keeps its counter without 
 void test("route and P10 cards render localized lateness, while future cards retain directions without Start", () => {
   for (const locale of ["es-MX", "en"] as const) {
     for (const scheme of ["light", "dark"] as const) {
-      const { render } = componentHarness({
+      const { render, invoke } = componentHarness({
         locale,
         scheme,
         fontScale: 1.3,
@@ -111,9 +111,11 @@ void test("route and P10 cards render localized lateness, while future cards ret
       assert.ok(point);
       const map = render("mobile/src/maps/MapFooter.tsx", "MapFooter", {
         point,
-        showDirections: true,
-        detailLevel: "compact",
-        onStart: noop,
+        children: invoke("mobile/src/maps/MapPointActions.tsx", "MapPointActions", {
+          point,
+          showDirections: true,
+          onStart: noop,
+        }),
       });
       assert.ok(map.some(({ props }) => props.children === overdue));
       const futureRow = plan.tasks[1];
@@ -122,9 +124,11 @@ void test("route and P10 cards render localized lateness, while future cards ret
       assert.ok(futurePoint);
       const futureMap = render("mobile/src/maps/MapFooter.tsx", "MapFooter", {
         point: futurePoint,
-        showDirections: true,
-        detailLevel: "compact",
-        onStart: noop,
+        children: invoke("mobile/src/maps/MapPointActions.tsx", "MapPointActions", {
+          point: futurePoint,
+          showDirections: true,
+          onStart: noop,
+        }),
       });
       const scheduledLabel = t("field.day.scheduledFor", {
         day: locale === "en" ? "Wednesday" : "miércoles",

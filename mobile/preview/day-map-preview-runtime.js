@@ -40,7 +40,7 @@ export function MapViewport(props) {
           key: point.id,
           point,
           isSelected: point.id === props.selectedId,
-          hasLabel: point.id === props.selectedId,
+          hasLabel: true,
           onSelect: props.onSelectPoint,
         }),
       ),

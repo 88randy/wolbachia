@@ -13,9 +13,13 @@ export const createMapFilterStyles = (theme: Theme) =>
       gap: spacing[1],
       paddingHorizontal: spacing[1.5],
       borderRadius: radius.full,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: theme.color.border.soft,
       backgroundColor: theme.color.surface,
     },
-    selected: { borderColor: theme.color.actionStrong, backgroundColor: theme.color.tint },
+    selected: {
+      borderWidth: 2,
+      borderColor: theme.color.actionStrong,
+      backgroundColor: theme.color.tint,
+    },
   });

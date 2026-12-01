@@ -16,6 +16,8 @@ void test("distance labels use meters, decimal kilometers and grouped whole kilo
       [1_200, "1.2 km"],
       [1_014_491, "1,014 km"],
       [1_000, "1 km"],
+      [999.49, "999 m"],
+      [999.5, "1 km"],
       [99_940, "99.9 km"],
       [100_000, "100 km"],
     ] as const) {
@@ -37,7 +39,7 @@ const POINT: MapPoint = {
   actionIcon: "search",
 };
 
-void test("selected street pin is larger with a ring and code; next point remains emphasized", () => {
+void test("all street pins show codes; selected and next pins remain emphasized", () => {
   for (const scheme of ["light", "dark"] as const) {
     const { render } = componentHarness({ locale: "en", scheme, fontScale: 1.3 });
     const draw = (isSelected: boolean, isNext = false) =>
@@ -56,6 +58,7 @@ void test("selected street pin is larger with a ring and code; next point remain
     assert.ok(Number(selected?.width) > Number(normal?.width));
     assert.ok(Number(selected?.borderWidth) > Number(normal?.borderWidth));
     assert.ok(Number(next?.borderWidth) > Number(normal?.borderWidth));
+    assert.ok(draw(false).some((node) => node.props.children === POINT.label));
     assert.ok(draw(true).some((node) => node.props.children === POINT.label));
   }
 });

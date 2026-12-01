@@ -1369,6 +1369,7 @@ export const mobile = {
   "mobile.map.go": "Ir",
   "mobile.map.allStatuses": "Todos",
   "mobile.map.noFilterResults": "Sin puntos con este estado. Elige otro filtro.",
+  "mobile.map.clearFilter": "Limpiar filtro",
   "mobile.map.distanceKm": "{value} km",
   "mobile.map.sheetPeek": "Panel compacto",
   "mobile.map.sheetHalf": "Panel a media altura",

@@ -16,7 +16,7 @@ export function MapSheetControls({ onLocate, onLegend, onNext }: Props) {
     { theme } = useTheme(),
     t = useT();
   const nextProps = {
-    icon: "navigation" as const,
+    icon: "right" as const,
     label: t("mobile.map.nextPoint"),
     color: theme.color.actionStrong,
   };

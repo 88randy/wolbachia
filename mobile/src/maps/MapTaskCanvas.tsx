@@ -13,9 +13,10 @@ interface Props {
   readonly display: MapDisplayProps;
   readonly onStart?: (id: string) => void;
   readonly showDirections: boolean;
+  readonly isLoading?: boolean;
 }
 
-export function MapTaskCanvas({ model, display, onStart, showDirections }: Props) {
+export function MapTaskCanvas({ model, display, onStart, showDirections, isLoading }: Props) {
   const { styles, height, bottomPadding, setPadding, onLayout } = useMapCanvasLayout();
   return (
     <View style={styles.canvas} onLayout={onLayout}>
@@ -28,6 +29,7 @@ export function MapTaskCanvas({ model, display, onStart, showDirections }: Props
         showDirections={showDirections}
         locate={display.locate}
         emptyMessage={display.emptyMessage}
+        isLoading={isLoading}
       />
     </View>
   );

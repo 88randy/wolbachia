@@ -86,6 +86,7 @@ void test("P10 starts the exact selected task through Mi ruta's hook and keeps e
   assert.ok(node);
   assert.equal(node.props.emptyMessage, messages["es-MX"]["mobile.map.emptyDay"]);
   assert.equal(node.props.fitToPoints, true);
+  assert.equal(node.props.isLoading, false);
   (node.props.onSelectPoint as (id: string) => void)(task.id);
   (node.props.onStart as (id: string) => void)(task.id);
   (node.props.onStart as (id: string) => void)("removed-task");
@@ -93,4 +94,12 @@ void test("P10 starts the exact selected task through Mi ruta's hook and keeps e
   assert.deepEqual(selected, [task]);
   assert.deepEqual(started, [task]);
   assert.equal(clears, 1);
+  const loading = render("mobile/src/features/day/P10Map.tsx", "P10Map", {
+    model: { ...model, state: null },
+    points: [],
+    zones: [],
+    isEmptyDay: false,
+  }).find((candidate) => candidate.type === "DayMap");
+  assert.equal(loading?.props.isLoading, true, "loading must reach the sheet skeleton");
+  assert.equal(loading.props.emptyMessage, undefined, "loading is not empty-day copy");
 });

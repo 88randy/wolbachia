@@ -1,4 +1,4 @@
-﻿import { radius, spacing } from "@wolbachia/tokens";
+import { radius, spacing } from "@wolbachia/tokens";
 import type { Theme } from "@wolbachia/tokens";
 import { StyleSheet } from "react-native";
 

@@ -9,6 +9,9 @@ const MARK_OFFSET = DOT_RADIUS + MARK_RADIUS;
 const HALO_RADIUS = MARK_OFFSET + MARK_RADIUS;
 const NEXT_HALO_RADIUS = HALO_RADIUS + MARK_RADIUS;
 const SELECTED_HALO_RADIUS = NEXT_HALO_RADIUS + 2;
+const DOT_STROKE_WIDTH = 2;
+const NEXT_HALO_STROKE_WIDTH = 2;
+const SELECTED_HALO_STROKE_WIDTH = 3;
 
 const MARKS = [
   { name: "core", offset: [0, 0], statuses: ["inProgress"] },
@@ -23,7 +26,7 @@ function dotPaint(surface: string): CircleLayerSpecification["paint"] {
     "circle-radius": DOT_RADIUS,
     "circle-color": ["case", ["==", ["get", "status"], "done"], ["get", "color"], surface],
     "circle-stroke-color": ["get", "color"],
-    "circle-stroke-width": 2,
+    "circle-stroke-width": DOT_STROKE_WIDTH,
   };
 }
 
@@ -48,7 +51,14 @@ function haloPaint(theme: Theme): CircleLayerSpecification["paint"] {
     ],
     "circle-color": theme.color.surface,
     "circle-stroke-color": theme.color.action,
-    "circle-stroke-width": ["case", ["get", "isSelected"], 3, ["get", "isNext"], 2, 0],
+    "circle-stroke-width": [
+      "case",
+      ["get", "isSelected"],
+      SELECTED_HALO_STROKE_WIDTH,
+      ["get", "isNext"],
+      NEXT_HALO_STROKE_WIDTH,
+      0,
+    ],
   };
 }
 

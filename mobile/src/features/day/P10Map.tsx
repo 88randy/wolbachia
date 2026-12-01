@@ -59,6 +59,7 @@ export function P10Map({ model, points, zones, isEmptyDay }: Props) {
         zones={zones}
         lines={lines}
         fitToPoints
+        isLoading={model.state === null}
         locate={locate}
         emptyMessage={emptyMessage}
         selectedId={model.selected?.task.id ?? null}
@@ -86,11 +87,6 @@ function useP10Presentation({ model, points, zones, isEmptyDay }: Props) {
     [points, model.nextTask?.task.id, model.today, locale],
   );
   const lines = useMemo(() => [track], [track]);
-  const emptyMessage =
-    model.state === null
-      ? t("mobile.map.loading")
-      : isEmptyDay
-        ? t("mobile.map.emptyDay")
-        : undefined;
+  const emptyMessage = isEmptyDay ? t("mobile.map.emptyDay") : undefined;
   return { t, locate, popToRoot, isOutside, markedPoints, lines, emptyMessage };
 }

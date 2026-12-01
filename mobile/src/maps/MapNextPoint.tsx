@@ -1,4 +1,4 @@
-﻿import { Pressable } from "react-native";
+import { Pressable } from "react-native";
 import { useT } from "../i18n/I18nProvider.tsx";
 import { useStyles } from "../theme/ThemeProvider.tsx";
 import { AppText } from "../ui/AppText.tsx";

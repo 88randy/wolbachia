@@ -19,7 +19,9 @@ interface Props {
 export function MapStatusFilters({ points, filter, onFilter }: Props) {
   const styles = useStyles(createMapFilterStyles);
   const counts = mapStatusCounts(points);
-  const statuses = Object.keys(MAP_STATUSES) as MapTaskStatus[];
+  const statuses = (Object.keys(MAP_STATUSES) as MapTaskStatus[]).filter(
+    (status) => counts[status] > 0 || filter === status,
+  );
   return (
     <View style={styles.bar}>
       <AppScrollView horizontal contentContainerStyle={styles.chips}>
