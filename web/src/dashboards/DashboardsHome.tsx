@@ -33,7 +33,7 @@ export function DashboardsHome() {
         title: t("analytics.dashboards.prevalence.title"),
         description: t("analytics.dashboards.prevalence.description"),
       },
-    canAny(me, [OPERATIONS_READ, ENTOMOLOGY_READ]) && {
+    canAny(me, [OPERATIONS_READ, WOLBACHIA_READ, ENTOMOLOGY_READ]) && {
       id: "comparison",
       icon: ChartNoAxesColumn,
       link: { to: "/dashboards/comparison" },

@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
 import { ChartContainer } from "@/components/ui/chart";
 import { useFormatNumber } from "../../format/use-formatters";
 import { centerColors, rowName } from "./comparison-format";
-import type { ComparisonRow } from "./comparison-query";
+import type { BarRow } from "./comparison-format";
 
 const ROW_HEIGHT = 40;
 const AXIS_HEIGHT = 36;
@@ -11,7 +11,7 @@ const NAME_WIDTH = 230;
 const MAX_BAR = 26;
 
 interface ComparisonChartProps {
-  rows: readonly ComparisonRow[];
+  rows: readonly BarRow[];
   unit: string;
   ariaLabel: string;
 }

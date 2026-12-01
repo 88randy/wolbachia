@@ -10,7 +10,12 @@ import { canAny } from "../session/can";
 import { AreaErrorState } from "../states/AreaErrorState";
 import { ENTOMOLOGY_READ, OPERATIONS_READ, WOLBACHIA_READ } from "./permissions";
 
-const ComparisonPage = lazyRouteComponent(() => import("./comparison/ComparisonPage"), "W56Page");
+const LaboratoryComparisonPage = lazyRouteComponent(
+  () => import("./comparison/ComparisonPage"),
+  "LaboratoryComparisonPage",
+);
+const W56Page = lazyRouteComponent(() => import("./figures/W56Page"), "W56Page");
+const SourcesPage = lazyRouteComponent(() => import("./figures/SourcesPage"), "SourcesPage");
 const DashboardsHome = lazyRouteComponent(() => import("./DashboardsHome"), "DashboardsHome");
 const W53Page = lazyRouteComponent(() => import("./W53Page"), "W53Page");
 const W54Page = lazyRouteComponent(() => import("./prevalence/W54Page"), "W54Page");
@@ -18,7 +23,7 @@ const W54SamplesPage = lazyRouteComponent(
   () => import("./prevalence/W54SamplesPage"),
   "W54SamplesPage",
 );
-const W55Page = lazyRouteComponent(() => import("./dashboard-pages"), "W55Page");
+const W55Page = lazyRouteComponent(() => import("./figures/W55Page"), "W55Page");
 const W53BlockPage = lazyRouteComponent(() => import("./W53BlockPage"), "W53BlockPage");
 const W53CountsPage = lazyRouteComponent(() => import("./W53CountsPage"), "W53CountsPage");
 
@@ -78,7 +83,7 @@ function prevalenceRoute<const Path extends string>(
   });
 }
 
-/** Analysis area: home, W55 operations, W53 entomology and W54 Wolbachia prevalence. */
+/** Analysis area: home, W55 operations, W53 entomology, W54 prevalence and W56 comparison. */
 export const dashboardsRoutes = [
   areaHomeRoute("dashboards", DashboardsHome),
   entomologyDrillRoute("/dashboards/entomology/blocks/$blockCode", W53BlockPage, [
@@ -86,6 +91,12 @@ export const dashboardsRoutes = [
     "quadrant.read",
   ]),
   entomologyDrillRoute("/dashboards/entomology/counts", W53CountsPage, ["egg_count.read"]),
+  dashboardRoute(
+    "/dashboards/operations/sources",
+    OPERATIONS_READ,
+    SourcesPage,
+    "figures.sources.title",
+  ),
   dashboardRoute(
     "/dashboards/operations",
     OPERATIONS_READ,
@@ -111,12 +122,26 @@ export const dashboardsRoutes = [
     staticData: { crumb: "comparison.crumb" },
     validateSearch: tableSearchSchema,
     beforeLoad: ({ context }) => {
-      // One indicator needs the operations dashboard permission, the others the entomology one.
+      // Prevalence and operations metrics need their own dashboard permission; laboratory
+      // indicators live on a separate page.
+      if (!canAny(context.me, [OPERATIONS_READ, WOLBACHIA_READ, ENTOMOLOGY_READ])) {
+        throw new ForbiddenError("dashboards");
+      }
+    },
+    component: W56Page,
+    errorComponent: AreaErrorState,
+  }),
+  createRoute({
+    getParentRoute: () => authenticatedRoute,
+    path: "/dashboards/comparison/laboratory",
+    staticData: { crumb: "figures.w56.laboratory" },
+    validateSearch: tableSearchSchema,
+    beforeLoad: ({ context }) => {
       if (!canAny(context.me, [OPERATIONS_READ, ENTOMOLOGY_READ])) {
         throw new ForbiddenError("dashboards");
       }
     },
-    component: ComparisonPage,
+    component: LaboratoryComparisonPage,
     errorComponent: AreaErrorState,
   }),
 ];

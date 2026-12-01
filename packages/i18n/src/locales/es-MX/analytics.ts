@@ -169,8 +169,6 @@ export const analytics = {
   "analytics.w53.viewBag": "Ver bolsa {code}",
   "analytics.w53.permissionHint": "No cuentas con el permiso necesario para ver el registro.",
   "analytics.w53.unknown": "Registro no disponible",
-  "analytics.w55.contractLimit":
-    "Algunas métricas operativas no están disponibles: detalles de cobertura, flota, insumos, sincronización y enlaces exactos a los registros de origen. Abajo se muestran los agregados existentes.",
   "analytics.w54.description":
     "Muestras positivas válidas entre muestras analizadas válidas, con incertidumbre y registros de origen.",
   "analytics.w54.summary": "Resumen de muestras válidas",

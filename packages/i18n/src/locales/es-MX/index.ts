@@ -2,6 +2,7 @@ import { labAnnotation } from "./labAnnotation.ts";
 import { annotationExport } from "./annotationExport.ts";
 import { regulatory } from "./regulatory.ts";
 import { comparison } from "./comparison.ts";
+import { figures } from "./figures.ts";
 import { apiKeys } from "./apiKeys.ts";
 import { portal } from "./portal.ts";
 import { notifications } from "./notifications.ts";
@@ -90,6 +91,7 @@ export const esMX = {
   ...lab,
   ...regulatory,
   ...comparison,
+  ...figures,
   ...apiKeys,
   ...portal,
   ...shift,

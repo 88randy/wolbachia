@@ -167,8 +167,6 @@ export const analytics: Record<keyof typeof spanish, string> = {
   "analytics.w53.viewBag": "View bag {code}",
   "analytics.w53.permissionHint": "The required record permission is unavailable.",
   "analytics.w53.unknown": "Record unavailable",
-  "analytics.w55.contractLimit":
-    "Some operations metrics are unavailable: coverage details, fleet, supplies, synchronization and exact source-list links. The existing aggregates are shown below.",
   "analytics.w54.description":
     "Valid-positive samples over valid-tested samples, with uncertainty and source records.",
   "analytics.w54.summary": "Valid sample summary",

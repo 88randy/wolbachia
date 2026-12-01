@@ -1,8 +1,7 @@
 # web — Wolbachia back-office and public portal
 
 Issue #169 connects W54 at `/dashboards/prevalence` to authoritative prevalence
-figures and the exact server-paged `/samples` cohort. W55/W56 retain their
-existing views and identify unavailable details. See [the audit](../docs/dashboards-169.md)
+figures and the exact server-paged `/samples` cohort. W55/W56 consume the uniform figure contract ([figures](src/dashboards/figures/README.md)). See [the audit](../docs/dashboards-169.md)
 and [prevalence workflow](src/dashboards/prevalence/README.md) for criteria,
 contract gaps and design deviations; this is a partial delivery.
 
