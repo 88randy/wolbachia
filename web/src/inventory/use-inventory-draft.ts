@@ -4,6 +4,7 @@ import type { InventoryValues } from "./inventory-fields";
 import type { InventoryRecord } from "./inventory-links";
 import type { InventoryFailure } from "./inventory-failure";
 import type { InventoryFormCommand } from "./inventory-write";
+import type { PreparationMemory } from "./transfers/new/preparation-memory";
 export interface RetainedAttempt {
   readonly command: InventoryFormCommand;
   readonly base: string;
@@ -19,6 +20,7 @@ export function inventoryDraftMemory() {
   const listeners = new Set<() => void>();
   return {
     current: {} as Record<string, RetainedDraft>,
+    preparation: undefined as PreparationMemory | undefined,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {

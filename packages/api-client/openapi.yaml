@@ -19247,6 +19247,212 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/transfers/{id}/resolve-code/:
+    get:
+      operationId: transfers_resolve_code_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: code
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - in: query
+        name: expected_revision
+        schema:
+          type: integer
+          minimum: 0
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this transfer.
+        required: true
+      tags:
+      - transfers
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferCodeResolution'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/transfers/preparation-locations/:
+    get:
+      operationId: transfers_preparation_locations_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: action
+        schema:
+          enum:
+          - create
+          - dispatch
+          type: string
+          default: create
+          minLength: 1
+        description: |-
+          * `create` - create
+          * `dispatch` - dispatch
+      - in: query
+        name: counterpart
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 200
+      tags:
+      - transfers
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransferPreparationLocationList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/transfers/preparation-stock/:
+    get:
+      operationId: transfers_preparation_stock_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: action
+        schema:
+          enum:
+          - create
+          - dispatch
+          type: string
+          default: create
+          minLength: 1
+        description: |-
+          * `create` - create
+          * `dispatch` - dispatch
+      - in: query
+        name: destination
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: origin
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 200
+      tags:
+      - transfers
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransferPreparationStockList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/uieb-shipments/:
     get:
       operationId: uieb_shipments_list
@@ -28916,6 +29122,12 @@ components:
       required:
       - courier
       - issued_at
+    LifecycleEnum:
+      type: string
+      enum:
+      - active
+      - voided
+      - in_review
     LinkFilter:
       type: object
       properties:
@@ -33850,6 +34062,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Transfer'
+    PaginatedTransferPreparationLocationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferPreparationLocation'
+    PaginatedTransferPreparationStockList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferPreparationStock'
     PaginatedUserLookupList:
       type: object
       required:
@@ -43554,6 +43812,15 @@ components:
           additionalProperties:
             type: string
           readOnly: true
+        lifecycle:
+          allOf:
+          - $ref: '#/components/schemas/LifecycleEnum'
+          readOnly: true
+        source_lifecycles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferSourceLifecycle'
+          readOnly: true
         created_by:
           type: string
           format: uuid
@@ -43574,10 +43841,12 @@ components:
       - destination_id
       - events
       - id
+      - lifecycle
       - lines
       - origin_id
       - outstanding
       - revision
+      - source_lifecycles
       - state
     TransferAuthorization:
       type: object
@@ -43696,6 +43965,61 @@ components:
       - uieb_shipment
       type: string
       description: '* `uieb_shipment` - uieb_shipment'
+    TransferCodeMatch:
+      type: object
+      properties:
+        line_id:
+          type: string
+          format: uuid
+        lot_code:
+          type: string
+        piece_code:
+          type: string
+          nullable: true
+        piece_ordinal:
+          type: integer
+          minimum: 1
+          nullable: true
+        unit:
+          type: string
+        supply_label:
+          type: string
+        quantity:
+          type: string
+      required:
+      - line_id
+      - lot_code
+      - piece_code
+      - piece_ordinal
+      - quantity
+      - supply_label
+      - unit
+    TransferCodeResolution:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TransferCodeResolutionStatusEnum'
+        revision:
+          type: integer
+          minimum: 0
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferCodeMatch'
+      required:
+      - matches
+      - revision
+      - status
+    TransferCodeResolutionStatusEnum:
+      enum:
+      - expected
+      - ambiguous
+      - unknown
+      type: string
+      description: |-
+        * `expected` - expected
+        * `ambiguous` - ambiguous
+        * `unknown` - unknown
     TransferEvent:
       type: object
       description: |-
@@ -43755,6 +44079,11 @@ components:
           format: uuid
           nullable: true
           readOnly: true
+        source_lifecycle:
+          allOf:
+          - $ref: '#/components/schemas/TransferSourceLifecycle'
+          nullable: true
+          readOnly: true
         created_by:
           type: string
           format: uuid
@@ -43782,6 +44111,7 @@ components:
       - operation_id
       - revision
       - server_received_at
+      - source_lifecycle
       - transfer_id
     TransferEventKindEnum:
       enum:
@@ -43911,6 +44241,32 @@ components:
         lot_code:
           type: string
           readOnly: true
+        piece_code:
+          type: string
+          nullable: true
+          readOnly: true
+        piece_ordinal:
+          type: integer
+          readOnly: true
+          nullable: true
+        unit:
+          type: string
+          readOnly: true
+        supply_label:
+          type: string
+          readOnly: true
+        origin_code:
+          type: string
+          readOnly: true
+        origin_name:
+          type: string
+          readOnly: true
+        destination_code:
+          type: string
+          readOnly: true
+        destination_name:
+          type: string
+          readOnly: true
         piece_id:
           type: string
           format: uuid
@@ -43934,13 +44290,21 @@ components:
           format: uuid
           readOnly: true
       required:
+      - destination_code
+      - destination_name
       - destination_version_id
       - id
       - lot_code
       - lot_id
+      - origin_code
+      - origin_name
       - origin_version_id
+      - piece_code
       - piece_id
+      - piece_ordinal
       - quantity
+      - supply_label
+      - unit
       - unit_version_id
     TransferManifest:
       type: object
@@ -44051,6 +44415,99 @@ components:
       - origin_version_id
       - protocol_id
       - supply_version_id
+    TransferPreparationBlocker:
+      type: object
+      properties:
+        code:
+          type: string
+        params:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - params
+    TransferPreparationLocation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        version_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+      required:
+      - code
+      - id
+      - name
+      - revision
+      - version_id
+    TransferPreparationStock:
+      type: object
+      properties:
+        lot_id:
+          type: string
+          format: uuid
+        lot_code:
+          type: string
+        piece_id:
+          type: string
+          format: uuid
+          nullable: true
+        piece_code:
+          type: string
+          nullable: true
+        piece_ordinal:
+          type: integer
+          minimum: 1
+          nullable: true
+        unit_version_id:
+          type: string
+          format: uuid
+        unit:
+          type: string
+        supply_label:
+          type: string
+        identity_kind:
+          $ref: '#/components/schemas/IdentityKindEnum'
+        lot_version_id:
+          type: string
+          format: uuid
+        lot_revision:
+          type: integer
+        origin_version_id:
+          type: string
+          format: uuid
+        destination_version_id:
+          type: string
+          format: uuid
+        available:
+          type: string
+        blocked_by:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferPreparationBlocker'
+      required:
+      - available
+      - blocked_by
+      - destination_version_id
+      - identity_kind
+      - lot_code
+      - lot_id
+      - lot_revision
+      - lot_version_id
+      - origin_version_id
+      - piece_code
+      - piece_id
+      - piece_ordinal
+      - supply_label
+      - unit
+      - unit_version_id
     TransferRevocationRequest:
       type: object
       properties:
@@ -44060,6 +44517,56 @@ components:
           maxLength: 2000
       required:
       - reason
+    TransferSourceLifecycle:
+      type: object
+      properties:
+        source_event_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/EventStatusEnum'
+        code:
+          type: string
+        params: {}
+        is_effective:
+          type: boolean
+        is_voided:
+          type: boolean
+        voided_at:
+          type: string
+          format: date-time
+          nullable: true
+        void_reason_code:
+          type: string
+        void_reason_label_es:
+          type: string
+          nullable: true
+        void_reason_label_en:
+          type: string
+          nullable: true
+        void_reason:
+          type: string
+        voided_by_id:
+          type: string
+          format: uuid
+          nullable: true
+        voided_by_label:
+          type: string
+          nullable: true
+      required:
+      - code
+      - is_effective
+      - is_voided
+      - params
+      - source_event_id
+      - status
+      - void_reason
+      - void_reason_code
+      - void_reason_label_en
+      - void_reason_label_es
+      - voided_at
+      - voided_by_id
+      - voided_by_label
     TransferStateEnum:
       type: string
       enum:

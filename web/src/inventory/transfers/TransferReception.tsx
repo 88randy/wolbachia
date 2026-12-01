@@ -1,14 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { Disclosure } from "../../ui/Disclosure";
 import { TransferScanner } from "./TransferScanner";
 import { ReceptionLine } from "./ReceptionLine";
 import { useTransferReception } from "./use-transfer-reception";
 import type { TransferRecordProps } from "./TransferRecord";
 import { useReceptionControls } from "./use-reception-controls";
-import { TransferReceiptSignature } from "./TransferReceiptSignature";
-import { TransferReceiptResult } from "./TransferReceiptResult";
+import { TransferReceiptFooter } from "./TransferReceiptFooter";
 
-/** Receive line by line: everything starts as "arrived as expected"; the person fixes the rest. */
+/** Receive observations line by line, by physical scan or explicit manual quantities. */
 export function TransferReception(props: TransferRecordProps) {
   const { t } = useTranslation();
   const model = useTransferReception(props);
@@ -16,6 +14,7 @@ export function TransferReception(props: TransferRecordProps) {
   return (
     <section className="flex min-w-0 flex-col gap-5">
       <p className="m-0 text-sm text-ink-2">{t("transfers.receive.intro")}</p>
+      <TransferScanner model={model} isBlocked={controls.isScanBlocked} />
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {props.transfer.lines.map((line) => (
           <ReceptionLine
@@ -28,20 +27,7 @@ export function TransferReception(props: TransferRecordProps) {
           />
         ))}
       </ul>
-      <Disclosure title={t("transfers.receive.extras")}>
-        <div className="max-w-md">
-          <TransferScanner model={model} isBlocked={controls.isScanBlocked} />
-        </div>
-      </Disclosure>
-      <div className="flex min-w-0 flex-col gap-3 border-t border-line pt-4">
-        <TransferReceiptSignature
-          scope={props.scope}
-          model={model}
-          isBlocked={controls.isLocked}
-          canSubmit={controls.canReceive}
-        />
-        <TransferReceiptResult model={model} transferId={props.transfer.id} />
-      </div>
+      <TransferReceiptFooter record={props} model={model} controls={controls} />
     </section>
   );
 }

@@ -7473,6 +7473,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transfers/{id}/resolve-code/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["transfers_resolve_code_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transfers/preparation-locations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["transfers_preparation_locations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transfers/preparation-stock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["transfers_preparation_stock_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/uieb-shipments/": {
         parameters: {
             query?: never;
@@ -11465,6 +11543,8 @@ export interface components {
             document_reference?: string | null;
             notes?: string;
         };
+        /** @enum {string} */
+        LifecycleEnum: "active" | "voided" | "in_review";
         LinkFilter: {
             resource: string;
             filters: {
@@ -13997,6 +14077,36 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Transfer"][];
+        };
+        PaginatedTransferPreparationLocationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TransferPreparationLocation"][];
+        };
+        PaginatedTransferPreparationStockList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TransferPreparationStock"][];
         };
         PaginatedUserLookupList: {
             /** @example 123 */
@@ -17960,6 +18070,8 @@ export interface components {
             readonly outstanding: {
                 [key: string]: string;
             };
+            readonly lifecycle: components["schemas"]["LifecycleEnum"];
+            readonly source_lifecycles: components["schemas"]["TransferSourceLifecycle"][];
             /** Format: uuid */
             readonly created_by: string | null;
             /** Format: date-time */
@@ -18008,6 +18120,28 @@ export interface components {
          * @enum {string}
          */
         TransferAuthorizationPurposeEnum: "uieb_shipment";
+        TransferCodeMatch: {
+            /** Format: uuid */
+            line_id: string;
+            lot_code: string;
+            piece_code: string | null;
+            piece_ordinal: number | null;
+            unit: string;
+            supply_label: string;
+            quantity: string;
+        };
+        TransferCodeResolution: {
+            status: components["schemas"]["TransferCodeResolutionStatusEnum"];
+            revision: number;
+            matches: components["schemas"]["TransferCodeMatch"][];
+        };
+        /**
+         * @description * `expected` - expected
+         *     * `ambiguous` - ambiguous
+         *     * `unknown` - unknown
+         * @enum {string}
+         */
+        TransferCodeResolutionStatusEnum: "expected" | "ambiguous" | "unknown";
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -18037,6 +18171,7 @@ export interface components {
             readonly operation_id: string | null;
             /** Format: uuid */
             readonly discrepancy_id: string | null;
+            readonly source_lifecycle: components["schemas"]["TransferSourceLifecycle"] | null;
             /** Format: uuid */
             readonly created_by: string | null;
             /** Format: date-time */
@@ -18113,6 +18248,14 @@ export interface components {
             /** Format: uuid */
             readonly lot_id: string;
             readonly lot_code: string;
+            readonly piece_code: string | null;
+            readonly piece_ordinal: number | null;
+            readonly unit: string;
+            readonly supply_label: string;
+            readonly origin_code: string;
+            readonly origin_name: string;
+            readonly destination_code: string;
+            readonly destination_name: string;
             /** Format: uuid */
             readonly piece_id: string | null;
             /** Format: uuid */
@@ -18168,8 +18311,64 @@ export interface components {
             destination_version_id: string;
             available_at_observation: string;
         };
+        TransferPreparationBlocker: {
+            code: string;
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        TransferPreparationLocation: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** Format: uuid */
+            version_id: string;
+            revision: number;
+        };
+        TransferPreparationStock: {
+            /** Format: uuid */
+            lot_id: string;
+            lot_code: string;
+            /** Format: uuid */
+            piece_id: string | null;
+            piece_code: string | null;
+            piece_ordinal: number | null;
+            /** Format: uuid */
+            unit_version_id: string;
+            unit: string;
+            supply_label: string;
+            identity_kind: components["schemas"]["IdentityKindEnum"];
+            /** Format: uuid */
+            lot_version_id: string;
+            lot_revision: number;
+            /** Format: uuid */
+            origin_version_id: string;
+            /** Format: uuid */
+            destination_version_id: string;
+            available: string;
+            blocked_by: components["schemas"]["TransferPreparationBlocker"][];
+        };
         TransferRevocationRequest: {
             reason: string;
+        };
+        TransferSourceLifecycle: {
+            /** Format: uuid */
+            source_event_id: string;
+            status: components["schemas"]["EventStatusEnum"];
+            code: string;
+            params: unknown;
+            is_effective: boolean;
+            is_voided: boolean;
+            /** Format: date-time */
+            voided_at: string | null;
+            void_reason_code: string;
+            void_reason_label_es: string | null;
+            void_reason_label_en: string | null;
+            void_reason: string;
+            /** Format: uuid */
+            voided_by_id: string | null;
+            voided_by_label: string | null;
         };
         /** @enum {string} */
         TransferStateEnum: "prepared" | "dispatched" | "received" | "discrepancy" | "resolved";
@@ -32223,6 +32422,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransferEvent"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    transfers_resolve_code_retrieve: {
+        parameters: {
+            query: {
+                code: string;
+                expected_revision: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this transfer. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferCodeResolution"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    transfers_preparation_locations_list: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `create` - create
+                 *     * `dispatch` - dispatch
+                 */
+                action?: "create" | "dispatch";
+                counterpart?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                search?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTransferPreparationLocationList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    transfers_preparation_stock_list: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `create` - create
+                 *     * `dispatch` - dispatch
+                 */
+                action?: "create" | "dispatch";
+                destination: string;
+                origin: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                search?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTransferPreparationStockList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

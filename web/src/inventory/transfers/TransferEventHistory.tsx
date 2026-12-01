@@ -3,6 +3,7 @@ import type { Schemas } from "@wolbachia/api-client";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { Disclosure } from "../../ui/Disclosure";
 import { DiscrepancyManifest } from "./DiscrepancyManifest";
+import { TransferSourceLifecycle } from "./TransferSourceLifecycle";
 export function TransferEventHistory({
   event,
   lines,
@@ -18,6 +19,7 @@ export function TransferEventHistory({
       title={`${t(`transfers.event.${event.kind}`)} · ${format(event.server_received_at)}`}
     >
       <DiscrepancyManifest manifest={event.manifest} lines={lines} />
+      <TransferSourceLifecycle source={event.source_lifecycle} />
     </Disclosure>
   );
 }

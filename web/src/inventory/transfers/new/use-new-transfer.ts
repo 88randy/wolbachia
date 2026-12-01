@@ -1,77 +1,89 @@
-import { useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { unwrap } from "@wolbachia/api-client";
-import { invalidateOrgScoped } from "../../../session/org-scoped-query";
-import { reportSessionError } from "../../../session/session-events";
-import { inventoryFailure } from "../../inventory-failure";
-import type { InventoryFailure } from "../../inventory-failure";
-import { useOrganizationTimeZone } from "../../../format/use-time-zone";
+import { useEffect, useState } from "react";
+import { ApiError } from "@wolbachia/api-client";
 import { useInventoryContext } from "../../use-inventory-context";
-import { draftBlockers, newFolio, newLine, prepareBody } from "./transfer-draft";
-import type { DraftLine, TransferDraft } from "./transfer-draft";
-import { useOriginStock } from "./use-origin-stock";
+import { choiceKey, draftBlockers, newLine } from "./transfer-draft";
+import type { DraftLine, StockChoice, TransferDraft } from "./transfer-draft";
+import { usePreparationStock } from "./use-preparation-stock";
+import { usePrepareTransfer } from "./use-prepare-transfer";
+import { usePreparationMemory } from "./preparation-memory";
+import type { PreparationMemory } from "./preparation-memory";
 
-/** The draft shipment: from where, to where, which lots and how much. Saved only on submit. */
-export function useNewTransfer() {
-  const scope = useInventoryContext();
-  const navigate = useNavigate();
-  const cache = useQueryClient();
-  const timeZone = useOrganizationTimeZone();
-  const folio = useRef(newFolio(timeZone));
-  const [draft, setDraft] = useState<TransferDraft>({
-    originId: "",
-    destinationId: "",
-    lines: [newLine()],
-  });
-  const [isBusy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<InventoryFailure>();
-  const stock = useOriginStock(draft.originId);
-  const blockers = draftBlockers(draft, stock.choices);
-  const patch = (next: Partial<TransferDraft>) => {
-    setDraft((current) => ({ ...current, ...next }));
+function useDraft(memory: PreparationMemory) {
+  const [draft, setDraft] = useState<TransferDraft>(memory.draft);
+  const [selected, setSelected] = useState<ReadonlyMap<string, StockChoice>>(memory.choices);
+  useEffect(() => {
+    memory.draft = draft;
+    memory.choices = selected;
+  }, [memory, draft, selected]);
+  const setRoute = (route: Partial<TransferDraft>) => {
+    setSelected(new Map());
+    setDraft((current) => ({ ...current, ...route, lines: [newLine()] }));
   };
   const setLine = (key: string, next: Partial<DraftLine>) => {
-    patch({ lines: draft.lines.map((line) => (line.key === key ? { ...line, ...next } : line)) });
+    setDraft((current) => ({
+      ...current,
+      lines: current.lines.map((line) => (line.key === key ? { ...line, ...next } : line)),
+    }));
   };
-  const submit = async () => {
-    if (blockers.length > 0 || isBusy) return;
-    const guard = scope.beginWrite();
-    setBusy(true);
-    setFailure(undefined);
-    try {
-      const body = prepareBody(folio.current, draft, stock.choices);
-      unwrap(await scope.client.POST("/api/v1/transfers/", { body, signal: guard.signal }));
-      void invalidateOrgScoped(cache, "transfers");
-      void navigate({ to: "/inventory/transfers/$code", params: { code: folio.current } });
-    } catch (error) {
-      if (guard.isStale()) return;
-      setFailure(inventoryFailure(error));
-      reportSessionError(error, cache);
-    } finally {
-      setBusy(false);
-    }
+  const select = (key: string, choice: StockChoice) => {
+    setSelected((current) => new Map(current).set(choiceKey(choice), choice));
+    setLine(key, { choiceId: choiceKey(choice), quantity: choice.piece_id ? "1" : "" });
   };
+  return { draft, setDraft, selected, setRoute, setLine, select };
+}
+
+/** Scope changes remount this model; server choices never hydrate a different action context. */
+export function useNewTransfer() {
+  const scope = useInventoryContext();
+  const { memory, isRestored } = usePreparationMemory();
+  const draft = useDraft(memory);
+  const stock = usePreparationStock(scope, draft.draft);
+  const current = new Map(draft.selected);
+  for (const choice of stock.query.data?.results ?? []) current.set(choiceKey(choice), choice);
+  const model = { ...draft, stock, choices: current };
+  const blockers = draftBlockers(draft.draft, current);
+  const write = usePrepareTransfer(
+    scope,
+    { draft: draft.draft, choices: current, blockers },
+    memory,
+  );
+  usePreparationDenial(draft, write, stock);
+  const hasRoute = Boolean(draft.draft.originId && draft.draft.destinationId);
+  const needsAuthorization = isRestored && hasRoute && !stock.query.isSuccess;
+  return { ...model, ...write, blockers, needsAuthorization, ...draftActions(draft) };
+}
+function usePreparationDenial(
+  draft: ReturnType<typeof useDraft>,
+  write: ReturnType<typeof usePrepareTransfer>,
+  stock: ReturnType<typeof usePreparationStock>,
+) {
+  const { setRoute } = draft;
+  const { retire } = write;
+  const { error } = stock.query;
+  const isFirstPage = stock.filter.page === 1;
+  useEffect(() => {
+    if (!(error instanceof ApiError)) return;
+    if (error.status !== 403 && !(error.status === 404 && isFirstPage)) return;
+    retire();
+    setRoute({ originId: "", destinationId: "" });
+  }, [error, isFirstPage, setRoute, retire]);
+}
+function draftActions(draft: ReturnType<typeof useDraft>) {
   return {
-    draft,
-    stock,
-    blockers,
-    isBusy,
-    failure,
-    submit,
     setOrigin: (originId: string) => {
-      patch({ originId, lines: [newLine()] });
+      draft.setRoute({ originId });
     },
     setDestination: (destinationId: string) => {
-      patch({ destinationId });
+      draft.setRoute({ destinationId });
     },
-    setLine,
     addLine: () => {
-      patch({ lines: [...draft.lines, newLine()] });
+      draft.setDraft((current) => ({ ...current, lines: [...current.lines, newLine()] }));
     },
     removeLine: (key: string) => {
-      const lines = draft.lines.filter((line) => line.key !== key);
-      patch({ lines: lines.length > 0 ? lines : [newLine()] });
+      draft.setDraft((current) => ({
+        ...current,
+        lines: current.lines.filter((line) => line.key !== key),
+      }));
     },
   };
 }

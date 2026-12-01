@@ -70,6 +70,11 @@ interface OrgScopedOptions<TData> {
    * and drop focus. Identity, revision and authorization still have to match.
    */
   placeholderAcrossCenters?: boolean;
+  /**
+   * `false` when a stale answer must never stay on screen while the next one loads (choices of
+   * another route that an operator could pick by mistake). Defaults to keeping it.
+   */
+  keepPlaceholder?: boolean;
 }
 
 /**
@@ -106,7 +111,12 @@ function guardedQuery<T>(identity: SessionIdentity, request: QueryFunction<T>): 
 }
 export function orgScopedQueryOptions<TData>(
   identity: SessionIdentity,
-  { key, queryFn, placeholderAcrossCenters = false }: OrgScopedOptions<TData>,
+  {
+    key,
+    queryFn,
+    placeholderAcrossCenters = false,
+    keepPlaceholder = true,
+  }: OrgScopedOptions<TData>,
 ) {
   return queryOptions<TData>({
     queryKey: [
@@ -126,7 +136,9 @@ export function orgScopedQueryOptions<TData>(
     enabled: identity.isSettled,
     queryFn: guardedQuery(identity, queryFn),
     placeholderData: (previous, previousQuery) =>
-      isSameScope(identity, previousQuery, placeholderAcrossCenters) ? previous : undefined,
+      keepPlaceholder && isSameScope(identity, previousQuery, placeholderAcrossCenters)
+        ? previous
+        : undefined,
   });
 }
 

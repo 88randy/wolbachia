@@ -1653,6 +1653,54 @@ HTTP evidence has the fifth transfer_event parent; sync retains actual FieldEven
 primary parent. See ../backend/inventory/transfers/README.md for locks, mandatory
 phase safety, source/review/history, exact resolution proofs and SQL test ownership.
 
+### Transfer preparation and manifest labels (#337)
+
+Preparation reads use the **target action's** current complete paired authority,
+never `location.read`, `lot.read` or a combination of separate endpoint grants.
+They expose only the active organization. UUIDs are retained wire identities;
+operators choose human location, lot and existing physical-unit labels.
+
+| Method and path | Authority and query | Result |
+| --- | --- | --- |
+| `GET /transfers/preparation-locations/` | `action=create\|dispatch` (default `create`), optional `counterpart` Location UUID, `search`, `page`, `page_size` | Real location `id`, `code`, `name`, immutable `version_id` and `revision`. One contributing action binding must cover the location and a distinct counterpart; when supplied, that exact counterpart must be covered. |
+| `GET /transfers/preparation-stock/` | Same `action`, required `origin` and `destination` Location UUIDs, `search`, `page`, `page_size` | Exact lot/piece/unit identities, human labels, immutable lot/location pins, available decimal quantity and `blocked_by: [{code, params}]`. |
+| `GET /transfers/{id}/resolve-code/` | Current `transfer.receive` over the whole manifest, required literal `code` and `expected_revision` | `status=expected\|ambiguous\|unknown`, current `revision` and expected-line `matches`. An ambiguous result requires an explicit operator choice. |
+
+Both choice collections use the standard bounded page-number envelope. Scope is
+applied before search, count and page. Availability uses the existing signed stock
+ledger minus active uncredited reservations for the **exact** lot, piece and unit
+version at the selected origin. Safety blockers come from the canonical inventory
+policy and current destination requirements. All three GETs refresh current action
+scope without taking actor or Organization row locks. They do not return lock-contention
+`429` or block dispatch. Stock is projected in one SQL statement; safety and location
+metadata may reflect an adjacent committed state. Reading availability neither reserves
+stock nor authorizes custody; dispatch revalidates availability, scope and safety
+atomically under the existing shared Organization arbiter. Writer contention retains
+bounded `429`.
+
+The resolver searches only the already authorized manifest. It reuses existing
+`wbf:1` label parsers and exact human codes, without a global foreign-resource
+lookup or a new QR grammar. A parsed typed QR resolves only by its typed identity,
+before any textual code comparison; a plain short code resolves by code. Lot QR
+resolution also covers lines without a Piece. A Piece has a human physical code only when its actual
+EggPaddle owns one; no generic Piece code is fabricated. Unknown and foreign codes
+return the same empty `unknown` result. They can become only the existing
+`unidentified_extra` uncredited observation when the operator submits a receipt.
+A stale expected revision uses the existing `transfer_revision_conflict` blocker.
+
+Transfer and event projections add human immutable manifest identities and
+retained source lifecycle independently of the operational phase, including typed
+`source_lifecycles` for captured sources that produced no operational event. An original
+`in_review` source remains an ingest fact after a canonical effective receipt;
+voided source facts remain visible as voided without inferring void from balances
+or adding an HTTP void command. A terminal review `void` counts even if it never
+materialized an operational event. Source void reasons retain their code and free
+text, plus nullable organization catalog `void_reason_label_es` / `void_reason_label_en`
+data for localized display without a separate catalog permission. Empty English
+labels fall back to Spanish; absent catalog items fall back to the retained code.
+Signed manifests, hashes and command/retry bodies
+are unchanged. The generated schema is the exact field reference.
+
 ## Laboratory reception and authoritative counts (#114)
 
 All paths retain the existing /api/v1 prefix and inherited current session/bearer,

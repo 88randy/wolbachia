@@ -4,7 +4,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from inventory.exceptions import InventoryConflictError
-from inventory.models import Location, StockMovement, StockOperation
+from inventory.models import (
+    Location,
+    StockMovement,
+    StockOperation,
+    SupplyTypeVersion,
+)
 from inventory.selectors import current_location, current_lot, lot_safety
 from inventory.transactions import require_inventory_lock
 from inventory.transfers.models import TransferEvent, TransferLine, TransferStockEffect
@@ -43,11 +48,26 @@ def require_destination(line: TransferLine, destination: Location) -> None:
     version = current_lot(line.lot)
     if not version.supply_version.is_biological:
         return
-    required = version.supply_version.requires_insecticide_free
-    if required is None or (
-        required and current_location(destination).is_insecticide_free is not True
-    ):
-        raise InventoryConflictError("storage_safety_not_configured")
+    is_insecticide_free = (
+        current_location(destination).is_insecticide_free
+        if version.supply_version.requires_insecticide_free
+        else None
+    )
+    blocker = destination_safety_blocker(version.supply_version, is_insecticide_free)
+    if blocker is not None:
+        raise InventoryConflictError(blocker)
+
+
+def destination_safety_blocker(
+    supply: SupplyTypeVersion, is_insecticide_free: bool | None
+) -> str | None:
+    """Preparation and dispatch share the actual destination's biological storage rule."""
+    if not supply.is_biological:
+        return None
+    required = supply.requires_insecticide_free
+    if required is None or (required and is_insecticide_free is not True):
+        return "storage_safety_not_configured"
+    return None
 
 
 def append_stock(event: TransferEvent, legs: list[StockLeg]) -> None:

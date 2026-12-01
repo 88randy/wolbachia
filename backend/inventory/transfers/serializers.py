@@ -1,7 +1,7 @@
 """Closed custody input unions and exact immutable manifest projections."""
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 from drf_spectacular.extensions import OpenApiSerializerExtension
 from drf_spectacular.utils import extend_schema_field
@@ -17,6 +17,8 @@ from inventory.transfers.models import (
     TransferHold,
     TransferLine,
 )
+from inventory.transfers.presentation import piece_code, source_lifecycle, transfer_lifecycle
+from inventory.transfers.presentation_serializers import TransferSourceLifecycleSerializer
 from ovitraps.payloads import StrictPayloadSerializer
 
 MAX_TRANSFER_ITEMS = 1000  # Technical JSON/SQL work bound, not a biological or stock threshold.
@@ -273,6 +275,7 @@ class TransferEventSerializer(OrgScopedModelSerializer):
     manifest = SignedManifestField(read_only=True)
     operation_id = serializers.SerializerMethodField()
     discrepancy_id = serializers.SerializerMethodField()
+    source_lifecycle = serializers.SerializerMethodField()
 
     class Meta:
         model = TransferEvent
@@ -289,10 +292,15 @@ class TransferEventSerializer(OrgScopedModelSerializer):
             "declared_source_uuid",
             "operation_id",
             "discrepancy_id",
+            "source_lifecycle",
             "created_by",
             "created_at",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(TransferSourceLifecycleSerializer(allow_null=True))
+    def get_source_lifecycle(self, event: TransferEvent) -> dict[str, Any] | None:
+        return source_lifecycle(event)
 
     @extend_schema_field(serializers.UUIDField(allow_null=True))
     def get_operation_id(self, event: TransferEvent) -> str | None:
@@ -309,6 +317,16 @@ class TransferEventSerializer(OrgScopedModelSerializer):
 
 class TransferLineSerializer(OrgScopedModelSerializer):
     lot_code = serializers.CharField(source="lot.code", read_only=True)
+    piece_code = serializers.SerializerMethodField()
+    piece_ordinal = serializers.IntegerField(read_only=True, allow_null=True)
+    unit = serializers.CharField(source="unit_version.unit", read_only=True)
+    supply_label = serializers.CharField(source="unit_version.label", read_only=True)
+    origin_code = serializers.CharField(source="origin_version.location.code", read_only=True)
+    origin_name = serializers.CharField(source="origin_version.name", read_only=True)
+    destination_code = serializers.CharField(
+        source="destination_version.location.code", read_only=True
+    )
+    destination_name = serializers.CharField(source="destination_version.name", read_only=True)
 
     class Meta:
         model = TransferLine
@@ -316,6 +334,14 @@ class TransferLineSerializer(OrgScopedModelSerializer):
             "id",
             "lot_id",
             "lot_code",
+            "piece_code",
+            "piece_ordinal",
+            "unit",
+            "supply_label",
+            "origin_code",
+            "origin_name",
+            "destination_code",
+            "destination_name",
             "piece_id",
             "unit_version_id",
             "quantity",
@@ -324,6 +350,9 @@ class TransferLineSerializer(OrgScopedModelSerializer):
         ]
         read_only_fields = fields
 
+    def get_piece_code(self, line: TransferLine) -> str | None:
+        return piece_code(line)
+
 
 class TransferSerializer(OrgScopedModelSerializer):
     lines = TransferLineSerializer(many=True, read_only=True)
@@ -331,6 +360,8 @@ class TransferSerializer(OrgScopedModelSerializer):
     revision = serializers.SerializerMethodField()
     state = serializers.SerializerMethodField()
     outstanding = serializers.SerializerMethodField()
+    lifecycle = serializers.SerializerMethodField()
+    source_lifecycles = serializers.SerializerMethodField()
 
     class Meta:
         model = Transfer
@@ -344,10 +375,20 @@ class TransferSerializer(OrgScopedModelSerializer):
             "revision",
             "state",
             "outstanding",
+            "lifecycle",
+            "source_lifecycles",
             "created_by",
             "created_at",
         ]
         read_only_fields = fields
+
+    @extend_schema_field({"type": "string", "enum": ["active", "voided", "in_review"]})
+    def get_lifecycle(self, transfer: Transfer) -> str:
+        return transfer_lifecycle(transfer)
+
+    @extend_schema_field(TransferSourceLifecycleSerializer(many=True))
+    def get_source_lifecycles(self, transfer: Transfer) -> list[dict[str, Any]]:
+        return cast(list[dict[str, Any]], getattr(transfer, "_source_lifecycles", []))
 
     def get_revision(self, transfer: Transfer) -> int:
         return max((event.revision for event in transfer.events.all()), default=0)

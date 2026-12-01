@@ -18,6 +18,13 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.state.received": "Received",
   "transfers.state.discrepancy": "With a difference",
   "transfers.state.resolved": "Difference resolved",
+  "transfers.lifecycle.voided": "Record voided",
+  "transfers.lifecycle.voidedBy": "Voided by",
+  "transfers.lifecycle.inReview": "Record in review",
+  "transfers.lifecycle.effective": "Record applied",
+  "transfers.source.accepted": "Record accepted",
+  "transfers.source.rejected": "Record rejected",
+  "transfers.source.inReview": "Record in review",
   "transfers.event.prepared": "Preparation",
   "transfers.event.dispatch": "Signed dispatch",
   "transfers.event.receive": "Signed receipt",
@@ -30,19 +37,22 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.action.dispatch": "Sign and dispatch",
   "transfers.action.receive": "Confirm reception",
   "transfers.action.discrepancies": "See differences",
-  "transfers.scan.label": "Scan manifest identity",
+  "transfers.scan.label": "Scan physical label",
   "transfers.scan.hint":
-    "Use the line, piece or lot identity in the manifest. Unknown codes remain uncredited extras.",
+    "Scan or type the lot or piece code. Only this manifest is searched; unknown codes remain uncredited extras.",
   "transfers.scan.quantity": "Scanned quantity",
   "transfers.scan.add": "Record scan",
   "transfers.scan.ready": "Ready to scan",
+  "transfers.scan.loading": "Searching the manifest…",
+  "transfers.scan.pieceOrdinal": "Piece {number}",
   "transfers.scan.accepted": "Scan recorded in the draft. Sign the receipt to commit it.",
   "transfers.scan.duplicate": "Duplicate piece: already scanned. It was not counted again.",
   "transfers.scan.extra":
     "Unidentified extra. It remains uncredited and opens a discrepancy when signed.",
   "transfers.scan.invalid":
     "Check the quantity: it must be positive and within the expected amount. Each piece is counted once.",
-  "transfers.scan.ambiguous": "The lot has several lines. Scan the exact line or piece identity.",
+  "transfers.scan.ambiguous":
+    "This code matches several lines. Explicitly select the manifest piece and unit.",
   "transfers.line.count": "Expected: {expected} · scanned: {received}",
   "transfers.line.photo": "Photo of what is missing: {id}",
   "transfers.write.dispatchRule":
@@ -68,6 +78,16 @@ export const transfers: Record<keyof typeof spanish, string> = {
     "Pick the lot and how much goes. Only what the origin warehouse has is listed.",
   "transfers.new.pickOriginFirst": "First choose which warehouse the material leaves from.",
   "transfers.new.noStock": "This warehouse has no material to move.",
+  "transfers.new.noStockResults":
+    "No results for “{search}”. Clear the search or try another lot or piece.",
+  "transfers.new.noLocations":
+    "No locations are permitted for this route. Ask an administrator for access or change the route.",
+  "transfers.new.advisory":
+    "Availability subtracts active reservations and is advisory. Dispatch revalidates stock and current blockers.",
+  "transfers.new.pickRouteFirst":
+    "First choose the origin and destination to load material permitted on that route.",
+  "transfers.new.frozen":
+    "The original shipment is retained to retry exactly the same quantities. Review its status with the warehouse before preparing another.",
   "transfers.new.item.lot": "Lot",
   "transfers.new.item.quantity": "Quantity",
   "transfers.new.item.available": "{quantity} {unit} available",
@@ -81,6 +101,9 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.new.blocker.items": "Pick at least one lot and write how much goes.",
   "transfers.new.blocker.tooMuch": "A quantity is more than the warehouse has.",
   "transfers.new.blocker.repeated": "A lot is repeated. Put it on a single line.",
+  "transfers.new.blockerPiece": "Each indivisible piece must be sent whole: enter 1.",
+  "transfers.new.blockerSafety":
+    "The material has current blockers. A warehouse operator or administrator must resolve them before dispatch.",
   "transfers.steps.label": "Shipment progress",
   "transfers.steps.prepare.title": "1. Prepare",
   "transfers.steps.prepare.done": "Done",
@@ -103,7 +126,7 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.record.quantity": "Quantity",
   "transfers.record.seeDifference": "See the difference",
   "transfers.receive.intro":
-    "Everything starts as arrived in full. If something came short, write how much arrived and upload a photo of what is missing.",
+    "Scan each label or enter the received quantity. If something came short, upload a photo of what is missing. Expected manifest quantities are shown separately.",
   "transfers.receive.expected": "Expected: {quantity}",
   "transfers.receive.received": "Arrived",
   "transfers.receive.missing": "Missing {quantity}",

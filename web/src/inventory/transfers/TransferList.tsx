@@ -15,12 +15,11 @@ import { TRANSFER_TABLE } from "./transfer-table";
 import { transferListOptions, TRANSFER_PAGE_SIZE } from "./transfer-query";
 import type { Transfer, TransferScope } from "./transfer-query";
 import { useTransferCounts } from "../use-status-counts";
-import { useLocationNames } from "../use-location-names";
+import { transferLocation } from "./transfer-identities";
 import { TransferStatus } from "./TransferStatus";
 function useColumns(): DataTableColumn<Transfer>[] {
   const format = useFormatDateTime();
   const { t } = useTranslation();
-  const nameOf = useLocationNames();
   return [
     {
       id: "code",
@@ -32,12 +31,12 @@ function useColumns(): DataTableColumn<Transfer>[] {
       id: "route",
       headerKey: "transfers.field.route",
       cell: (row) =>
-        `${nameOf(row.origin_id) ?? t("inventory.state.unconfigured")} → ${nameOf(row.destination_id) ?? t("inventory.state.unconfigured")}`,
+        `${transferLocation(row, "origin") ?? t("inventory.state.unconfigured")} → ${transferLocation(row, "destination") ?? t("inventory.state.unconfigured")}`,
     },
     {
       id: "state",
       headerKey: "inventory.field.status",
-      cell: (row) => <TransferStatus state={row.state} />,
+      cell: (row) => <TransferStatus state={row.state} lifecycle={row.lifecycle} />,
     },
     {
       id: "created_at",

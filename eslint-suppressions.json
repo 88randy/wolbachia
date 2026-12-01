@@ -654,11 +654,6 @@
       "count": 1
     }
   },
-  "web/src/inventory/transfers/ReceptionLine.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/inventory/transfers/TransferDispatch.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -669,27 +664,7 @@
       "count": 1
     }
   },
-  "web/src/inventory/transfers/TransferReception.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/inventory/transfers/TransferSignature.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/inventory/transfers/new/NewTransferPage.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/inventory/transfers/new/use-new-transfer.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/inventory/transfers/new/use-origin-stock.ts": {
     "max-lines-per-function": {
       "count": 1
     }
