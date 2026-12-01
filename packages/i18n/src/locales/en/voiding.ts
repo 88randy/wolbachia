@@ -19,6 +19,9 @@ export const voiding: Record<keyof typeof source, string> = {
   "voiding.dialog.counterOk": "{count} of {max} characters at most",
   "voiding.dialog.confirm": "Void",
   "voiding.dialog.busy": "Voiding…",
+  "voiding.writeOff.lotConsequence": "When voided, the quantity returns to stock at {location}.",
+  "voiding.writeOff.bagConsequence":
+    "When voided, only the record is corrected; the bag remains disposed.",
 
   // What went wrong. Generic failures use `errors.api.*`.
   "voiding.error.chooseReason": "Choose a reason.",

@@ -48,8 +48,8 @@ export function SupplyDiscrepancyDetail({ record }: { record: Schemas["SupplyDis
       <Card title={t("discrepancies.page.title")}>
         <DescriptionGrid items={facts} />
         <ul className="m-0 mt-4 flex flex-col gap-2 pl-5 text-sm text-ink">
-          {record.reasons.map((reason, index) => (
-            <li key={index}>{t(reasonKey(reason))}</li>
+          {record.reasons.map((reason) => (
+            <li key={reason.assignment_line_id}>{t(reasonKey(reason))}</li>
           ))}
         </ul>
       </Card>

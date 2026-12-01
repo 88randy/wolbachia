@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { MessageKey } from "@wolbachia/i18n";
@@ -120,17 +120,17 @@ function useScan(
 }
 
 function useEditedLines() {
-  const [lines, replaceLines] = useState<DeliveredLine[]>([]);
-  const isDirty = useRef(false);
+  const [capture, replaceCapture] = useState({ lines: [] as DeliveredLine[], hasEdits: false });
   const setLines: Dispatch<SetStateAction<DeliveredLine[]>> = (next) => {
-    isDirty.current = true;
-    replaceLines(next);
+    replaceCapture((current) => ({
+      lines: typeof next === "function" ? next(current.lines) : next,
+      hasEdits: true,
+    }));
   };
   const hydrateLines = (next: DeliveredLine[]) => {
-    isDirty.current = false;
-    replaceLines(next);
+    replaceCapture({ lines: next, hasEdits: false });
   };
-  return { lines, setLines, hydrateLines, hasEdits: isDirty.current };
+  return { ...capture, setLines, hydrateLines };
 }
 
 function useDraftLines() {

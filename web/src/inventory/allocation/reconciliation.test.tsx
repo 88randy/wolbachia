@@ -89,6 +89,24 @@ test("Open discrepancy uses the exact human code, including a closed record", as
   });
 });
 
+test("a null discrepancy code explains why the record cannot be opened", async () => {
+  const user = userEvent.setup();
+  const { app } = await openInventory({
+    path: "/inventory/reconciliations",
+    me: allocationMe(["inventory.reconcile", "discrepancy.read"]),
+    routes: routes({ ...reconciliation([{}]), discrepancy_code: null }),
+  });
+  const rows = await screen.findAllByRole("row");
+  const difference = rows.find((row) => /\+2/.test(row.textContent));
+  await openRowMenu(user, difference as HTMLElement);
+  const unavailable = await screen.findByRole("menuitem", {
+    name: "Abrir diferencia (no hay un registro vinculado)",
+  });
+  expect(unavailable.getAttribute("aria-disabled")).toBe("true");
+  await user.click(unavailable);
+  expect(app.router.state.location.pathname).toBe("/inventory/reconciliations");
+});
+
 test("justify prepares then executes with the revision the user saw, and keeps the explicit retry", async () => {
   const user = userEvent.setup();
   const { api } = await openInventory({

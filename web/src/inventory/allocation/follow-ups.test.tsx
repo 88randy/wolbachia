@@ -29,6 +29,7 @@ const WRITE_OFF = {
   kind: "lot",
   id: RECON_ID,
   lot_id: LOT.id,
+  location_id: INVENTORY_LOCATION,
   quantity: "1",
   unit: "piece",
   reason_code: "expired",
@@ -88,71 +89,102 @@ test("piece assignment sends one selected piece and retains it after a coded 409
   });
 });
 
-test("a refreshed saved revision after 409 keeps edited pieces and the next save uses that revision", async () => {
-  const user = userEvent.setup();
-  const editedPiece = "35700000-0000-4000-8000-000000000002";
-  const remotePiece = "35700000-0000-4000-8000-000000000003";
-  const initial = reconciliation([]).assignment;
-  const line = {
-    id: RECON_ID,
-    lot_id: LOT.id,
-    piece_id: PIECE,
-    unit_version_id: RECON_ID,
-    quantity: "1",
-  };
-  let saved = { ...initial, origin_id: INVENTORY_LOCATION, lines: [line] };
-  const { api, app } = await openInventory({
-    path: "/inventory/assignments/new?date=2026-11-03",
-    me: allocationMe(["inventory.allocate"]),
-    routes: {
-      ...reasonRoutes(),
-      "GET /api/v1/lookups/users/": Response.json(
-        inventoryPage([{ id: COURIER_ID, display_name: "Luis", is_courier: true }]),
-      ),
-      "GET /api/v1/courier-assignments/suggestion/": Response.json({
-        status: "unavailable",
-        lines: [],
-      }),
-      "GET /api/v1/courier-assignments/": () => Response.json(inventoryPage([saved])),
-      "GET /api/v1/lots/": Response.json(inventoryPage([LOT])),
-      [`GET /api/v1/locations/${INVENTORY_LOCATION}/stock/`]: Response.json(
-        inventoryPage(
-          [PIECE, editedPiece, remotePiece].map((piece_id) => ({
-            lot: LOT.id,
-            piece_id,
-            quantity: "1",
-            unit: "piece",
-            unit_version_id: RECON_ID,
-          })),
+test.each([
+  { choice: "Conservar mi borrador", keepsDraft: true },
+  { choice: "Cargar la versión guardada", keepsDraft: false },
+])(
+  "a refreshed saved revision after 409 waits for the explicit choice: $choice",
+  async ({ choice, keepsDraft }) => {
+    const user = userEvent.setup();
+    const editedPiece = "35700000-0000-4000-8000-000000000002";
+    const remotePiece = "35700000-0000-4000-8000-000000000003";
+    const latestPiece = "35700000-0000-4000-8000-000000000004";
+    const initial = reconciliation([]).assignment;
+    const line = {
+      id: RECON_ID,
+      lot_id: LOT.id,
+      piece_id: PIECE,
+      unit_version_id: RECON_ID,
+      quantity: "1",
+    };
+    let saved = { ...initial, origin_id: INVENTORY_LOCATION, lines: [line] };
+    const { api, app } = await openInventory({
+      path: "/inventory/assignments/new?date=2026-11-03",
+      me: allocationMe(["inventory.allocate"]),
+      routes: {
+        ...reasonRoutes(),
+        "GET /api/v1/lookups/users/": Response.json(
+          inventoryPage([{ id: COURIER_ID, display_name: "Luis", is_courier: true }]),
         ),
-      ),
-      [`PATCH /api/v1/courier-assignments/${RECON_ID}/`]: () => {
-        saved = { ...saved, revision: 2, lines: [{ ...line, piece_id: remotePiece }] };
-        return apiError(409, "inventory_state_conflict");
+        "GET /api/v1/courier-assignments/suggestion/": Response.json({
+          status: "unavailable",
+          lines: [],
+        }),
+        "GET /api/v1/courier-assignments/": () => Response.json(inventoryPage([saved])),
+        "GET /api/v1/lots/": Response.json(inventoryPage([LOT])),
+        [`GET /api/v1/locations/${INVENTORY_LOCATION}/stock/`]: Response.json(
+          inventoryPage(
+            [PIECE, editedPiece, remotePiece, latestPiece].map((piece_id) => ({
+              lot: LOT.id,
+              piece_id,
+              quantity: "1",
+              unit: "piece",
+              unit_version_id: RECON_ID,
+            })),
+          ),
+        ),
+        [`PATCH /api/v1/courier-assignments/${RECON_ID}/`]: () => {
+          saved = { ...saved, revision: 2, lines: [{ ...line, piece_id: remotePiece }] };
+          return apiError(409, "inventory_state_conflict");
+        },
       },
-    },
-  });
-  document.cookie = "csrftoken=test-csrf; path=/";
-  await user.selectOptions(await screen.findByRole("combobox", { name: "Repartidor" }), "Luis");
-  await user.selectOptions(await screen.findByRole("combobox", { name: "Pieza" }), editedPiece);
-  await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
-  await screen.findByText(/Se actualizó la lectura/);
-  await act(async () => {
-    await app.queryClient.refetchQueries({
-      predicate: (query) => query.queryKey.includes("assignment"),
     });
-  });
-  await screen.findByText("Versión 2");
-  expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(editedPiece);
-  await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
-  await waitFor(() => {
-    const writes = api.requests.filter((request) => request.method === "PATCH");
-    expect(writes[1]?.body).toMatchObject({
-      expected_revision: 2,
-      lines: [{ piece_id: editedPiece }],
+    document.cookie = "csrftoken=test-csrf; path=/";
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Repartidor" }), "Luis");
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Pieza" }), editedPiece);
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await act(async () => {
+      await app.queryClient.refetchQueries({
+        predicate: (query) => query.queryKey.includes("assignment"),
+      });
     });
-  });
-});
+    await screen.findByText("Versión 2");
+    expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(editedPiece);
+    const notice = await screen.findByRole("region", {
+      name: "Elige cómo continuar con tu borrador",
+    });
+    expect(within(notice).getByText(new RegExp(remotePiece))).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(api.requests.filter((request) => request.method === "PATCH")).toHaveLength(1);
+    expect(api.requests.find((request) => request.method === "PATCH")?.body).toHaveProperty(
+      "expected_revision",
+      1,
+    );
+    saved = { ...saved, revision: 3, lines: [{ ...line, piece_id: latestPiece }] };
+    await act(async () => {
+      await app.queryClient.refetchQueries({
+        predicate: (query) => query.queryKey.includes("assignment"),
+      });
+    });
+    await screen.findByText("Versión 3");
+    expect(within(notice).getByText(new RegExp(latestPiece))).toBeDefined();
+    await user.click(within(notice).getByRole("button", { name: choice }));
+    expect(
+      screen.queryByRole("region", { name: "Elige cómo continuar con tu borrador" }),
+    ).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(
+      keepsDraft ? editedPiece : latestPiece,
+    );
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() => {
+      const writes = api.requests.filter((request) => request.method === "PATCH");
+      expect(writes[1]?.body).toMatchObject({
+        expected_revision: 3,
+        lines: [{ piece_id: keepsDraft ? editedPiece : latestPiece }],
+      });
+    });
+  },
+);
 
 test("write-offs hide voided rows by default and show the retained void author and reason", async () => {
   const user = userEvent.setup();
@@ -281,7 +313,7 @@ test("a closed supply discrepancy deep link reads the real supply source without
     reconciliation_id: RECON_ID,
     assignment_id: RECON_ID,
     frame_id: RECON_ID,
-    reasons: [{ reason: "unexplained_difference" }],
+    reasons: [{ reason: "unexplained_difference", assignment_line_id: RECON_ID }],
     created_at: INVENTORY_TIME,
     closed_at: INVENTORY_TIME,
   };

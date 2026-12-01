@@ -18,6 +18,10 @@ export const voiding = {
   "voiding.dialog.counterOk": "{count} de {max} caracteres como máximo",
   "voiding.dialog.confirm": "Anular",
   "voiding.dialog.busy": "Anulando…",
+  "voiding.writeOff.lotConsequence":
+    "Al anular, la cantidad vuelve a las existencias de {location}.",
+  "voiding.writeOff.bagConsequence":
+    "Al anular, solo se corrige el registro; la bolsa sigue dada de baja.",
 
   // What went wrong. Generic failures use `errors.api.*`.
   "voiding.error.chooseReason": "Elige un motivo.",

@@ -8,16 +8,20 @@ import type { useAllocationCommand } from "./use-allocation-command";
 export function CommandFeedback({
   command,
   successKey,
+  hasInlineFailure = false,
 }: {
   command: ReturnType<typeof useAllocationCommand>;
   successKey: MessageKey;
+  hasInlineFailure?: boolean;
 }) {
   const { t } = useTranslation();
   const retry = command.isFrozen ? () => void command.retry() : undefined;
   return (
     <div aria-live="polite">
       {command.result && <InlineNotice tone="success">{t(successKey)}</InlineNotice>}
-      {command.failure && <FailureNotice failure={command.failure} onRetry={retry} />}
+      {command.failure && !hasInlineFailure && (
+        <FailureNotice failure={command.failure} onRetry={retry} />
+      )}
       {!navigator.onLine && (
         <InlineNotice tone="warning">{t("allocation.command.offline")}</InlineNotice>
       )}

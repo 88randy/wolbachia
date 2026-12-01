@@ -1,5 +1,19 @@
 import type { AreaCatalog } from "../area.ts";
 export const allocation = {
+  "allocation.revision.title": "Elige cómo continuar con tu borrador",
+  "allocation.revision.changed":
+    "La entrega guardada cambió. Estas líneas cambiaron en el servidor. Revisa las diferencias y elige cómo continuar antes de guardar.",
+  "allocation.revision.removedLine": "Antes:",
+  "allocation.revision.savedLine": "Guardado:",
+  "allocation.revision.unchangedLines": "Las líneas coinciden; cambió la versión del registro.",
+  "allocation.revision.keepDraft": "Conservar mi borrador",
+  "allocation.revision.loadSaved": "Cargar la versión guardada",
+  "allocation.revision.chooseFirst":
+    "Elige conservar tu borrador o cargar la versión guardada antes de continuar.",
+  "allocation.command.stockPieceUnavailable":
+    "La pieza {piece} del lote {lot} ya no está disponible en este almacén. Tu selección se conservó; elige otra pieza o revisa sus existencias.",
+  "allocation.command.stockLotUnavailable":
+    "El lote {lot} ya no tiene existencias suficientes en este almacén. Tu borrador se conservó; ajusta la cantidad o elige otro lote.",
   "allocation.piece.label": "Pieza",
   "allocation.reconciliation.noLinkedDiscrepancy":
     "Abrir diferencia (no hay un registro vinculado)",

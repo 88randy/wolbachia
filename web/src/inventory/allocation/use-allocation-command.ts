@@ -5,6 +5,7 @@ import { ApiError } from "@wolbachia/api-client";
 import { invalidateOrgScoped } from "../../session/org-scoped-query";
 import { reportSessionError } from "../../session/session-events";
 import { inventoryFailure } from "../inventory-failure";
+import { assignmentStockFailure } from "./assignment-stock-failure";
 import { runIntent } from "./allocation-intent";
 import type { IntentDraft, IntentResult } from "./allocation-intent";
 import type { AllocationScope } from "./allocation-query";
@@ -79,6 +80,7 @@ export function useAllocationCommand(scope: AllocationScope) {
     isBusy,
     result,
     failure: failure === undefined ? undefined : inventoryFailure(failure),
+    stockFailure: assignmentStockFailure(failure),
     isFrozen: frozen.current !== null && failure !== undefined,
     send: (draft: IntentDraft) => (canSend() ? perform(run, draft) : Promise.resolve()),
     retry: () => (frozen.current && canSend() ? perform(run, frozen.current) : Promise.resolve()),

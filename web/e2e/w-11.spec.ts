@@ -56,6 +56,12 @@ async function openWriteOffVoid(page: Page, language: Language) {
   await page.getByRole("menuitem", { name: text["allocation.writeOff.void"], exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(
+    dialog.getByText(
+      text["voiding.writeOff.lotConsequence"].replace("{location}", "Synthetic store"),
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
     dialog.getByRole("button", { name: text["common.actions.cancel"], exact: true }),
   ).toBeFocused();
   await expect(
@@ -230,6 +236,9 @@ async function auditWriteOffs(
 ) {
   const dialog = await openWriteOffVoid(page, context.language);
   await audit(page, context.name + "-void-dialog");
+  const cancel = dialog.locator("[data-void-cancel]");
+  await cancel.scrollIntoViewIfNeeded();
+  await expect(cancel).toBeInViewport();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   server.loss = {

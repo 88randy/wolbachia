@@ -5,6 +5,7 @@ import { Card } from "../../ui/Card";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { AssignmentActions } from "./AssignmentActions";
 import { AssignmentDelivery } from "./AssignmentDelivery";
+import { AssignmentRevisionNotice } from "./AssignmentRevisionNotice";
 import { CommandFeedback } from "./CommandFeedback";
 import { DeliveryStatusPill } from "./DeliveryStatusPill";
 import { DeliveryTable } from "./DeliveryTable";
@@ -12,6 +13,7 @@ import { DeliveryTimeline } from "./DeliveryTimeline";
 import { SignatureStatus } from "./SignatureStatus";
 import { SuggestionNotice } from "./SuggestionNotice";
 import { compareDelivery } from "./delivery-compare";
+import { hasStockFailure } from "./assignment-stock-failure";
 import { useAssignmentPanel } from "./use-assignment-panel";
 import type { AssignmentPanelState } from "./use-assignment-panel";
 import type { AllocationScope } from "./allocation-query";
@@ -50,6 +52,7 @@ function FormBody(props: {
           lots={panel.lots.data}
           origins={panel.origins.data ?? []}
           isOriginFixed={panel.saved !== null}
+          stockFailure={panel.command.stockFailure}
         />
       )}
       {panel.saved && panel.isEditable && panel.mode !== "phone" && (
@@ -130,7 +133,16 @@ export function AssignmentPanel(props: {
             canAllocate={props.canAllocate}
             courierName={props.courier.display_name}
           />
-          <CommandFeedback command={panel.command} successKey={success} />
+          <AssignmentRevisionNotice panel={panel} />
+          {!panel.revision.hasConflict && (
+            <CommandFeedback
+              command={panel.command}
+              successKey={success}
+              hasInlineFailure={panel.draft.lines.some((line) =>
+                hasStockFailure(panel.command.stockFailure, line),
+              )}
+            />
+          )}
           {props.canAllocate && (
             <AssignmentActions panel={panel} courierName={props.courier.display_name} />
           )}

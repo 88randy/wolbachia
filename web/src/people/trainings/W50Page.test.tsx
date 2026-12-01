@@ -2,8 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import type { BoundFunctions, queries } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
-import { expect, test, vi } from "vitest";
-import "../../test/november-2026-clock";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { bumpEpoch } from "../../session/session-revision";
 import { apiError } from "../../test/fake-api";
 import type { FakeApiRoutes } from "../../test/fake-api";
@@ -23,6 +22,12 @@ vi.mock("./certificate-evidence", async (importOriginal) => ({
     return Promise.resolve({ uploadId: UPLOAD, verifiedAt: "2026-11-09T12:01:00Z" });
   },
 }));
+beforeEach(() => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-09T12:00:00Z"));
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

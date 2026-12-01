@@ -27,11 +27,19 @@ changes, so old results and drafts are dropped.
   UUID and quantity one. Piece identifiers have no human code in the existing model. A conflict
   retains the selection; changing the warehouse clears it. Availability is checked again by
   the backend when saving/releasing the assignment, including active reservations.
+  **Owner default:** planning does not reserve pieces; release does. Competing plans can
+  select the same piece, and a stock conflict marks the affected line with its lot/piece.
+  After a 409, refreshed saved lines are listed inline while the reviewed revision stays
+  pinned. Only "Keep my draft" or "Load saved version" adopts the new revision; saving is
+  blocked until that choice. Loading replaces local edits; keeping them is an explicit
+  decision to apply them against the displayed saved changes.
 - Write-offs hide voided facts by default (`include_voided=false`). The shared void dialog posts
   `{command_id,reason_code,reason}` directly to `/write-offs/{id}/void/?kind=lot|bag`, preserving
   the command on an uncertain retry. This appends an audit event rather than an inventory intent.
   Reason controls stay locked while pending or uncertain; explicit retry sends the original values.
   Included voided rows show the retained reason, author and time with strike-through styling.
+  The confirmation names the original location whose stock a Lot void restores. Bag voids
+  explain that only the record is corrected and the Bag remains disposed.
 - Reconciliation's `discrepancy_code` opens `/inventory/discrepancies/<SD-code>`. W14 resolves
   the exact real supply discrepancy through `/supply-discrepancies/?code=...` and its detail read,
   under `inventory.reconcile`, including closed records. It is read-only; justification stays on

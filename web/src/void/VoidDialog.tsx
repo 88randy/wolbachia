@@ -10,6 +10,8 @@ import type { VoidLimits } from "./void-limits";
 
 export interface VoidDialogProps {
   reasonPolicy?: "catalog" | "required-note";
+  /** Domain-specific effect of this correction, shown before the required reason. */
+  consequence?: string;
   /** Code or name of the record, shown in the title ("Void OV-010"). */
   record: string;
   /** From `useVoidLimits()` (the server's values in `GET /me/`). */
@@ -69,6 +71,7 @@ export function VoidDialog(props: VoidDialogProps) {
         {t("voiding.dialog.title", { record })}
       </h2>
       <p className={styles.hint}>{t("voiding.dialog.hint")}</p>
+      {props.consequence && <p className={styles.hint}>{props.consequence}</p>}
       <VoidDialogForm form={form} alertId={`${titleId}-failure`} onCancel={onCancel} />
     </dialog>
   );

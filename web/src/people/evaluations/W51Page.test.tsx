@@ -1,6 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import "../../test/november-2026-clock";
 import { apiError } from "../../test/fake-api";
 import { makeOrganization } from "../../test/fake-api";
 import { bumpEpoch, currentRevision } from "../../session/session-revision";

@@ -1,5 +1,19 @@
 import type { allocation as spanish } from "../es-MX/allocation.ts";
 export const allocation: Record<keyof typeof spanish, string> = {
+  "allocation.revision.title": "Choose how to continue with your draft",
+  "allocation.revision.changed":
+    "The saved delivery changed. These lines changed on the server. Review the differences and choose how to continue before saving.",
+  "allocation.revision.removedLine": "Before:",
+  "allocation.revision.savedLine": "Saved:",
+  "allocation.revision.unchangedLines": "The lines match; the record version changed.",
+  "allocation.revision.keepDraft": "Keep my draft",
+  "allocation.revision.loadSaved": "Load the saved version",
+  "allocation.revision.chooseFirst":
+    "Choose to keep your draft or load the saved version before continuing.",
+  "allocation.command.stockPieceUnavailable":
+    "Piece {piece} from lot {lot} is no longer available at this warehouse. Your selection was kept; choose another piece or check its stock.",
+  "allocation.command.stockLotUnavailable":
+    "Lot {lot} no longer has enough stock at this warehouse. Your draft was kept; adjust the quantity or choose another lot.",
   "allocation.piece.label": "Piece",
   "allocation.reconciliation.noLinkedDiscrepancy": "Open discrepancy (no linked record)",
   "allocation.piece.stock": "Stock",
