@@ -1,6 +1,7 @@
 """Own read-only release prerequisites; cached capture is never server authorization."""
 
 from dataclasses import replace
+from datetime import date
 from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
@@ -19,7 +20,7 @@ from releases.selectors import (
     permit_revision,
 )
 from scheduling.models import TaskOwnership
-from scheduling.selectors import week_start
+from scheduling.selectors import schedule_revision, week_start
 
 CAPTURE_OWNERSHIPS_ATTR = "capture_ownerships"
 CAPTURE_RELEASES_ATTR = "capture_releases"
@@ -34,14 +35,14 @@ def _paired_permits(ctx: ProducerContext) -> list[Permit]:
     return list(rows)
 
 
-def _capture_tasks(ctx: ProducerContext, permit: Permit) -> list[dict[str, Any]]:
+def _capture_tasks(ctx: ProducerContext, permit: Permit, start: date) -> list[dict[str, Any]]:
     plans = (
         ReleaseSchedule.objects.filter(
             organization=ctx.organization,
             permit_version__permit=permit,
             task__action="release",
             task__point__block__quadrant_id=permit.quadrant_id,
-            task__due_date__gte=week_start(ctx.organization, localdate(ctx.organization, ctx.now)),
+            task__due_date__gte=start,
             created_at__lte=ctx.now,
             task__created_at__lte=ctx.now,
         )
@@ -121,8 +122,8 @@ def _capture_devices(ctx: ProducerContext, permit: Permit) -> list[dict[str, Any
     ]
 
 
-def _capture(ctx: ProducerContext, permit: Permit) -> dict[str, Any]:
-    body = {"devices": _capture_devices(ctx, permit), "tasks": _capture_tasks(ctx, permit)}
+def _capture(ctx: ProducerContext, permit: Permit, start: date) -> dict[str, Any]:
+    body = {"devices": _capture_devices(ctx, permit), "tasks": _capture_tasks(ctx, permit, start)}
     return {"as_of": ctx.now.isoformat(), "version": snapshot_hash(body), **body}
 
 
@@ -130,8 +131,9 @@ def prepare_release_capture(ctx: ProducerContext) -> ProducerContext:
     """Compute once from the captured scope; no new membership read, lock or write."""
     payloads = {}
     versions = []
+    start = week_start(ctx.organization, localdate(ctx.organization, ctx.now))
     for permit in _paired_permits(ctx):
-        captured = _capture(ctx, permit)
+        captured = _capture(ctx, permit, start)
         payloads[str(permit.pk)] = captured
         version = current_permit_version(permit)
         versions.append(
@@ -140,13 +142,18 @@ def prepare_release_capture(ctx: ProducerContext) -> ProducerContext:
                 "revision": permit_revision(permit),
                 "permit_version": None if version is None else str(version.pk),
                 "blockers": permit_blockers(permit),
-                "capture": captured["version"],
+                "devices": captured["devices"],
             }
         )
     return replace(
         ctx,
         release_capture_payloads=payloads,
-        release_visibility_revision=snapshot_hash({"permits": versions}),
+        release_visibility_revision=snapshot_hash(
+            {
+                "permits": versions,
+                "schedule_revision": schedule_revision(ctx.organization) if payloads else None,
+            }
+        ),
         release_capture_frame=_capture_frame(ctx, payloads),
     )
 

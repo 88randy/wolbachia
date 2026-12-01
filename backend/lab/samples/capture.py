@@ -9,7 +9,12 @@ from core.snapshots import snapshot_hash
 from field_sync.producers import ProducerContext
 from lab.samples.capture_methods import capture_methods
 from lab.samples.capture_serializers import SampleCaptureSnapshotSerializer
-from lab.samples.capture_sources import CAPTURE_PERMISSIONS, capture_receipts, capture_sources
+from lab.samples.capture_sources import (
+    CAPTURE_PERMISSIONS,
+    capture_receipts,
+    capture_sources,
+    capture_start,
+)
 
 
 def capture_content(payload: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -21,26 +26,27 @@ def capture_content(payload: dict[str, Any] | None) -> dict[str, Any] | None:
     )
 
 
-def _snapshot(ctx: ProducerContext) -> dict[str, Any] | None:
+def _snapshot(ctx: ProducerContext) -> tuple[dict[str, Any] | None, str]:
     if not all(ctx.scope.allows(permission) for permission in CAPTURE_PERMISSIONS):
-        return None
-    sources, boundaries = capture_sources(ctx)
-    methods, method_boundaries = capture_methods(ctx) if sources else ([], [])
+        return None, ""
+    start = capture_start(ctx)
+    sources, boundaries = capture_sources(ctx, start)
+    methods, method_boundaries = capture_methods(ctx)
     boundaries.extend(method_boundaries)
     content = {
         "schema_version": 1,
         "organization_id": str(ctx.organization.pk),
         "user_id": str(ctx.user.pk),
         "valid_until": min(boundaries).isoformat() if boundaries else None,
-        "methods": methods,
+        "methods": methods if sources else [],
         "sources": sources,
-        "receipts": capture_receipts(ctx, sources),
+        "receipts": capture_receipts(ctx, sources, start),
     }
     payload = {**content, "version": snapshot_hash(content), "as_of": ctx.now.isoformat()}
     serializer = SampleCaptureSnapshotSerializer(data=payload)
     if not serializer.is_valid():
         raise ImproperlyConfigured(f"Invalid sample capture snapshot: {serializer.errors}")
-    return dict(serializer.data)
+    return dict(serializer.data), snapshot_hash({"methods": methods})
 
 
 def _frame(ctx: ProducerContext, payload: dict[str, Any] | None) -> tuple[str, ...]:
@@ -56,11 +62,11 @@ def _frame(ctx: ProducerContext, payload: dict[str, Any] | None) -> tuple[str, .
 
 
 def prepare_sample_capture(ctx: ProducerContext) -> ProducerContext:
-    payload = _snapshot(ctx)
+    payload, method_revision = _snapshot(ctx)
     prepared = replace(
         ctx,
         sample_capture_payload=payload,
-        sample_visibility_revision=snapshot_hash({"sample_capture": capture_content(payload)}),
+        sample_visibility_revision=method_revision,
     )
     return replace(prepared, sample_capture_frame=_frame(prepared, payload))
 

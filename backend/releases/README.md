@@ -110,11 +110,15 @@ selects the first row with enough remaining AND ledger balance, then checks its
 safety; an unsafe first sufficient row is not skipped for a later row.
 
 The request-bound prepared capture cache and stable dependency digest participate
-in the existing scope revision. Device/status, task/owner, lot/safety/policy and
-custody changes invalidate the old cursor; the client obtains a full bootstrap
+in the existing scope revision. Device/status, authored scheduling revisions,
+lot/safety/policy and custody changes invalidate the old cursor; the client obtains a full bootstrap
 before capture resumes. This avoids a second feed or publication in unrelated
 inventory writers. Regulatory changes still publish the existing base permit
 delta with `capture:null`; that cannot hydrate self capture prerequisites.
+Task candidate content is excluded from this authority digest: crossing an epi-week
+boundary may remove old tasks without invalidating the cursor. The existing
+organization scheduling revision preserves invalidation for real planning and
+ownership changes without loading retained task history (#360).
 `as_of` is an observation clock and is excluded from capture and bootstrap content
 hashes; unchanged facts retain conditional304. Time-sensitive blockers still
 change the dependency hash when their actual expiry is crossed.
@@ -123,4 +127,5 @@ No handler, ledger, event payload, scientific threshold, new grant, database
 migration or transport was added. Original event/review/stock revalidation remains
 mandatory. `test_release_capture_139.py` covers genuine own pins, whole-pair
 isolation, stable ETags, safety recovery and single-ledger debit/completion; it
-requires PostgreSQL.
+requires PostgreSQL. `test_capture_cursor_week_360.py` guards weekly cursor reuse
+and invalidation after a real task reassignment.

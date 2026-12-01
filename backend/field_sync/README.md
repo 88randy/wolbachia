@@ -31,8 +31,10 @@ changes and earliest next_change_at. Due expiry refreshes the real projection
 even without another business mutation, before304. Final/no-pull stays no pull.
 Eligibility receipts use a dedicated revision of captured grants, configuration
 generations and producer schemas, excluding lab, release and sample visibility.
-Capture-only changes still invalidate the sync cursor but create no eligibility
-receipt or eligibility feed delta (#360). The prepared eligibility frame remains
+Capture authority changes still invalidate the sync cursor but create no eligibility
+receipt or eligibility feed delta (#360). Candidate-window and sample-reception
+changes refresh the full capture payload on ordinary pulls without re-bootstrap.
+The prepared eligibility frame remains
 bound to the complete cursor revision and rejects tampering before rebinding.
 The existing receipt field stores this revision; historical immutable receipts
 remain valid, with at most one new receipt per assessment at first publication after rollout.

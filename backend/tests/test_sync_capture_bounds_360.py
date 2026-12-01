@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from core.time import epi_week_start, local_day_start, localdate
 from field_sync.producers import ProducerContext
 from inventory.models import Lot, LotVersion
+from lab.samples.capture import sample_capture_snapshot
 from lab.samples.capture_sources import capture_sources
 from organizations.models import all_scope
 from organizations.scope import EffectiveScope
@@ -142,7 +143,7 @@ def test_sample_sources_exclude_old_release_history_without_extra_queries(captur
     start = epi_week_start(
         localdate(context.organization, context.clock["now"]), context.organization.epi_week
     )
-    old_at = local_day_start(context.organization.timezone, start) - timedelta(days=1)
+    old_at = local_day_start(context.organization.timezone, start) - timedelta(days=8)
     source = FieldEvent.objects.get(pk=release.declared_event_id)
     for offset in range(24):
         task = add_task(context, start - timedelta(days=7 + offset))
@@ -245,7 +246,7 @@ def test_sample_lots_keep_old_live_stock_and_only_current_revision(capture_conte
     lot = next(row for row in sources if row["id"] == str(context.lot.pk))
     assert lot["lot_version_revision"] == original.revision + 20
     assert str(older.pk) in {row["id"] for row in sources}
-    assert original.expires_at in boundaries
+    assert original.expires_at not in boundaries
     expired = replace(producer(context), now=original.expires_at)
     sources, _boundaries = capture_sources(expired)
     assert str(context.lot.pk) not in {row["id"] for row in sources}
@@ -267,7 +268,7 @@ def test_sample_lots_keep_old_live_stock_and_only_current_revision(capture_conte
     sources, boundaries = capture_sources(activated)
     lot = next(row for row in sources if row["id"] == str(context.lot.pk))
     assert lot["lot_version_id"] == str(future.pk)
-    assert future.expires_at in boundaries
+    assert future.expires_at not in boundaries
 
 
 def test_sample_readings_keep_query_count_and_exclude_old_capture_history(samples_context):
@@ -306,9 +307,62 @@ def test_sample_readings_keep_query_count_and_exclude_old_capture_history(sample
     assert rebuilt == first
     start = epi_week_start(localdate(ctx.organization, ctx.now), ctx.organization.epi_week)
     next_week = local_day_start(ctx.organization.timezone, start + timedelta(days=7))
-    assert next_week in boundaries
-    expired, _boundaries = capture_sources(replace(ctx, now=next_week))
+    assert next_week not in boundaries
+    previous_week, _boundaries = capture_sources(replace(ctx, now=next_week))
+    assert previous_week == first
+    expired, _boundaries = capture_sources(replace(ctx, now=next_week + timedelta(days=7)))
     assert expired == []
+
+
+def test_saturday_sample_snapshot_stays_valid_offline_on_monday(samples_context):
+    from django.utils.dateparse import parse_datetime
+
+    context = samples_context
+    ctx = ProducerContext(
+        context.field.batch.organization,
+        context.field.batch.user,
+        producer_scope(),
+        context.clock["now"],
+        "field.bootstrap",
+    )
+    start = epi_week_start(localdate(ctx.organization, ctx.now), ctx.organization.epi_week)
+    saturday = local_day_start(ctx.organization.timezone, start + timedelta(days=5))
+    monday = local_day_start(ctx.organization.timezone, start + timedelta(days=7))
+    downloaded = sample_capture_snapshot(replace(ctx, now=saturday))
+    assert downloaded["sources"]
+    assert downloaded["methods"]
+    valid_until = downloaded["valid_until"]
+    assert valid_until is None or parse_datetime(valid_until) > monday
+
+
+def test_sample_reading_in_flight_outlives_candidate_window_until_received(samples_context):
+    from lab.samples.capture_sources import capture_receipts
+    from tests.test_lab_samples_b_21 import collect, sample_command
+
+    context = samples_context
+    received_sample, _received_capture = collect(context, code="SYNTHETIC-360-RECEIVED")
+    sample_command(context, received_sample, "receive")
+    sample, _capture = collect(context, code="SYNTHETIC-360-PENDING")
+    context.clock["now"] += timedelta(days=28)
+    ctx = ProducerContext(
+        context.field.batch.organization,
+        context.field.batch.user,
+        producer_scope(),
+        context.clock["now"],
+        "field.bootstrap",
+    )
+    sources, _boundaries = capture_sources(ctx)
+    assert {row["id"] for row in sources} == {str(context.reading.pk)}
+    assert [row["sample_id"] for row in capture_receipts(ctx, sources)] == [str(received_sample.pk)]
+    sample_command(context, sample, "receive")
+    received, _boundaries = capture_sources(ctx)
+    assert received == []
+    with CaptureQueriesContext(connection) as queries:
+        receipts = capture_receipts(ctx, received)
+    assert len(queries) == 1
+    assert [row["sample_id"] for row in receipts] == [str(sample.pk)]
+    assert capture_receipts(replace(ctx, now=ctx.now + timedelta(days=7)), []) == receipts
+    assert capture_receipts(replace(ctx, now=ctx.now + timedelta(days=14)), []) == []
 
 
 def producer_scope():

@@ -59,8 +59,14 @@ Origins remain in the existing archived sample-origin catalog.
 The captured frame rejects owner/grant/generation/clock/payload replacement.
 `as_of` is excluded from semantic version, scope and ETag hashes. Known future
 source/method activation bounds `valid_until` and the common `next_change_at`.
-Changed source/method/receipt facts invalidate old cursors; bootstrap recovery
-preserves immutable captures and the transactional outbox. Missing/null legacy
+Method authority changes invalidate old cursors; bootstrap recovery preserves
+immutable captures and the transactional outbox. Candidate and receipt changes
+refresh on ordinary pulls. Candidate cutoffs and lot expiry never shorten the
+validity of an already downloaded snapshot. Reading/Release sources with pending
+effective own samples remain available regardless of age. Unsampled candidates
+use the current and previous local epi weeks [ASSUMPTION]. One bounded own-receipt
+query retains current/previous-week receptions plus all visible-source receipts.
+Missing/null legacy
 snapshots clear cached positive capture facts. Snapshot metadata is persisted
 inside the existing bootstrap/sync SQLite transaction. No extra read grant,
 command endpoint, scientific default, queue kind or migration is introduced.
@@ -1434,7 +1440,7 @@ cannot be skipped. Device, binding, ownership and receipt clocks cannot be after
 capture. Existing eligibility1 supplies only the original self qualification pins.
 
 The prepared same-scope read cache contributes a stable dependency hash to the
-existing scope revision. Device/status, task/owner, lot/policy/safety or actual
+existing scope revision. Device/status, authored scheduling, lot/policy/safety or actual
 custody changes require full rebootstrap through invalid_cursor, without new
 CourierChange kinds, migrations, outbox writers or publication in other apps.
 Regulatory base permit deltas carry `capture:null` and cannot hydrate capture.
@@ -1449,21 +1455,23 @@ Release capture tasks reuse the scheduling download boundary: from the current
 organization-local epi week onward. Their latest ownership and genuine release
 are prefetched, so adding tasks or retained task history adds no per-task queries.
 
-[ASSUMPTION] Sample reading/release candidates reuse that same current epi-week
-window, using the original source's device time. The prior sample capture had no
-separate history window. This bounds the downloadable candidates, not historical
-source validation or saved-event replay. The next local epi-week boundary is an
-explicit capture expiry. [ASSUMPTION] Downloadable lot candidates reuse the
-existing inventory active supply/nonexpired lot status instead of an age cutoff,
-preserving old live inventory without changing historical sample provenance
-validation; only current lot versions and the next future version are loaded.
-Lab receipts are selected
-from the visible typed source identities instead of walking the courier archive.
-Receipts for sources outside this candidate window are omitted from the download;
-the actual laboratory reception records remain intact.
+Sample reading/release candidates retain effective own samples awaiting reception,
+regardless of age. Fully received sources leave the next snapshot. [ASSUMPTION]
+Unsampled sources use the current and previous local epi weeks, based on original
+device time. Historical validation/replay has no new acceptance cutoff.
+[ASSUMPTION] Downloadable lot candidates reuse inventory's active-supply/nonexpired
+status, preserving old live stock; only the latest observed and earliest future
+lot revisions are loaded. Weekly cutoffs and lot expiry never expire a downloaded
+snapshot: bounds only reduce new candidates, while ingest remains authoritative.
+One bounded own-receipt query retains current/previous-week receptions plus every
+receipt for a source still present, independently of source age or candidate status.
+
+Candidate source/receipt content and the release task window do not change the
+cursor revision. Real method authority and scheduling revisions remain bound, so
+ownership changes still invalidate it without scanning retained task history.
 
 Eligibility receipts keep a separate revision of captured grants, configuration
-generations and schemas. Lab, release and sample visibility remain part of the
+generations and schemas. Lab, release and sample authority remain part of the
 sync cursor revision, but capture-only changes mint no new eligibility receipt
 or eligibility feed row. Existing immutable receipts and their original feed
 proof remain unchanged; the first publication after rollout may issue one new

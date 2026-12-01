@@ -40,29 +40,36 @@ nullable genuine future `valid_until`, `methods`, `sources` and minimal own
 Lab command; it can clear an exact local reception reminder without inventing a
 result. Origins and their Other/photo policy use the existing archived catalog.
 The prepared frame binds owner, captured grants/configuration, clock and payload.
-Semantic hashes exclude `as_of`; source/method/receipt changes invalidate the
-cursor for full bootstrap recovery. Future activation also participates in
+Semantic hashes exclude `as_of`; method authority changes invalidate the
+cursor for full bootstrap recovery. Source and receipt changes arrive in the
+next full capture snapshot without invalidating its cursor. Future activation also participates in
 `next_change_at`. Clients retain immutable local captures/outbox during recovery
 and commit snapshot metadata inside the existing bootstrap/sync SQLite transaction.
 Ingest/review remain authoritative and revalidate every original/current fact.
 
 ### Bounded capture candidates (#360)
 
-[ASSUMPTION] Reading and Release candidates reuse the scheduling courier download's
-organization-local current epi-week lower bound, applied to the source device
-clock. There was no separate sample-capture history window. This limits candidate
-downloads; collection/replay still revalidates a retained original source without
-applying a new historical acceptance limit.
+Candidate bounds only reduce newly offered sources. They never shorten a
+downloaded snapshot's offline validity or discard reconciliation facts. The app
+shows downloaded rules; ingest/review revalidates every capture on the server.
+
+Reading and Release candidates retain any effective own sample still awaiting
+reception, regardless of age. Sources whose effective own samples are all received
+leave the next snapshot. [ASSUMPTION] Unsampled sources use the current and previous
+organization-local epi weeks, applied to original device time; there is no separate
+sample-capture history window. Collection/replay has no new historical acceptance limit.
 
 [ASSUMPTION] Downloaded Lot candidates reuse inventory's current active-supply and
 nonexpired-lot predicates. Older live stock stays visible. Queries load only the latest observed
-lot revision and earliest future revision; the latter and actual expiry retain
-the existing validity boundary. Receipts are selected through the visible typed
-source identities rather than scanning every own historical sample. Historical
-source validation/replay stays unchanged, including expired lot provenance.
-The next epi-week boundary also expires this candidate snapshot.
-Receipts for sources outside the candidate window are omitted from this download;
-their authentic laboratory reception records remain unchanged.
+lot revision and earliest future revision. Only real future facts retain the
+existing validity boundary; neither the weekly candidate cutoff nor lot expiry
+expires a downloaded snapshot. Historical source validation/replay stays unchanged,
+including expired lot provenance.
+
+One bounded query selects receipts for the courier's own samples independently
+of candidate status: every receipt received in the current or previous epi week,
+plus every receipt whose typed source remains visible. Current paired grants still
+apply. An expired lot or a completed source cannot hide a recent reception.
 
 `tests/test_sync_capture_bounds_360.py` guards constant query counts with retained
 source/task history, current owner/completion, and old live versus expired stock.
