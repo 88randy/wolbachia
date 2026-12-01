@@ -20,7 +20,7 @@ Proposed:
 - `POST /api/v1/notifications/{id}/read/`.
 - Sync `changes.notifications` for the phone.
 
-Channel (in-app only, push, email) **[PENDING]**.
+Channel: durable in-app for every recipient and transactional email to scoped supervisors/coordinators for critical events, accepting MO06 under delegated authority (decision 184; OP18/IN08). Mobile pulls through sync and active web polls every 30 seconds. No push or SMS channel.
 
 ## 6. Behavior
 - A rejected or in_review event notifies its courier and the supervisors in scope of that courier.
@@ -40,5 +40,5 @@ Channel (in-app only, push, email) **[PENDING]**.
 
 ## Notes
 - Depends on #5. Split out of #5 by decision (see the #5 plan comment).
-- [PENDING] Notification channel (in-app, push via FCM or the internal update server, email).
+- Notification channel settled by decision 184 accepting MO06: durable in-app and critical supervisory email, using IN08's existing SMTP transport.
 - [PENDING] Which event types are critical, and the supervisor scope rule (center, quadrant).

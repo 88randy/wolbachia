@@ -1,6 +1,7 @@
 """Private notification delta delivery, read arbitration and bounded projection queries."""
 
 from dataclasses import replace
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -13,7 +14,7 @@ from field_sync.models import CourierChange
 from field_sync.producers import ProducerContext, bundle_schema_version
 from field_sync.selectors import list_courier_changes, producer_context
 from field_sync.services import bootstrap_bundle, sync_batch
-from notifications.models import NotificationRead
+from notifications.models import FieldEventNotification, NotificationContext, NotificationRead
 from notifications.producers import build_notifications, publish_change
 from notifications.services import (
     NotificationDraft,
@@ -24,6 +25,7 @@ from notifications.services import (
 )
 from organizations.models import all_scope
 from organizations.scope import EffectiveScope
+from tests.factories import DeviceSessionFactory, FieldEventFactory, MembershipFactory
 from tests.ovitrap_support import CAPTURED, setup_field
 
 pytestmark = pytest.mark.django_db
@@ -34,12 +36,32 @@ def inbox_field():
     field = setup_field()
     field.profile.permission_codes += ["field.bootstrap", "notification.read"]
     field.profile.save(update_fields=["permission_codes"])
+    DeviceSessionFactory(
+        organization=field.batch.organization, user=field.batch.user, device=field.batch.device
+    )
     return field
 
 
 def publish(member, **values):
     with delivery_transaction(member) as locked:
-        row = publish_notification(NotificationDraft(recipient=locked, **values))
+        row = publish_notification(
+            NotificationDraft(recipient=locked, code="field.event_rejected", **values)
+        )
+        event = FieldEventFactory(organization=member.organization)
+        FieldEventNotification.objects.create(
+            organization=member.organization,
+            field_event=event,
+            recipient=member,
+            reason="event_rejected",
+            notification=row,
+            is_scope_resolved=True,
+        )
+        NotificationContext.objects.create(
+            organization=member.organization,
+            notification=row,
+            center_id=row.center_id,
+            quadrant_id=row.quadrant_id,
+        )
         publish_change(locked, row)
         return row
 
@@ -72,7 +94,14 @@ def test_notification_scope_is_filtered_before_cursor_limit(inbox_field, setting
     field = inbox_field
     for _index in range(3):
         publish(field.membership, center_id=uuid4(), quadrant_id=uuid4())
-    visible = [publish(field.membership) for _index in range(2)]
+    visible = [
+        publish(
+            field.membership,
+            center_id=field.point.block.quadrant.center_id,
+            quadrant_id=field.point.block.quadrant_id,
+        )
+        for _index in range(2)
+    ]
     paired = {
         "centers": {"mode": "selected", "ids": [str(field.point.block.quadrant.center_id)]},
         "quadrants": {"mode": "selected", "ids": [str(field.point.block.quadrant_id)]},
@@ -189,3 +218,46 @@ def test_authored_rejection_stays_visible_when_its_subject_is_outside_current_ca
     assert row["object_ref"]["id"] is None
     snapshot = bootstrap_bundle(field.batch)
     assert snapshot["notifications"] == [row]
+
+
+@pytest.mark.parametrize("read_all", [False, True])
+def test_reading_other_notification_types_does_not_publish_phone_changes(inbox_field, read_all):
+    field = inbox_field
+    row = publish_notification(NotificationDraft(recipient=field.membership))
+    if read_all:
+        mark_all_read(field.membership)
+    else:
+        mark_read(field.membership, row.pk)
+    assert NotificationRead.objects.filter(notification=row).exists()
+    assert not CourierChange.objects.filter(kind="notifications").exists()
+
+
+def test_field_notices_without_a_phone_do_not_publish_creation_or_read_changes(inbox_field):
+    field = inbox_field
+    supervisor = MembershipFactory(organization=field.batch.organization, scope=all_scope())
+    supervisor.profiles.add(field.profile)
+    row = publish(supervisor)
+    mark_read(supervisor, row.pk)
+    assert NotificationRead.objects.filter(notification=row).exists()
+    assert not CourierChange.objects.filter(kind="notifications").exists()
+
+
+def test_bootstrap_keeps_all_unread_and_only_recent_read_notifications(inbox_field, monkeypatch):
+    field = inbox_field
+    clock = CAPTURED
+    monkeypatch.setattr("django.utils.timezone.now", lambda: clock)
+    old_unread = publish(field.membership)
+    old_read = publish(field.membership)
+    mark_read(field.membership, old_read.pk)
+    clock += timedelta(days=31)
+    boundary_read = publish(field.membership)
+    mark_read(field.membership, boundary_read.pk)
+    clock += timedelta(days=30)
+    recent_read = publish(field.membership)
+    mark_read(field.membership, recent_read.pk)
+    ctx = replace(producer_context(field.batch, "field.bootstrap"), now=clock)
+    assert {row["id"] for row in build_notifications(ctx)} == {
+        str(old_unread.pk),
+        str(boundary_read.pk),
+        str(recent_read.pk),
+    }

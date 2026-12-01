@@ -17,6 +17,7 @@ from incidents.models import IncidentTypeVersion
 from notifications.field_events import enqueue_field_event, generate
 from notifications.models import (
     FieldEventNotification,
+    FieldNotificationGeneration,
     Notification,
     NotificationRead,
     PreferenceVersion,
@@ -128,15 +129,58 @@ def test_review_generation_routes_current_scope_and_replay_is_idempotent(recipie
         recipients.organization, "coordinator", paired_scope(recipients.center, recipients.quadrant)
     )
 
-    assert generate(event.pk) == 3
+    assert generate(event.pk) == 2
     assert generate(event.pk) == 0
     links = FieldEventNotification.objects.filter(field_event=event)
     assert set(links.values_list("recipient_id", "reason")) == {
         (recipient.pk, f"event_{status}")
-        for recipient in (recipients.courier, recipients.supervisor, coordinator)
+        for recipient in (recipients.courier, recipients.supervisor)
     }
+    assert not links.filter(recipient=coordinator).exists()
     assert not Notification.objects.filter(recipient__in=excluded).exists()
     assert set(Notification.objects.values_list("code", flat=True)) == {f"field.event_{status}"}
+
+
+def test_coordinator_receives_only_critical_reason_when_source_also_requires_review(recipients):
+    coordinator = member(
+        recipients.organization, "coordinator", paired_scope(recipients.center, recipients.quadrant)
+    )
+    event = source(recipients, type="emergency.accident", status="in_review")
+
+    assert generate(event.pk) == 5
+    assert list(
+        FieldEventNotification.objects.filter(recipient=coordinator).values_list(
+            "reason", flat=True
+        )
+    ) == ["critical_event"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_generation_without_reasons_records_completion_while_org_and_couriers_are_locked(
+    recipients,
+):
+    from field_sync.envelope import CourierContext
+    from field_sync.services import lock_courier_batches
+    from organizations.models import Organization
+
+    event = source(recipients, type="emergency.accident.extra", status="accepted")
+
+    def generate_without_locks():
+        close_old_connections()
+        try:
+            return generate(event.pk)
+        finally:
+            close_old_connections()
+
+    with ThreadPoolExecutor(max_workers=1) as executor, transaction.atomic():
+        Organization.objects.select_for_update(no_key=True).get(pk=recipients.organization.pk)
+        for recipient in (recipients.courier, recipients.supervisor):
+            lock_courier_batches(CourierContext(recipients.organization, recipient.user))
+        assert executor.submit(generate_without_locks).result(timeout=10) == 0
+
+    assert FieldNotificationGeneration.objects.filter(field_event=event).count() == 1
+    assert not FieldEventNotification.objects.filter(field_event=event).exists()
+    assert not Notification.objects.exists()
 
 
 @pytest.mark.parametrize(
@@ -294,6 +338,7 @@ def test_transfer_notifications_require_one_grant_covering_the_complete_subject_
     )
     split.profiles.add(supplemental)
     complete = member(recipients.organization, "coordinator")
+    complete.profiles.add(supervisor_profile)
     event = source(recipients, type="transfer.dispatch", status="in_review")
     ReviewSubjectScope.objects.create(
         organization=event.organization,

@@ -8,7 +8,7 @@
 | Web cursor and read state | Signed snapshot cursor, `unread` filter, immutable `NotificationRead`, read/read-all | Read-state changes for offline phones |
 | Rejected/in-review sources | `create_review_item`, immutable `FieldEvent` and original subject facts | Post-commit producer hook |
 | Critical classification | Exact emergency handler, release safety verdict, severe review snapshot, configured incident severity | Convert these facts into notifications |
-| Scoped recipients | Captured membership/profile snapshots and paired review subject helpers | Courier, scoped supervisors/coordinators and configured terminal routing |
+| Scoped recipients | Captured membership/profile snapshots and paired review subject helpers | Courier and scoped supervisors; coordinator for critical reasons only; configured terminal routing |
 | Phone delivery | CourierChange commit-ordered sequence and versioned bundle registry | `notifications` producer and current-owner filtering before paging |
 | Channels | OP18/MO06/IN08 select durable in-app plus critical supervisory email; #150 preferences | Generic SMTP dispatch, immutable outcomes and recovery |
 
@@ -23,15 +23,19 @@ belong to `critical`. Existing reference redaction remains authoritative.
   receipts, full subject contexts and coded mail outcomes with tenant guards.
 - [x] Queue generation only after the source transaction commits. Recover missing
   completion receipts in bounded keyset pages every minute; broker loss cannot
-  erase the source. Keep operational effects outside notification generation.
+  erase the source. A persisted deployment cutoff excludes older events from
+  both generation and recovery. Its reversible metadata migration leaves source
+  history untouched; missing cutoff metadata fails closed. Keep operational effects
+  outside notification generation.
 - [x] Serialize sorted recipient courier TRY locks, then Organization NOWAIT
   NO KEY UPDATE, then sorted inbox memberships. Batch membership/profile reads,
   notification inserts, source links and phone publications. Read marking takes
   the same courier lock before the inbox row. Contention rolls back with retryable
   `sync_in_progress`; list readers retain blocking FOR SHARE, never NOWAIT.
-- [x] Register notifications producer version 1 and advance root bundle 2 to 3.
-  Bootstrap includes current owned inbox content. Every generated/read notification
-  appends a sequenced upsert. Delivery reauthorizes current source contexts before
+- [x] Register notifications producer version 2 and advance root bundle 2 to 3.
+  Bootstrap includes unread owned inbox content plus the last 30 days documented
+  in `sync.md`. Only field-event notifications for recipients with a phone publish
+  creation/read upserts. Delivery reauthorizes current source contexts before
   LIMIT and projects current read state and redacted references in batches.
 - [x] Verify PostgreSQL generation, scope, paging, old cursors, query budgets and
   both concurrency winner orders; run static checks, regenerate the client twice,
@@ -48,17 +52,11 @@ belong to `critical`. Existing reference redaction remains authoritative.
 | Concurrency | `test_generation_and_read_marking_serialize_both_winner_orders`: real transactions/advisory locks and deterministic barriers |
 | Bounded queries | Generation authority reads stay equal for 2/10 recipients and at most 3; phone snapshot queries stay equal for 2/10 rows and at most 10 |
 | Durable recovery and preservation | `test_notification_recovery_49.py`: lost enqueue, 100-row continuation, tenant guards, raw rewrite/delete rejection and populated downgrade refusal |
-| Selected email channel | `test_notification_email_49.py`: seven locmem-mail cases covering duplicate tasks, retry outcomes, revoked scope/activity and corrected missing contact |
+| Selected email channel and bounded retry | `test_notification_email_49.py`: duplicate tasks, backoff, final failure, revoked scope/activity and corrected missing contact |
+| Web field-event copy | `notification-labels.test.ts`: all three field codes in es-MX and en |
 
-Final focused execution: **87 passed** across the four new suites, existing inbox
-and sync API. The broader regression run passed 214 cases and exposed one exact
-sync response-key expectation; that expectation was updated and passed in the final
-run. Static verification: Ruff 0.17.3 check/format, mypy (644 files), migration drift
-check and changed-file pre-commit passed. SQL for both new migrations was inspected;
-notifications migration was reversed/reapplied on the empty disposable database.
-Both backend-source client regenerations matched; API-client tests: 19 passed.
-Two consolidated high-risk code/adversarial rounds finished without a remaining
-concrete finding. These are local results; CI and production SMTP are separate.
+The PR records the current round's test counts and static verification. Local
+locmem-mail checks do not establish production SMTP delivery.
 
 ## Critical policy and delivery
 
@@ -69,17 +67,30 @@ organization-owned submitted `IncidentTypeVersion.severity`, never a screen samp
 string suffix or foreign catalog ID. Review and critical reasons remain separate.
 Each notification is unique per event, recipient membership and reason.
 
+Decision 184 explicitly accepts MO06 for this channel under delegated authority.
+`notifications.field_events.generate` owns canonical critical notices. The
+`incident.critical_source` and `incident.critical_review` intents retained by
+`incidents/notices.py` are provenance, not another delivery source; B-07 must not
+publish duplicate notices for them.
+
 The courier receives the durable fact; scoped supervisory recipients need current
 notification and review/incident authority over the actual source vector. Unresolved
 sources are only routed to their courier and explicitly unrestricted supervisors.
+Coordinators receive the critical reason only, including when the same event also
+has a rejected or in-review reason.
 Existing incident-type named terminals supply the configured duty-manager route;
 no account or contact is fabricated when configuration is absent.
 
 Email uses the existing Django EMAIL_URL transport (IN08 selects SES SMTP/TLS for
 production), after commit, with a generic localized alert and the authenticated
 WEB_BASE_URL only. No event, location, reason, address or provider response appears
-in its body/logs/outcome records. Missing contacts and transport failures retain
-coded failed outcomes for periodic retry; revoked recipients are skipped. Successful
+in its body/logs/outcome records. Per-locale Django templates follow decision 53.
+The recipient User model has no language field, so email uses the organization's
+first language (`en` prefix selects English; otherwise es-MX).
+Transport failure retry waits from the last attempt's `created_at`: a 60-second
+base doubles after each failure, with at most three attempts and terminal
+`failed_final`. A missing address records one coded outcome and stays paused until
+the contact is corrected. Revoked recipients are skipped. Successful and final
 outcomes suppress normal duplicate task delivery. SMTP cannot prove exactly-once
 delivery across a worker crash after provider acceptance: retries use a stable
 Message-ID and may repeat the generic email in that ambiguity window.

@@ -5,13 +5,18 @@ from django.db import models
 from core.models import ImmutableMixin, OrgScopedModel
 
 
+class EmailDeliveryStatus(models.TextChoices):
+    SENT = "sent", "Sent"
+    FAILED = "failed", "Failed"
+    SKIPPED = "skipped", "Skipped"
+    FAILED_FINAL = "failed_final", "Failed final"
+
+
 class EmailDeliveryAttempt(ImmutableMixin, OrgScopedModel):
     notification = models.ForeignKey(
         "notifications.Notification", on_delete=models.PROTECT, related_name="email_attempts"
     )
-    status = models.CharField(
-        max_length=8, choices=[("sent", "Sent"), ("failed", "Failed"), ("skipped", "Skipped")]
-    )
+    status = models.CharField(max_length=16, choices=EmailDeliveryStatus.choices)
     code = models.CharField(max_length=64)
 
     class Meta(ImmutableMixin.Meta):

@@ -1,6 +1,7 @@
 """Lost enqueue recovery and database preservation of immutable notification history."""
 
 import importlib
+from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
@@ -16,6 +17,21 @@ from tests.test_field_event_notifications_49 import recipients as recipients
 from tests.test_field_event_notifications_49 import source
 
 pytestmark = pytest.mark.django_db
+
+
+def test_predeployment_event_is_never_recovered_or_notified(recipients, monkeypatch):
+    with monkeypatch.context() as historical_clock:
+        historical_clock.setattr(
+            "django.utils.timezone.now", lambda: datetime(2000, 1, 1, tzinfo=UTC)
+        )
+        historical = source(recipients, type="emergency.accident", status="in_review")
+    scheduled = []
+    monkeypatch.setattr(tasks.generate_field_event_notifications, "delay", scheduled.append)
+
+    assert tasks.recover_field_notifications() == 0
+    assert scheduled == []
+    assert generate(historical.pk) == 0
+    assert not FieldEventNotification.objects.filter(field_event=historical).exists()
 
 
 def test_recovery_generates_sources_after_lost_enqueue_and_skips_completed_work(

@@ -1,13 +1,15 @@
 """Recipient-owned inbox snapshots and atomic sequenced notification publications."""
 
 from collections.abc import Iterable
+from datetime import timedelta
 from typing import Any, Literal
 
 from django.db import connection
-from django.db.models import Max, Q, QuerySet
+from django.db.models import Exists, Max, OuterRef, Q, QuerySet
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
+from accounts.models import DeviceSession
 from core.snapshots import snapshot_hash
 from field_sync.models import CourierChange
 from field_sync.producers import BundleProducer, ProducerContext, register
@@ -19,6 +21,8 @@ from notifications.references import safe_references
 from notifications.selectors import filter_source_scope, inbox_rows, own_field_source_filter
 from notifications.serializers import NotificationObjectReferenceSerializer, NotificationSerializer
 from organizations.models import Membership
+
+NOTIFICATION_RECENT_DAYS = 30
 
 
 class NotificationBundleSerializer(serializers.Serializer[Any]):
@@ -32,7 +36,7 @@ class NotificationBundleSerializer(serializers.Serializer[Any]):
 
 
 def register_notification_producer() -> None:
-    register(BundleProducer("notifications", 1, build_notifications, NotificationBundleSerializer))
+    register(BundleProducer("notifications", 2, build_notifications, NotificationBundleSerializer))
 
 
 def _scope_filter(ctx: ProducerContext, permission: str) -> Q:
@@ -109,7 +113,13 @@ def build_notifications(ctx: ProducerContext) -> list[dict[str, Any]]:
     member = Membership.objects.select_related("user", "organization").get(
         organization=ctx.organization, user=ctx.user, is_active=True
     )
-    rows = list(inbox_rows(member).filter(pk__in=identifiers).order_by("created_at", "id"))
+    recent_since = ctx.now - timedelta(days=NOTIFICATION_RECENT_DAYS)
+    rows = list(
+        inbox_rows(member)
+        .filter(pk__in=identifiers)
+        .filter(Q(read_at__isnull=True) | Q(created_at__gte=recent_since))
+        .order_by("created_at", "id")
+    )
     return [
         {
             **payload,
@@ -139,12 +149,15 @@ def publish_changes(items: list[tuple[Membership, Notification]]) -> None:
     """Append a bounded-query batch; callers hold all courier and inbox membership locks."""
     if not items:
         return
-    _require_recipient_locks(items)
     if any(
         row.recipient_id != member.pk or row.organization_id != member.organization_id
         for member, row in items
     ):
         raise ValueError("A notification publication must belong to its recipient organization.")
+    items = _phone_publications(items)
+    if not items:
+        return
+    _require_recipient_locks(items)
     positions = {
         (row["organization_id"], row["courier_id"]): row["last"]
         for row in CourierChange.objects.filter(
@@ -195,6 +208,27 @@ def publish_changes(items: list[tuple[Membership, Notification]]) -> None:
             )
         )
     CourierChange.objects.bulk_create(changes)
+
+
+def _phone_publications(
+    items: list[tuple[Membership, Notification]],
+) -> list[tuple[Membership, Notification]]:
+    phones = DeviceSession.objects.filter(
+        organization_id=OuterRef("organization_id"),
+        user_id=OuterRef("recipient__user_id"),
+        revoked_at__isnull=True,
+        ended_at__isnull=True,
+        device__organization_id=OuterRef("organization_id"),
+        device__is_revoked=False,
+    )
+    identifiers = set(
+        Notification.objects.filter(
+            pk__in=[row.pk for _member, row in items], field_source__isnull=False
+        )
+        .filter(Exists(phones))
+        .values_list("pk", flat=True)
+    )
+    return [(member, row) for member, row in items if row.pk in identifiers]
 
 
 def publish_change(member: Membership, row: Notification) -> None:

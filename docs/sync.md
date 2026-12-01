@@ -2,10 +2,16 @@
 
 ## Field event notifications (#49)
 
-Root bundle 3 adds `notifications` (producer schema 1) to bootstrap and changes.
+Root bundle 3 adds `notifications` (producer schema 2) to bootstrap and changes.
 Bootstrap rows use the existing inbox projection (`id`, `kind`, `code`, `params`,
 `created_at`, `read_at`, `object_ref`). Deltas use the existing CourierChange wrapper
 with `resource_type=notification` and `action=upsert`, including new read receipts.
+Bootstrap includes every unread row plus rows created within the preceding 30 days
+(inclusive cutoff, `NOTIFICATION_RECENT_DAYS`), measured from the bundle's `now`.
+Older read history stays available through the paged web inbox. Only notifications
+with a `field_source` publish creation/read deltas, and only when the recipient has
+an unended, unrevoked device session in the same organization on an unrevoked phone.
+Supervisors without a phone retain their web inbox and applicable critical email.
 The feed belongs only to the authenticated recipient and organization, applies current
 notification/capture paired grants before LIMIT and reauthorizes every source context.
 Messages and object references use the same batched safe projection as the web inbox.

@@ -45,16 +45,19 @@ def recover_field_notifications(
 ) -> int:
     """Keyset recovery advances past every page, including failed/temporarily locked sources."""
     from field_sync.models import FieldEvent
-    from notifications.field_events import CRITICAL_TYPES
+    from notifications.field_events import CRITICAL_TYPES, get_generation_cutoff
     from notifications.models import FieldNotificationGeneration
 
+    cutoff = get_generation_cutoff()
+    if cutoff is None:
+        return 0
     completed = FieldNotificationGeneration.objects.filter(field_event_id=OuterRef("pk"))
     rows = (
         FieldEvent.objects.filter(
             Q(status__in=["rejected", "in_review"]) | Q(type__in=CRITICAL_TYPES)
         )
         .annotate(is_generated=Exists(completed))
-        .filter(is_generated=False)
+        .filter(is_generated=False, created_at__gte=cutoff)
     )
     if created_at is not None and identifier is not None:
         at = datetime.fromisoformat(created_at)

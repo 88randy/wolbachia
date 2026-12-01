@@ -1,11 +1,12 @@
 """Recoverable post-commit field notices; no operational effects or external I/O."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from functools import partial
 from typing import Any
 from uuid import UUID
 
-from django.db import OperationalError, transaction
+from django.db import OperationalError, connection, transaction
 
 from field_sync.envelope import CourierContext
 from field_sync.exceptions import SyncInProgressError
@@ -34,6 +35,16 @@ from reviews.models import ReviewItem, ReviewSourceSnapshot, ReviewSubjectScope
 from reviews.scope import SubjectFacts, subject_allows, subject_facts, unresolved_scope_allows
 
 CRITICAL_TYPES = ("emergency.accident", "release.record", "shift.open", "incident.report")
+
+
+def get_generation_cutoff() -> datetime | None:
+    """Read deployment metadata without scanning or rewriting historical field events."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT started_at FROM notifications_field_notification_cutoff WHERE singleton"
+        )
+        row = cursor.fetchone()
+    return None if row is None else row[0]
 
 
 @dataclass(frozen=True)
@@ -131,7 +142,9 @@ def _allows(scope: EffectiveScope, source: NoticeSource, permission: str) -> boo
 def _recipient(member: Membership, source: NoticeSource) -> bool:
     if member.user_id == source.event.created_by_id:
         return True
-    roles = {profile["slug"] for profile in member.scope_profiles}  # type: ignore[attr-defined]
+    if not _reasons(member, source):
+        return False
+    roles = _roles(member)
     if not roles & {"supervisor", "coordinator"} and member.pk != source.terminal_id:
         return False
     scope = captured_scope(member)
@@ -145,6 +158,17 @@ def _recipient(member: Membership, source: NoticeSource) -> bool:
 
 def _roles(member: Membership) -> set[str]:
     return {profile["slug"] for profile in member.scope_profiles}  # type: ignore[attr-defined]
+
+
+def _reasons(member: Membership, source: NoticeSource) -> tuple[str, ...]:
+    roles = _roles(member)
+    if (
+        member.user_id != source.event.created_by_id
+        and "coordinator" in roles
+        and "supervisor" not in roles
+    ):
+        return tuple(reason for reason in source.reasons if reason == "critical_event")
+    return source.reasons
 
 
 def _members(source: NoticeSource) -> list[Membership]:
@@ -198,7 +222,15 @@ def _generate(identifier: UUID) -> int:
     event = FieldEvent.objects.select_related("organization").filter(pk=identifier).first()
     if event is None or FieldNotificationGeneration.objects.filter(field_event=event).exists():
         return 0
+    cutoff = get_generation_cutoff()
+    if cutoff is None or event.created_at < cutoff:
+        return 0
     source = _source(event)
+    if not source.reasons:
+        FieldNotificationGeneration.objects.get_or_create(
+            field_event=event, defaults={"organization": event.organization}
+        )
+        return 0
     initial = _members(source)
     for member in sorted(initial, key=lambda member: str(member.user_id)):
         lock_courier_batches(CourierContext(event.organization, member.user))
@@ -261,7 +293,7 @@ def _publish(source: NoticeSource, members: list[Membership]) -> int:
     publications = [
         (member, reason, _notification(source, member, reason))
         for member in members
-        for reason in source.reasons
+        for reason in _reasons(member, source)
         if (member.pk, reason) not in existing
         and (reason == "critical_event" or member.pk not in disabled)
     ]
