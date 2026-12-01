@@ -480,6 +480,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["transfers.receive.expected", ["quantity"]],
   ["transfers.receive.missing", ["quantity"]],
   ["transfers.record.route", ["destination", "origin"]],
+  ["transfers.scan.pieceOrdinal", ["number"]],
   ["tutorials.list.then", ["steps"]],
   ["tutorials.modal.title", ["title"]],
   ["tutorials.player.clipLabel", ["step"]],

@@ -6,7 +6,7 @@ export function PreparationSafety({ choice }: { choice: StockChoice | undefined 
   if (!choice || choice.blocked_by.length === 0) return null;
   return (
     <div role="status">
-      <p>{t("transfers.new.blocker.safety")}</p>
+      <p>{t("transfers.new.blockerSafety")}</p>
       <ul>
         {choice.blocked_by.map((blocker, index) => (
           <li key={`${blocker.code}:${String(index)}`}>

@@ -2,6 +2,11 @@ import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { InlineNotice } from "../../ui/InlineNotice";
+const SOURCE_STATUS_KEYS = {
+  accepted: "transfers.source.accepted",
+  rejected: "transfers.source.rejected",
+  in_review: "transfers.source.inReview",
+} as const;
 
 export function TransferSourceLifecycle({
   source,
@@ -19,7 +24,7 @@ export function TransferSourceLifecycle({
             ? "transfers.lifecycle.voided"
             : source.is_effective
               ? "transfers.lifecycle.effective"
-              : `transfers.source.${source.status}`,
+              : SOURCE_STATUS_KEYS[source.status],
         )}
       </p>
       {source.voided_at && <p>{format(source.voided_at)}</p>}

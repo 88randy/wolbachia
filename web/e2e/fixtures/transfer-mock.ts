@@ -169,6 +169,8 @@ export class TransferMock {
   readonly reads: string[] = [];
   prepareFixture(body: Schemas["PrepareTransferRequest"]) {
     const line = body.lines[0];
+    const expected = expectedLines()[0];
+    if (!line || !expected) throw new Error("A prepared transfer needs an expected line");
     const event = transferEvent("prepared", 1);
     this.transfer = {
       ...this.transfer,
@@ -180,7 +182,7 @@ export class TransferMock {
       events: [event],
       lines: [
         {
-          ...expectedLines()[0]!,
+          ...expected,
           ...line,
           id: TRANSFER_LINE,
           lot_code: preparationStock.lot_code,
@@ -293,61 +295,60 @@ export class TransferMock {
       created_at: SYNTHETIC_TIME,
     };
   }
-  transfers = async (route: Route) => {
+  private transferCommand(route: Route, path: string) {
+    const body = route.request().postDataJSON() as unknown;
+    if (path === "/api/v1/transfers/")
+      return route.fulfill({
+        status: 201,
+        json: this.prepareFixture(body as Schemas["PrepareTransferRequest"]),
+      });
+    if (path === `/api/v1/transfers/${TRANSFER_ID}/dispatch/`)
+      return route.fulfill({
+        status: 201,
+        json: this.dispatchFixture(body as Schemas["DispatchTransferRequest"]),
+      });
+    if (path === `/api/v1/transfers/${TRANSFER_ID}/receive/`)
+      return route.fulfill({
+        status: 201,
+        json: this.receiveFixture(body as Schemas["ReceiveTransferRequest"]),
+      });
+    throw new Error("Unsupported transfer command " + path);
+  }
+  private transferLocations(route: Route) {
+    const counterpart = new URL(route.request().url()).searchParams.get("counterpart");
+    return route.fulfill({
+      json: pageOf(preparationLocations.filter((row) => row.id !== counterpart)),
+    });
+  }
+  private transferCode(route: Route) {
+    const code = new URL(route.request().url()).searchParams.get("code");
+    const matches = this.transfer.lines
+      .filter((line) => code === line.lot_code || code === `wbf:1:paddle:${line.piece_code ?? ""}`)
+      .map((line) => ({
+        line_id: line.id,
+        lot_code: line.lot_code,
+        piece_code: line.piece_code,
+        piece_ordinal: line.piece_ordinal,
+        unit: line.unit,
+        supply_label: line.supply_label,
+        quantity: line.quantity,
+      }));
+    return route.fulfill({
+      json: {
+        status: matches.length === 0 ? "unknown" : "expected",
+        revision: this.transfer.revision,
+        matches,
+      },
+    });
+  }
+  transfers = (route: Route) => {
     const { method, path } = this.record(route);
-    if (method === "POST" && path === "/api/v1/transfers/")
-      return route.fulfill({
-        status: 201,
-        json: this.prepareFixture(
-          route.request().postDataJSON() as Schemas["PrepareTransferRequest"],
-        ),
-      });
-    if (method === "POST" && path === `/api/v1/transfers/${TRANSFER_ID}/dispatch/`)
-      return route.fulfill({
-        status: 201,
-        json: this.dispatchFixture(
-          route.request().postDataJSON() as Schemas["DispatchTransferRequest"],
-        ),
-      });
-    if (method === "POST" && path === `/api/v1/transfers/${TRANSFER_ID}/receive/`)
-      return route.fulfill({
-        status: 201,
-        json: this.receiveFixture(
-          route.request().postDataJSON() as Schemas["ReceiveTransferRequest"],
-        ),
-      });
+    if (method === "POST") return this.transferCommand(route, path);
     if (method !== "GET") throw new Error("Unsupported transfer fixture " + method + " " + path);
-    if (path === "/api/v1/transfers/preparation-locations/") {
-      const counterpart = new URL(route.request().url()).searchParams.get("counterpart");
-      return route.fulfill({
-        json: pageOf(preparationLocations.filter((row) => row.id !== counterpart)),
-      });
-    }
+    if (path === "/api/v1/transfers/preparation-locations/") return this.transferLocations(route);
     if (path === "/api/v1/transfers/preparation-stock/")
       return route.fulfill({ json: pageOf([preparationStock]) });
-    if (path.endsWith("/resolve-code/")) {
-      const code = new URL(route.request().url()).searchParams.get("code");
-      const matches = this.transfer.lines
-        .filter(
-          (line) => code === line.lot_code || code === `wbf:1:paddle:${line.piece_code ?? ""}`,
-        )
-        .map((line) => ({
-          line_id: line.id,
-          lot_code: line.lot_code,
-          piece_code: line.piece_code,
-          piece_ordinal: line.piece_ordinal,
-          unit: line.unit,
-          supply_label: line.supply_label,
-          quantity: line.quantity,
-        }));
-      return route.fulfill({
-        json: {
-          status: matches.length === 0 ? "unknown" : "expected",
-          revision: this.transfer.revision,
-          matches,
-        },
-      });
-    }
+    if (path.endsWith("/resolve-code/")) return this.transferCode(route);
     if (path === `/api/v1/transfers/${TRANSFER_ID}/`) return route.fulfill({ json: this.transfer });
     const code = new URL(route.request().url()).searchParams.get("code");
     return route.fulfill({

@@ -253,18 +253,25 @@ async function expectScannerKeyboard(page: Page, language: Language) {
   await skipCamera("Shift+Tab");
   await expect(scanner).toBeFocused();
 }
+async function choosePreparationOption(page: Page, label: string, option: string | RegExp) {
+  const trigger = page.getByRole("combobox", { name: label, exact: true });
+  await trigger.click();
+  const popupId = await trigger.getAttribute("aria-controls");
+  if (!popupId) throw new Error("The preparation picker must own its open popup");
+  await page
+    .locator(`[id="${popupId}"]`)
+    .getByRole("option", { name: option, exact: true })
+    .click();
+}
 test("W12 preparation and W13 physical labels preserve exact selected identities", async ({
   page,
 }) => {
   await rememberPreferences(page, "light", "es-MX");
   const server = await installTransferApi(page);
   await page.goto("/inventory/transfers/new");
-  await page.getByRole("combobox", { name: "Sale de", exact: true }).click();
-  await page.getByRole("option", { name: "Origin warehouse · WH-337", exact: true }).click();
-  await page.getByRole("combobox", { name: "Llega a", exact: true }).click();
-  await page.getByRole("option", { name: "Destination warehouse · DST-337", exact: true }).click();
-  await page.getByRole("combobox", { name: "Lote de la línea 1", exact: true }).click();
-  await page.getByRole("option", { name: /OT-337/ }).click();
+  await choosePreparationOption(page, "Sale de", "Origin warehouse · WH-337");
+  await choosePreparationOption(page, "Llega a", "Destination warehouse · DST-337");
+  await choosePreparationOption(page, "Lote de la línea 1", /OT-337/);
   await page.getByRole("button", { name: "Preparar envío", exact: true }).click();
   await expect(page.getByRole("button", { name: "Firmar y despachar", exact: true })).toBeVisible();
   await drawSignature(page);
@@ -323,9 +330,25 @@ async function expectResolutionKeyboard(page: Page, language: Language) {
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
 }
+async function prepareAccessibilityDraft(page: Page, language: Language) {
+  const text = messages[language];
+  await choosePreparationOption(page, text["transfers.new.origin"], "Origin warehouse · WH-337");
+  await choosePreparationOption(
+    page,
+    text["transfers.new.destination"],
+    "Destination warehouse · DST-337",
+  );
+  await choosePreparationOption(
+    page,
+    text["inventory.lineItems.lotOf"].replace("{number}", "1"),
+    /OT-337/,
+  );
+}
 async function auditPage(page: Page, context: { path: string; language: Language; theme: string }) {
   await page.goto(context.path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  if (context.path === "/inventory/transfers/new")
+    await prepareAccessibilityDraft(page, context.language);
   await expectNoHorizontalScroll(page);
   await increaseText(page);
   await expectNoHorizontalScroll(page);
@@ -348,7 +371,11 @@ for (const language of LANGUAGES) {
       await rememberPreferences(page, theme, language);
       const server = await installTransferApi(page);
       await page.setViewportSize(PHONE);
-      for (const path of ["/inventory/transfers", `/inventory/transfers/${TRANSFER_CODE}`])
+      for (const path of [
+        "/inventory/transfers",
+        "/inventory/transfers/new",
+        `/inventory/transfers/${TRANSFER_CODE}`,
+      ])
         await auditPage(page, { path, language, theme });
       server.receiveFixture();
       for (const path of [

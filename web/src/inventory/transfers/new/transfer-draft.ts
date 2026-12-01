@@ -44,8 +44,8 @@ function lineBlocker(line: DraftLine, stock: ReadonlyMap<string, StockChoice>) {
   const quantity = toMicro(line.quantity);
   if (!choice || quantity === undefined || quantity <= 0n)
     return "transfers.new.blocker.items" as const;
-  if (choice.blocked_by.length > 0) return "transfers.new.blocker.safety" as const;
-  if (choice.piece_id && quantity !== 1_000_000n) return "transfers.new.blocker.piece" as const;
+  if (choice.blocked_by.length > 0) return "transfers.new.blockerSafety" as const;
+  if (choice.piece_id && quantity !== 1_000_000n) return "transfers.new.blockerPiece" as const;
   const available = toMicro(choice.available);
   return available !== undefined && quantity > available
     ? ("transfers.new.blocker.tooMuch" as const)

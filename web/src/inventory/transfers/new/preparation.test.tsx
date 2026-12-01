@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { messages } from "@wolbachia/i18n";
@@ -19,8 +19,11 @@ const locationsPath = "/api/v1/transfers/preparation-locations/";
 const stockPath = "/api/v1/transfers/preparation-stock/";
 const me = () => inventoryMe({ permissions: ["transfer.create"] });
 async function select(name: string, option: string | RegExp) {
-  await userEvent.click(await screen.findByRole("combobox", { name }));
-  await userEvent.click(await screen.findByRole("option", { name: option }));
+  const trigger = await screen.findByRole("combobox", { name });
+  await userEvent.click(trigger);
+  const popup = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+  if (!popup) throw new Error("The preparation picker must own its open popup");
+  await userEvent.click(await within(popup).findByRole("option", { name: option }));
 }
 async function selectRoute() {
   await select(es["transfers.new.origin"], "Origin warehouse · WH-337");
@@ -85,10 +88,12 @@ test("W12 searches and pages preparation places on the server and explains an em
     },
   });
   const nextButtons = await screen.findAllByRole("button", { name: es["table.pager.next"] });
+  const next = nextButtons[0];
+  if (!next) throw new Error("Expected the origin choices pager");
   await waitFor(() => {
-    expect(nextButtons[0]).not.toBeDisabled();
+    expect(next.hasAttribute("disabled")).toBe(false);
   });
-  await userEvent.click(nextButtons[0]!);
+  await userEvent.click(next);
   await waitFor(() => {
     expect(api.requests.some((request) => request.path.includes("page=2"))).toBe(true);
   });
@@ -131,13 +136,16 @@ test("a late W12 choice response cannot repopulate a newly empty scope", async (
   });
   await act(async () => {
     release?.(Response.json(inventoryPage(preparationLocations)));
+    await pending;
   });
   expect(screen.queryByRole("combobox", { name: es["transfers.new.origin"] })).toBeNull();
   expect(screen.queryByText("Origin warehouse · WH-337")).toBeNull();
 });
 test("changing the destination hides the old route's stock while new availability is pending", async () => {
+  const template = preparationLocations[1];
+  if (!template) throw new Error("Expected the destination choice");
   const destination = {
-    ...preparationLocations[1]!,
+    ...template,
     id: "33700000-0000-4000-8000-000000000099",
     name: "Other destination",
   };
@@ -170,12 +178,12 @@ test("changing the destination hides the old route's stock while new availabilit
     }),
   );
   expect(screen.queryByRole("option", { name: /OT-337/ })).toBeNull();
-  expect(screen.getByRole("button", { name: es["transfers.new.submit"] })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
+  expect(
+    screen.getByRole("button", { name: es["transfers.new.submit"] }).getAttribute("aria-disabled"),
+  ).toBe("true");
   await act(async () => {
     release?.(Response.json(inventoryPage([])));
+    await pending;
   });
 });
 test("a lost preparation retains its exact folio and body across a center fence and waits for fresh action authority before explicit retry", async () => {
@@ -222,6 +230,7 @@ test("a lost preparation retains its exact folio and body across a center fence 
   expect(commands).toHaveLength(1);
   await act(async () => {
     release?.(Response.json(inventoryPage([preparationStock])));
+    await pending;
   });
   await userEvent.click(
     await screen.findByRole("button", { name: es["common.actions.retry"], exact: true }),
@@ -267,6 +276,7 @@ test("an unsubmitted draft stays hidden across a context change and is retired w
   expect(screen.getByRole("main").textContent).not.toContain("OT-337");
   await act(async () => {
     release?.(apiError(403, "permission_denied"));
+    await pending;
   });
   await screen.findByRole("combobox", { name: es["transfers.new.origin"] });
   expect(screen.getByRole("main").textContent).not.toContain("OT-337");

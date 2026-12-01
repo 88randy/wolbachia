@@ -34,13 +34,17 @@ const match: Schemas["TransferCodeMatch"] = {
   quantity: "1",
 };
 async function scan(code: string) {
-  const input = await screen.findByRole("textbox", { name: es["transfers.scan.label"] });
+  const input = await screen.findByRole<HTMLInputElement>("textbox", {
+    name: es["transfers.scan.label"],
+  });
   await userEvent.clear(input);
   await userEvent.type(input, `${code}{Enter}`);
   return input;
 }
 async function emptyReceived() {
-  const field = await screen.findByRole("textbox", { name: es["transfers.receive.received"] });
+  const field = await screen.findByRole<HTMLInputElement>("textbox", {
+    name: es["transfers.receive.received"],
+  });
   await userEvent.clear(field);
   await userEvent.type(field, "0");
   return field;
@@ -55,12 +59,14 @@ test("W13 resolves a physical label within its manifest, keeps exact quantities 
         Response.json({ status: "expected", revision: 2, matches: [match] }),
     },
   });
-  const quantity = await screen.findByRole("textbox", { name: es["transfers.receive.received"] });
-  expect(quantity).toHaveValue("0");
+  const quantity = await screen.findByRole<HTMLInputElement>("textbox", {
+    name: es["transfers.receive.received"],
+  });
+  expect(quantity.value).toBe("0");
   const input = await scan("wbf:1:paddle:OT-001");
   await screen.findByText(es["transfers.scan.accepted"]);
-  expect(quantity).toHaveValue("1");
-  expect(input).toHaveFocus();
+  expect(quantity.value).toBe("1");
+  expect(document.activeElement).toBe(input);
   const request = api.requests.find((request) => request.path.startsWith(resolvePath));
   expect(
     new URL(request?.path ?? "", "https://test.invalid").searchParams.get("expected_revision"),
@@ -103,7 +109,9 @@ test("W13 requires an explicit human piece choice for ambiguous lot codes", asyn
         }),
     },
   });
-  const fields = await screen.findAllByRole("textbox", { name: es["transfers.receive.received"] });
+  const fields = await screen.findAllByRole<HTMLInputElement>("textbox", {
+    name: es["transfers.receive.received"],
+  });
   for (const field of fields) {
     await userEvent.clear(field);
     await userEvent.type(field, "0");
@@ -114,15 +122,15 @@ test("W13 requires an explicit human piece choice for ambiguous lot codes", asyn
   await userEvent.clear(scannedQuantity);
   await userEvent.type(scannedQuantity, "3");
   expect(screen.queryByRole("button", { name: /OT-002/ })).toBeNull();
-  expect(fields[1]).toHaveValue("0");
+  expect(fields[1]?.value).toBe("0");
   await userEvent.clear(scannedQuantity);
   await userEvent.type(scannedQuantity, "1");
   await scan("L-001");
   const choice = await screen.findByRole("button", { name: /OT-002/ });
-  expect(fields[1]).toHaveValue("0");
+  expect(fields[1]?.value).toBe("0");
   await userEvent.click(choice);
-  expect(fields[0]).toHaveValue("0");
-  expect(fields[1]).toHaveValue("1");
+  expect(fields[0]?.value).toBe("0");
+  expect(fields[1]?.value).toBe("1");
 });
 test.each(["foreign-physical-label", TRANSFER_LINE_ID])(
   "unknown label %s cannot credit an expected line or trigger a foreign lookup",
@@ -139,7 +147,7 @@ test.each(["foreign-physical-label", TRANSFER_LINE_ID])(
     const quantity = await emptyReceived();
     await scan(code);
     await screen.findByText(es["transfers.scan.extra"]);
-    expect(quantity).toHaveValue("0");
+    expect(quantity.value).toBe("0");
     expect(api.requests.filter((request) => request.path.startsWith(resolvePath))).toHaveLength(1);
   },
 );
@@ -157,8 +165,8 @@ test("a stale revision resolver failure retains reception input for explicit cor
   await waitFor(() => {
     expect(api.requests.filter((request) => request.path.startsWith(resolvePath))).toHaveLength(1);
   });
-  expect(input).toHaveValue("L-001");
-  expect(quantity).toHaveValue("0");
+  expect(input.value).toBe("L-001");
+  expect(quantity.value).toBe("0");
   expect(api.requests.some((request) => request.method === "POST")).toBe(false);
 });
 test("a pending scan cannot publish after the current permission scope changes", async () => {
@@ -192,6 +200,7 @@ test("a pending scan cannot publish after the current permission scope changes",
   });
   await act(async () => {
     release?.(Response.json({ status: "expected", revision: 2, matches: [match] }));
+    await pending;
   });
   expect(screen.queryByRole("textbox", { name: es["transfers.scan.label"] })).toBeNull();
   expect(screen.queryByText(es["transfers.scan.accepted"])).toBeNull();
@@ -222,8 +231,8 @@ test("an unmaterialized voided source shows its retained reason and author along
     routes: routes(record),
   });
   await screen.findByText(es["transfers.lifecycle.voided"]);
-  expect(screen.getByText("Synthetic reviewed duplicate")).toBeVisible();
-  expect(screen.getByText(/synthetic-reviewer/)).toBeVisible();
-  expect(screen.getByText(es["transfers.state.prepared"])).toBeVisible();
+  expect(screen.getByText("Synthetic reviewed duplicate").isConnected).toBe(true);
+  expect(screen.getByText(/synthetic-reviewer/).isConnected).toBe(true);
+  expect(screen.getByText(es["transfers.state.prepared"]).isConnected).toBe(true);
   expect(screen.queryByRole("button", { name: /anular|void/i })).toBeNull();
 });

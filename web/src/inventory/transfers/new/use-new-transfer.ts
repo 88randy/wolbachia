@@ -57,11 +57,13 @@ function usePreparationDenial(
   write: ReturnType<typeof usePrepareTransfer>,
   error: unknown,
 ) {
+  const { setRoute } = draft;
+  const { retire } = write;
   useEffect(() => {
     if (!(error instanceof ApiError) || ![403, 404].includes(error.status)) return;
-    write.retire();
-    draft.setRoute({ originId: "", destinationId: "" });
-  }, [error, draft.setRoute, write.retire]);
+    retire();
+    setRoute({ originId: "", destinationId: "" });
+  }, [error, setRoute, retire]);
 }
 function draftActions(draft: ReturnType<typeof useDraft>) {
   return {

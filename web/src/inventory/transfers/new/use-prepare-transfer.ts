@@ -63,11 +63,18 @@ function publishFailure(runtime: Runtime, error: unknown) {
   }
   reportSessionError(error, runtime.cache);
 }
+function canSubmit(
+  runtime: Runtime,
+  guard: ReturnType<TransferScope["beginWrite"]>,
+  preparation: Preparation,
+) {
+  const isCurrent = !runtime.busy.current && !guard.isStale() && runtime.scope.isCurrentRead();
+  return isCurrent && (runtime.attempt.current !== undefined || preparation.blockers.length === 0);
+}
 async function submit(runtime: Runtime, preparation: Preparation) {
   const { scope } = runtime;
   const guard = scope.beginWrite();
-  if (runtime.busy.current || guard.isStale() || !scope.isCurrentRead()) return;
-  if (!runtime.attempt.current && preparation.blockers.length > 0) return;
+  if (!canSubmit(runtime, guard, preparation)) return;
   runtime.attempt.current ??= structuredClone(
     prepareBody(runtime.folio.current, preparation.draft, preparation.choices),
   );

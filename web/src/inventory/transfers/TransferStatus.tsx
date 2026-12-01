@@ -10,7 +10,9 @@ export function TransferStatus({
 }) {
   const { t } = useTranslation();
   const tone = state === "discrepancy" ? "warning" : state === "prepared" ? "neutral" : "success";
+  const lifecycleKey =
+    lifecycle === "in_review" ? "transfers.lifecycle.inReview" : "transfers.lifecycle.voided";
   if (lifecycle && lifecycle !== "active")
-    return <StatusPill tone="warning">{t(`transfers.lifecycle.${lifecycle}`)}</StatusPill>;
+    return <StatusPill tone="warning">{t(lifecycleKey)}</StatusPill>;
   return <StatusPill tone={tone}>{t(`transfers.state.${state}`)}</StatusPill>;
 }
