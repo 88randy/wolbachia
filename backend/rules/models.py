@@ -42,6 +42,39 @@ class Unit(models.TextChoices):
     KILOMETERS_PER_LITER = "km_l"
 
 
+class EntomologyMetric(models.TextChoices):
+    ICP = "icp"
+    IRP = "irp"
+    BRETEAU = "breteau"
+
+
+class BandVersion(ImmutableMixin, OrgScopedModel):
+    """An authored protocol's complete bands; an empty set withdraws classification."""
+
+    metric = models.CharField(max_length=16, choices=EntomologyMetric.choices)
+    revision = models.PositiveBigIntegerField()
+    protocol = models.CharField(max_length=200)
+    bounds = models.JSONField()
+    effective_from = models.DateTimeField()
+    effective_date = models.DateField()
+
+    class Meta(ImmutableMixin.Meta):
+        indexes = [models.Index(fields=["organization", "metric", "-effective_from"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "metric", "revision"],
+                name="band_version_unique_revision",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(metric__in=EntomologyMetric.values),
+                name="band_version_confirmed_metric",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(protocol=""), name="band_version_named_protocol"
+            ),
+        ]
+
+
 class RuleParameter(OrgScopedModel):
     """The definition of a threshold. Created by the seed only: there is no POST.
 

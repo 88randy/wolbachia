@@ -1,5 +1,16 @@
 # Wolbachia samples (#117 / B-21)
 
+## Void provenance (#425)
+
+SampleSnapshot list and detail include nullable source-event `voided_at`,
+`voided_by_name`, `void_reason_code` and `void_reason`. Nonvoided samples return
+null for all four. Author names require strict `user.lookup` and its complete
+Personnel scope pair; reasons retain the actual catalog code and captured text.
+Names are resolved once per page; Reading/Bag provenance is preloaded for ordinary
+and prevalence lists. Focused tests: `tests/test_sample_void_425.py`.
+
+## Sample collection
+
 This module extends the existing Lab app and canonical Reading, Lot and Release
 identities. It never creates a parallel release model or inventory ledger.
 

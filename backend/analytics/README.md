@@ -45,7 +45,7 @@ Labels invalid under both return `400 validation_error` on `week`; foreign or in
 center/quadrant filters return `404`. Both dimensions intersect. Page numbers start
 at 1; page size is at most 200 and otherwise uses the standard API default.
 
-The response contains `cutoff`, `week`, `partial_week`, `bands`, `totals`, `previous_totals` and
+The response contains `cutoff`, `week`, `partial_week`, `bands`, `previous_bands`, `totals`, `previous_totals` and
 `blocks`. `blocks` is `{count,next,previous,results}` ordered by block code and UUID,
 with only the requested page loaded. Totals cover the entire filtered week.
 `previous_totals` uses the same metrics and area filters for the preceding epi week;
@@ -78,9 +78,13 @@ numeric disclosure for every contributing count under the same actor and
 organization transaction; unrelated permission grants do not widen analytics.
 
 `partial_week` is true until the requested week has ended locally, including
-future weeks. `bands` is currently empty: there is no persisted organization band
-configuration. No biological thresholds, ICP/IRP/Breteau, pupal formula or risk
-classification is inferred from sample designs. `eggs_per_counted` is an existing
+future weeks. `bands` uses the organization's immutable BandVersion history at
+the week-end instant, capped at the observation cutoff; `previous_bands` resolves
+the preceding week independently. No configured bands (or an effective empty
+withdrawal) means neutral empty lists. W53 displays configured protocol/range
+legends for ICP/IRP/Breteau, whose actual figures still require B-23. No biological
+thresholds, pupal formula or classification is inferred from sample designs or
+applied to egg averages. `eggs_per_counted` is an existing
 observational average, not a scientific risk certification.
 It uses the current `LabResultRevision.count` first-pass observation, as the
 legacy average does; a pending independent QA obligation is not certification.

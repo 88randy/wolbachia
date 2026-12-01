@@ -11,13 +11,15 @@ merged W53 PR #409 (#38), #411, #414 and the consumer contract in #169.
 | Prevalence | Valid positive/negative attempts and Wilson percentages in legacy charts | This delivery adds a typed figure, uncertainty, exclusions, partial periods and reproducible source filters. |
 | Operations | SQL aggregates of tasks, incidents, shifts and fuel | Uniform metadata, exact source links and fleet/supply/sync availability remain. Center-level fleet sources cannot pretend to support quadrant filtering. |
 | Comparison | Legacy center/quadrant comparisons | Uniform metadata, prevalence/context and complete source filtering remain. Legacy laboratory readers need the current blind-QA publication policy before reuse. |
-| Bands | W53 explicitly returns no bands; no persisted storage | Keep neutral empty bands. #411 owns the single versioned storage; do not introduce a parallel model. |
+| Bands | #411 adds organization-scoped immutable BandVersion history in rules, W62 administration and dated W53 legends | No default values (OP07). ICP/IRP/Breteau figures require B-23; never classify egg counts with larval bands. |
 | Larval / pupal | No B-23 survey source | Unavailable. No ICP/IRP/Breteau from ovitraps; no pending pupae/IPP/ICPP formulas. |
-| Historical / frozen reports | Immutable domain source facts | Current aggregates are not frozen reports. MetricSnapshot, historical bands and frozen report separation remain. |
+| Historical / frozen reports | Immutable domain source facts; #411 retains dated band history | Current aggregates are not frozen reports. MetricSnapshot and frozen report separation remain. |
 | Acceptance tests | W53 has numeric, calendar, blind-QA and query-growth coverage; other dashboards mostly empty smoke tests | This delivery adds prevalence fixtures, scope, list round trips, Wilson references and query bounds. |
 
-This is a coherent partial delivery, **Refs #122**. It does not complete B-26 or
-unblock every W54-W56 requirement of #169. No web screens or schema migrations.
+The initial #122 delivery remains partial B-26 and does not unblock every W54-W56
+requirement of #169. #411 subsequently adds one BandVersion table and the small
+W62/W53 configuration surfaces. Current aggregates remain distinct from frozen
+reports. #425 projects source void provenance into sample list/detail reads.
 
 ## Prevalence contract
 

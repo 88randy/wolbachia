@@ -1,5 +1,19 @@
 # rules
 
+## Entomology bands (#411)
+
+`BandVersion` is the single organization-scoped append-only store for authored
+ICP/IRP/Breteau protocol ranges. No biological values are seeded (OP07).
+`band_services.py` reuses rule-version date validation and the organization
+configuration try-lock, allocating monotonically increasing per-metric revisions.
+`band_selectors.py` resolves one latest effective version per metric in one query;
+an empty version withdraws classification. ORM and PostgreSQL reject update/delete.
+`band_views.py` exposes read/create-only paginated administration with independent
+admin-default permission codes. See the [wire contract](../../docs/api-conventions.md#organization-entomology-bands-411-w62).
+Focused tests: `tests/test_entomology_bands_411.py`.
+
+## Rule parameters
+
 Versioned rule parameters per organization: the thresholds the app shows but never decides (50 m from the point, 10 km/h speed lock...). Issue #3. Contract: [`docs/api-conventions.md`](../../docs/api-conventions.md) (rows "Rule parameters" and "Field snapshots").
 
 ## Server table queries (#224)
