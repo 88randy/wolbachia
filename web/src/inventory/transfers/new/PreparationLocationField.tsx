@@ -7,6 +7,7 @@ import { Skeleton } from "../../../ui/Skeleton";
 import { useInventoryContext } from "../../use-inventory-context";
 import { CHOICE_PAGE_SIZE, preparationLocationOptions } from "./preparation-query";
 import { PreparationPager } from "./PreparationPager";
+import { usePreparationFilter } from "./use-preparation-filter";
 interface LocationFieldProps {
   id: string;
   label: string;
@@ -17,12 +18,12 @@ interface LocationFieldProps {
 }
 function useLocationQuery(props: LocationFieldProps) {
   const scope = useInventoryContext();
-  const [filter, setFilter] = useState({ search: "", page: 1 });
+  const controls = usePreparationFilter(props.counterpart);
   const query = useQuery(
     preparationLocationOptions(scope, {
       action: "create",
       ...(props.counterpart ? { counterpart: props.counterpart } : {}),
-      ...filter,
+      ...controls.filter,
       page_size: CHOICE_PAGE_SIZE,
     }),
   );
@@ -31,14 +32,12 @@ function useLocationQuery(props: LocationFieldProps) {
     label: `${row.name} · ${row.code}`,
   }));
   const pager = {
-    page: filter.page,
+    page: controls.filter.page,
     hasNext: Boolean(query.data?.next),
     isBusy: query.isFetching,
-    onPage: (page: number) => {
-      setFilter({ ...filter, page });
-    },
+    onPage: controls.setPage,
   };
-  return { query, options, pager, setFilter };
+  return { query, options, pager, setSearch: controls.setSearch };
 }
 function useLocationPicker(props: LocationFieldProps) {
   const { t } = useTranslation();
@@ -52,9 +51,7 @@ function useLocationPicker(props: LocationFieldProps) {
     disabled: props.isDisabled,
     isLoading: result.query.isPending,
     emptyMessage: t("transfers.new.noLocations"),
-    onSearch: (search: string) => {
-      result.setFilter({ search, page: 1 });
-    },
+    onSearch: result.setSearch,
     onValueChange: (value: string) => {
       setLabel(result.options.find((row) => row.value === value)?.label ?? "");
       props.onChange(value);

@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { messages } from "@wolbachia/i18n";
@@ -74,6 +74,55 @@ test("W13 resolves a physical label within its manifest, keeps exact quantities 
   expect(api.requests.some((request) => /\/api\/v1\/(locations|lots)\//.test(request.path))).toBe(
     false,
   );
+});
+
+test("W13 captures and clears a scan before disabling input until its resolution finishes", async () => {
+  let release: ((response: Response) => void) | undefined;
+  const pending = new Promise<Response>((resolve) => {
+    release = resolve;
+  });
+  const { api } = await openInventory({
+    path: "/inventory/transfers/T-152",
+    me: transferMe(),
+    routes: { ...routes(), [`GET ${resolvePath}`]: () => pending },
+  });
+  const quantity = await emptyReceived();
+  const input = screen.getByRole<HTMLInputElement>("textbox", { name: es["transfers.scan.label"] });
+  const scanQuantity = screen.getByRole<HTMLInputElement>("textbox", {
+    name: es["transfers.scan.quantity"],
+  });
+  await userEvent.type(input, "L-001");
+  act(() => {
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.change(input, { target: { value: "OT-002" } });
+    fireEvent.change(scanQuantity, { target: { value: "3" } });
+  });
+  expect(input.value).toBe("");
+  expect(scanQuantity.value).toBe("1");
+  expect(input.disabled).toBe(true);
+  await waitFor(() => {
+    expect(api.requests.filter((request) => request.path.startsWith(resolvePath))).toHaveLength(1);
+  });
+  await userEvent.type(input, "OT-002{Enter}");
+  expect(input.value).toBe("");
+  expect(api.requests.filter((request) => request.path.startsWith(resolvePath))).toHaveLength(1);
+  await act(async () => {
+    release?.(Response.json({ status: "expected", revision: 2, matches: [match] }));
+    await pending;
+  });
+  await screen.findByText(es["transfers.scan.accepted"]);
+  expect(input.disabled).toBe(false);
+  expect(document.activeElement).toBe(input);
+  expect(quantity.value).toBe("1");
+  api.setRoute(`GET ${resolvePath}`, () =>
+    Response.json({ status: "unknown", revision: 2, matches: [] }),
+  );
+  await scan("OT-002");
+  await screen.findByText(es["transfers.scan.extra"]);
+  const codes = api.requests
+    .filter((request) => request.path.startsWith(resolvePath))
+    .map((request) => new URL(request.path, "https://test.invalid").searchParams.get("code"));
+  expect(codes).toEqual(["L-001", "OT-002"]);
 });
 test("W13 requires an explicit human piece choice for ambiguous lot codes", async () => {
   const second = transferLine({
@@ -165,7 +214,7 @@ test("a stale revision resolver failure retains reception input for explicit cor
   await waitFor(() => {
     expect(api.requests.filter((request) => request.path.startsWith(resolvePath))).toHaveLength(1);
   });
-  expect(input.value).toBe("L-001");
+  expect(input.value).toBe("");
   expect(quantity.value).toBe("0");
   expect(api.requests.some((request) => request.method === "POST")).toBe(false);
 });
@@ -219,6 +268,8 @@ test("an unmaterialized voided source shows its retained reason and author along
         is_voided: true,
         voided_at: "2026-11-30T12:00:00Z",
         void_reason_code: "duplicate",
+        void_reason_label_es: "Capturado dos veces",
+        void_reason_label_en: "Duplicate entry",
         void_reason: "Synthetic reviewed duplicate",
         voided_by_id: null,
         voided_by_label: "synthetic-reviewer",
@@ -231,6 +282,7 @@ test("an unmaterialized voided source shows its retained reason and author along
     routes: routes(record),
   });
   await screen.findByText(es["transfers.lifecycle.voided"]);
+  expect(screen.getByText("Capturado dos veces").isConnected).toBe(true);
   expect(screen.getByText("Synthetic reviewed duplicate").isConnected).toBe(true);
   expect(screen.getByText(/synthetic-reviewer/).isConnected).toBe(true);
   expect(screen.getByText(es["transfers.state.prepared"]).isConnected).toBe(true);

@@ -9,8 +9,8 @@ export function useTransferReception({ scope, transfer, memory }: TransferRecord
   const scanner = useReceptionScanner(scope, transfer, reception);
   const write = useTransferWrite(scope, memory);
   useEffect(() => {
-    if (write.result) scanner.scanner.current?.focus();
-  }, [write.result, scanner.scanner]);
+    if (write.result || !scanner.isResolving) scanner.scanner.current?.focus();
+  }, [write.result, scanner.scanner, scanner.isResolving]);
   const send = () => {
     void write.send({
       id: transfer.id,

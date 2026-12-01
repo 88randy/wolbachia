@@ -256,12 +256,14 @@ async function expectScannerKeyboard(page: Page, language: Language) {
 async function choosePreparationOption(page: Page, label: string, option: string | RegExp) {
   const trigger = page.getByRole("combobox", { name: label, exact: true });
   await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(trigger).toHaveAttribute("aria-controls", /.+/);
   const popupId = await trigger.getAttribute("aria-controls");
   if (!popupId) throw new Error("The preparation picker must own its open popup");
-  await page
-    .locator(`[id="${popupId}"]`)
-    .getByRole("option", { name: option, exact: true })
-    .click();
+  const popup = page.locator(`[id="${popupId}"]`);
+  await popup.getByRole("option", { name: option, exact: true }).click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(popup).toHaveCount(0);
 }
 test("W12 preparation and W13 physical labels preserve exact selected identities", async ({
   page,

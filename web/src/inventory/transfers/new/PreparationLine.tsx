@@ -24,10 +24,10 @@ function useLineField(props: { form: NewTransfer; line: DraftLine; index: number
     ariaLabel: t("inventory.lineItems.lotOf", { number: index + 1 }),
     disabled: form.isBusy || form.isFrozen,
     isLoading: form.stock.query.isPending,
-    emptyMessage: t("transfers.new.noStock"),
-    onSearch: (search: string) => {
-      form.stock.setFilter({ search, page: 1 });
-    },
+    emptyMessage: form.stock.filter.search
+      ? t("transfers.new.noStockResults", { search: form.stock.filter.search })
+      : t("transfers.new.noStock"),
+    onSearch: form.stock.setSearch,
     onValueChange: (value: string) => {
       const choice = form.choices.get(value);
       if (choice) form.select(line.key, choice);

@@ -12,7 +12,12 @@ export function TransferStatus({
   const tone = state === "discrepancy" ? "warning" : state === "prepared" ? "neutral" : "success";
   const lifecycleKey =
     lifecycle === "in_review" ? "transfers.lifecycle.inReview" : "transfers.lifecycle.voided";
-  if (lifecycle && lifecycle !== "active")
-    return <StatusPill tone="warning">{t(lifecycleKey)}</StatusPill>;
-  return <StatusPill tone={tone}>{t(`transfers.state.${state}`)}</StatusPill>;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <StatusPill tone={tone}>{t(`transfers.state.${state}`)}</StatusPill>
+      {lifecycle && lifecycle !== "active" && (
+        <StatusPill tone="warning">{t(lifecycleKey)}</StatusPill>
+      )}
+    </span>
+  );
 }

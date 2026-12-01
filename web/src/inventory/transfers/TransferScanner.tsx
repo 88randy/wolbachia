@@ -26,7 +26,11 @@ export function TransferScanner({ model, isBlocked }: TransferScannerProps) {
         {t(model.isResolving ? "transfers.scan.loading" : "transfers.scan.add")}
       </Button>
       <p role="status" aria-live="polite">
-        {t(`transfers.scan.${model.notice as "ready"}`)}
+        {t(
+          model.isResolving
+            ? "transfers.scan.loading"
+            : `transfers.scan.${model.notice as "ready"}`,
+        )}
       </p>
     </form>
   );

@@ -47,6 +47,8 @@ export const blockerKeys: Record<string, MessageKey> = {
   supply_signature_channel_not_allowed: "inventory.blocker.signaturePhoneOnly",
   supply_already_released: "inventory.blocker.alreadyReleased",
   transfer_discrepancy_hold: "inventory.blocker.transferDiscrepancyHold",
+  transfer_insufficient_stock: "inventory.blocker.transferInsufficientStock",
+  inventory_not_dispatchable: "inventory.blocker.notDispatchable",
   supply_type_inactive: "inventory.blocker.supplyTypeInactive",
   lot_expired: "inventory.blocker.lotExpired",
   protocol_not_configured: "inventory.blocker.protocolNotConfigured",

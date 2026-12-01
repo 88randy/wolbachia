@@ -48,11 +48,6 @@ function receptionRoutes(current: () => Schemas["Transfer"]): FakeApiRoutes {
 }
 /** The scanner stays visible for physical manifest labels and unknown observations. */
 async function openScanner() {
-  const existing = screen.queryByRole("textbox", { name: es["transfers.scan.label"] });
-  if (existing) return existing;
-  await userEvent.click(
-    await screen.findByRole("button", { name: es["transfers.receive.extras"] }),
-  );
   return screen.findByRole("textbox", { name: es["transfers.scan.label"] });
 }
 /** Capture the actual quantity before signing; the expected manifest never precredits scans. */

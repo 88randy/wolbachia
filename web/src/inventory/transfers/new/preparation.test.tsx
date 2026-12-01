@@ -1,6 +1,6 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { messages } from "@wolbachia/i18n";
 import type { Schemas } from "@wolbachia/api-client";
 import { inventoryMe, openInventory } from "../../../test/inventory-api";
@@ -18,12 +18,16 @@ const es = messages["es-MX"];
 const locationsPath = "/api/v1/transfers/preparation-locations/";
 const stockPath = "/api/v1/transfers/preparation-stock/";
 const me = () => inventoryMe({ permissions: ["transfer.create"] });
-async function select(name: string, option: string | RegExp) {
+async function openPicker(name: string) {
   const trigger = await screen.findByRole("combobox", { name });
   await userEvent.click(trigger);
   const popup = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
   if (!popup) throw new Error("The preparation picker must own its open popup");
-  await userEvent.click(await within(popup).findByRole("option", { name: option }));
+  return within(popup);
+}
+async function select(name: string, option: string | RegExp) {
+  const popup = await openPicker(name);
+  await userEvent.click(await popup.findByRole("option", { name: option }));
 }
 async function selectRoute() {
   await select(es["transfers.new.origin"], "Origin warehouse · WH-337");
@@ -97,13 +101,30 @@ test("W12 searches and pages preparation places on the server and explains an em
   await waitFor(() => {
     expect(api.requests.some((request) => request.path.includes("page=2"))).toBe(true);
   });
-  await userEvent.click(screen.getByRole("combobox", { name: es["transfers.new.origin"] }));
-  await userEvent.type(
-    screen.getByPlaceholderText(es["table.filters.searchPlaceholder"]),
-    "missing",
-  );
+  const popup = await openPicker(es["transfers.new.origin"]);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const input = popup.getByPlaceholderText(es["table.filters.searchPlaceholder"]);
+    fireEvent.change(input, { target: { value: "m" } });
+    fireEvent.change(input, { target: { value: "missing" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(299);
+    });
+    expect(api.requests.filter((request) => request.path.includes("search=m"))).toHaveLength(0);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    await vi.waitFor(() => {
+      expect(popup.queryByText(es["transfers.new.noLocations"])).not.toBeNull();
+    });
+  } finally {
+    vi.useRealTimers();
+  }
   await screen.findByText(es["transfers.new.noLocations"]);
-  expect(api.requests.some((request) => request.path.includes("search=missing"))).toBe(true);
+  const searches = api.requests.filter((request) => request.path.includes("search=m"));
+  expect(searches).toHaveLength(1);
+  expect(searches[0]?.path).toContain("search=missing");
+  expect(searches[0]?.path).toContain("page=1");
 });
 test("a late W12 choice response cannot repopulate a newly empty scope", async () => {
   let release: ((response: Response) => void) | undefined;
@@ -232,55 +253,54 @@ test("a lost preparation retains its exact folio and body across a center fence 
     release?.(Response.json(inventoryPage([preparationStock])));
     await pending;
   });
-  await userEvent.click(
-    await screen.findByRole("button", { name: es["common.actions.retry"], exact: true }),
-  );
+  await userEvent.click(await screen.findByRole("button", { name: es["common.actions.retry"] }));
   await waitFor(() => {
     expect(commands).toHaveLength(2);
   });
   expect(commands[1]).toEqual(commands[0]);
 });
-test("an unsubmitted draft stays hidden across a context change and is retired when its paired action read is denied", async () => {
-  let shouldHold = false;
-  let hasStarted = false;
-  let release: ((response: Response) => void) | undefined;
-  const pending = new Promise<Response>((resolve) => {
-    release = resolve;
-  });
-  const { app } = await openInventory({
-    path: "/inventory/transfers/new",
-    me: me(),
-    routes: {
-      [`GET ${locationsPath}`]: () => Response.json(inventoryPage(preparationLocations)),
-      [`GET ${stockPath}`]: () => {
-        if (shouldHold) {
-          hasStarted = true;
-          return pending;
-        }
-        return Response.json(inventoryPage([preparationStock]));
-      },
-    },
-  });
-  await selectRoute();
-  await select(es["inventory.lineItems.lotOf"].replace("{number}", "1"), /OT-337/);
-  shouldHold = true;
-  await act(async () => {
-    await app.router.navigate({
-      to: "/inventory/transfers/new",
-      search: { center: INVENTORY_CENTER },
+test.each([403, 404])(
+  "an unsubmitted draft stays hidden across a context change and is retired when its first-page paired action read returns %s",
+  async (status) => {
+    let shouldHold = false;
+    let hasStarted = false;
+    let release: ((response: Response) => void) | undefined;
+    const pending = new Promise<Response>((resolve) => {
+      release = resolve;
     });
-  });
-  await waitFor(() => {
-    expect(hasStarted).toBe(true);
-  });
-  expect(screen.getByRole("main").textContent).not.toContain("OT-337");
-  await act(async () => {
-    release?.(apiError(403, "permission_denied"));
-    await pending;
-  });
-  await screen.findByRole("combobox", { name: es["transfers.new.origin"] });
-  expect(screen.getByRole("main").textContent).not.toContain("OT-337");
-  expect(
-    screen.queryByRole("button", { name: es["common.actions.retry"], exact: true }),
-  ).toBeNull();
-});
+    const { app } = await openInventory({
+      path: "/inventory/transfers/new",
+      me: me(),
+      routes: {
+        [`GET ${locationsPath}`]: () => Response.json(inventoryPage(preparationLocations)),
+        [`GET ${stockPath}`]: () => {
+          if (shouldHold) {
+            hasStarted = true;
+            return pending;
+          }
+          return Response.json(inventoryPage([preparationStock]));
+        },
+      },
+    });
+    await selectRoute();
+    await select(es["inventory.lineItems.lotOf"].replace("{number}", "1"), /OT-337/);
+    shouldHold = true;
+    await act(async () => {
+      await app.router.navigate({
+        to: "/inventory/transfers/new",
+        search: { center: INVENTORY_CENTER },
+      });
+    });
+    await waitFor(() => {
+      expect(hasStarted).toBe(true);
+    });
+    expect(screen.getByRole("main").textContent).not.toContain("OT-337");
+    await act(async () => {
+      release?.(apiError(status, status === 403 ? "permission_denied" : "not_found"));
+      await pending;
+    });
+    await screen.findByRole("combobox", { name: es["transfers.new.origin"] });
+    expect(screen.getByRole("main").textContent).not.toContain("OT-337");
+    expect(screen.queryByRole("button", { name: es["common.actions.retry"] })).toBeNull();
+  },
+);

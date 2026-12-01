@@ -47,7 +47,7 @@ export function useNewTransfer() {
     { draft: draft.draft, choices: current, blockers },
     memory,
   );
-  usePreparationDenial(draft, write, stock.query.error);
+  usePreparationDenial(draft, write, stock);
   const hasRoute = Boolean(draft.draft.originId && draft.draft.destinationId);
   const needsAuthorization = isRestored && hasRoute && !stock.query.isSuccess;
   return { ...model, ...write, blockers, needsAuthorization, ...draftActions(draft) };
@@ -55,15 +55,18 @@ export function useNewTransfer() {
 function usePreparationDenial(
   draft: ReturnType<typeof useDraft>,
   write: ReturnType<typeof usePrepareTransfer>,
-  error: unknown,
+  stock: ReturnType<typeof usePreparationStock>,
 ) {
   const { setRoute } = draft;
   const { retire } = write;
+  const { error } = stock.query;
+  const isFirstPage = stock.filter.page === 1;
   useEffect(() => {
-    if (!(error instanceof ApiError) || ![403, 404].includes(error.status)) return;
+    if (!(error instanceof ApiError)) return;
+    if (error.status !== 403 && !(error.status === 404 && isFirstPage)) return;
     retire();
     setRoute({ originId: "", destinationId: "" });
-  }, [error, setRoute, retire]);
+  }, [error, isFirstPage, setRoute, retire]);
 }
 function draftActions(draft: ReturnType<typeof useDraft>) {
   return {

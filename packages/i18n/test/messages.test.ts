@@ -477,6 +477,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["transfers.line.photo", ["id"]],
   ["transfers.new.item.available", ["quantity", "unit"]],
   ["transfers.new.item.remove", ["number"]],
+  ["transfers.new.noStockResults", ["search"]],
   ["transfers.receive.expected", ["quantity"]],
   ["transfers.receive.missing", ["quantity"]],
   ["transfers.record.route", ["destination", "origin"]],

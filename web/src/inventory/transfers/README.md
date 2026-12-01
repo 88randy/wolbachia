@@ -17,6 +17,11 @@ retain the exact lot, optional piece, unit version and advisory availability aft
 active reservations. Dispatch remains the atomic authority for current stock,
 expiry, reservations and safety.
 
+Combobox searches are debounced; changing either endpoint or the search starts
+stock paging at page 1. An absent page is a read error, not an authorization
+denial, and preserves the selected endpoints. An empty search result names the
+search separately from a location with no stock.
+
 W13 starts with zero received observations, separately displays expected manifest
 quantities and accepts USB-scanner/keyboard labels through
 `/transfers/{id}/resolve-code/` with the current revision. A real lot or paddle
@@ -27,9 +32,20 @@ Generic pieces without a physical code use their stable lot ordinal for explicit
 selection; internal UUIDs are never shown. Pinned names, codes and units also
 label the signed history without unrelated directory reads.
 
+Enter captures and clears the physical code synchronously. The scanner is disabled
+with a resolving notice while the request is pending; same-tick input or quantity
+changes cannot replace that captured observation. Focus returns when resolution
+settles, and context/revision changes reject late results.
+
 Retained source review/void facts are shown alongside the operational phase;
 a source without operational effects does not invent a transfer cancellation.
 No HTTP transfer void action or client-authoritative custody state is added.
+The operational status remains visible alongside a separate record review/void
+badge; retained void reasons include the translated reason code and free text.
+
+W12's scan-first preparation from the design remains a declared deviation for
+the orchestrator's follow-up issue. This delivery retains the real-place/material
+selection flow; W13 provides manifest-only physical scanning.
 
 Signatures are uploaded PNG/JPEG images rather than a drawing canvas. B-04
 authorization, same-buffer authenticated PUT and finalization happen **without a

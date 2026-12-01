@@ -18,13 +18,13 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.state.received": "Received",
   "transfers.state.discrepancy": "With a difference",
   "transfers.state.resolved": "Difference resolved",
-  "transfers.lifecycle.voided": "Source voided",
+  "transfers.lifecycle.voided": "Record voided",
   "transfers.lifecycle.voidedBy": "Voided by",
-  "transfers.lifecycle.inReview": "Source in review",
-  "transfers.lifecycle.effective": "Source applied",
-  "transfers.source.accepted": "Source accepted",
-  "transfers.source.rejected": "Source rejected",
-  "transfers.source.inReview": "Source in review",
+  "transfers.lifecycle.inReview": "Record in review",
+  "transfers.lifecycle.effective": "Record applied",
+  "transfers.source.accepted": "Record accepted",
+  "transfers.source.rejected": "Record rejected",
+  "transfers.source.inReview": "Record in review",
   "transfers.event.prepared": "Preparation",
   "transfers.event.dispatch": "Signed dispatch",
   "transfers.event.receive": "Signed receipt",
@@ -78,6 +78,8 @@ export const transfers: Record<keyof typeof spanish, string> = {
     "Pick the lot and how much goes. Only what the origin warehouse has is listed.",
   "transfers.new.pickOriginFirst": "First choose which warehouse the material leaves from.",
   "transfers.new.noStock": "This warehouse has no material to move.",
+  "transfers.new.noStockResults":
+    "No results for “{search}”. Clear the search or try another lot or piece.",
   "transfers.new.noLocations":
     "No locations are permitted for this route. Ask an administrator for access or change the route.",
   "transfers.new.advisory":

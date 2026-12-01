@@ -13,7 +13,7 @@ const IDENTIFIER_INPUT = {
 function scanOnEnter(event: KeyboardEvent<HTMLInputElement>, props: TransferScannerProps) {
   if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
   event.preventDefault();
-  if (!props.isBlocked) props.model.add();
+  if (!props.isBlocked) props.model.add(event.currentTarget.value);
 }
 export function TransferPhysicalCodeField(props: TransferScannerProps) {
   const { t } = useTranslation();
@@ -24,8 +24,9 @@ export function TransferPhysicalCodeField(props: TransferScannerProps) {
       id="transfer-scan"
       ref={model.scanner}
       label={t("transfers.scan.label")}
-      hint={t("transfers.scan.hint")}
+      hint={t(model.isResolving ? "transfers.scan.loading" : "transfers.scan.hint")}
       value={model.scan}
+      disabled={model.isResolving}
       readOnly={isBlocked}
       onChange={(event) => {
         model.setScan(event.target.value);

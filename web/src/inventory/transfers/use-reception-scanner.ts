@@ -52,7 +52,6 @@ function isCurrentSelection(runtime: Runtime) {
 function record(runtime: Runtime, input: { code: string; quantity: string; lineId?: string }) {
   runtime.setNotice(runtime.reception.recordScan(runtime.transfer, input));
   clearSelection(runtime);
-  runtime.setScan("");
   runtime.scanner.current?.focus();
 }
 function acceptResolution(runtime: Runtime, result: Schemas["TransferCodeResolution"]) {
@@ -103,6 +102,7 @@ async function resolve(runtime: Runtime, code: string) {
     revision: transfer.revision,
     context: scope.context,
   };
+  runtime.setScan("");
   try {
     await queryResolution(runtime, guard);
   } catch (error) {
@@ -115,12 +115,11 @@ async function resolve(runtime: Runtime, code: string) {
 function scannerActions(runtime: Runtime) {
   return {
     setScan: (value: string) => {
+      if (runtime.busy.current) return;
       runtime.setScan(value);
       clearSelection(runtime);
     },
-    add: (code = runtime.scan) => {
-      void resolve(runtime, code);
-    },
+    add: (code = runtime.scan) => void resolve(runtime, code),
     choose: (lineId: string) => {
       const input = runtime.pending.current;
       if (
@@ -131,6 +130,7 @@ function scannerActions(runtime: Runtime) {
         record(runtime, { ...input, lineId });
     },
     changeQuantity: (event: ChangeEvent<HTMLInputElement>) => {
+      if (runtime.busy.current) return;
       runtime.setQuantity(event.target.value);
       clearSelection(runtime);
       runtime.setNotice("ready");
