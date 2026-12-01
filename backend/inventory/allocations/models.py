@@ -401,6 +401,10 @@ class SupplyDiscrepancy(InventoryRecord):
     )
     reasons = models.JSONField()
 
+    @property
+    def code(self) -> str:
+        return f"SD-{self.pk.hex}"
+
 
 class SupplyDiscrepancyDecision(InventoryRecord):
     discrepancy = models.ForeignKey(
@@ -454,6 +458,23 @@ class BagDisposition(InventoryRecord):
     reason = models.CharField(max_length=1000)
     rpbi = models.ForeignKey("uploads.Upload", on_delete=models.PROTECT, related_name="+")
     dependency_proof = models.JSONField()
+
+
+class WriteOffVoid(InventoryRecord):
+    execution = models.OneToOneField(
+        InventoryIntentExecution, on_delete=models.PROTECT, related_name="write_off_void"
+    )
+    command_id = models.UUIDField()
+    input_hash = models.CharField(max_length=64)
+    reason_code = models.CharField(max_length=64)
+    reason = models.CharField(max_length=1000)
+
+    class Meta(InventoryRecord.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "command_id"], name="write_off_void_command"
+            )
+        ]
 
 
 class SupplyVoidAudit(InventoryRecord):

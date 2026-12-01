@@ -308,22 +308,26 @@ class LocationViewSet(InventoryVersionViewSet):
         return Response(LocationSerializer(version, context=self.get_serializer_context()).data)
 
     @extend_schema(
-        parameters=nested_parameters(("lot", "supply")), responses=StockSerializer(many=True)
+        parameters=nested_parameters(("lot", "supply", "piece_id")),
+        responses=StockSerializer(many=True),
     )
     @action(detail=True, methods=["get"])
     def stock(self, request: Request, pk: str | None = None) -> Response:
         current = self.get_object()
         actor = actor_from_request(request)
         query = location_stock(actor, current.location)
-        for name, value in validated_query(request, ("lot", "supply")).items():
+        for name, value in validated_query(request, ("lot", "supply", "piece_id")).items():
             if name == "lot":
                 if not location_movements(actor, current.location).filter(lot_id=value).exists():
                     raise Http404
-            else:
+            elif name == "supply":
                 require_relation(actor, (name, value), "location.read")
-            query = query.filter(**{"lot_id" if name == "lot" else "lot__supply_id": value})
+            elif not location_movements(actor, current.location).filter(piece_id=value).exists():
+                raise Http404
+            lookup = {"lot": "lot_id", "supply": "lot__supply_id", "piece_id": "piece_id"}[name]
+            query = query.filter(**{lookup: value})
         order = nested_order(request, ("lot__code", "piece_id"), "lot__code")[:-1]
-        query = query.order_by(*order, "lot_id", "piece_id")
+        query = query.order_by(*order, "lot_id", "piece_id", "unit_version_id")
         page = self.paginate_queryset(query)
         return self.get_paginated_response(StockSerializer(page, many=True).data)
 

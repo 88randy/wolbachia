@@ -21,6 +21,10 @@ from inventory.allocations.commands import (
     IntentExecution,
     IntentKind,
 )
+from inventory.allocations.discrepancy_reads import (
+    supply_discrepancy_projection,
+    supply_discrepancy_rows,
+)
 from inventory.allocations.intents import (
     execute_inventory_intent,
     get_inventory_intent,
@@ -32,6 +36,7 @@ from inventory.allocations.models import (
     InventoryIntentExecution,
     Reconciliation,
     SupplyAssignment,
+    SupplyDiscrepancy,
     SupplyMaterialMappingVersion,
 )
 from inventory.allocations.permissions import (
@@ -48,6 +53,7 @@ from inventory.allocations.selectors import (
     get_write_off,
     reconciliation_projection,
     reconciliation_rows,
+    write_off_projection,
     write_off_rows,
 )
 from inventory.allocations.serializers import (
@@ -66,11 +72,14 @@ from inventory.allocations.serializers import (
     ReviseAssignmentSerializer,
     SupplyAssignmentReadSerializer,
     SupplyConfigurationReadSerializer,
+    SupplyDiscrepancyQuerySerializer,
+    SupplyDiscrepancyReadSerializer,
     SupplyQuerySerializer,
     SupplyReconciliationSerializer,
     SupplySuggestionQuerySerializer,
     SupplySuggestionSerializer,
     TransitPolicySerializer,
+    VoidWriteOffSerializer,
     WriteOffOutcomeSerializer,
     WriteOffQuerySerializer,
     WriteOffReadSerializer,
@@ -78,6 +87,7 @@ from inventory.allocations.serializers import (
 from inventory.allocations.services import write_assignment
 from inventory.allocations.suggestions import material_suggestion
 from inventory.allocations.transit import publish_transit_configuration
+from inventory.allocations.write_off_voids import WriteOffVoidCommand, void_write_off
 from inventory.models import SupplyType
 from organizations.services import effective_scope
 from uploads.access import actor_from_request, current_scope
@@ -287,6 +297,7 @@ class WriteOffViewSet(SupplyViewSet):
         "create": (WRITE_OFF, BAG_DISPOSE),
         "list": (WRITE_OFF, BAG_DISPOSE),
         "retrieve": (WRITE_OFF, BAG_DISPOSE),
+        "void": (WRITE_OFF, BAG_DISPOSE),
     }
 
     @extend_schema(
@@ -296,7 +307,7 @@ class WriteOffViewSet(SupplyViewSet):
         query = self._query()
         return self._list_rows(
             write_off_rows(actor_from_request(request), query),
-            lambda row: row.response["write_off"],
+            write_off_projection,
         )
 
     def retrieve(self, request: Request, pk: str | None = None) -> Response:
@@ -304,6 +315,25 @@ class WriteOffViewSet(SupplyViewSet):
         if kind not in ("lot", "bag"):
             raise serializers.ValidationError({"kind": ["invalid_choice"]})
         return Response(get_write_off(actor_from_request(request), UUID(str(pk)), kind))
+
+    @extend_schema(
+        parameters=[WriteOffQuerySerializer],
+        request=VoidWriteOffSerializer,
+        responses={201: WriteOffOutcomeSerializer},
+    )
+    @action(detail=True, methods=["post"])
+    def void(self, request: Request, pk: str | None = None) -> Response:
+        kind = self._query().get("kind")
+        if kind not in ("lot", "bag"):
+            raise serializers.ValidationError({"kind": ["invalid_choice"]})
+        body = VoidWriteOffSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        result = void_write_off(
+            WriteOffVoidCommand(
+                actor_from_request(request), UUID(str(pk)), kind, dict(body.validated_data)
+            )
+        )
+        return Response(result.body, status=result.status)
 
     @extend_schema(
         request=ExecuteInventoryIntentSerializer, responses={201: WriteOffOutcomeSerializer}
@@ -320,6 +350,34 @@ class WriteOffViewSet(SupplyViewSet):
         if intent is None:
             raise Http404
         return self._execute(request, (cast(IntentKind, intent.kind), None))
+
+
+class SupplyDiscrepancyViewSet(SupplyViewSet):
+    queryset = SupplyDiscrepancy.objects.none()
+    serializer_class = SupplyDiscrepancyReadSerializer
+    query_serializer = SupplyDiscrepancyQuerySerializer
+    supply_actions = {"list": (RECONCILE,), "retrieve": (RECONCILE,)}
+    http_method_names = ["get", "head", "options"]
+
+    @extend_schema(
+        parameters=[SupplyDiscrepancyQuerySerializer],
+        responses=SupplyDiscrepancyReadSerializer(many=True),
+    )
+    def list(self, request: Request) -> Response:
+        return self._list_rows(
+            supply_discrepancy_rows(actor_from_request(request), self._query()),
+            supply_discrepancy_projection,
+        )
+
+    def retrieve(self, request: Request, pk: str | None = None) -> Response:
+        row = (
+            supply_discrepancy_rows(actor_from_request(request), {})
+            .filter(pk=UUID(str(pk)))
+            .first()
+        )
+        if row is None:
+            raise Http404
+        return Response(supply_discrepancy_projection(row))
 
 
 class TransitConfigurationViewSet(SupplyViewSet):

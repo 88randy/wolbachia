@@ -6951,6 +6951,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supply-discrepancies/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["supply_discrepancies_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supply-discrepancies/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["supply_discrepancies_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/supply-types/": {
         parameters: {
             query?: never;
@@ -7914,6 +7966,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/write-offs/{id}/void/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["write_offs_void_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8391,6 +8469,15 @@ export interface components {
             created_by: string;
             /** Format: uuid */
             rpbi_upload_id: string | null;
+            /** @default false */
+            is_voided: boolean;
+            /** Format: date-time */
+            voided_at?: string | null;
+            /** Format: uuid */
+            voided_by?: string | null;
+            voided_by_name?: string | null;
+            void_reason_code?: string | null;
+            void_reason?: string | null;
             /** Format: uuid */
             id: string;
             /**
@@ -11589,6 +11676,15 @@ export interface components {
             created_by: string;
             /** Format: uuid */
             rpbi_upload_id: string | null;
+            /** @default false */
+            is_voided: boolean;
+            /** Format: date-time */
+            voided_at?: string | null;
+            /** Format: uuid */
+            voided_by?: string | null;
+            voided_by_name?: string | null;
+            void_reason_code?: string | null;
+            void_reason?: string | null;
             /** Format: uuid */
             id: string;
             /**
@@ -13798,6 +13894,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["SupplyConfigurationRead"][];
+        };
+        PaginatedSupplyDiscrepancyReadList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SupplyDiscrepancyRead"][];
         };
         PaginatedSupplyList: {
             /** @example 123 */
@@ -17093,11 +17204,12 @@ export interface components {
          *     * `supply_reconcile` - supply_reconcile
          *     * `supply_return` - supply_return
          *     * `lot_write_off` - lot_write_off
+         *     * `write_off_void` - write_off_void
          *     * `supply_compensation` - supply_compensation
          *     * `paddle_return` - paddle_return
          * @enum {string}
          */
-        SourceKindEnum: "lot_admission" | "transfer_dispatch" | "transfer_receive" | "transfer_resolution" | "supply_receive" | "supply_reconcile" | "supply_return" | "lot_write_off" | "supply_compensation" | "paddle_return";
+        SourceKindEnum: "lot_admission" | "transfer_dispatch" | "transfer_receive" | "transfer_resolution" | "supply_receive" | "supply_reconcile" | "supply_return" | "lot_write_off" | "write_off_void" | "supply_compensation" | "paddle_return";
         /**
          * @description * `accepted` - accepted
          *     * `in_review` - in_review
@@ -17138,6 +17250,8 @@ export interface components {
             supply: string;
             /** Format: uuid */
             piece_id: string | null;
+            /** Format: uuid */
+            unit_version_id: string;
             /** Format: decimal */
             quantity: string;
             unit: string;
@@ -17277,6 +17391,30 @@ export interface components {
             action?: components["schemas"]["SupplyMappingActionEnum"];
             quantity?: string;
         };
+        SupplyDiscrepancyRead: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            status: components["schemas"]["SupplyDiscrepancyStatusEnum"];
+            /** Format: uuid */
+            reconciliation_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            frame_id: string;
+            reasons: components["schemas"]["SupplyDiscrepancyReason"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            closed_at: string | null;
+        };
+        SupplyDiscrepancyReason: {
+            /** Format: uuid */
+            assignment_line_id: string;
+            reason: string;
+        };
+        /** @enum {string} */
+        SupplyDiscrepancyStatusEnum: "open" | "closed";
         /** @enum {string} */
         SupplyEvidenceRoleEnum: "signature" | "rpbi" | "photo";
         SupplyExecutionBody: {
@@ -17392,6 +17530,7 @@ export interface components {
             frame: components["schemas"]["SupplyFrame"] | null;
             /** Format: uuid */
             discrepancy_id: string | null;
+            discrepancy_code: string | null;
             justification_ids: string[];
         };
         SupplyRelease: {
@@ -18195,6 +18334,12 @@ export interface components {
         VoidRequest: {
             reason_code: string;
             /** @default  */
+            reason: string;
+        };
+        VoidWriteOffRequest: {
+            /** Format: uuid */
+            command_id: string;
+            reason_code: string;
             reason: string;
         };
         /**
@@ -24653,6 +24798,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                piece_id?: string;
                 supply?: string;
             };
             header?: {
@@ -31107,6 +31253,88 @@ export interface operations {
             };
         };
     };
+    supply_discrepancies_list: {
+        parameters: {
+            query?: {
+                assignment?: string;
+                center?: string;
+                code?: string;
+                courier?: string;
+                created_at_before?: string;
+                created_at_from?: string;
+                date?: string;
+                /**
+                 * @description * `created_at` - created_at
+                 *     * `-created_at` - -created_at
+                 */
+                ordering?: "created_at" | "-created_at";
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                status?: components["schemas"]["SupplyDiscrepancyStatusEnum"];
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSupplyDiscrepancyReadList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    supply_discrepancies_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyDiscrepancyRead"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     supply_types_list: {
         parameters: {
             query?: {
@@ -32855,6 +33083,7 @@ export interface operations {
                 created_at_before?: string;
                 created_at_from?: string;
                 date?: string;
+                include_voided?: boolean;
                 /**
                  * @description * `lot` - lot
                  *     * `bag` - bag
@@ -32954,6 +33183,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WriteOffRead"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    write_offs_void_create: {
+        parameters: {
+            query?: {
+                center?: string;
+                created_at_before?: string;
+                created_at_from?: string;
+                date?: string;
+                include_voided?: boolean;
+                /**
+                 * @description * `lot` - lot
+                 *     * `bag` - bag
+                 */
+                kind?: "lot" | "bag";
+                /**
+                 * @description * `created_at` - created_at
+                 *     * `-created_at` - -created_at
+                 */
+                ordering?: "created_at" | "-created_at";
+                reason_code?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidWriteOffRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WriteOffOutcome"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

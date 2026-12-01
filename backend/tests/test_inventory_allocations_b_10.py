@@ -4,7 +4,9 @@ from decimal import Decimal
 
 import pytest
 
-from tests.test_inventory_transfers_106 import custody as custody
+from tests.test_inventory_transfers_106 import custody as custody_fixture
+
+custody = custody_fixture
 
 
 @pytest.fixture
@@ -1206,6 +1208,36 @@ def test_whole_bag_disposal_retains_lab_audit_and_only_proved_historical_correct
     assert (result.status, result.code) == ("rejected", "ovitrap_void_blocked")
     assert type(bag.event).objects.filter(pk=bag.event_id).values().get() == original
     assert BagDisposition.objects.filter(pk=disposition.pk).values().get() == preserved
+    from inventory.allocations.write_off_voids import WriteOffVoidCommand, void_write_off
+
+    corrected_disposal = void_write_off(
+        WriteOffVoidCommand(
+            context.actor,
+            disposition.pk,
+            "bag",
+            {
+                "command_id": uuid4(),
+                "reason_code": "other",
+                "reason": "Correct the audit while preserving physical disposal",
+            },
+        )
+    )
+    assert corrected_disposal.body["write_off"]["is_voided"] is True
+    assert BagDisposition.objects.filter(pk=disposition.pk).values().get() == preserved
+    from inventory.models import StockOperation
+
+    assert not StockOperation.objects.filter(
+        write_off_void__execution=disposition.execution
+    ).exists()
+    assert material_availability(bag)["available"] is False
+    still_blocked = execute_lab_command(
+        context.actor,
+        replace(
+            count_input(context, bag, 0),
+            values={"expected_revision": 4, "value": 0, "confirmed_implausible": False},
+        ),
+    )
+    assert (still_blocked.status, still_blocked.body["code"]) == (409, "bag_material_unavailable")
 
 
 def _assert_disposed_count_raw_denials(context, predecessor, other):

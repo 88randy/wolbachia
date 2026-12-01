@@ -1874,6 +1874,61 @@ under current complete supply authority; null without private supply read contex
 It grants no actor PII and leaves source_transfer unchanged. Page-level relation
 lookup/prefetch avoids one metadata query per movement or Assignment.
 
+### Allocation follow-ups (W15-W17, W39; #357)
+
+Piece identity already belongs to the allocation and lot-write-off commands:
+`piece_id` identifies one real Piece and its quantity is exactly one. The web
+selects identities from the existing paginated Location stock read; lot admission
+quantity is never treated as current availability. Stock reads now expose the
+actual `unit_version_id` and accept an exact `piece_id` filter. Selection retains
+that custody unit rather than substituting the Lot's current supply version.
+Availability is rechecked under
+the existing inventory arbiter when a release or write-off executes. A competing
+reservation returns the existing coded `409 inventory_state_conflict`; clients
+retain the draft and selection so the person can review and retry.
+
+**Documented defaults:** a write-off correction appends an immutable void fact
+with the actual author and a required catalog reason plus normalized note; it never
+edits or deletes the original. A lot correction compensates its exact stock debit
+through the same ledger. A Bag correction changes the displayed audit state only:
+it does not restore physical material or remove the original disposal's
+`material_unavailable` protection. There is no undo of disposal or QA clearance.
+
+Courier reconciliation uses `SupplyDiscrepancy`, which is distinct from a facility
+transfer `Discrepancy`. The documented code default is `SD-` followed by the full
+immutable discrepancy UUID in hexadecimal: it is collision-free and requires no
+backfill or mutation of historical cases. `discrepancy_code` accompanies the
+existing nullable `discrepancy_id` in reconciliation reads. Its code resolves at
+the W14 web route
+`/inventory/discrepancies/<code>` through an independently authorized read of the
+real reconciliation case. No Transfer, receipt or discrepancy identity is
+fabricated. Closed cases remain readable; the existing transfer collection and
+resolution workflow retain their contract.
+
+`POST /write-offs/{id}/void/?kind=lot|bag` takes
+`{command_id, reason_code, reason}`. The existing `inventory.write_off` and
+`bag.dispose` permissions apply to their respective real source and current full
+scope. A retry with the same command and canonical body returns the same retained correction;
+a second correction cannot compensate the same write-off twice. A required reason
+never substitutes for current authority. `GET /write-offs/` accepts
+`include_voided=false` by default; explicit inclusion does not expand scope.
+Read projections expose `is_voided`, `voided_at`, `voided_by`, `voided_by_name`,
+`void_reason_code` and `void_reason`, leaving original reason/author facts intact.
+
+`GET /supply-discrepancies/` and `/{id}/` expose the actual reconciliation case
+under `inventory.reconcile`. Exact `code`, status, ordinary page/page_size and
+stable server ordering resolve the record without disclosing another
+organization's case. The W14 code URL is read-only for this source; justification
+continues through the existing exact-frame reconciliation command.
+
+Migrations 0015/0016 add only the missing immutable void fact and its concrete
+stock-operation source. The unique execution and organization/command constraints
+prevent double correction/replay aliasing; the unique nullable stock-operation
+link allows only one exact inverse operation. Its index is built concurrently.
+Deferred SQL guards preserve source, organization, author, reason and inverse-leg
+integrity. Metadata DDL uses a transaction-local two-second lock timeout; existing
+stock-source checks and foreign keys are validated outside the metadata transaction.
+
 ## Independent laboratory observations and physical paddles (#115)
 
 The existing first-count, immutable CommandResult, source and daily sampling
