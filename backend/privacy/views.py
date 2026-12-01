@@ -395,7 +395,8 @@ class PortalView(APIView):
         return organization, list(settings.indicators)
 
     def _respond(self, payload: dict[str, Any]) -> Response:
-        return Response(payload, headers={"Cache-Control": "public, max-age=300"})
+        # A source void or portal withdrawal must be observed on the next server read.
+        return Response(payload, headers={"Cache-Control": "no-store"})
 
 
 class PortalHomeView(PortalView):

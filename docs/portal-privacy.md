@@ -27,6 +27,8 @@ remaining nonempty child is hidden too (period/area breaks ties). Coverage
 withholds every quadrant total containing a hidden week; home withholds totals
 containing any hidden child. Cutoffs are also withheld with hidden release cells.
 There are no arbitrary public date/area filters that could bypass this matrix.
+Aggregate responses use `Cache-Control: no-store` so the next server read
+observes source corrections and portal withdrawal.
 
 Only effective, nonvoid sources contribute. `egg_positivity` is the percentage
 of current lab-counted, non-index-excluded readings whose current count is
