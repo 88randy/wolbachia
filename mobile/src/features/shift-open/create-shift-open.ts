@@ -4,10 +4,11 @@ import type { TokenStore } from "../../auth/token-store.ts";
 import type { CredentialStore, Credentials } from "../../auth/credential-store.ts";
 import type { SessionRequests } from "../../auth/session-requests.ts";
 import type { SqlExecutor } from "../../db/sql.ts";
+import type { Attachments } from "../../attachments/create-attachments.ts";
+import type { EvidencePort } from "../ovitrap-check/types.ts";
 import type { SyncEngine } from "../../sync/sync-engine.ts";
 import { readCatalogSnapshot, readRulesSnapshot } from "./catalog-snapshot.ts";
 import { createMapPreparation } from "./map-preparation.ts";
-import { cameraPhotoPort } from "./odometer-photo-port.ts";
 import { ShiftOpenService } from "./service.ts";
 import { ShiftOpenStore } from "./store.ts";
 
@@ -17,6 +18,8 @@ interface Dependencies {
   readonly tokens: TokenStore & Pick<CredentialStore, "getSnapshot">;
   readonly requests: SessionRequests;
   readonly uuid: () => string;
+  readonly attachments: Attachments;
+  readonly evidence: EvidencePort;
   readonly fetch?: (request: Request) => Promise<Response>;
   readonly onOpened?: () => Promise<void>;
   readonly refreshOpenShift?: () => Promise<void>;
@@ -53,7 +56,7 @@ function requireSession(tokens: Dependencies["tokens"], session: Credentials): v
   )
     throw new Error("Catalog session changed.");
 }
-/** One feature wiring point; offline city map and camera ports for the shift gate. */
+/** One feature wiring point; offline city map and the native photo acquisition for the shift gate. */
 export function createShiftOpen(deps: Dependencies): ShiftOpenService {
   const store = new ShiftOpenStore(deps.db);
   return new ShiftOpenService({
@@ -62,7 +65,7 @@ export function createShiftOpen(deps: Dependencies): ShiftOpenService {
     now: () => new Date(),
     uuid: deps.uuid,
     maps: createMapPreparation(() => deps.tokens.getOrigin()),
-    photos: cameraPhotoPort,
+    evidence: { port: deps.evidence, attachments: deps.attachments },
     refreshCatalog: () => downloadCatalog(deps, store),
     ...(deps.onOpened === undefined ? {} : { onOpened: deps.onOpened }),
     ...(deps.refreshOpenShift === undefined ? {} : { refreshOpenShift: deps.refreshOpenShift }),

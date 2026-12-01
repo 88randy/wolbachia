@@ -81,7 +81,6 @@ async function harness(
         return READY;
       },
     },
-    photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
     ...overrides,
   });
   return { ...local, store, service, engine };

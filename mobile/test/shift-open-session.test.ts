@@ -70,6 +70,8 @@ async function harness(fetch: (request: Request) => Promise<Response>) {
     tokens: credentials,
     requests,
     uuid: randomUUID,
+    attachments: {} as never, // unused: the catalog download takes no photos
+    evidence: { capture: () => Promise.resolve(null) },
     fetch,
   });
   return { ...stores, credentials, auth, service };

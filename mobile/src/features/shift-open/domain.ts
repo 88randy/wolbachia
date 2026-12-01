@@ -1,5 +1,6 @@
 import type { Schemas } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
+import { EVIDENCE_UUID } from "../../attachments/types.ts";
 import type { OutboxEvent } from "../../outbox/outbox-event.ts";
 
 export interface Check {
@@ -17,6 +18,7 @@ export interface OpenShiftDraft {
   readonly checks: readonly Check[];
   /** Keep raw input so an incomplete or decreased reading survives restart. */
   readonly odometer_km: string;
+  /** Evidence UUIDs of the odometer photos (owned files); entries from older drafts that are not UUIDs do not count. */
   readonly photoRefs: readonly string[];
   readonly note: string;
   readonly step: Step;
@@ -79,11 +81,9 @@ export interface MapPreparationSource {
     previous?: MapPreparation | null,
   ): Promise<MapPreparation>;
 }
-export interface PhotoCapturePort {
-  capture(): Promise<
-    | { readonly status: "captured"; readonly fileRef: string }
-    | { readonly status: "unavailable" | "cancelled" }
-  >;
+/** The odometer photos that count: durable evidence UUIDs, never a camera URI. */
+export function photoIds(draft: Pick<OpenShiftDraft, "photoRefs">): readonly string[] {
+  return draft.photoRefs.filter((ref) => EVIDENCE_UUID.test(ref));
 }
 export const UNAVAILABLE_MAP: MapPreparation = {
   status: "unavailable",
@@ -181,7 +181,7 @@ export function departureGate(input: GateInput): Gate | null {
   if (incomplete !== null) return incomplete;
   if (!isOdometerValid(draft.odometer_km)) return "odometer";
   if (draft.checks.some((check) => check.result === "severe")) return "severe";
-  if (needsPhoto(draft, catalog) && !draft.photoRefs.length) return "photo";
+  if (needsPhoto(draft, catalog) && !photoIds(draft).length) return "photo";
   return !requiresOfflineMap || isMapReady(map) ? null : "map";
 }
 /** Receipt and review are different facts; pending, sending and local errors only prove phone storage. */

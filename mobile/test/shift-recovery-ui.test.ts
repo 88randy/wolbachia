@@ -97,7 +97,7 @@ void test("a retained local opening never exposes the downloaded shift recovery 
   assert.ok(nodes.every((node) => node.type !== "Recovery" && node.type !== "TextInput"));
 });
 
-void test("Home names the server shift and only offers closing the retained opening before recovery", () => {
+void test("Home names the server shift and only offers closing an unsent retained opening before recovery", () => {
   for (const [locale, scheme] of [
     ["es-MX", "light"],
     ["es-MX", "dark"],
@@ -124,7 +124,7 @@ void test("Home names the server shift and only offers closing the retained open
       "useHomeNext",
       {
         ...recovery,
-        state: { ...recovery.state, opening: { status: "sent" } },
+        state: { ...recovery.state, opening: { status: "sending" } },
         run: () => {
           throw new Error("A blocked shift must not attempt recovery or a draft write");
         },
@@ -158,4 +158,36 @@ void test("Home names the server shift and only offers closing the retained open
     (button.props.onPress as () => void)();
     assert.deepEqual(routes, ["closeShift"]);
   }
+});
+
+void test("Home offers to recover the server shift over a sent opening by superseding it", async () => {
+  const routes: string[] = [];
+  const calls: string[] = [];
+  const renderer = componentHarness({
+    locale: "es-MX",
+    scheme: "light",
+    fontScale: 1.3,
+    stubs: {
+      "use-organization-time-zone.ts": { useOrganizationTimeZone: () => "America/Mexico_City" },
+      "NavigationProvider.tsx": {
+        useNavigation: () => ({
+          push: (route: { readonly name: string }) => routes.push(route.name),
+        }),
+      },
+    },
+  });
+  const recovery = recoveryModel();
+  const model = renderer.invoke("mobile/src/features/shift-open/use-home-next.ts", "useHomeNext", {
+    ...recovery,
+    state: { ...recovery.state, opening: { status: "sent" } },
+    service: { supersede: () => Promise.resolve(void calls.push("supersede")) },
+    run: async (action: () => Promise<unknown>) => (await action(), true),
+  }) as HomeNextModel;
+  assert.equal(model.reasonKey, "field.open.recoverySuperseded");
+  assert.equal(model.actionKey, "field.open.recoverySupersede");
+  assert.ok(model.go);
+  model.go();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ["supersede"]);
+  assert.deepEqual(routes, ["openShift"]);
 });

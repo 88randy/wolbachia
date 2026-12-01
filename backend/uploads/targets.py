@@ -25,6 +25,15 @@ TRANSFER_EVENTS = frozenset({"transfer.dispatch", "transfer.receive"})
 SUPPLY_EVENTS = frozenset({"supplies.receive", "supplies.reconcile"})
 RELEASE_EVENTS = frozenset({"release.record"})
 SAMPLE_EVENTS = frozenset({"sample.collect"})
+# Events whose evidence is scoped by the motorcycle they name: the payload key holding its code.
+MOTORCYCLE_EVENT_KEYS = {"fuel.load": "motorcycle_id", "shift.open": "motorcycle_code"}
+
+
+def _event_motorcycle(event: FieldEvent) -> Motorcycle | None:
+    return Motorcycle.objects.filter(
+        organization_id=event.organization_id,
+        code=event.payload.get(MOTORCYCLE_EVENT_KEYS[event.type]),
+    ).first()
 
 
 @dataclass(frozen=True)
@@ -52,7 +61,7 @@ def declared_upload_ids(event: FieldEvent) -> set[UUID]:
         | SUPPLY_EVENTS
         | RELEASE_EVENTS
         | SAMPLE_EVENTS
-        and event.type != "fuel.load"
+        and event.type not in MOTORCYCLE_EVENT_KEYS
     ):
         return set()
     references: Any = event.payload.get("evidence_ids", [])
@@ -104,10 +113,8 @@ def _event_dimensions(event: FieldEvent) -> tuple[str | None, str | None]:
         except (ValueError, KeyError, TypeError):
             raise Http404 from None
         return str(context.center_id), str(context.quadrant_id) if context.quadrant_id else None
-    if event.type == "fuel.load":
-        motorcycle = Motorcycle.objects.filter(
-            organization_id=event.organization_id, code=event.payload.get("motorcycle_id")
-        ).first()
+    if event.type in MOTORCYCLE_EVENT_KEYS:
+        motorcycle = _event_motorcycle(event)
         if motorcycle is None:
             raise Http404
         return str(motorcycle.center_id) if motorcycle.center_id else None, None
@@ -444,10 +451,8 @@ def _authorize_event_download(
 
 
 def _authorize_legacy_event_download(scope: EffectiveScope, event: FieldEvent) -> None:
-    if event.type == "fuel.load":
-        motorcycle = Motorcycle.objects.filter(
-            organization=event.organization, code=event.payload.get("motorcycle_id")
-        ).first()
+    if event.type in MOTORCYCLE_EVENT_KEYS:
+        motorcycle = _event_motorcycle(event)
         if motorcycle is None or not _allows_motorcycle(scope, "motorcycle.read", motorcycle):
             raise Http404
         return
@@ -504,10 +509,8 @@ def has_event_upload_scope(scope: EffectiveScope, event: FieldEvent) -> bool:
             subject_allows(scope, permission, facts)
             for permission in (FIELD_UPLOAD, FIELD_EVENT_SYNC, event.type)
         )
-    if event.type == "fuel.load":
-        motorcycle = Motorcycle.objects.filter(
-            organization_id=event.organization_id, code=event.payload.get("motorcycle_id")
-        ).first()
+    if event.type in MOTORCYCLE_EVENT_KEYS:
+        motorcycle = _event_motorcycle(event)
         return (
             motorcycle is not None
             and _allows_motorcycle(scope, FIELD_UPLOAD, motorcycle)

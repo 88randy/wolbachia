@@ -36,6 +36,8 @@ export class DraftBuffer {
   merge(snapshot: ShiftSnapshot): ShiftSnapshot {
     if (snapshot.draft === null || snapshot.opening !== null) return snapshot;
     const saved = recoveryInput(snapshot);
+    if (snapshot.recoveryParked)
+      return { ...snapshot, draft: { ...snapshot.draft, ...this.#pending } };
     return {
       ...snapshot,
       draft: { ...snapshot.draft, ...this.#pending },

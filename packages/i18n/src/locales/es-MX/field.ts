@@ -282,6 +282,10 @@ export const field = {
   "field.open.recoveryGate": "Cierra la jornada anterior para abrir una nueva.",
   "field.open.recoveryBlocked":
     "Tienes una jornada abierta ({code}, {motorcycle}, {date}). Primero cierra la jornada anterior con “Cerrar día”.",
+  "field.open.recoverySuperseded":
+    "El servidor tiene otra jornada abierta ({code}, {motorcycle}, {date}). Tu apertura anterior se conserva en el historial. Recupera la jornada del servidor para continuar.",
+  "field.open.recoverySupersede": "Recuperar jornada",
+  "field.open.recoveryParked": "El cierre falló. Al reintentar se envían estos mismos valores.",
   "field.open.deliverySent": "Enviada a la oficina.",
   "field.open.faultMinor": "Falla leve: puedo salir",
   "field.open.faultSevere": "Falla grave: la moto no debe salir",

@@ -1,6 +1,9 @@
 import type { FieldEventEnvelope, OutboxEvent } from "../../outbox/outbox-event.ts";
 import type { SyncEngine } from "../../sync/sync-engine.ts";
-import { departureGate, UNAVAILABLE_MAP } from "./domain.ts";
+import { departureGate, photoIds, UNAVAILABLE_MAP } from "./domain.ts";
+import { EvidenceError } from "../../attachments/types.ts";
+import type { Attachments } from "../../attachments/create-attachments.ts";
+import type { EvidencePort } from "../ovitrap-check/types.ts";
 import type {
   ChecklistCatalog,
   Gate,
@@ -8,7 +11,6 @@ import type {
   MapPreparation,
   MapPreparationSource,
   OpenShiftDraft,
-  PhotoCapturePort,
   RecoveryDraft,
 } from "./domain.ts";
 import type { ShiftOpenStore, StoredShift } from "./store.ts";
@@ -22,7 +24,8 @@ interface ServiceDeps {
   readonly now: () => Date;
   readonly uuid: () => string;
   readonly maps: MapPreparationSource;
-  readonly photos: PhotoCapturePort;
+  /** Native photo acquisition plus the owned-file journal; without it the odometer photo is unavailable. */
+  readonly evidence?: { readonly port: EvidencePort; readonly attachments: Attachments };
   readonly refreshCatalog?: () => Promise<void>;
   readonly refreshOpenShift?: () => Promise<void>;
   /** Runs after the opening is saved on the phone (starts the courier track). */
@@ -31,6 +34,8 @@ interface ServiceDeps {
 export interface ShiftSnapshot extends StoredShift {
   readonly recoveryInput?: Pick<RecoveryDraft, "odometer" | "note">;
   readonly recoveryShift?: OpenShiftSnapshot | null;
+  /** Values of the recovery close left in `error`: a retry resends exactly these, so they cannot be edited. */
+  readonly recoveryParked?: Pick<RecoveryDraft, "odometer" | "note"> | null;
   readonly locallyClosedAt?: string | null;
   readonly catalog: ChecklistCatalog | null;
   readonly map: MapPreparation | null;
@@ -158,7 +163,19 @@ export class ShiftOpenService {
     const state = await store.readGateFacts();
     const lastOdometer =
       state.draft === null ? null : await store.lastOdometer(state.draft.motorcycle_code);
-    return guardedSnapshot(state, lastOdometer);
+    const guarded = guardedSnapshot(state, lastOdometer);
+    const parked = state.recoveryShift
+      ? await store.parkedRecoveryClose(state.recoveryShift.shift_id)
+      : null;
+    if (parked === null) return guarded;
+    const { odometer_km: km, note } = parked.envelope.payload as {
+      odometer_km: number;
+      note?: string;
+    };
+    return {
+      ...guarded,
+      snapshot: { ...guarded.snapshot, recoveryParked: { odometer: String(km), note: note ?? "" } },
+    };
   }
   start(): Promise<ShiftSnapshot> {
     return this.#write(async () => {
@@ -185,12 +202,38 @@ export class ShiftOpenService {
       return this.read();
     });
   }
+  /**
+   * The server reports another open shift while the phone keeps a sent opening A (#393): archive A
+   * and yield the slot so B can be recovered. A's events stay in the outbox; a pending, rejected or
+   * closed opening has its own path and is refused here.
+   */
+  supersede(): Promise<ShiftSnapshot> {
+    return this.#write(async () => {
+      const { snapshot, guard } = await this.#readWithRecovery();
+      const { draft, opening, recoveryShift } = snapshot;
+      if (!draft || !recoveryShift || opening?.status !== "sent" || snapshot.locallyClosedAt)
+        throw new Error("No sent opening can be superseded.");
+      const { store } = this.#deps;
+      await store.supersedeOpening(guard, {
+        eventId: opening.envelope.id,
+        draft,
+        serverShiftId: recoveryShift.shift_id,
+        next: await this.#newDraft(),
+        at: this.#deps.now().toISOString(),
+      });
+      if ((await store.read()).opening !== null)
+        throw new Error("The local opening changed before it could be superseded.");
+      for (const listener of this.#listeners) listener();
+      return this.read();
+    });
+  }
   updateRecovery(
     patch: Partial<Pick<RecoveryDraft, "odometer" | "note">> & Pick<RecoveryDraft, "shiftId">,
   ): Promise<ShiftSnapshot> {
     return this.#write(async () => {
       const { snapshot, recoveryGuard } = await this.#readWithRecovery();
       const { draft, recoveryShift } = recoveryTarget(snapshot, patch.shiftId);
+      if (snapshot.recoveryParked) return snapshot; // The parked close resends its original values.
       const previous = draft.recovery?.shiftId === recoveryShift.shift_id ? draft.recovery : null;
       await this.#deps.store.saveRecoveryDraft(
         {
@@ -317,18 +360,33 @@ export class ShiftOpenService {
       return this.read();
     });
   }
-  capturePhoto(): Promise<string> {
-    return this.#write(async () => {
-      const photo = await this.#deps.photos.capture();
-      if (photo.status !== "captured") return photo.status;
-      const { draft, opening } = await this.#deps.store.read();
-      if (draft === null || opening !== null) return "cancelled";
-      await this.#deps.store.saveDraft({
-        ...draft,
-        photoRefs: [...draft.photoRefs, photo.fileRef],
+  /**
+   * The camera and file copy run outside the write queue (no lock waits for the courier). The file is
+   * adopted into the owner-bound journal first; only then is its UUID appended to the unopened draft,
+   * and only if the same draft and motorcycle still hold the slot.
+   */
+  async capturePhoto(signal: AbortSignal): Promise<"captured" | "cancelled" | "unavailable"> {
+    const { evidence, store } = this.#deps;
+    const { draft, opening } = await store.read();
+    if (!evidence) return "unavailable";
+    if (draft === null || opening !== null) return "cancelled";
+    const context = store.photoContext(draft);
+    try {
+      const photo = await evidence.attachments.capture.capture(evidence.port, {
+        draftId: draft.openingEventId,
+        signal,
+        assertCurrent: async () => {
+          if (!(await store.hasDraftContext(draft))) throw new EvidenceError("stale_context");
+        },
+        guard: context,
       });
+      if (photo === null) return "cancelled";
+      await this.#write(() => store.addPhoto(draft, photo.id, photo.authority));
       return "captured";
-    });
+    } catch (error) {
+      // A stale draft or an aborted request only cancels; anything else (permission, camera) is unavailable.
+      return error instanceof EvidenceError || signal.aborted ? "cancelled" : "unavailable";
+    }
   }
   /** Reconfirm against the new catalog explicitly; old severe evidence is retained until the courier edits it. */
   confirmCatalog(): Promise<ShiftSnapshot> {
@@ -353,12 +411,24 @@ export class ShiftOpenService {
       if (state.gate !== null && state.gate !== "severe")
         throw new Error(`Departure blocked: ${state.gate}`);
       const event = await this.#event(state.draft, state.catalog);
-      await this.#deps.engine.enqueue(
-        event,
-        this.#deps.store.openStatements(state.draft, recoveryOpeningGuard),
-      );
+      await this.#deps.engine.enqueue(event, [
+        ...this.#deps.store.openStatements(state.draft, recoveryOpeningGuard),
+        ...(await this.#photoBindings(state.draft)),
+      ]);
       void this.#deps.onOpened?.();
       return this.read();
+    });
+  }
+  /** Enrolls exactly the declared files with this event in the same transaction; a missing file fails the whole Save. */
+  async #photoBindings(draft: OpenShiftDraft): Promise<readonly SqlStatement[]> {
+    const evidenceIds = photoIds(draft);
+    if (evidenceIds.length === 0) return [];
+    const attachments = this.#deps.evidence?.attachments;
+    if (!attachments) throw new Error("Odometer photos require the evidence journal.");
+    return attachments.store.bindingStatements({
+      eventId: draft.openingEventId,
+      evidenceIds,
+      fence: await attachments.session.capture(),
     });
   }
   async #event(
@@ -380,6 +450,7 @@ export class ShiftOpenService {
         motorcycle_code: draft.motorcycle_code.trim(),
         odometer_km: Number(draft.odometer_km),
         checks: draft.checks,
+        ...(photoIds(draft).length ? { evidence_ids: photoIds(draft) } : {}),
         ...(draft.note.trim() ? { note: draft.note.trim() } : {}),
       },
     };

@@ -68,7 +68,6 @@ async function harness() {
     now: () => FIXED_NOW,
     uuid: () => `11111111-1111-4111-8111-${String(++sequence).padStart(12, "0")}`,
     maps: { prepare: () => Promise.reject(new Error("Unused map")) },
-    photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
   });
   await service.start();
   await service.update({ motorcycle_code: "M-03" });
@@ -221,11 +220,15 @@ void test("an errored recovery close retries the same immutable close instead of
     { id: unrelated.id, action: "failPermanent", lastError: "Other error" },
   ]);
   assert.equal((await local.service.read()).gate, "recover");
+  const parked = await local.service.read();
+  assert.deepEqual(parked.recoveryParked, { odometer: "12500", note: "" });
+  // An edit while the close is parked is ignored: the retry resends the original values.
   await local.service.updateRecovery({
     shiftId: SERVER_SHIFT.shift_id,
     odometer: "12900",
     note: "Later edit",
   });
+  assert.equal((await local.service.read()).draft?.recovery?.odometer, "12500");
   await local.db.runAtomically([
     {
       sql: "CREATE TRIGGER fail_boundary BEFORE UPDATE ON kv WHEN NEW.key='shift_recovery_boundary' BEGIN SELECT RAISE(ABORT,'Storage failed'); END",
@@ -253,4 +256,121 @@ void test("an errored recovery close retries the same immutable close instead of
   };
   assert.equal(boundary.closedAt, close.envelope.device_time);
   assert.equal((await local.service.read()).recoveryShift, null);
+});
+
+async function sentOpening(local: Awaited<ReturnType<typeof harness>>) {
+  const opened = await local.service.open();
+  assert.ok(opened.opening);
+  await local.outbox.claimPending(10);
+  await local.outbox.settle([{ id: opened.opening.envelope.id, action: "accept" }]);
+  await local.project(SERVER_SHIFT);
+  return opened.opening;
+}
+
+void test("superseding a sent opening keeps its history and unsent work, then recovers the server shift", async () => {
+  const local = await harness();
+  const opening = await sentOpening(local);
+  const unsent = makeEnvelope({ shift_id: opening.envelope.shift_id });
+  await local.outbox.enqueue(unsent);
+  const blocked = await local.service.read();
+  assert.equal(homeNext(blocked), "blocked");
+  const next = await local.service.supersede();
+  assert.equal(next.opening, null);
+  assert.equal(homeNext(next), "recover");
+  const [archive] = await local.db.query("SELECT * FROM shift_superseded");
+  assert.ok(archive);
+  assert.equal(archive.opening_event_id, opening.envelope.id);
+  assert.equal(archive.server_shift_id, SERVER_SHIFT.shift_id);
+  assert.equal((JSON.parse(String(archive.draft)) as { odometer_km: string }).odometer_km, "12480");
+  const rows = await local.db.query("SELECT id, local_status FROM outbox_event ORDER BY seq");
+  assert.deepEqual(
+    rows.map((row) => [row.id, row.local_status]),
+    [
+      [opening.envelope.id, "sent"],
+      [unsent.id, "pending"],
+    ],
+  );
+  await local.service.updateRecovery({ shiftId: SERVER_SHIFT.shift_id, odometer: "12500" });
+  await local.service.recover();
+  await local.service.update({ motorcycle_code: "M-03" });
+  await local.service.update({ checks: [{ item: "brakes", result: "ok" }], odometer_km: "12500" });
+  const reopened = await local.service.open();
+  assert.ok(reopened.opening);
+  assert.notEqual(reopened.opening.envelope.id, opening.envelope.id);
+  assert.equal(homeNext(reopened), "route");
+});
+
+void test("a pending, closed or already superseded opening is never superseded", async () => {
+  const pending = await harness();
+  await pending.service.open();
+  await pending.project(SERVER_SHIFT);
+  await assert.rejects(pending.service.supersede(), /No sent opening/);
+  await assert.rejects(
+    pending.db.runAtomically([
+      {
+        sql: "INSERT INTO shift_superseded VALUES((SELECT id FROM outbox_event LIMIT 1),'{}',?,?)",
+        params: [SERVER_SHIFT.shift_id, "x"],
+      },
+    ]),
+    /only a sent, unclosed opening/,
+  );
+  const closed = await harness();
+  await sentOpening(closed);
+  const closing = closingFor(closed);
+  await closing.start();
+  await closing.update({ odometer: "12490" });
+  await closing.close();
+  await assert.rejects(closed.service.supersede(), /No sent opening/);
+  const twice = await harness();
+  await sentOpening(twice);
+  await twice.service.supersede();
+  await assert.rejects(twice.service.supersede(), /No sent opening/);
+  assert.equal((await twice.db.query("SELECT 1 FROM shift_superseded")).length, 1);
+});
+
+void test("a local close of A that lands after the read wins the race: nothing is archived", async () => {
+  const local = await harness();
+  const opening = await sentOpening(local);
+  const { guard } = await local.service.readWithGuard();
+  const stale = await local.service.read();
+  const closing = closingFor(local);
+  await closing.start();
+  await closing.update({ odometer: "12490" });
+  await closing.close();
+  const draft = stale.draft as NonNullable<typeof stale.draft>;
+  await local.store.supersedeOpening(guard, {
+    eventId: opening.envelope.id,
+    draft,
+    serverShiftId: SERVER_SHIFT.shift_id,
+    next: draft,
+    at: FIXED_NOW.toISOString(),
+  });
+  assert.equal((await local.db.query("SELECT 1 FROM shift_superseded")).length, 0);
+  assert.equal((await local.store.read()).opening?.envelope.id, opening.envelope.id);
+});
+
+void test("a restart in the middle of superseding rolls back whole and a new instance can retry", async () => {
+  const local = await harness();
+  const opening = await sentOpening(local);
+  await local.db.runAtomically([
+    {
+      sql: "CREATE TRIGGER fail_slot BEFORE UPDATE ON shift_open_state BEGIN SELECT RAISE(ABORT,'Storage failed'); END",
+    },
+  ]);
+  await assert.rejects(local.service.supersede(), /Storage failed/);
+  assert.equal((await local.db.query("SELECT 1 FROM shift_superseded")).length, 0);
+  assert.equal((await local.store.read()).opening?.envelope.id, opening.envelope.id);
+  await local.db.runAtomically([{ sql: "DROP TRIGGER fail_slot" }]);
+  const restarted = new ShiftOpenService({
+    store: new ShiftOpenStore(local.db),
+    engine: {} as never, // supersede() never touches the engine
+    now: () => FIXED_NOW,
+    uuid: () => "44444444-4444-4444-8444-444444444444",
+    maps: { prepare: () => Promise.reject(new Error("Unused map")) },
+  });
+  const after = await restarted.supersede();
+  assert.equal(after.opening, null);
+  assert.equal(after.draft?.clientShiftId, "44444444-4444-4444-8444-444444444444");
+  assert.equal((await local.db.query("SELECT 1 FROM shift_superseded")).length, 1);
+  assert.equal((await restarted.read()).recoveryShift?.shift_id, SERVER_SHIFT.shift_id);
 });

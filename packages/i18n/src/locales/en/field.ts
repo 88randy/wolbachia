@@ -280,6 +280,10 @@ export const field = {
   "field.open.recoveryGate": "Close the previous shift before opening a new one.",
   "field.open.recoveryBlocked":
     "You have an open shift ({code}, {motorcycle}, {date}). First close the previous shift with “Close day”.",
+  "field.open.recoverySuperseded":
+    "The server has another open shift ({code}, {motorcycle}, {date}). Your earlier opening stays in the history. Recover the server shift to continue.",
+  "field.open.recoverySupersede": "Recover shift",
+  "field.open.recoveryParked": "The close failed. Retrying sends these same values.",
   "field.open.deliverySent": "Sent to the office.",
   "field.open.faultMinor": "Minor fault: I can go out",
   "field.open.faultSevere": "Serious fault: the motorcycle must not go out",

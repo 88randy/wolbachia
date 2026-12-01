@@ -819,7 +819,6 @@ async function publicationShift(
     now: () => NOW,
     uuid: () => (ids++ ? "99999999-9999-4999-8999-999999999999" : makeDraft().shiftId),
     maps: { prepare: () => Promise.resolve(UNAVAILABLE_MAP) },
-    photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
   });
   const beforeStart = await shift.read();
   assert.equal(beforeStart.draft, null);
