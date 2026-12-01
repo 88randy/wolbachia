@@ -1,11 +1,12 @@
 import type { Schemas } from "@wolbachia/api-client";
 import { screen, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { createFakeApi, makeMe } from "../../test/fake-api";
 import { pinToday } from "../../test/pin-today";
 import { renderApp } from "../../test/render-app";
 
 pinToday();
+afterEach(() => vi.restoreAllMocks());
 
 const LINKS = {
   dashboard: "operations",
@@ -204,6 +205,54 @@ test("W56 only offers the metrics the profile may read", async () => {
     "metric=prevalence",
   );
 });
+
+test.each([
+  {
+    metric: "fuel_litres_per_km",
+    current: operations().figures.fuel_litres_per_km,
+    expected: "0.0312",
+  },
+  {
+    metric: "coverage",
+    current: figure({ value: 12.345, unit: "percent", numerator: 12345, denominator: 100000 }),
+    expected: "12.3 %",
+  },
+])(
+  "W56 keeps $metric precision equal in its chart label and table",
+  async ({ metric, current, expected }) => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 640, 76),
+    );
+    const api = createFakeApi({
+      "GET /api/v1/me/": OPERATIONS_ME,
+      "GET /api/v1/dashboards/compare/": Response.json({
+        ...comparison([
+          comparisonRow({
+            id: "c1",
+            quadrant_id: null,
+            quadrant_code: null,
+            figure: current,
+          }),
+        ]),
+        metric,
+        group_by: "center",
+      }),
+    });
+    await renderApp({
+      path: `/dashboards/comparison?metric=${metric}&group_by=center`,
+      fetch: api.fetch,
+      language: "en",
+    });
+    const table = await screen.findByRole("table", { name: /by center/ });
+    expect(within(table).getByRole("link", { name: expected })).toBeDefined();
+    const chart = screen.getByRole("img", { name: /by center/ });
+    expect(
+      await within(chart).findAllByText(
+        (_, node) => node?.textContent.replace(/\s/g, "") === expected.replace(/\s/g, ""),
+      ),
+    ).not.toHaveLength(0);
+  },
+);
 
 test("the source page reads the figure list in dashboard mode and refuses unknown sources", async () => {
   const api = createFakeApi({

@@ -12,7 +12,7 @@ export function useFigureFormat() {
       value === null
         ? "—"
         : new Intl.NumberFormat(language, { maximumFractionDigits: digits }).format(value);
-    const value = (figure: Figure) => {
+    const value = (figure: Pick<Figure, "value" | "unit">) => {
       const text = number(figure.value, DIGITS[figure.unit] ?? 0);
       if (figure.value === null) return text;
       return figure.unit === "percent" ? `${text} %` : text;
