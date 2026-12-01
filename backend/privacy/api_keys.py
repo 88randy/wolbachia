@@ -10,9 +10,11 @@ import hashlib
 import hmac
 import secrets
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
+from math import ceil
 from uuid import UUID
 
+from django.conf import settings
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.http import Http404
@@ -24,7 +26,7 @@ from core.void_reason import validate_void_reason
 from geography.models import Quadrant
 from organizations.models import Center, Organization
 from privacy.models import ApiKey, ApiKeyEvent
-from privacy.portal import PORTAL_INDICATORS
+from privacy.portal import PORTAL_INDICATORS, portal_settings
 
 TOKEN_PREFIX = "cq_live_"  # noqa: S105 -- public label of the token, not a secret
 MAX_RATE_LIMIT_PER_DAY = 1_000_000
@@ -35,9 +37,13 @@ _DUMMY_DIGEST = hashlib.sha256(b"no-such-key").hexdigest()
 class ApiKeyRefused(Exception):  # noqa: N818 -- a refusal answer, not an error condition
     """The key cannot be used. `code` is machine readable: never shown to the caller as text."""
 
-    def __init__(self, code: str) -> None:
+    def __init__(
+        self, code: str, key: ApiKey | None = None, retry_after: int | None = None
+    ) -> None:
         super().__init__(code)
         self.code = code
+        self.key = key
+        self.retry_after = retry_after
 
 
 @dataclass(frozen=True)
@@ -149,15 +155,20 @@ def authenticate_api_key(token: str, endpoint: str, now: datetime | None = None)
     expected = key.secret_digest if key is not None else _DUMMY_DIGEST
     matches = hmac.compare_digest(_digest(secret), expected)
     if key is None or not matches:
-        raise ApiKeyRefused("invalid_key")
+        raise ApiKeyRefused("invalid_key", key)
     if key.revoked_at is not None:
-        raise ApiKeyRefused("revoked_key")
+        raise ApiKeyRefused("revoked_key", key)
     if not key.valid_from <= moment < key.valid_until:
-        raise ApiKeyRefused("key_not_valid_now")
+        raise ApiKeyRefused("key_not_valid_now", key)
     if endpoint not in key.endpoints:
-        raise ApiKeyRefused("endpoint_not_allowed")
+        raise ApiKeyRefused("endpoint_not_allowed", key)
+    if not settings.INSTITUTION_ALLOW_DISABLED_PORTAL and portal_settings(key.organization) is None:
+        raise ApiKeyRefused("portal_disabled", key)
     if not _within_rate_limit(key, moment):
-        raise ApiKeyRefused("rate_limited")
+        tomorrow = (moment.astimezone(UTC) + timedelta(days=1)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        raise ApiKeyRefused("rate_limited", key, max(1, ceil((tomorrow - moment).total_seconds())))
     return key
 
 

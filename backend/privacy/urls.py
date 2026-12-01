@@ -3,6 +3,7 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
+from privacy.institution_views import InstitutionIndicatorView
 from privacy.views import (
     ApiKeyViewSet,
     ArcoRequestViewSet,
@@ -26,6 +27,11 @@ router.register("portal-settings", PortalSettingsViewSet, basename="portal-setti
 router.register("api-keys", ApiKeyViewSet, basename="api-key")
 
 urlpatterns = [
+    path(
+        "institution/<slug:indicator>/",
+        InstitutionIndicatorView.as_view(),
+        name="institution-indicator",
+    ),
     path("portal/<slug:org_slug>/", PortalHomeView.as_view(), name="portal-home"),
     path(
         "portal/<slug:org_slug>/releases-by-week/",

@@ -13,6 +13,21 @@ effective, nonvoid, eligible laboratory counts, as W53 does. See
 [the shared policy and configurable assumptions](portal-privacy.md) for the
 canonical matrix, cross-route margins and independent-QA exclusions.
 
+## Institutional aggregate API (#440)
+
+`GET /api/v1/institution/<indicator>/` accepts only W66
+`Authorization: Bearer cq_live_<prefix>.<secret>`. The key determines the
+organization, center and optional quadrant. Its endpoint allowlist and current
+validity/revocation are checked on every request before its daily quota moves.
+There is no session/cookie fallback or caller-selected organization. Responses
+reuse the portal's `values`/`rows`/`areas`, cutoff and suppression-policy version;
+all responses are private and no-store. Refusals use machine codes:
+401 `invalid_key`, `revoked_key`, `key_not_valid_now`; 403
+`endpoint_not_allowed`; 429 `rate_limited` with `Retry-After`.
+`INSTITUTION_ALLOW_DISABLED_PORTAL` defaults to true; when false, an inactive
+organization or disabled portal returns 401 `portal_disabled` without spending
+quota. See [W71 request/response examples and audit semantics](institution-api.md).
+
 ## Operations and comparison figures (B-26, #122 partial delivery)
 
 `GET /api/v1/dashboards/operations/` requires `analytics.operations.read`.

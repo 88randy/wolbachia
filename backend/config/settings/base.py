@@ -126,6 +126,7 @@ PORTAL_SUPPRESSION_POLICY_VERSION = env(
 if not PORTAL_SUPPRESSION_POLICY_VERSION.strip():
     raise ImproperlyConfigured("PORTAL_SUPPRESSION_POLICY_VERSION must not be blank.")
 PORTAL_EXCLUDE_OPEN_BLIND_COUNTS = env.bool("PORTAL_EXCLUDE_OPEN_BLIND_COUNTS", default=True)
+INSTITUTION_ALLOW_DISABLED_PORTAL = env.bool("INSTITUTION_ALLOW_DISABLED_PORTAL", default=True)
 
 # Authentication (#4). Token lifetimes, grace windows and lockout thresholds are global (the
 # organization is unknown before login), env-configurable defaults [PENDING client].

@@ -52,3 +52,30 @@ cutoffs are withheld with hidden release cells as well. Empty datasets have
 no suppressed cell; an uncounted denominator yields null positivity with
 `suppressed: false`, never an invented zero percent. All routes reuse the same
 mask, including scoped API-key reads; a narrower key cannot undo suppression.
+
+## Institutional reads (#440)
+
+`GET /api/v1/institution/<indicator>/` consumes W66 keys through its own DRF
+bearer authenticator, with no session/cookie fallback. The key's organization,
+center and optional quadrant filter every aggregate through `PortalScope`;
+the organization-wide disclosure mask remains authoritative. All six existing
+indicators share their public payload contracts and responses are private,
+`no-store`. Each request rechecks revocation, validity, endpoint and UTC daily
+quota, with `Retry-After` for quota exhaustion.
+
+**[ASSUMPTION]** `INSTITUTION_ALLOW_DISABLED_PORTAL` defaults to true, preserving
+institutional reads when the public portal is disabled or the organization is
+inactive; false requires both public activation checks. No indicator or
+write capability is added. W71 API request/response examples and errors are
+documented in [institution-api.md](../../docs/institution-api.md).
+
+Every call appends exactly one `used`/`refused` `ApiKeyEvent`. A valid or
+recognized key retains its real tenant; an unknown/malformed/missing credential
+has no truthful key or tenant, so only anonymous `refused` events may have both
+references null and no author. This necessary extension goes beyond the
+issue's assumed kind-only migration; checks and a same-tenant insert guard
+prevent fake associations. Tokens and digests never enter the audit detail or
+application logs. Metadata migration 0004 uses local lock timeout 2s and
+NOT VALID checks; 0005 validates separately without holding the metadata lock.
+Reversal refuses retained access facts. Tests cover scope, refusals, audit
+consistency, secret nondisclosure and the shared suppression boundary.
