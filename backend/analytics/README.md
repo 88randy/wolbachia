@@ -15,9 +15,14 @@ Labels invalid under both return `400 validation_error` on `week`; foreign or in
 center/quadrant filters return `404`. Both dimensions intersect. Page numbers start
 at 1; page size is at most 200 and otherwise uses the standard API default.
 
-The response contains `cutoff`, `week`, `partial_week`, `bands`, `totals` and
+The response contains `cutoff`, `week`, `partial_week`, `bands`, `totals`, `previous_totals` and
 `blocks`. `blocks` is `{count,next,previous,results}` ordered by block code and UUID,
 with only the requested page loaded. Totals cover the entire filtered week.
+`previous_totals` uses the same metrics and area filters for the preceding epi week;
+it is null when that week has no effective visible reading cohort. Measured zero
+counts remain zero, while an unavailable average remains null. ISO/MMWR year
+boundaries follow the convention used to resolve the selected week. Both weeks
+apply the same visibility rules and publish their numeric disclosures together.
 Each block includes `block_id`, `block_code`, `quadrant_id`, `quadrant_code` and
 the same laboratory aggregate fields as totals:
 
@@ -29,7 +34,7 @@ the same laboratory aggregate fields as totals:
 | `excluded` | Effective present paddles with retained `is_index_excluded` provenance. These do not enter the average, even if counted in the laboratory. |
 | `missing_count` | Other effective present paddles without a current laboratory count, including rejected or voided results. |
 | `eggs_per_counted` | `{value,numerator,denominator,reason}`. Reuses the existing laboratory average: eggs/counts, rounded to one decimal. A zero denominator returns `value:null, reason:"zero_denominator"`. |
-| `link_filters` | Totals retain `week` and the selected `center`/`quadrant`; blocks retain `block` UUID and `week`. |
+| `link_filters` | Totals and blocks retain `week` and the selected `center`/`quadrant`. Human codes belong in browser routes; internal block UUIDs are not navigation parameters. |
 
 The population uses effective field sources whose retained `epi_week` equals the
 requested label, exactly as `/readings/` and `/egg-counts/` do. Changes to the
@@ -68,24 +73,24 @@ numeric egg counts. Navigation uses human codes; internal IDs serve API lookups.
 ## Focused verification
 
 From the repository root with an already provisioned isolated project
-`wolbachia-38b`, PostgreSQL on a verified free port (55670 in this run):
+`wolbachia-38c`, PostgreSQL on a verified free port (55760 in this run):
 
 ```powershell
 $env:DJANGO_READ_DOT_ENV_FILE = "false"
 $env:DJANGO_SETTINGS_MODULE = "config.settings.test"
-$env:DATABASE_URL = "postgres://wolbachia:wolbachia@127.0.0.1:55670/wolbachia"
+$env:DATABASE_URL = "postgres://wolbachia:wolbachia@127.0.0.1:55760/wolbachia"
 $env:REDIS_URL = "redis://127.0.0.1:6379/0"
 uv run --directory backend --frozen python -m pytest tests/test_analytics_entomology_38.py tests/test_analytics_dashboards.py --reuse-db --durations=10
 ```
 
 The focused tests cover laboratory rather than field arithmetic, lagged/missing/
 voided exclusions, block links and pagination with query counts independent of
-returned page rows, null averages, exact analytics scope, blind visibility and
+returned page rows after warming both requests, previous-week cohorts and calendar
+rollovers, null averages, exact analytics scope, blind visibility and
 durable numeric disclosure, local ISO/MMWR defaults and retained source weeks
 after organization calendar changes.
-The W53 suite contains 12 cases and reuses fixtures from `tests/conftest.py`.
-Together with the seven existing dashboard cases, the focused run covers 19 tests.
+The W53 suite reuses fixtures from `tests/conftest.py`.
 The backend's default pytest `testpaths = ["tests"]` discovers both suites without
 changing test discovery or CI configuration. Test settings use an in-memory cache;
 no Redis service is needed. Finish by removing the isolated stack and volume with
-`docker compose -p wolbachia-38b -f backend/compose.yaml down -v`.
+`docker compose -p wolbachia-38c -f backend/compose.yaml down -v`.

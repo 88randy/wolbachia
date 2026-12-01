@@ -37,7 +37,7 @@ class W53DashboardViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
             page = self.paginate_queryset(dashboard.blocks)
             paginator = cast(StandardPagination, self.paginator)
             blocks = paginator.get_paginated_response(
-                [block_projection(row, filters.week) for row in page or []]
+                [block_projection(row, filters) for row in page or []]
             ).data
             body = W53DashboardSerializer(
                 {
@@ -46,6 +46,7 @@ class W53DashboardViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
                     "partial_week": filters.partial_week,
                     "bands": [],
                     "totals": dashboard.totals,
+                    "previous_totals": dashboard.previous_totals,
                     "blocks": blocks,
                 }
             ).data

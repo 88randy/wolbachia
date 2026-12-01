@@ -13,7 +13,8 @@ export const READING_ID = "53000000-0000-4000-8000-000000000003";
 export const BAG_CODE = "B-4471";
 export const LAB_COUNT = 512;
 const BAG_ID = "53000000-0000-4000-8000-000000000004";
-const QUADRANT_ID = "53000000-0000-4000-8000-000000000005";
+export const QUADRANT_ID = "53000000-0000-4000-8000-000000000005";
+export const CENTER_ID = "53000000-0000-4000-8000-000000000007";
 const COUNT_ID = "53000000-0000-4000-8000-000000000006";
 
 const pageOf = <T>(results: T[]) => ({
@@ -38,6 +39,12 @@ const DASHBOARD: Schemas["W53Dashboard"] = {
   partial_week: true,
   bands: [],
   totals,
+  previous_totals: {
+    ...totals,
+    eggs: 500,
+    eggs_per_counted: { value: 500, numerator: 500, denominator: 1, reason: null },
+    link_filters: { week: "2026-W45" },
+  },
   blocks: pageOf([
     {
       ...totals,
@@ -45,7 +52,7 @@ const DASHBOARD: Schemas["W53Dashboard"] = {
       block_code: BLOCK_CODE,
       quadrant_id: QUADRANT_ID,
       quadrant_code: "C-07",
-      link_filters: { block: BLOCK_ID, week: WEEK },
+      link_filters: { week: WEEK },
     },
   ]),
 };
@@ -110,7 +117,7 @@ const COUNT: Schemas["LabCount"] = {
   bag_id: BAG_ID,
   bag_code: BAG_CODE,
   value: LAB_COUNT,
-  ordinal: 1,
+  ordinal: 2,
   viable_eggs: null,
   total_examined: null,
   viability_percent: null,
@@ -125,6 +132,13 @@ const COUNT: Schemas["LabCount"] = {
   voided: false,
   expected_revision: 1,
   is_current: true,
+};
+const ORIGINAL_COUNT: Schemas["LabCount"] = {
+  ...COUNT,
+  id: "53000000-0000-4000-8000-000000000008",
+  value: 530,
+  ordinal: 1,
+  is_current: false,
 };
 
 function matchesFilters(url: URL, filters: Record<string, string>): boolean {
@@ -150,7 +164,7 @@ function replyDrilldown(route: Route, url: URL) {
   }
   if (url.pathname === "/api/v1/egg-counts/") {
     const matches = matchesFilters(url, { code: BAG_CODE, week: WEEK, point: POINT_ID });
-    return route.fulfill({ json: pageOf(matches ? [COUNT] : []) });
+    return route.fulfill({ json: pageOf(matches ? [ORIGINAL_COUNT, COUNT] : []) });
   }
   return route.fallback();
 }

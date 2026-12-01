@@ -19,7 +19,7 @@ export function W53BlockTable({ blocks }: { blocks: readonly W53Block[] }) {
   return (
     <table className="w-full caption-bottom text-sm">
       <caption className="sr-only">{t("analytics.w53.blocksTitle")}</caption>
-      <TableHeader className="sticky top-0 bg-surface-muted">
+      <TableHeader className="sticky top-0 z-10 bg-surface-muted [&_th]:font-mono [&_th]:text-xs [&_th]:tracking-wider [&_th]:text-ink-2 [&_th]:uppercase">
         <TableRow>
           {HEADERS.map((header, index) => (
             <TableHead

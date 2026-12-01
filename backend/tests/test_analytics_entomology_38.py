@@ -1,6 +1,6 @@
 """W53: laboratory arithmetic, honest drill-down and numeric visibility."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -62,6 +62,7 @@ def test_lab_arithmetic_exclusions_and_human_block_links(api_client, monkeypatch
     assert response.status_code == 200
     body = response.json()
     assert body["bands"] == []
+    assert body["previous_totals"] is None
     assert body["totals"] == {
         "counted": 2,
         "positive": 1,
@@ -80,10 +81,7 @@ def test_lab_arithmetic_exclusions_and_human_block_links(api_client, monkeypatch
     row = by_code[positive.reading.ovitrap.sampling_point.block.code]
     assert (row["counted"], row["positive"], row["eggs"]) == (1, 1, 6)
     assert row["quadrant_code"] == context.field.point.block.quadrant.code
-    assert row["link_filters"] == {
-        "block": str(positive.reading.ovitrap.sampling_point.block_id),
-        "week": "2026-W06",
-    }
+    assert row["link_filters"] == {"week": "2026-W06"}
     assert by_code[zero.reading.ovitrap.sampling_point.block.code]["positive"] == 0
     missing = next(row for row in by_code.values() if row["missing_count"] == 1)
     assert missing["eggs_per_counted"] == {
@@ -99,21 +97,61 @@ def test_block_paging_keeps_full_filtered_totals(api_client, monkeypatch):
     context = lab_context(monkeypatch)
     count_bag(context, "W53-PAGE-A", 4)
     count_bag(context, "W53-PAGE-B", 8)
+    for index in range(4):
+        count_bag(context, f"W53-PAGE-EXTRA-{index}", 6)
     authenticate(api_client, context, monkeypatch)
+    api_client.get(URL, {"week": "2026-W06", "page_size": 1})
+    api_client.get(URL, {"week": "2026-W06", "page_size": 6})
 
     with CaptureQueriesContext(connection) as one_block_queries:
         first = api_client.get(URL, {"week": "2026-W06", "page_size": 1}).json()
     second = api_client.get(first["blocks"]["next"]).json()
     with CaptureQueriesContext(connection) as several_block_queries:
-        full_page = api_client.get(URL, {"week": "2026-W06", "page_size": 2}).json()
+        full_page = api_client.get(URL, {"week": "2026-W06", "page_size": 6}).json()
 
-    assert first["blocks"]["count"] == 2
+    assert first["blocks"]["count"] == 6
     assert len(first["blocks"]["results"]) == len(second["blocks"]["results"]) == 1
     assert first["blocks"]["results"][0]["block_id"] != second["blocks"]["results"][0]["block_id"]
     assert first["totals"] == second["totals"]
     assert first["totals"]["eggs_per_counted"]["value"] == 6.0
-    assert len(full_page["blocks"]["results"]) == 2
-    assert len(several_block_queries) <= len(one_block_queries)
+    assert len(full_page["blocks"]["results"]) == 6
+    assert len(several_block_queries) == len(one_block_queries)
+
+
+@pytest.mark.django_db
+def test_previous_week_totals_preserve_zero_counts_exclusions_and_area(api_client, monkeypatch):
+    context = lab_context(monkeypatch)
+    current = count_bag(context, "W53-CURRENT", 10)
+    monkeypatch.setattr("tests.ovitrap_support.CAPTURED", AT - timedelta(weeks=1, hours=1))
+    count_bag(context, "W53-PREVIOUS-POSITIVE", 4)
+    count_bag(context, "W53-PREVIOUS-ZERO", 0)
+    count_bag(context, "W53-PREVIOUS-EXCLUDED", 99, is_lagged=True)
+    capture_bag(context, "W53-PREVIOUS-MISSING", new_source=True)
+    quadrant = current.reading.ovitrap.sampling_point.block.quadrant
+    _other, context.field.point = make_point(
+        context.actor.organization,
+        make_center(context.actor.organization, "W53-PREVIOUS-OTHER"),
+        "W53-PREVIOUS-OTHER",
+    )
+    count_bag(context, "W53-PREVIOUS-OUTSIDE", 900)
+    authenticate(api_client, context, monkeypatch)
+
+    body = api_client.get(URL, {"week": "2026-W06", "quadrant": str(quadrant.pk)}).json()
+
+    assert body["totals"]["eggs"] == 10
+    assert body["previous_totals"] == {
+        "counted": 2,
+        "positive": 1,
+        "eggs": 4,
+        "excluded": 1,
+        "missing_count": 1,
+        "eggs_per_counted": {"value": 2.0, "numerator": 4, "denominator": 2, "reason": None},
+        "link_filters": {"week": "2026-W05", "quadrant": str(quadrant.pk)},
+    }
+    assert body["blocks"]["results"][0]["link_filters"] == {
+        "week": "2026-W06",
+        "quadrant": str(quadrant.pk),
+    }
 
 
 @pytest.mark.django_db
@@ -130,12 +168,14 @@ def test_blind_counts_are_absent_before_aggregation_and_disclosures_are_durable(
 
     assert hidden["blocks"]["count"] == 0
     assert hidden["totals"]["counted"] == hidden["totals"]["missing_count"] == 0
+    assert api_client.get(URL, {"week": "2026-W07"}).json()["previous_totals"] is None
     assert not LabNumericDisclosure.objects.filter(created_by=blind.user).exists()
     reader = actor_with_codes(context, make_member, (READ,))
     api_client.force_authenticate(reader.user)
-    assert api_client.get(URL, {"week": "2026-W06"}).json()["totals"]["eggs"] == 12
+    assert api_client.get(URL, {"week": "2026-W07"}).json()["previous_totals"]["eggs"] == 12
     count = EggCountAttempt.objects.get()
     assert LabNumericDisclosure.objects.filter(created_by=reader.user, count=count).exists()
+    assert api_client.get(URL, {"week": "2026-W06"}).json()["totals"]["eggs"] == 12
     profile = Profile.objects.get(memberships__user=reader.user)
     profile.permission_codes.append("recount.create")
     profile.save(update_fields=["permission_codes"])
@@ -193,6 +233,7 @@ def test_empty_week_has_explicit_null_average_and_private_response(
     assert response.status_code == 200
     assert response["Cache-Control"] == "private, no-store"
     assert response.json()["partial_week"] is False
+    assert response.json()["previous_totals"] is None
     assert response.json()["blocks"] == {
         "count": 0,
         "next": None,
@@ -271,3 +312,23 @@ def test_nonexistent_epi_week_is_rejected():
     with pytest.raises(FieldValidationError) as failure:
         parse_w53_filters({"week": "2024-W53"}, organization, datetime(2026, 1, 5, tzinfo=UTC))
     assert failure.value.fields == {"week": [{"code": "invalid_epi_week", "params": {}}]}
+
+
+@pytest.mark.parametrize(
+    ("convention", "requested", "expected"),
+    [
+        ("iso", "2026-W01", "2025-W52"),
+        ("mmwr", "2027-W01", "2026-W52"),
+        ("mmwr", "2026-W01", "2025-W53"),
+        ("iso", "2025-W53", "2025-W52"),
+    ],
+)
+def test_previous_epi_week_rolls_over_using_the_selected_convention(
+    convention, requested, expected
+):
+    from analytics.entomology_selectors import _previous_filters, parse_w53_filters
+
+    organization = SimpleNamespace(timezone="America/Mexico_City", epi_week=convention)
+    filters = parse_w53_filters({"week": requested}, organization, AT)
+
+    assert _previous_filters(filters).week == expected

@@ -76,12 +76,27 @@ export function drillCountsOptions(scope: DrillScope, filters: CountFilters) {
   return orgScopedQueryOptions(scope.identity, {
     key: ["entomology", "counts", filters],
     keepPlaceholder: false,
-    queryFn: async ({ signal }) =>
-      unwrap(
+    queryFn: async ({ signal }) => {
+      const answer = unwrap(
         await scope.client.GET("/api/v1/egg-counts/", {
-          params: { query: { ...filters, include_voided: false, page_size: DRILL_PAGE_SIZE } },
+          params: {
+            query: {
+              ...filters,
+              include_voided: false,
+              ordering: "-created_at",
+              page_size: DRILL_PAGE_SIZE,
+            },
+          },
           signal,
         }),
-      ),
+      );
+      // The lab API orders history by time; highlight the current result within this page.
+      return {
+        ...answer,
+        results: [...answer.results].sort(
+          (first, second) => Number(Boolean(second.is_current)) - Number(Boolean(first.is_current)),
+        ),
+      };
+    },
   });
 }

@@ -29,6 +29,7 @@ function dashboard(overrides: Record<string, unknown> = {}) {
     partial_week: true,
     bands: [],
     totals,
+    previous_totals: null,
     blocks: {
       count: 1,
       next: null,
@@ -40,7 +41,7 @@ function dashboard(overrides: Record<string, unknown> = {}) {
           block_code: "M-38",
           quadrant_id: BLOCK,
           quadrant_code: "Q-38",
-          link_filters: { block: BLOCK, week: "2026-W46" },
+          link_filters: { week: "2026-W46" },
         },
       ],
     },
@@ -89,9 +90,10 @@ async function openDashboard(
 
 test("W53 requests the organization's current epi week and exposes real lab totals", async () => {
   const { api } = await openDashboard();
-  expect((await screen.findByRole("textbox", { name: "Epi week" })).getAttribute("value")).toBe(
-    "2026-W46",
-  );
+  const week = await screen.findByRole("group", { name: "Epi week" });
+  expect(week.textContent).toContain("2026-W46");
+  expect(week.textContent).toContain("Nov 9");
+  expect(week.textContent).toContain("15, 2026");
   const summary = await screen.findByRole("list", { name: "Laboratory summary" });
   expect(
     within(summary)
@@ -101,7 +103,10 @@ test("W53 requests the organization's current epi week and exposes real lab tota
   expect(
     api.requests.find(({ path }) => path.startsWith("/api/v1/dashboards/entomology/"))?.path,
   ).toContain("week=2026-W46");
-  expect(screen.getByText("Partial week")).toBeDefined();
+  expect(
+    screen.getByText(/Partial week · closes Sunday, Nov 15; figures may change\./),
+  ).toBeDefined();
+  expect(within(summary).getAllByText("— vs previous epi week")).toHaveLength(6);
   expect(screen.queryByText(/field count/i)).toBeNull();
 });
 
@@ -142,11 +147,11 @@ test("the keyboard table exposes every block figure as a drill-down link", async
   const row = within(table).getAllByRole("row")[1];
   if (row === undefined) throw new Error("The block row was not rendered");
   const links = within(row).getAllByRole("link");
-  expect(links).toHaveLength(7);
+  expect(links).toHaveLength(5);
   for (const link of links) {
     expect(link.getAttribute("href")).toContain("/dashboards/entomology/blocks/M-38");
     expect(link.getAttribute("href")).toContain("week=2026-W46");
-    expect(link.getAttribute("href")).toContain(`block=${BLOCK}`);
+    expect(link.getAttribute("href")).not.toContain("block=");
   }
 });
 
@@ -184,29 +189,28 @@ test("a zero denominator remains unavailable with its reason, including the empt
   ).toBeDefined();
   const summary = screen.getByRole("list", { name: "Laboratory summary" });
   expect(within(summary).getByRole("link", { name: /Eggs per counted paddle.*—/ })).toBeDefined();
-  expect(screen.queryByText("Partial week")).toBeNull();
+  expect(screen.queryByText(/Partial week/)).toBeNull();
 });
 
 test("changing the visible week resets server paging and Back restores the earlier cohort", async () => {
   const { api, app } = await openDashboard({ path: "/dashboards/entomology?week=2026-W45&page=2" });
-  const input = await screen.findByRole("textbox", { name: "Epi week" });
-  await userEvent.clear(input);
-  await userEvent.type(input, "2026-W44");
-  await userEvent.click(screen.getByRole("button", { name: "Apply week" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Previous week" }));
   expect(app.router.state.location.search).toEqual({ week: "2026-W44" });
   await screen.findByRole("list", { name: "Laboratory summary" });
   expect(
     api.requests.some(({ path }) => path.includes("week=2026-W44") && path.includes("page=1")),
   ).toBe(true);
   app.router.history.back();
-  await screen.findByDisplayValue("2026-W45");
+  await waitFor(() => {
+    expect(screen.getByRole("group", { name: "Epi week" }).textContent).toContain("2026-W45");
+  });
   expect(app.router.state.location.search).toEqual({ week: "2026-W45", page: "2" });
 });
 
 test("record permissions hide drill-down links while retaining authorized aggregates", async () => {
   const { api } = await openDashboard({ permissions: ["analytics.entomology.read"] });
   const summary = await screen.findByRole("list", { name: "Laboratory summary" });
-  expect(within(summary).getAllByRole("link")).toHaveLength(6);
+  expect(within(summary).getAllByRole("link")).toHaveLength(4);
   expect(screen.queryByRole("link", { name: /M-38/ })).toBeNull();
   expect(screen.getByText("The required record permission is unavailable.")).toBeDefined();
   expect(screen.queryByRole("combobox", { name: "Quadrant" })).toBeNull();
@@ -215,4 +219,31 @@ test("record permissions hide drill-down links while retaining authorized aggreg
     false,
   );
   expect(api.requests.some(({ path }) => path.startsWith("/api/v1/centers/"))).toBe(false);
+});
+
+test("each KPI compares the same previous epi week, preserving real zero and signed changes", async () => {
+  await openDashboard({
+    response: dashboard({
+      previous_totals: {
+        ...totals,
+        counted: 1,
+        positive: 2,
+        eggs: 30,
+        excluded: 1,
+        missing_count: 0,
+        eggs_per_counted: ratio(15),
+        link_filters: { week: "2026-W45" },
+      },
+    }),
+  });
+  const summary = await screen.findByRole("list", { name: "Laboratory summary" });
+  const rows = within(summary).getAllByRole("listitem");
+  ["+1", "-1", "-6", "+0", "+1", "-3"].forEach((delta, index) => {
+    expect(rows[index]?.textContent).toContain(`${delta} vs previous epi week`);
+  });
+  for (const label of ["Excluded readings", "Without lab count"]) {
+    const card = within(summary).getByText(label).closest("li");
+    expect(card).not.toBeNull();
+    if (card) expect(within(card).queryByRole("link")).toBeNull();
+  }
 });

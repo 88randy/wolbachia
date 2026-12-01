@@ -18596,6 +18596,15 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["W53Block"][];
         };
+        W53Counts: {
+            counted: number;
+            positive: number;
+            eggs: number;
+            excluded: number;
+            missing_count: number;
+            eggs_per_counted: components["schemas"]["W53Metric"];
+            link_filters: components["schemas"]["W53LinkFilters"];
+        };
         W53Dashboard: {
             /** Format: date-time */
             cutoff: string;
@@ -18604,13 +18613,12 @@ export interface components {
             bands: {
                 [key: string]: unknown;
             }[];
-            totals: components["schemas"]["W53Totals"];
+            totals: components["schemas"]["W53Counts"];
+            previous_totals: components["schemas"]["W53Counts"] | null;
             blocks: components["schemas"]["W53BlockPage"];
         };
         W53LinkFilters: {
             week: string;
-            /** Format: uuid */
-            block?: string;
             /** Format: uuid */
             center?: string;
             /** Format: uuid */
@@ -18628,15 +18636,6 @@ export interface components {
          * @enum {string}
          */
         W53MetricReasonEnum: "zero_denominator";
-        W53Totals: {
-            counted: number;
-            positive: number;
-            eggs: number;
-            excluded: number;
-            missing_count: number;
-            eggs_per_counted: components["schemas"]["W53Metric"];
-            link_filters: components["schemas"]["W53LinkFilters"];
-        };
         WebLoginResponse: {
             me: components["schemas"]["Me"];
             /** Format: date-time */

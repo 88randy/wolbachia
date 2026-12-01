@@ -1,6 +1,6 @@
 """Weekly laboratory observations inside one exact analytics grant and blind-QA boundary."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -28,6 +28,7 @@ class W53Filters:
     week: str
     area: DashboardFilters
     partial_week: bool
+    convention: str
 
     def links(self) -> dict[str, str]:
         links = {"week": self.week}
@@ -42,16 +43,17 @@ def parse_w53_filters(
 ) -> W53Filters:
     today = local_today(organization.timezone, now)
     week = values.get("week") or epi_week_label(today, organization.epi_week)
-    start = _week_start(week, organization.epi_week)
+    start, convention = _week_start(week, organization.epi_week)
     last = start + timedelta(days=DAYS_PER_WEEK - 1)
     return W53Filters(
         week=week,
         area=DashboardFilters(start, last, "week", values.get("center"), values.get("quadrant")),
         partial_week=today <= last,
+        convention=convention,
     )
 
 
-def _week_start(week: str, convention: str) -> date:
+def _week_start(week: str, convention: str) -> tuple[date, str]:
     alternate = "mmwr" if convention == "iso" else "iso"
     for candidate in (convention, alternate):
         try:
@@ -59,10 +61,22 @@ def _week_start(week: str, convention: str) -> date:
             start = epi_week_start(date(year, 1, 4), candidate) + timedelta(weeks=number - 1)
             last = start + timedelta(days=DAYS_PER_WEEK - 1)
             if epi_week_label(start, candidate) == week == epi_week_label(last, candidate):
-                return start
+                return start, candidate
         except (ValueError, OverflowError):
             continue
     raise FieldValidationError("week", "invalid_epi_week")
+
+
+def _previous_filters(filters: W53Filters) -> W53Filters:
+    start = filters.area.date_from - timedelta(weeks=1)
+    return replace(
+        filters,
+        week=epi_week_label(start, filters.convention),
+        area=replace(
+            filters.area, date_from=start, date_to=filters.area.date_from - timedelta(days=1)
+        ),
+        partial_week=False,
+    )
 
 
 def _visible_readings(actor: UploadActor, filters: W53Filters) -> QuerySet[Any]:
@@ -117,6 +131,7 @@ def metrics(row: dict[str, Any]) -> dict[str, Any]:
 @dataclass(frozen=True)
 class W53ReadModel:
     totals: dict[str, Any]
+    previous_totals: dict[str, Any] | None
     blocks: QuerySet[Any]
     counts: QuerySet[EggCountAttempt]
 
@@ -125,7 +140,24 @@ def weekly_entomology(member: Membership, filters: W53Filters) -> W53ReadModel:
     validate_scope_filters(member, effective_scope(member), ENTOMOLOGY_READ, filters.area)
     actor = UploadActor(member.user, member.organization)
     readings = _visible_readings(actor, filters)
-    blocks = (
+    previous_filters = _previous_filters(filters)
+    previous = _visible_readings(actor, previous_filters)
+    counts = EggCountAttempt.objects.filter(
+        organization=member.organization,
+    ).filter(
+        Q(pk__in=readings.filter(is_index_excluded=False).values("selected_count"))
+        | Q(pk__in=previous.filter(is_index_excluded=False).values("selected_count"))
+    )
+    return W53ReadModel(
+        totals={**metrics(readings.aggregate(**_aggregates())), "link_filters": filters.links()},
+        previous_totals=_previous_totals(previous, previous_filters),
+        blocks=_block_rows(readings),
+        counts=counts,
+    )
+
+
+def _block_rows(readings: QuerySet[Any]) -> QuerySet[Any]:
+    return (
         readings.order_by()
         .values(
             block_id=F(f"{BLOCK}_id"),
@@ -136,16 +168,14 @@ def weekly_entomology(member: Membership, filters: W53Filters) -> W53ReadModel:
         .annotate(**_aggregates())
         .order_by("block_code", "block_id")
     )
-    counts = EggCountAttempt.objects.filter(
-        organization=member.organization,
-        pk__in=readings.filter(is_index_excluded=False).values("selected_count"),
-    )
-    return W53ReadModel(
-        totals={**metrics(readings.aggregate(**_aggregates())), "link_filters": filters.links()},
-        blocks=blocks,
-        counts=counts,
-    )
 
 
-def block_projection(row: dict[str, Any], week: str) -> dict[str, Any]:
-    return {**metrics(row), "link_filters": {"block": row["block_id"], "week": week}}
+def _previous_totals(readings: QuerySet[Any], filters: W53Filters) -> dict[str, Any] | None:
+    row = readings.aggregate(source_count=Count("pk"), **_aggregates())
+    if row.pop("source_count") == 0:
+        return None
+    return {**metrics(row), "link_filters": filters.links()}
+
+
+def block_projection(row: dict[str, Any], filters: W53Filters) -> dict[str, Any]:
+    return {**metrics(row), "link_filters": filters.links()}

@@ -41,6 +41,7 @@ describe("W53 drill-down filters", () => {
     expect(api.requests[0]?.path).toContain("page=2");
     expect(api.requests[1]?.path).toContain("code=B-4471");
     expect(api.requests[1]?.path).toContain("week=2026-W46");
+    expect(api.requests[1]?.path).toContain("ordering=-created_at");
     expect(api.requests[1]?.path).not.toContain("other-center");
   });
 });

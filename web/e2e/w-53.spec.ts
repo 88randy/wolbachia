@@ -13,9 +13,11 @@ import {
 import {
   BAG_CODE,
   BLOCK_CODE,
+  CENTER_ID,
   CLOCK,
   LAB_COUNT,
   POINT_CODE,
+  QUADRANT_ID,
   READING_ID,
   WEEK,
   mockEntomologyJourney,
@@ -30,15 +32,17 @@ async function openDashboard(
   {
     theme = "light",
     language = "en",
+    path = DASHBOARD_PATH,
   }: {
     theme?: (typeof THEMES)[number];
     language?: (typeof LANGUAGES)[number];
+    path?: string;
   } = {},
 ) {
   await rememberPreferences(page, theme, language);
   await page.clock.install({ time: new Date(CLOCK) });
   await mockEntomologyJourney(page);
-  await page.goto(DASHBOARD_PATH);
+  await page.goto(path);
   await expect(
     page.getByRole("list", {
       name: messages[language]["analytics.w53.summary"],
@@ -49,7 +53,8 @@ async function openDashboard(
 test("R8: four links reach B-4471 and its laboratory count without a field count", async ({
   page,
 }) => {
-  await openDashboard(page);
+  const origin = `${DASHBOARD_PATH}&center=${CENTER_ID}&quadrant=${QUADRANT_ID}&page=2&view=table`;
+  await openDashboard(page, { path: origin });
   await page.getByRole("link", { name: new RegExp(`${BLOCK_CODE}.*${String(LAB_COUNT)}`) }).click();
   const point = page.getByRole("link", { name: POINT_CODE, exact: true });
   await expect(point).toBeVisible();
@@ -62,23 +67,37 @@ test("R8: four links reach B-4471 and its laboratory count without a field count
 
   await reading.click();
   await expect(page).toHaveURL(new RegExp(`reading=${READING_ID}`));
+  await expect(
+    page.getByRole("heading", { level: 1, name: `Reading · ${POINT_CODE}`, exact: true }),
+  ).toBeVisible();
   const bag = page.getByRole("link", { name: new RegExp(BAG_CODE) });
   await expect(bag).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText(/field count|conteo de campo/i);
 
   await bag.click();
+  await expect(page).toHaveURL(/\/dashboards\/entomology\/counts\?/);
   await expect(page.getByRole("heading", { name: `Bag ${BAG_CODE}`, exact: true })).toBeVisible();
   const counts = page.getByRole("table");
   await expect(counts.getByRole("columnheader", { name: "Lab count", exact: true })).toBeVisible();
   await expect(counts.getByRole("cell", { name: String(LAB_COUNT), exact: true })).toBeVisible();
+  const firstCount = counts.getByRole("row").nth(1);
+  await expect(firstCount).toContainText(String(LAB_COUNT));
+  await expect(firstCount).toContainText("Current");
+  await expect(counts.getByRole("row").nth(2)).toContainText("Not current");
+  const breadcrumb = page.getByRole("navigation", { name: "Drill-down path" });
+  await expect(breadcrumb).toContainText(BLOCK_CODE);
+  await expect(breadcrumb).toContainText(POINT_CODE);
+  await expect(breadcrumb).toContainText(BAG_CODE);
   await expect(page.getByRole("main")).not.toContainText(/field count|conteo de campo/i);
+  await page.getByRole("link", { name: "Back to entomology", exact: true }).click();
+  await expect(page).toHaveURL(origin);
 });
 
 for (const theme of THEMES) {
   for (const language of LANGUAGES) {
     test(`W53 chart and keyboard table: ${theme}, ${language}, desktop and 320 px expanded text`, async ({
       page,
-    }) => {
+    }, testInfo) => {
       await openDashboard(page, { theme, language });
       const tableToggle = page.getByRole("button", {
         name: messages[language]["analytics.chart.showTable"],
@@ -101,6 +120,14 @@ for (const theme of THEMES) {
       await expect(metric).toBeFocused();
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
+        const tops = await page
+          .getByRole("list", { name: messages[language]["analytics.w53.summary"] })
+          .getByRole("listitem")
+          .evaluateAll((cards) =>
+            cards.map((card) => Math.round(card.getBoundingClientRect().top)),
+          );
+        expect(tops).toHaveLength(6);
+        expect(new Set(tops).size).toBe(1);
         await expectNoHorizontalScroll(page);
         await expectNoAxeViolations(page);
         if (language === "es-MX") {
@@ -111,11 +138,12 @@ for (const theme of THEMES) {
               element.scrollLeft = 0;
             });
           });
-          const screenshot = new URL(
-            `../../docs/screenshots/38-w53-${theme}-${String(width)}.png`,
-            import.meta.url,
-          );
-          await page.screenshot({ path: fileURLToPath(screenshot), fullPage: true });
+          const filename = `38-w53-${theme}-${String(width)}.png`;
+          const path =
+            process.env["E2E_SCREENSHOTS"] === "1"
+              ? fileURLToPath(new URL(`../../docs/screenshots/${filename}`, import.meta.url))
+              : testInfo.outputPath(filename);
+          await page.screenshot({ path, fullPage: true });
         }
       }
       await page.setViewportSize({ width: 320, height: 900 });

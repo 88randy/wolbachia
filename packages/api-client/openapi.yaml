@@ -45053,6 +45053,36 @@ components:
       - next
       - previous
       - results
+    W53Counts:
+      type: object
+      properties:
+        counted:
+          type: integer
+          minimum: 0
+        positive:
+          type: integer
+          minimum: 0
+        eggs:
+          type: integer
+          minimum: 0
+        excluded:
+          type: integer
+          minimum: 0
+        missing_count:
+          type: integer
+          minimum: 0
+        eggs_per_counted:
+          $ref: '#/components/schemas/W53Metric'
+        link_filters:
+          $ref: '#/components/schemas/W53LinkFilters'
+      required:
+      - counted
+      - eggs
+      - eggs_per_counted
+      - excluded
+      - link_filters
+      - missing_count
+      - positive
     W53Dashboard:
       type: object
       properties:
@@ -45069,7 +45099,11 @@ components:
             type: object
             additionalProperties: {}
         totals:
-          $ref: '#/components/schemas/W53Totals'
+          $ref: '#/components/schemas/W53Counts'
+        previous_totals:
+          allOf:
+          - $ref: '#/components/schemas/W53Counts'
+          nullable: true
         blocks:
           $ref: '#/components/schemas/W53BlockPage'
       required:
@@ -45077,6 +45111,7 @@ components:
       - blocks
       - cutoff
       - partial_week
+      - previous_totals
       - totals
       - week
     W53LinkFilters:
@@ -45084,9 +45119,6 @@ components:
       properties:
         week:
           type: string
-        block:
-          type: string
-          format: uuid
         center:
           type: string
           format: uuid
@@ -45123,36 +45155,6 @@ components:
       - zero_denominator
       type: string
       description: '* `zero_denominator` - zero_denominator'
-    W53Totals:
-      type: object
-      properties:
-        counted:
-          type: integer
-          minimum: 0
-        positive:
-          type: integer
-          minimum: 0
-        eggs:
-          type: integer
-          minimum: 0
-        excluded:
-          type: integer
-          minimum: 0
-        missing_count:
-          type: integer
-          minimum: 0
-        eggs_per_counted:
-          $ref: '#/components/schemas/W53Metric'
-        link_filters:
-          $ref: '#/components/schemas/W53LinkFilters'
-      required:
-      - counted
-      - eggs
-      - eggs_per_counted
-      - excluded
-      - link_filters
-      - missing_count
-      - positive
     WebLoginResponse:
       type: object
       properties:

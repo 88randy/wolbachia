@@ -65,7 +65,7 @@ export const dashboardsRoutes = [
     "reading.read",
     "quadrant.read",
   ]),
-  entomologyDrillRoute("/dashboards/entomology/readings", W53CountsPage, ["egg_count.read"]),
+  entomologyDrillRoute("/dashboards/entomology/counts", W53CountsPage, ["egg_count.read"]),
   dashboardRoute(
     "/dashboards/operations",
     OPERATIONS_READ,

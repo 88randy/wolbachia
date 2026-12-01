@@ -1,7 +1,8 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useCan } from "../session/use-can";
 import type { W53Block, W53Dashboard } from "./w53-query";
+import { drillOriginSearch } from "./drilldown-search";
 
 interface W53FigureLinkProps {
   block?: W53Block;
@@ -13,12 +14,13 @@ interface W53FigureLinkProps {
 /** Links carry server-provided filters; record permissions gate the destination. */
 export function W53FigureLink({ block, totals, children, className }: W53FigureLinkProps) {
   const can = useCan();
+  const search = useSearch({ strict: false });
   if (block?.block_code && can("reading.read") && can("quadrant.read")) {
     return (
       <Link
         to="/dashboards/entomology/blocks/$blockCode"
         params={{ blockCode: block.block_code }}
-        search={block.link_filters}
+        search={drillOriginSearch({ ...block.link_filters, ...search }, block.link_filters.week)}
         className={className}
       >
         {children}

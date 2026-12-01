@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useSearch } from "@tanstack/react-router";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import { DataTable } from "../data-table/DataTable";
@@ -8,10 +9,11 @@ import { useTableUrlState } from "../data-table/use-table-url-state";
 import { DRILL_PAGE_SIZE, drillPointsOptions } from "./drilldown-query";
 import type { DrillScope } from "./drilldown-query";
 import { DRILL_TABLE } from "./drilldown-table";
+import { drillOriginSearch, DRILL_URL_SCOPE } from "./drilldown-search";
 
 function pointColumns(
   block: Schemas["Block"],
-  week: string,
+  search: Record<string, string>,
 ): DataTableColumn<Schemas["SamplingPoint"]>[] {
   return [
     {
@@ -21,7 +23,7 @@ function pointColumns(
       link: (point) => ({
         to: "/dashboards/entomology/blocks/$blockCode",
         params: { blockCode: block.code },
-        search: { week, block: block.id, point: point.code },
+        search: { ...search, point: point.code },
       }),
     },
   ];
@@ -37,14 +39,15 @@ export function DrillPoints({
   week: string;
 }) {
   const { t } = useTranslation();
-  const controller = useTableUrlState(DRILL_TABLE);
+  const search = useSearch({ strict: false });
+  const controller = useTableUrlState(DRILL_TABLE, DRILL_URL_SCOPE);
   const query = useQuery(
     drillPointsOptions(scope, { block: block.id, page: controller.state.page }),
   );
   return (
     <DataTable
       caption={t("analytics.w53.pointsTitle", { block: block.code })}
-      columns={pointColumns(block, week)}
+      columns={pointColumns(block, drillOriginSearch(search, week))}
       getRowId={(point) => point.id}
       controller={controller}
       data={pageTableData(query, controller.state.page, DRILL_PAGE_SIZE)}

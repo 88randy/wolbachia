@@ -20,7 +20,7 @@ export function W53Results({ query, filters, change }: ReturnType<typeof useW53P
       {query.isFetching && <Refreshing />}
       {query.isError && <ErrorState message={t("analytics.state.loadError")} onRetry={retry} />}
       <W53WeekNotes dashboard={query.data} />
-      <W53Summary totals={query.data.totals} />
+      <W53Summary totals={query.data.totals} previous={query.data.previous_totals} />
       <W53BlocksCard
         blocks={query.data.blocks}
         page={filters.page}

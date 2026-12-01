@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { useLanguage } from "../i18n/use-language";
+import { W53BlockFigure } from "./W53BlockFigure";
 import { W53FigureLink } from "./W53FigureLink";
 import { W53MetricValue } from "./W53MetricValue";
 import type { W53Block } from "./w53-query";
@@ -8,9 +8,7 @@ import type { W53Block } from "./w53-query";
 const FIELDS = ["counted", "positive", "eggs", "excluded", "missing_count"] as const;
 
 export function W53BlockRow({ block }: { block: W53Block }) {
-  const { language } = useLanguage();
   const { t } = useTranslation();
-  const number = new Intl.NumberFormat(language);
   return (
     <TableRow>
       <TableCell className="sticky left-0 bg-surface">
@@ -20,9 +18,7 @@ export function W53BlockRow({ block }: { block: W53Block }) {
       </TableCell>
       {FIELDS.map((field) => (
         <TableCell key={field} className="text-right tabular-nums">
-          <W53FigureLink block={block} className="text-action underline">
-            {number.format(block[field])}
-          </W53FigureLink>
+          <W53BlockFigure block={block} field={field} />
         </TableCell>
       ))}
       <TableCell className="text-right tabular-nums">

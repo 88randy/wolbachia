@@ -4,23 +4,15 @@ import { useApiClient } from "../api/ApiClientProvider";
 import { useOrganizationTimeZone } from "../format/use-time-zone";
 import { useMe } from "../session/use-me";
 import { useSessionIdentity } from "../session/use-session-identity";
-import { localToday } from "./dashboard-filters";
 import { drillBlockOptions, drillPointsOptions } from "./drilldown-query";
-import { epiWeekOf } from "./epi-week";
+import { currentW53Week } from "./w53-state";
 
 /** Use the organization's convention even at UTC/year boundaries. */
 export function useDrillWeek() {
   const search = useSearch({ strict: false });
   const organization = useMe().organization;
   const timeZone = useOrganizationTimeZone();
-  const current = epiWeekOf(
-    localToday(timeZone),
-    organization?.epi_week === "iso" ? "iso" : "mmwr",
-  );
-  const fallback = current
-    ? `${String(current.year)}-W${String(current.week).padStart(2, "0")}`
-    : "";
-  return search["week"] ?? fallback;
+  return search["week"] ?? currentW53Week(timeZone, organization?.epi_week ?? "iso");
 }
 
 /** Resolve route identities in order; dependent queries never consume an earlier route's rows. */

@@ -9,7 +9,11 @@ export function W53BlockPage() {
   const context = useDrillContext();
   return (
     <DrillFrame
-      title={t("analytics.w53.pointsTitle", { block: context.blockCode })}
+      title={
+        context.reading
+          ? t("analytics.w53.readingTitle", { point: context.pointCode })
+          : t("analytics.w53.pointsTitle", { block: context.blockCode })
+      }
       week={context.week}
     >
       <W53BlockContent context={context} />

@@ -24,7 +24,6 @@ class W53MetricSerializer(serializers.Serializer[Any]):
 
 class W53LinkFiltersSerializer(serializers.Serializer[Any]):
     week = serializers.CharField()
-    block = serializers.UUIDField(required=False)
     center = serializers.UUIDField(required=False)
     quadrant = serializers.UUIDField(required=False)
 
@@ -37,10 +36,6 @@ class W53CountsSerializer(serializers.Serializer[Any]):
     missing_count = serializers.IntegerField(min_value=0)
     eggs_per_counted = W53MetricSerializer()
     link_filters = W53LinkFiltersSerializer()
-
-
-class W53TotalsSerializer(W53CountsSerializer):
-    pass
 
 
 class W53BlockSerializer(W53CountsSerializer):
@@ -62,5 +57,6 @@ class W53DashboardSerializer(serializers.Serializer[Any]):
     week = serializers.CharField()
     partial_week = serializers.BooleanField()
     bands = serializers.ListField(child=serializers.DictField())
-    totals = W53TotalsSerializer()
+    totals = W53CountsSerializer()
+    previous_totals = W53CountsSerializer(allow_null=True)
     blocks = W53BlockPageSerializer()

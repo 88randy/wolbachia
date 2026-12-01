@@ -11,9 +11,14 @@ the capture's retained `epi_week`, exactly like the existing reading/count lists
 changing the organization's calendar settings never rebuckets historical rows.
 Explicit week labels valid under either supported convention remain queryable.
 
-The response contains `cutoff`, `week`, `partial_week`, `bands`, `totals` and
+The response contains `cutoff`, `week`, `partial_week`, `bands`, `totals`, `previous_totals` and
 `blocks:{count,next,previous,results}`. Each block has its real human code and
-`link_filters:{block,week}`. Totals carry their selected week/area filters.
+`link_filters:{week,center?,quadrant?}`. Totals carry the same selected week/area filters.
+`previous_totals` uses the preceding epi week with the same scope and exclusion
+rules; it is `null` when that week has no effective visible paddle readings.
+Measured zeros remain zero; an unavailable average remains `null`. Both weeks'
+numeric disclosures use the existing laboratory publication boundary, with
+queries bounded independently of the number of blocks.
 Laboratory observations are `counted`, `positive` (current lab value > 0), `eggs`,
 `excluded` and `missing_count`. The existing lab average `eggs_per_counted`
 includes `value`, `numerator`, `denominator` and `reason`; denominator zero returns
@@ -23,7 +28,9 @@ the existing durable disclosure. See [analytics](../backend/analytics/README.md)
 
 `bands` is empty because the current organization configuration has no reviewed
 entomology-band contract. No design sample becomes a scientific default. This
-projection adds no ICP/IRP/Breteau or pending pupae/IPP/ICPP computation. The
+projection delivers no biological indices: ICP, IRP and Breteau require larval-survey
+sources, which ovitrap readings do not supply; the IPO formula remains pending.
+No pending pupae/IPP/ICPP computation is introduced. The
 original `/analytics/entomology/` contract remains available to existing clients.
 Existing paged block, point, reading and laboratory-count endpoints own the
 drill-down; record permissions are rechecked independently at every stage.
