@@ -7,6 +7,7 @@ import { StepQuestion } from "../field-ui/StepQuestion.tsx";
 import { OdometerPhotoButton } from "./OdometerPhotoButton.tsx";
 import { OpenFrame } from "./OpenFrame.tsx";
 import { ShiftField } from "./ShiftField.tsx";
+import { photoIds } from "./domain.ts";
 import type { M04Model } from "./use-m-04.ts";
 
 const WHOLE_NUMBER = /^\d+$/;
@@ -20,7 +21,7 @@ export function P6Screen({ model }: { readonly model: M04Model }) {
     Boolean(model.state?.catalog?.items.some((item) => item.requires_photo)) ||
     draft.checks.some((check) => check.result === "minor");
   const isReady =
-    WHOLE_NUMBER.test(draft.odometer_km) && (!needsPhoto || draft.photoRefs.length > 0);
+    WHOLE_NUMBER.test(draft.odometer_km) && (!needsPhoto || photoIds(draft).length > 0);
   const last = model.state?.lastOdometer ?? null;
   return (
     <OpenFrame
@@ -40,7 +41,7 @@ export function P6Screen({ model }: { readonly model: M04Model }) {
     >
       <StepQuestion title={t("field.open.odometerQuestion")} hint={t("field.open.odometerHint")} />
       <OdometerPhotoButton model={model} />
-      {needsPhoto && draft.photoRefs.length === 0 ? (
+      {needsPhoto && photoIds(draft).length === 0 ? (
         <InfoNotice tone="warning" message={t("field.open.photoRequired")} />
       ) : null}
       <ShiftField

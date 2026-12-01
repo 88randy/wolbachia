@@ -1,6 +1,9 @@
 import type { FieldEventEnvelope, OutboxEvent } from "../../outbox/outbox-event.ts";
 import type { SyncEngine } from "../../sync/sync-engine.ts";
-import { departureGate, UNAVAILABLE_MAP } from "./domain.ts";
+import { departureGate, photoIds, UNAVAILABLE_MAP } from "./domain.ts";
+import { EvidenceError } from "../../attachments/types.ts";
+import type { Attachments } from "../../attachments/create-attachments.ts";
+import type { EvidencePort } from "../ovitrap-check/types.ts";
 import type {
   ChecklistCatalog,
   Gate,
@@ -8,7 +11,6 @@ import type {
   MapPreparation,
   MapPreparationSource,
   OpenShiftDraft,
-  PhotoCapturePort,
   RecoveryDraft,
 } from "./domain.ts";
 import type { ShiftOpenStore, StoredShift } from "./store.ts";
@@ -22,7 +24,8 @@ interface ServiceDeps {
   readonly now: () => Date;
   readonly uuid: () => string;
   readonly maps: MapPreparationSource;
-  readonly photos: PhotoCapturePort;
+  /** Native photo acquisition plus the owned-file journal; without it the odometer photo is unavailable. */
+  readonly evidence?: { readonly port: EvidencePort; readonly attachments: Attachments };
   readonly refreshCatalog?: () => Promise<void>;
   readonly refreshOpenShift?: () => Promise<void>;
   /** Runs after the opening is saved on the phone (starts the courier track). */
@@ -357,18 +360,33 @@ export class ShiftOpenService {
       return this.read();
     });
   }
-  capturePhoto(): Promise<string> {
-    return this.#write(async () => {
-      const photo = await this.#deps.photos.capture();
-      if (photo.status !== "captured") return photo.status;
-      const { draft, opening } = await this.#deps.store.read();
-      if (draft === null || opening !== null) return "cancelled";
-      await this.#deps.store.saveDraft({
-        ...draft,
-        photoRefs: [...draft.photoRefs, photo.fileRef],
+  /**
+   * The camera and file copy run outside the write queue (no lock waits for the courier). The file is
+   * adopted into the owner-bound journal first; only then is its UUID appended to the unopened draft,
+   * and only if the same draft and motorcycle still hold the slot.
+   */
+  async capturePhoto(signal: AbortSignal): Promise<"captured" | "cancelled" | "unavailable"> {
+    const { evidence, store } = this.#deps;
+    const { draft, opening } = await store.read();
+    if (!evidence) return "unavailable";
+    if (draft === null || opening !== null) return "cancelled";
+    const context = store.photoContext(draft);
+    try {
+      const photo = await evidence.attachments.capture.capture(evidence.port, {
+        draftId: draft.openingEventId,
+        signal,
+        assertCurrent: async () => {
+          if (!(await store.hasDraftContext(draft))) throw new EvidenceError("stale_context");
+        },
+        guard: context,
       });
+      if (photo === null) return "cancelled";
+      await this.#write(() => store.addPhoto(draft, photo.id, photo.authority));
       return "captured";
-    });
+    } catch (error) {
+      // A stale draft or an aborted request only cancels; anything else (permission, camera) is unavailable.
+      return error instanceof EvidenceError || signal.aborted ? "cancelled" : "unavailable";
+    }
   }
   /** Reconfirm against the new catalog explicitly; old severe evidence is retained until the courier edits it. */
   confirmCatalog(): Promise<ShiftSnapshot> {
@@ -393,12 +411,24 @@ export class ShiftOpenService {
       if (state.gate !== null && state.gate !== "severe")
         throw new Error(`Departure blocked: ${state.gate}`);
       const event = await this.#event(state.draft, state.catalog);
-      await this.#deps.engine.enqueue(
-        event,
-        this.#deps.store.openStatements(state.draft, recoveryOpeningGuard),
-      );
+      await this.#deps.engine.enqueue(event, [
+        ...this.#deps.store.openStatements(state.draft, recoveryOpeningGuard),
+        ...(await this.#photoBindings(state.draft)),
+      ]);
       void this.#deps.onOpened?.();
       return this.read();
+    });
+  }
+  /** Enrolls exactly the declared files with this event in the same transaction; a missing file fails the whole Save. */
+  async #photoBindings(draft: OpenShiftDraft): Promise<readonly SqlStatement[]> {
+    const evidenceIds = photoIds(draft);
+    if (evidenceIds.length === 0) return [];
+    const attachments = this.#deps.evidence?.attachments;
+    if (!attachments) throw new Error("Odometer photos require the evidence journal.");
+    return attachments.store.bindingStatements({
+      eventId: draft.openingEventId,
+      evidenceIds,
+      fence: await attachments.session.capture(),
     });
   }
   async #event(
@@ -420,6 +450,7 @@ export class ShiftOpenService {
         motorcycle_code: draft.motorcycle_code.trim(),
         odometer_km: Number(draft.odometer_km),
         checks: draft.checks,
+        ...(photoIds(draft).length ? { evidence_ids: photoIds(draft) } : {}),
         ...(draft.note.trim() ? { note: draft.note.trim() } : {}),
       },
     };

@@ -68,7 +68,6 @@ async function harness() {
     now: () => FIXED_NOW,
     uuid: () => `11111111-1111-4111-8111-${String(++sequence).padStart(12, "0")}`,
     maps: { prepare: () => Promise.reject(new Error("Unused map")) },
-    photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
   });
   await service.start();
   await service.update({ motorcycle_code: "M-03" });
@@ -368,7 +367,6 @@ void test("a restart in the middle of superseding rolls back whole and a new ins
     now: () => FIXED_NOW,
     uuid: () => "44444444-4444-4444-8444-444444444444",
     maps: { prepare: () => Promise.reject(new Error("Unused map")) },
-    photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
   });
   const after = await restarted.supersede();
   assert.equal(after.opening, null);

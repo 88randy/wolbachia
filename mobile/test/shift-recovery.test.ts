@@ -111,7 +111,6 @@ async function harness(existing?: TestStores, isRestored = false) {
     now: () => FIXED_NOW,
     uuid: () => `11111111-1111-4111-8111-${String(++sequence).padStart(12, "0")}`,
     maps: { prepare: () => Promise.reject(new Error("Unused map")) },
-    photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
     refreshOpenShift: () =>
       hasBootstrapFailure
         ? Promise.reject(new Error("Bootstrap unavailable"))

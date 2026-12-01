@@ -103,8 +103,20 @@ ShiftOpenService/Store opening and public outbox claim→severe_check review at 
 last SQL boundary, with unchanged generation/assignment. It also checks catalog/map
 availability before start. No duplicate gate matrix or manual status SQL is used.
 
-This authorization read does not implement ShiftOpen PhotoCapturePort integration
-([#260](https://github.com/88randy/wolbachia/issues/260)), camera permissions or M09.
-No schema, auth policy, queue, scheduler or event contract changes are introduced.
-Native camera/lifecycle/SQLCipher/API/accessibility qualification remains UNRUN;
+This authorization read does not touch the odometer photo (#260, below). No schema,
+auth policy, queue or scheduler changes are introduced. Native camera/lifecycle/SQLCipher/API/accessibility qualification remains UNRUN;
 see [#253 qualification](../../../../docs/qa/native-photo-253.md).
+
+## Odometer photo as durable evidence (#260)
+
+`createShiftOpen` receives the shared `createNativePhotoAcquisition` port and the owned-file
+journal. `capturePhoto(signal)` runs the camera outside the write queue, adopts the file into the
+owner-bound journal, and only then appends its UUID to `draft.photoRefs` (now evidence UUIDs; old
+camera URIs are ignored by `photoIds`). The append is one SQL UPDATE guarded by the same draft id and
+motorcycle plus the file's capture authority, so a replaced draft or motorcycle cancels the photo.
+`open()` declares `payload.evidence_ids` (backend `ShiftOpenPayloadSerializer`, linked by
+`uploads.linking` like `fuel.load`) and binds exactly those files to the opening event in the same
+transaction as the Save; a missing file fails the whole Save. Without photos the payload is unchanged.
+The opening waits for its files to verify through the existing evidence eligibility rule.
+Tests: `shift-open-photo.test.ts` (real files and SQLite, restart, replaced motorcycle).
+Native camera and live upload remain device qualification.
