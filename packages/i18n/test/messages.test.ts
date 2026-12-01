@@ -312,6 +312,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["mobile.login.throttled", ["minutes"]],
   ["mobile.login.version", ["version"]],
   ["mobile.map.distance", ["value"]],
+  ["mobile.map.distanceKm", ["value"]],
   ["mobile.map.dueDate", ["value"]],
   ["mobile.map.lastCapture", ["value"]],
   ["mobile.map.ovitrap", ["code"]],

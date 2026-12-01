@@ -16,6 +16,11 @@ export function permitStatus(blockedBy: readonly Blocker[]): PermitStatus {
   return "valid";
 }
 
+/** Any status but `valid` stops releases; the zone is then drawn with a dashed outline. */
+export function isBlocked(status: PermitStatus): boolean {
+  return status !== "valid";
+}
+
 export const STATUS_TONE: Record<PermitStatus, Tone> = {
   valid: "success",
   suspended: "critical",

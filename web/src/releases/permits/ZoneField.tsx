@@ -1,6 +1,5 @@
 import { lazy, Suspense, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { readMapSource } from "../../quadrants/geography/map-source";
 import { Button } from "../../ui/Button";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { InlineNotice } from "../../ui/InlineNotice";
@@ -8,19 +7,12 @@ import { parsePolygon } from "./permit-geometry";
 import type { PolygonBody } from "./permit-geometry";
 import { PermitZoneTable } from "./PermitZoneTable";
 import type { usePermitForm } from "./use-permit-form";
+import { useZoneMapSource } from "./use-zone-map-source";
 import { ZoneQuadrantPicker } from "./ZoneQuadrantPicker";
 
 const ZoneDrawMap = lazy(() => import("./ZoneDrawMap"));
 
 type Mode = "draw" | "quadrants";
-
-function useCanDraw() {
-  const source = readMapSource({
-    VITE_MAP_TILES_URL: import.meta.env["VITE_MAP_TILES_URL"],
-    VITE_MAP_ATTRIBUTION: import.meta.env["VITE_MAP_ATTRIBUTION"],
-  });
-  return { source, canDraw: source !== null && typeof WebGL2RenderingContext !== "undefined" };
-}
 
 interface Props {
   form: ReturnType<typeof usePermitForm>;
@@ -33,7 +25,7 @@ interface Props {
 export function ZoneField({ form }: Props) {
   const { t } = useTranslation();
   const id = useId();
-  const { source, canDraw } = useCanDraw();
+  const { source, canDraw } = useZoneMapSource();
   const [mode, setMode] = useState<Mode>(canDraw ? "draw" : "quadrants");
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);

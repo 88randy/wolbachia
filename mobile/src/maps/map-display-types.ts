@@ -9,5 +9,7 @@ export interface MapDisplayProps {
   readonly onDeselect?: () => void;
   readonly fitToPoints?: boolean;
   readonly emptyMessage?: string;
+  readonly bottomPadding?: number;
+  readonly onViewList?: () => void;
   readonly locate?: { readonly onLocate: () => void; readonly center: LngLatPair | null };
 }

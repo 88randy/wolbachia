@@ -38,22 +38,28 @@ void test("P33b shows retained-empty, not-kept, unavailable and loading states d
   matrix.forEach((options) => {
     const { render } = harness(options),
       m = messages[options.locale];
-    const cases: readonly [CalendarMapModel, string | null][] = [
-      [model(), m["mobile.map.noWorkedPoints"]],
-      [model({ isKept: false }), m["mobile.map.dayNotKept"]],
-      [model({ view: { ...view, isHistoryAvailable: false } }), m["mobile.history.unavailable"]],
-      [model({ view: null }), null],
+    const cases: readonly [CalendarMapModel, string | null, "sheet" | "notice" | "loading"][] = [
+      [model(), m["mobile.map.noWorkedPoints"], "sheet"],
+      [model({ isKept: false }), m["mobile.map.dayNotKept"], "notice"],
+      [
+        model({ view: { ...view, isHistoryAvailable: false } }),
+        m["mobile.history.unavailable"],
+        "notice",
+      ],
+      [model({ view: null }), null, "loading"],
     ];
-    for (const [state, label] of cases) {
+    for (const [state, label, presentation] of cases) {
       const nodes = render(
         "mobile/src/features/calendar/CalendarMapContent.tsx",
         "CalendarMapContent",
         { model: state },
       );
-      if (label)
+      if (presentation === "sheet")
+        assert.equal(nodes.find((node) => node.type === "MapBoundary")?.props.emptyMessage, label);
+      else if (label)
         assert.ok(nodes.some((node) => node.type === "Text" && node.props.children === label));
       else assert.ok(nodes.some((node) => node.type === "Skeleton"));
-      if (!state.isKept || state.view?.isHistoryAvailable === false)
+      if (presentation === "notice")
         assert.equal(
           nodes.some((node) => node.type === "MapBoundary"),
           false,

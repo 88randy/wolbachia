@@ -43,7 +43,7 @@ export function MapTrackLine({ lines }: { readonly lines: readonly (readonly Lng
         type="line"
         source={SOURCE}
         layout={{ "line-cap": "round", "line-join": "round" }}
-        paint={{ "line-color": theme.color.status.info.fg, "line-width": 4 }}
+        paint={{ "line-color": theme.color.actionStrong, "line-width": 4 }}
       />
     </GeoJSONSource>
   );

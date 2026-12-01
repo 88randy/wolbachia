@@ -11,6 +11,11 @@ function captureFields(row: DayTask, locale: Locale, translate: Translate) {
   const timing = timingMessage(row, locale);
   return {
     timingLabel: timing ? translate(timing.key, timing.params) : null,
+    timingTone: row.timing?.kind === "future" ? ("info" as const) : ("warning" as const),
+    riskLabel: row.task.risk === "high" ? translate("mobile.day.highRisk") : null,
+    blockLabel: row.task.block_code
+      ? translate("mobile.day.block", { code: row.task.block_code })
+      : null,
     dueDate: row.currentDate === undefined ? row.task.date : row.currentDate,
     ovitrapCode: row.ovitrapCode,
     lastCaptureTime: row.lastCaptureTime,

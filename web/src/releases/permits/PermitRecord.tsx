@@ -14,11 +14,12 @@ import type { Permit } from "./permits-query";
 export function PermitRecord({ permit }: { permit: Permit }) {
   const { t } = useTranslation();
   const version = permit.current_version;
+  const status = permitStatus(permit.blocked_by);
   return (
     <DetailPage
       title={permit.code}
       centerId={permit.center}
-      status={<PermitStatusBadge status={permitStatus(permit.blocked_by)} />}
+      status={<PermitStatusBadge status={status} />}
       actions={<PermitActions permit={permit} />}
       notices={<PermitBlockedBanner blockers={permit.blocked_by} />}
     >
@@ -30,7 +31,7 @@ export function PermitRecord({ permit }: { permit: Permit }) {
       ) : (
         <p>{t("permits.detail.noVersion")}</p>
       )}
-      <PermitZone geometry={version?.geometry} />
+      <PermitZone geometry={version?.geometry} status={status} />
       {permit.suspension && <PermitSuspension suspension={permit.suspension} />}
     </DetailPage>
   );

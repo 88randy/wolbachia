@@ -84,6 +84,16 @@ export const permits = {
   "permits.zone.longitude": "Longitud",
   "permits.zone.latitude": "Latitud",
   "permits.zone.none": "Sin zona registrada.",
+  "permits.zone.invalid":
+    "La zona registrada no es un polígono válido, por eso no se puede dibujar. Revisa la versión del permiso.",
+  "permits.zone.viewLabel": "Mapa de la zona oficial del permiso",
+  "permits.zone.viewHint": "La tabla de abajo lista los mismos vértices.",
+  "permits.zone.recenter": "Centrar en la zona",
+  "permits.zone.viewUnavailable":
+    "El mapa no está disponible por ahora. La tabla de abajo lista los vértices de la zona.",
+  "permits.zone.legendLabel": "Zona del permiso",
+  "permits.zone.legendSolid": "Contorno continuo: vigente",
+  "permits.zone.legendDashed": "Contorno punteado: bloqueado",
   "permits.document.title": "Documento oficial",
   "permits.document.download": "Descargar documento oficial",
   "permits.document.failed": "No pudimos descargar el documento. Inténtalo de nuevo.",

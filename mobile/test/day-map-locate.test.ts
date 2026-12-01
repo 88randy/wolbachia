@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { locateDay } from "../src/features/day/locate-day.ts";
 import { locationMessage } from "../src/features/day/location-presentation.ts";
+import { passiveMapLocationNotice } from "../src/features/day/day-map-location.ts";
 import type { LocationState } from "../src/features/day/location.ts";
 
 function locateHookHarness() {
@@ -35,7 +36,12 @@ function locateHookHarness() {
           },
           useEffect: (effect: () => void) => effects.push(effect),
         };
-      return { locateDay, locationMessage, requestLocationPermission: () => Promise.resolve(true) };
+      return {
+        locateDay,
+        locationMessage,
+        passiveMapLocationNotice,
+        requestLocationPermission: () => Promise.resolve(true),
+      };
     },
   });
   const hook =

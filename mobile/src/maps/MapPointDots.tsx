@@ -11,12 +11,17 @@ const SOURCE = "route-points";
 export function MapPointDots({
   points,
   onSelect,
+  selectedId = null,
 }: {
   readonly points: readonly MapPoint[];
   readonly onSelect?: (id: string) => void;
+  readonly selectedId?: string | null;
 }) {
   const { theme } = useTheme();
-  const data = useMemo(() => mapPointFeatures(points, theme), [points, theme]);
+  const data = useMemo(
+    () => mapPointFeatures(points, theme, selectedId),
+    [points, theme, selectedId],
+  );
   return (
     <GeoJSONSource
       id={SOURCE}

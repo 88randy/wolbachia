@@ -13,7 +13,7 @@ const TRAP: ScannerResource = {
 };
 
 void describe("distance wording", () => {
-  void it("uses meters below a kilometer and whole kilometers above", () => {
+  void it("uses meters nearby and grouped whole kilometers for long distances", () => {
     assert.deepEqual(distanceMessage(350.4, "es-MX"), {
       key: "field.day.distance",
       params: { meters: "350" },

@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import { apiError, makeMe } from "../test/fake-api";
+import { pinToday } from "../test/pin-today";
 import {
   ALLOWED,
   GET,
@@ -20,11 +20,14 @@ import {
   pickDay,
   pickOption,
   menuItem,
+  instant,
+  fill,
 } from "./fleet-test-helpers";
 import { createApiClient } from "@wolbachia/api-client";
 import { createHash } from "node:crypto";
 import { uploadFleetEvidence } from "./fleet-evidence";
 import type { FleetEvidence } from "./fleet-evidence";
+pinToday();
 const VOID = `POST /api/v1/motorcycles/${motorcycle().id}/void/`;
 const REASON = "Wrong registration confirmed";
 
@@ -159,20 +162,20 @@ describe("fleet action boundaries", () => {
         },
       },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Liberar esta falla grave" }));
+    await instant().click(await screen.findByRole("button", { name: "Liberar esta falla grave" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await userEvent.type(
+    await fill(
       dialog.getByRole("textbox", { name: "Motivo de la inspección" }),
       "Named inspection and original proof",
     );
     const original = evidenceFile();
-    await userEvent.upload(dialog.getByLabelText("Evidencia JPEG/PNG"), original.file);
+    await instant().upload(dialog.getByLabelText("Evidencia JPEG/PNG"), original.file);
     expect(
       dialog
         .getByRole("button", { name: "Liberar esta falla grave" })
         .getAttribute("aria-disabled"),
     ).toBe("true");
-    await userEvent.click(dialog.getByRole("button", { name: "Cargar y verificar evidencia" }));
+    await instant().click(dialog.getByRole("button", { name: "Cargar y verificar evidencia" }));
     await waitFor(() => {
       expect(api.requests.some((request) => request.path.endsWith("/finalize/"))).toBe(true);
     });
@@ -200,7 +203,7 @@ describe("fleet action boundaries", () => {
     expect(put?.body).toEqual(original.bytes);
     expect(put?.headers.get("Upload-Lease")).toBe("synthetic-upload-lease");
     const writeBoundary = reads.length;
-    await userEvent.click(dialog.getByRole("button", { name: "Liberar esta falla grave" }));
+    await instant().click(dialog.getByRole("button", { name: "Liberar esta falla grave" }));
     await dialog.findByRole("button", { name: "Revisar estado actual y conservar captura" });
     const refreshed = await settleFleet({ api, app, reads }, { since: writeBoundary, me: clearMe });
     expect(refreshed).toHaveProperty("revision", 6);
@@ -220,7 +223,7 @@ describe("fleet action boundaries", () => {
       ).toBe("false");
     });
     const reviewBoundary = reads.length;
-    await userEvent.click(
+    await instant().click(
       dialog.getByRole("button", { name: "Revisar estado actual y conservar captura" }),
     );
     await settleFleet({ api, app, reads }, { since: reviewBoundary, me: clearMe });
@@ -232,7 +235,7 @@ describe("fleet action boundaries", () => {
       expect(dialog.queryByText(/El estado cambió/)).toBeNull();
     });
     expect(clearAttempts).toBe(1);
-    await userEvent.click(dialog.getByRole("button", { name: "Liberar esta falla grave" }));
+    await instant().click(dialog.getByRole("button", { name: "Liberar esta falla grave" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
@@ -270,24 +273,24 @@ describe("fleet action boundaries", () => {
         },
       },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Registrar servicio" }));
+    await instant().click(await screen.findByRole("button", { name: "Registrar servicio" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await userEvent.type(dialog.getByRole("spinbutton", { name: "Odómetro (km)" }), "-1");
-    await userEvent.tab();
+    await instant().type(dialog.getByRole("spinbutton", { name: "Odómetro (km)" }), "-1");
+    await instant().tab();
     expect(
       dialog.getByRole("spinbutton", { name: "Odómetro (km)" }).getAttribute("aria-invalid"),
     ).toBe("true");
-    await userEvent.click(dialog.getByRole("button", { name: "Registrar servicio" }));
+    await instant().click(dialog.getByRole("button", { name: "Registrar servicio" }));
     expect(api.requests.some((request) => request.method === "POST")).toBe(false);
-    await userEvent.clear(dialog.getByRole("spinbutton", { name: "Odómetro (km)" }));
+    await instant().clear(dialog.getByRole("spinbutton", { name: "Odómetro (km)" }));
     await pickOption(dialog, "Tipo de servicio", "Inspección");
     await pickDay(dialog, "Fecha del servicio", "2026-11-01");
-    await userEvent.type(dialog.getByRole("spinbutton", { name: "Odómetro (km)" }), "12600");
-    await userEvent.type(
+    await instant().type(dialog.getByRole("spinbutton", { name: "Odómetro (km)" }), "12600");
+    await fill(
       dialog.getByRole("textbox", { name: "Observaciones" }),
       "Inspection recorded separately",
     );
-    await userEvent.click(dialog.getByRole("button", { name: "Registrar servicio" }));
+    await instant().click(dialog.getByRole("button", { name: "Registrar servicio" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
@@ -304,11 +307,11 @@ describe("fleet action boundaries", () => {
     });
     await screen.findByText(/Revisión con falla grave/);
     expect(api.requests.some((request) => request.path.endsWith("/clear-fault/"))).toBe(false);
-    await userEvent.click(screen.getByRole("link", { name: "Servicios" }));
+    await instant().click(screen.getByRole("link", { name: "Servicios" }));
     const table = within(await screen.findByRole("table", { name: "Servicios" }));
-    await userEvent.click(table.getByRole("button", { name: "Anular" }));
-    await userEvent.type(await otherReasonField(), REASON);
-    await userEvent.click(
+    await instant().click(table.getByRole("button", { name: "Anular" }));
+    await fill(await otherReasonField(), REASON);
+    await instant().click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Anular" }),
     );
     await waitFor(() => {
@@ -380,7 +383,7 @@ describe("fleet action boundaries", () => {
       const unblock = await menuItem(/^Desbloquear/);
       expect(unblock.getAttribute("aria-disabled")).toBe("true");
       expect(unblock.textContent).toContain(isVoided ? "está anulada" : "no está bloqueada");
-      await userEvent.click(unblock);
+      await instant().click(unblock);
       expect(screen.queryByRole("dialog")).toBeNull();
       if (isVoided) expect((await menuItem(/^Anular/)).getAttribute("aria-disabled")).toBe("true");
     },
@@ -400,8 +403,8 @@ describe("fleet action boundaries", () => {
         },
       });
       await chooseMenuAction("Anular");
-      await userEvent.type(await otherReasonField(), REASON);
-      await userEvent.click(
+      await fill(await otherReasonField(), REASON);
+      await instant().click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Anular" }),
       );
       await screen.findByText("Anulada");
@@ -417,7 +420,7 @@ describe("fleet action boundaries", () => {
   test("local unblock wording does not change the next void dialog", async () => {
     await openFleet({ path: `${LIST}/M-03` });
     await chooseMenuAction("Desbloquear");
-    await userEvent.click(
+    await instant().click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }),
     );
     await chooseMenuAction("Anular");
@@ -438,12 +441,12 @@ describe("fleet action boundaries", () => {
         },
       },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Alta de moto" }));
-    await userEvent.type(
+    await instant().click(await screen.findByRole("button", { name: "Alta de moto" }));
+    await instant().type(
       within(screen.getByRole("dialog")).getByRole("textbox", { name: "Código" }),
       "M-NEW",
     );
-    await userEvent.click(
+    await instant().click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Guardar" }),
     );
     await screen.findByRole("link", { name: "M-NEW" });

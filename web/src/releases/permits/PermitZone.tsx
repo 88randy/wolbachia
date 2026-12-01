@@ -1,17 +1,24 @@
 import { useTranslation } from "react-i18next";
+import { asPolygon } from "./permit-geometry";
+import type { PermitStatus } from "./permit-status";
+import { PermitZoneInvalid } from "./PermitZoneInvalid";
+import { PermitZoneMapView } from "./PermitZoneMapView";
 import { PermitZoneTable } from "./PermitZoneTable";
 import styles from "./permits.module.css";
 
-/** The official zone: always readable as a table, whatever a map would add on top. */
-export function PermitZone({ geometry }: { geometry: unknown }) {
+/** The official zone: a map at a glance, and always the vertex table as the readable equivalent. */
+export function PermitZone({ geometry, status }: { geometry: unknown; status: PermitStatus }) {
   const { t } = useTranslation();
+  const polygon = asPolygon(geometry);
+  const isMalformed = polygon === null && geometry !== null && geometry !== undefined;
   return (
     <section aria-labelledby="permit-zone" className={styles.panel}>
       <h2 id="permit-zone" className={styles.panelTitle}>
         {t("permits.zone.title")}
       </h2>
       <p className={styles.muted}>{t("permits.zone.hint")}</p>
-      <PermitZoneTable geometry={geometry} />
+      {polygon && <PermitZoneMapView polygon={polygon} status={status} />}
+      {isMalformed ? <PermitZoneInvalid /> : <PermitZoneTable geometry={geometry} />}
     </section>
   );
 }

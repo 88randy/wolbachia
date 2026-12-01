@@ -68,9 +68,12 @@ and refuse native
 module calls (the SVG library statically imports an Android-only touch-sound module).
 
 For #385, start with `--config mobile/preview/day-map-vite.config.mjs` and open
-`/day-map.html?theme=light` to render the actual compact markers,
-collapsible legend, next-point selector and point card. Repeat with `theme=dark`,
-`lang=en` and `scale=130`. The grid contains 34 synthetic task identities and is
+`/day-map.html?theme=light` to render the actual S05 summary, status filters, pins and persistent Reanimated
+sheet, including compact/expanded point cards and pinned quick actions. Repeat with `theme=dark`,
+`lang=en` and `scale=130`. Use `empty=1` for an empty day, `loading=1` for the local-load skeleton,
+and `offline=1` for the no-map fallback.
+The grid represents street-zoom marker mode (zoom >= 15), with a code label on every pin.
+It contains 34 synthetic task identities and is
 explicitly **not a map**: no MapLibre, tiles, native annotation bitmaps, camera or
 GPS runs. Selection and close update preview memory only; directions and Start
 are inert. The preview cannot qualify the S24's real 34 tasks or calendar day.
