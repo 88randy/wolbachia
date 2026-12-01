@@ -1,0 +1,18 @@
+import type { ReactNode } from "react";
+
+/** What the full-screen map floats above the canvas; the caller owns the data and the notices. */
+export interface MapChrome {
+  readonly completed: number;
+  readonly total: number;
+  readonly notices: MapChromeNotices;
+}
+
+/**
+ * `signature` identifies the current set of notices: a dismissed pill returns when it changes.
+ * `children` is the full text (and any retry/settings action) shown when the pill expands.
+ */
+export interface MapChromeNotices {
+  readonly count: number;
+  readonly signature: string;
+  readonly children: ReactNode;
+}

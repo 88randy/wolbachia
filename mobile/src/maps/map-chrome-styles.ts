@@ -1,0 +1,118 @@
+import { radius, shadow, spacing } from "@wolbachia/tokens";
+import type { Theme } from "@wolbachia/tokens";
+import { StyleSheet } from "react-native";
+
+const pillShadow = [
+  {
+    offsetX: shadow.overlay.offsetX,
+    offsetY: spacing[0.5],
+    blurRadius: spacing[1],
+    color: shadow.overlay.color,
+  },
+];
+
+const row = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: spacing[1],
+  paddingHorizontal: spacing[2],
+} as const;
+
+/** Floating controls of the full-screen map: pills over the canvas, never a layout row. */
+export const createMapChromeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    overlay: { position: "absolute", top: 0, left: 0, right: 0, gap: spacing[1] },
+    row: { ...row, flexWrap: "wrap" },
+    pill: {
+      minHeight: spacing[6],
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing[1],
+      paddingHorizontal: spacing[2],
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: theme.color.border.strong,
+      backgroundColor: theme.color.surface,
+      boxShadow: pillShadow,
+    },
+    filterPill: { flexShrink: 1 },
+    label: { flexShrink: 1 },
+    spacer: { flexGrow: 1 },
+    round: {
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: theme.color.border.strong,
+      backgroundColor: theme.color.surface,
+      boxShadow: pillShadow,
+    },
+  });
+
+/** The notice pill. */
+export const createMapNoticeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    row: { paddingHorizontal: spacing[2], alignItems: "flex-start" },
+    pill: {
+      minHeight: spacing[6],
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing[1],
+      paddingLeft: spacing[2],
+      paddingRight: spacing[0.5],
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: theme.color.border.strong,
+      backgroundColor: theme.color.status.warning.bg,
+      boxShadow: pillShadow,
+    },
+    button: { ...row, flexShrink: 1, minHeight: spacing[6], paddingHorizontal: 0 },
+    text: { flexShrink: 1 },
+  });
+
+/** The notice pill expanded into a card. */
+export const createMapNoticeCardStyles = (theme: Theme) =>
+  StyleSheet.create({
+    card: {
+      alignSelf: "stretch",
+      gap: spacing[1],
+      padding: spacing[1],
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: theme.color.border.soft,
+      backgroundColor: theme.color.surface,
+      boxShadow: pillShadow,
+    },
+    body: { maxHeight: spacing[6] * 5 },
+  });
+
+/** Fills the sheet's modal, behind the sheet itself. */
+const fill = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
+
+/** The filter sheet. */
+export const createMapFilterSheetStyles = (theme: Theme) =>
+  StyleSheet.create({
+    root: { flex: 1, justifyContent: "flex-end" },
+    scrim: { ...fill, backgroundColor: theme.color.navy, opacity: 0.55 },
+    sheet: {
+      gap: spacing[2],
+      padding: spacing[2],
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+      backgroundColor: theme.color.surface,
+    },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing[1] },
+  });
+
+/** The one-row peek of the bottom sheet. */
+export const createMapPeekStyles = () =>
+  StyleSheet.create({
+    row,
+    text: {
+      flex: 1,
+      minHeight: spacing[6],
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      columnGap: spacing[1],
+    },
+    action: { flexShrink: 0 },
+  });

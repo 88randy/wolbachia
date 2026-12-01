@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { useStyles } from "../theme/ThemeProvider.tsx";
 import { MapStatusFilters } from "./MapStatusFilters.tsx";
 import { MapTaskCanvas } from "./MapTaskCanvas.tsx";
+import type { MapChrome } from "./map-chrome-types.ts";
 import type { MapDisplayProps } from "./map-display-types.ts";
 import { createMapStyles } from "./map-styles.ts";
 import type { LngLatPair, MapPoint, MapZone } from "./map-types.ts";
@@ -20,6 +21,8 @@ interface Props {
   readonly locate?: MapDisplayProps["locate"];
   readonly onViewList?: () => void;
   readonly isLoading?: boolean;
+  /** Full-screen layout (P10): floating controls replace the filter row. Omitted keeps the classic one. */
+  readonly chrome?: MapChrome;
 }
 const NO_POINTS: readonly MapPoint[] = [];
 const NO_ZONES: readonly MapZone[] = [];
@@ -32,16 +35,25 @@ export function MapView(props: Props) {
   const { points, model, viewport, showDirections } = useMapContent(props);
   return (
     <View style={styles.root}>
-      <MapStatusFilters points={points} filter={model.filter} onFilter={model.onFilter} />
+      {props.chrome ? null : (
+        <MapStatusFilters points={points} filter={model.filter} onFilter={model.onFilter} />
+      )}
       <MapTaskCanvas
         model={model}
         display={viewport}
         onStart={props.onStart}
         showDirections={showDirections}
         isLoading={props.isLoading}
+        chrome={props.chrome}
+        allPoints={points}
       />
     </View>
   );
+}
+
+/** The full-screen map opens a picked point's details at half height. */
+function selectSnapFor(chrome: MapChrome | undefined) {
+  return chrome ? "half" : undefined;
 }
 
 function useMapContent({
@@ -51,9 +63,16 @@ function useMapContent({
   selectedId = null,
   onSelectPoint = NO_SELECT,
   showDirections = true,
+  chrome,
   ...display
 }: Props) {
-  const model = useTaskMap({ points, selectedId, onSelectPoint, onDeselect: display.onDeselect });
+  const model = useTaskMap({
+    points,
+    selectedId,
+    onSelectPoint,
+    onDeselect: display.onDeselect,
+    selectSnap: selectSnapFor(chrome),
+  });
   const viewport = {
     ...display,
     points: model.points,

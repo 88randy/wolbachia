@@ -8,7 +8,7 @@ export interface MapSheetState {
 }
 
 export type MapSheetEvent =
-  | { readonly type: "select"; readonly id: string }
+  | { readonly type: "select"; readonly id: string; readonly snap?: MapSheetSnap }
   | { readonly type: "close" | "legend" }
   | { readonly type: "snap"; readonly snap: MapSheetSnap };
 
@@ -19,7 +19,7 @@ export const MAP_SHEET_SNAPS: readonly MapSheetSnap[] = ["peek", "half", "full"]
 export function transitionMapSheet(state: MapSheetState, event: MapSheetEvent): MapSheetState {
   switch (event.type) {
     case "select":
-      return { snap: "peek", selectedId: event.id };
+      return { snap: event.snap ?? "peek", selectedId: event.id };
     case "close":
       return INITIAL_MAP_SHEET;
     case "legend":
@@ -32,10 +32,19 @@ export function transitionMapSheet(state: MapSheetState, event: MapSheetEvent): 
   }
 }
 
+/** The compact peek is the grip plus one 56 dp row; the classic one also fits the legend. */
+const PEEK_UNITS = { classic: spacing[6] * 5 + spacing[2], compact: spacing[6] * 2 + spacing[3] };
+
+/** Compact sheets (full-screen map) keep the floating top controls uncovered at the full detent. */
+export interface CompactSheet {
+  readonly topReserve: number;
+}
+
 /** Leave one control row of map visible even at the full detent. */
-export function mapSheetHeights(availableHeight: number, textScale = 1) {
-  const full = Math.max(0, availableHeight - spacing[6] - spacing[2]);
-  const peek = Math.min(full * 0.85, (spacing[6] * 5 + spacing[2]) * textScale);
+export function mapSheetHeights(availableHeight: number, textScale = 1, compact?: CompactSheet) {
+  const reserve = Math.max(spacing[6] + spacing[2], compact?.topReserve ?? 0);
+  const full = Math.max(0, availableHeight - reserve);
+  const peek = Math.min(full * 0.85, PEEK_UNITS[compact ? "compact" : "classic"] * textScale);
   return { peek, half: (peek + full) / 2, full };
 }
 
