@@ -19,8 +19,8 @@ interface Input {
 }
 
 /** Every notice P10 used to stack above the map, counted for the pill and kept in full for its expansion. */
-export function useP10Notices({ model, notes, locateNotice, isOutside }: Input): MapChromeNotices {
-  const t = useT();
+export function useP10Notices(input: Input): MapChromeNotices {
+  const { model, notes, locateNotice, isOutside } = input;
   const { track } = useServices();
   const { notice: trackNotice } = useSyncExternalStore(track.subscribe, track.getSnapshot);
   const failures = [model.errors.read, model.errors.refresh, model.errors.action].filter(
@@ -35,17 +35,39 @@ export function useP10Notices({ model, notes, locateNotice, isOutside }: Input):
   ];
   return {
     count: active.length,
+    tone: noticeTone({
+      hasFailure: failures.length > 0,
+      trackNotice,
+      hasLocate: locateNotice !== null,
+    }),
     signature: active.join("|"),
-    children: (
-      <View className="gap-3">
-        <RouteProblems model={model} />
-        <TrackNoticeBanner />
-        {notes.map((message) => (
-          <InfoNotice key={message} tone="info" message={message} />
-        ))}
-        <DayMapLocationNotice notice={locateNotice} />
-        {isOutside ? <InfoNotice tone="info" message={t("mobile.map.outsideQuadrant")} /> : null}
-      </View>
-    ),
+    children: <P10NoticeBody {...input} />,
   };
+}
+
+/** Warning only for real warnings (a failed step, the ended day, a location problem). */
+function noticeTone(input: {
+  readonly hasFailure: boolean;
+  readonly trackNotice: string | null;
+  readonly hasLocate: boolean;
+}) {
+  return input.hasFailure || input.trackNotice === "dayEnded" || input.hasLocate
+    ? "warning"
+    : "info";
+}
+
+/** The full text of every notice, with the retry and settings actions they carry. */
+function P10NoticeBody({ model, notes, locateNotice, isOutside }: Input) {
+  const t = useT();
+  return (
+    <View className="gap-3">
+      <RouteProblems model={model} />
+      <TrackNoticeBanner />
+      {notes.map((message) => (
+        <InfoNotice key={message} tone="info" message={message} />
+      ))}
+      <DayMapLocationNotice notice={locateNotice} />
+      {isOutside ? <InfoNotice tone="info" message={t("mobile.map.outsideQuadrant")} /> : null}
+    </View>
+  );
 }

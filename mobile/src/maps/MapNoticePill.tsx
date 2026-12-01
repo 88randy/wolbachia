@@ -10,7 +10,7 @@ import type { MapChromeNotices } from "./map-chrome-types.ts";
  * Notices never reserve space over the map: a small pill counts them, a tap shows the full text,
  * and "dismiss" hides them until the set of notices changes.
  */
-export function MapNoticePill({ count, signature, children }: MapChromeNotices) {
+export function MapNoticePill({ count, signature, tone, children }: MapChromeNotices) {
   const styles = useStyles(createMapNoticeStyles);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [isExpanded, setExpanded] = useState(false);
@@ -28,6 +28,7 @@ export function MapNoticePill({ count, signature, children }: MapChromeNotices) 
       ) : (
         <MapNoticeSummary
           count={count}
+          tone={tone}
           onExpand={() => {
             setExpanded(true);
           }}

@@ -13,6 +13,8 @@ export interface MapChrome {
  */
 export interface MapChromeNotices {
   readonly count: number;
+  /** The highest tone among the notices: warning only for real warnings. */
+  readonly tone: "info" | "warning";
   readonly signature: string;
   readonly children: ReactNode;
 }

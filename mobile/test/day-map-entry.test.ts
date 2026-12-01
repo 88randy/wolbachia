@@ -60,7 +60,10 @@ void test("P10 starts the exact selected task through Mi ruta's hook and keeps e
       "use-own-track.ts": { useOwnTrack: () => [] },
       "use-locate-day.ts": { useLocateDay: () => ({ notice: null, center: null }) },
       "use-start-task.ts": { useStartTask: () => (value: unknown) => started.push(value) },
-      "use-p10-notices.tsx": { useP10Notices: () => ({ count: 0, signature: "", children: null }) },
+      "use-p10-notices.tsx": {
+        useP10Notices: () => ({ count: 0, tone: "info", signature: "", children: null }),
+      },
+      "use-clear-stale-selection.ts": { useClearStaleSelection: () => undefined },
     },
   });
   const model = {
