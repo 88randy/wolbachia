@@ -10,13 +10,14 @@ import { canAny } from "../session/can";
 import { AreaErrorState } from "../states/AreaErrorState";
 import { ENTOMOLOGY_READ, OPERATIONS_READ, WOLBACHIA_READ } from "./permissions";
 
-const ComparisonPage = lazyRouteComponent(
-  () => import("./comparison/ComparisonPage"),
-  "ComparisonPage",
-);
+const ComparisonPage = lazyRouteComponent(() => import("./comparison/ComparisonPage"), "W56Page");
 const DashboardsHome = lazyRouteComponent(() => import("./DashboardsHome"), "DashboardsHome");
 const W53Page = lazyRouteComponent(() => import("./W53Page"), "W53Page");
-const W54Page = lazyRouteComponent(() => import("./dashboard-pages"), "W54Page");
+const W54Page = lazyRouteComponent(() => import("./prevalence/W54Page"), "W54Page");
+const W54SamplesPage = lazyRouteComponent(
+  () => import("./prevalence/W54SamplesPage"),
+  "W54SamplesPage",
+);
 const W55Page = lazyRouteComponent(() => import("./dashboard-pages"), "W55Page");
 const W53BlockPage = lazyRouteComponent(() => import("./W53BlockPage"), "W53BlockPage");
 const W53CountsPage = lazyRouteComponent(() => import("./W53CountsPage"), "W53CountsPage");
@@ -58,6 +59,25 @@ function dashboardRoute<const Path extends string>(
   });
 }
 
+function prevalenceRoute<const Path extends string>(
+  path: Path,
+  component: RouteComponent,
+  crumb: MessageKey,
+) {
+  return createRoute({
+    getParentRoute: () => authenticatedRoute,
+    path,
+    component,
+    staticData: { crumb },
+    validateSearch: tableSearchSchema,
+    beforeLoad: ({ context }) => {
+      requirePermission("dashboards", context.me, WOLBACHIA_READ);
+      requirePermission("dashboards", context.me, "sample.read");
+    },
+    errorComponent: AreaErrorState,
+  });
+}
+
 /** Analysis area: home, W55 operations, W53 entomology and W54 Wolbachia prevalence. */
 export const dashboardsRoutes = [
   areaHomeRoute("dashboards", DashboardsHome),
@@ -78,12 +98,13 @@ export const dashboardsRoutes = [
     W53Page,
     "analytics.dashboards.entomology.title",
   ),
-  dashboardRoute(
+  prevalenceRoute(
     "/dashboards/wolbachia-prevalence",
-    WOLBACHIA_READ,
     W54Page,
     "analytics.dashboards.prevalence.title",
   ),
+  prevalenceRoute("/dashboards/prevalence", W54Page, "analytics.dashboards.prevalence.title"),
+  prevalenceRoute("/samples", W54SamplesPage, "analytics.w54.samplesTitle"),
   createRoute({
     getParentRoute: () => authenticatedRoute,
     path: "/dashboards/comparison",

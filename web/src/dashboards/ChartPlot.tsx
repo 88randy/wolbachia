@@ -1,5 +1,15 @@
 /* eslint-disable max-lines-per-function -- presentational JSX of a dashboard widget; splitting it into one-use fragments would hurt readability. */
-import { Area, Bar, CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Area,
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceLine,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
 import type { ChartData } from "./chart-data";
@@ -20,6 +30,10 @@ interface ChartPlotProps {
   /** Table column that names the category axis (`quadrant`, `state`), for translated tooltips. */
   categoryColumn: string | null;
   ariaLabel: string;
+  connectNulls?: boolean;
+  referenceValue?: number;
+  /** Translated name of the dashed reference line. */
+  referenceLabel?: string;
 }
 
 const AXIS_HEIGHT = 280;
@@ -42,6 +56,7 @@ export function ChartPlot(props: ChartPlotProps) {
         <CartesianGrid vertical={false} stroke="var(--web-chart-grid)" />
         <XAxis
           dataKey="x"
+          tick={{ fill: "var(--color-text-secondary)" }}
           tickLine={false}
           axisLine={{ stroke: "var(--web-chart-grid)" }}
           tickMargin={8}
@@ -50,6 +65,7 @@ export function ChartPlot(props: ChartPlotProps) {
         />
         <YAxis
           width={Y_WIDTH}
+          tick={{ fill: "var(--color-text-secondary)" }}
           tickLine={false}
           axisLine={false}
           tickFormatter={(value: number) => text.number(value)}
@@ -71,6 +87,18 @@ export function ChartPlot(props: ChartPlotProps) {
             />
           )}
         />
+        {props.referenceValue !== undefined && (
+          <ReferenceLine
+            y={props.referenceValue}
+            stroke="var(--web-chart-axis)"
+            strokeDasharray="5 4"
+            label={{
+              value: props.referenceLabel,
+              position: "insideTopRight",
+              fill: "var(--color-text-secondary)",
+            }}
+          />
+        )}
         {kind === "line" && bandKey !== null && (
           <Area
             dataKey={bandKey}
@@ -80,7 +108,7 @@ export function ChartPlot(props: ChartPlotProps) {
             isAnimationActive={false}
             activeDot={false}
             legendType="none"
-            connectNulls
+            connectNulls={props.connectNulls ?? true}
           />
         )}
         {data.series.map((series, index) =>
@@ -103,7 +131,7 @@ export function ChartPlot(props: ChartPlotProps) {
               strokeDasharray={seriesDash(index)}
               dot={{ r: 3, fill: seriesColor(index), stroke: "var(--color-surface)" }}
               activeDot={{ r: 5 }}
-              connectNulls
+              connectNulls={props.connectNulls ?? true}
               isAnimationActive={false}
             />
           ),

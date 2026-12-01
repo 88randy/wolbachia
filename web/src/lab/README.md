@@ -1,5 +1,11 @@
 # Laboratory web workflows
 
+Read-only row detail sheets restore keyboard focus to their actual code button
+on close. The opener is retained across local detail updates and is used only
+while still connected; an authorization remount clears it. The W54 sample
+drill-down exercises Enter → detail → Escape → focus return and scope loss in
+`dashboards/prevalence/W54SamplesPage.test.tsx` and the W54 e2e journey (#169).
+
 ## Training dataset exports (W72)
 
 `/lab/annotation-exports` and the Laboratory home card require

@@ -167,4 +167,45 @@ export const analytics: Record<keyof typeof spanish, string> = {
   "analytics.w53.viewBag": "View bag {code}",
   "analytics.w53.permissionHint": "The required record permission is unavailable.",
   "analytics.w53.unknown": "Record unavailable",
+  "analytics.w55.contractLimit":
+    "Some operations metrics are unavailable: coverage details, fleet, supplies, synchronization and exact source-list links. The existing aggregates are shown below.",
+  "analytics.w54.description":
+    "Valid-positive samples over valid-tested samples, with uncertainty and source records.",
+  "analytics.w54.summary": "Valid sample summary",
+  "analytics.w54.trendTitle": "Prevalence with Wilson 95% interval",
+  "analytics.w54.tableCaption": "Prevalence by period",
+  "analytics.w54.period": "Period",
+  "analytics.w54.positive": "Valid positive",
+  "analytics.w54.valid": "Valid tested",
+  "analytics.w54.n": "n",
+  "analytics.w54.value": "Prevalence",
+  "analytics.w54.interval": "Wilson 95% CI",
+  "analytics.w54.zeroDenominator":
+    "No valid tested samples; prevalence and its interval are unavailable.",
+  "analytics.w54.reasonUnavailable": "No value available; the API gave no known reason.",
+  "analytics.w54.choosePeriod":
+    "Choose a period (start and end dates, 366 days at most) to see this cohort's samples.",
+  "analytics.w54.targetLine": "Informational internal target",
+  "analytics.w54.partialWeek": "Partial week",
+  "analytics.w54.partialPeriod": "Partial period; figures may change.",
+  "analytics.w54.target": "Informational internal target:",
+  "analytics.w54.targetHint": "It does not declare establishment or determine release suspension.",
+  "analytics.w54.chartHint":
+    "Solid line: prevalence. Band: Wilson 95% interval. Dotted line: informational internal target. Periods without data break the line.",
+  "analytics.w54.contextGap":
+    "No biological bands configured. Release and intervention context and simultaneous quadrant comparison are not available yet.",
+  "analytics.w54.exclusions": "Samples excluded from the denominator",
+  "analytics.w54.exclusionHint":
+    "Each sample belongs to one exclusion category. Voided samples are hidden from the valid cohort; their link opens an explicit selection.",
+  "analytics.w54.invalid": "Invalid",
+  "analytics.w54.disputed": "Disputed",
+  "analytics.w54.unreceived": "Not received",
+  "analytics.w54.missingResult": "Missing result",
+  "analytics.w54.voided": "Voided",
+  "analytics.w54.unapplied": "Unapplied",
+  "analytics.w54.negative": "Valid negative",
+  "analytics.w54.samplesTitle": "Prevalence samples",
+  "analytics.w54.samplesDescription":
+    "Records from the selected period and area. The valid cohort hides voided samples and excluded results.",
+  "analytics.w54.cohort": "Cohort",
 };

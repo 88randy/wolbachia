@@ -44,15 +44,20 @@ function useChips(controller: TableController): Chip[] {
   return config.filters.flatMap((filter): Chip[] => {
     const value = state.filters[filter.key];
     const name = t(filter.labelKey);
+    if (filter.locked && filter.kind === "text" && filter.input === "hidden") return [];
     if (value !== undefined)
       return [
         {
           id: filter.key,
           name,
           value: chipValue(filter, value, { t, language }),
-          onRemove: () => {
-            controller.setFilter(filter.key, undefined);
-          },
+          ...(filter.locked
+            ? {}
+            : {
+                onRemove: () => {
+                  controller.setFilter(filter.key, undefined);
+                },
+              }),
           ...(filter.kind === "text" && filter.input === "lookup" ? { lookup: filter.lookup } : {}),
           raw: value,
         },

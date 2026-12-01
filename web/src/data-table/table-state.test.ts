@@ -180,6 +180,28 @@ describe("patches", () => {
     expect(next).toEqual({ ordering: "code", include_voided: "true" });
   });
 
+  test("clearing the filters keeps a locked one", () => {
+    const locked: TableQueryConfig = {
+      ...PAGE_CONFIG,
+      filters: [
+        {
+          kind: "text",
+          key: "date_from",
+          labelKey: "table.filters.label",
+          maxLength: 10,
+          locked: true,
+        },
+        ...PAGE_CONFIG.filters,
+      ],
+    };
+    const next = applyPatch(
+      { date_from: "2026-11-02", status: "open", page: "2" },
+      patchForClearFilters(locked),
+    );
+
+    expect(next).toEqual({ date_from: "2026-11-02" });
+  });
+
   test("page 1 is not written to the URL", () => {
     expect(applyPatch({ page: "2" }, patchForPage(1))).toEqual({});
     expect(applyPatch({}, patchForPage(4))).toEqual({ page: "4" });

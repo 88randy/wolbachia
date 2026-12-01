@@ -1,5 +1,11 @@
 # web — Wolbachia back-office and public portal
 
+Issue #169 connects W54 at `/dashboards/prevalence` to authoritative prevalence
+figures and the exact server-paged `/samples` cohort. W55/W56 retain their
+existing views and identify unavailable details. See [the audit](../docs/dashboards-169.md)
+and [prevalence workflow](src/dashboards/prevalence/README.md) for criteria,
+contract gaps and design deviations; this is a partial delivery.
+
 Issue #158 completes existing W25-W27 frontend gaps at `/quadrants/assignments`,
 `/quadrants/schedule` and `/quadrants/risk`: keyboard assignment, server paging,
 visible reassignment conflicts and preview/apply with retained provenance.

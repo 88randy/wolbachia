@@ -169,4 +169,46 @@ export const analytics = {
   "analytics.w53.viewBag": "Ver bolsa {code}",
   "analytics.w53.permissionHint": "No cuentas con el permiso necesario para ver el registro.",
   "analytics.w53.unknown": "Registro no disponible",
+  "analytics.w55.contractLimit":
+    "Algunas métricas operativas no están disponibles: detalles de cobertura, flota, insumos, sincronización y enlaces exactos a los registros de origen. Abajo se muestran los agregados existentes.",
+  "analytics.w54.description":
+    "Muestras positivas válidas entre muestras analizadas válidas, con incertidumbre y registros de origen.",
+  "analytics.w54.summary": "Resumen de muestras válidas",
+  "analytics.w54.trendTitle": "Prevalencia con intervalo de Wilson del 95 %",
+  "analytics.w54.tableCaption": "Prevalencia por periodo",
+  "analytics.w54.period": "Periodo",
+  "analytics.w54.positive": "Positivas válidas",
+  "analytics.w54.valid": "Analizadas válidas",
+  "analytics.w54.n": "n",
+  "analytics.w54.value": "Prevalencia",
+  "analytics.w54.interval": "IC de Wilson del 95 %",
+  "analytics.w54.zeroDenominator":
+    "No hay muestras analizadas válidas; la prevalencia y su intervalo no están disponibles.",
+  "analytics.w54.reasonUnavailable": "Sin valor disponible; la API no dio un motivo conocido.",
+  "analytics.w54.choosePeriod":
+    "Elige un periodo (fechas de inicio y fin, máximo 366 días) para ver las muestras de esta cohorte.",
+  "analytics.w54.targetLine": "Meta interna informativa",
+  "analytics.w54.partialWeek": "Semana parcial",
+  "analytics.w54.partialPeriod": "Periodo parcial; las cifras pueden cambiar.",
+  "analytics.w54.target": "Meta interna informativa:",
+  "analytics.w54.targetHint":
+    "No declara establecimiento ni determina la suspensión de liberaciones.",
+  "analytics.w54.chartHint":
+    "Línea continua: prevalencia. Banda: intervalo de Wilson del 95 %. Línea punteada: meta interna informativa. Los periodos sin datos interrumpen la línea.",
+  "analytics.w54.contextGap":
+    "Sin bandas biológicas configuradas. El contexto de liberaciones e intervenciones y la comparación simultánea por cuadrante todavía no están disponibles.",
+  "analytics.w54.exclusions": "Muestras excluidas del denominador",
+  "analytics.w54.exclusionHint":
+    "Cada muestra pertenece a una sola categoría de exclusión. Las anuladas están ocultas de la cohorte válida; su enlace abre una selección explícita.",
+  "analytics.w54.invalid": "Inválidas",
+  "analytics.w54.disputed": "En disputa",
+  "analytics.w54.unreceived": "Sin recepción",
+  "analytics.w54.missingResult": "Sin resultado",
+  "analytics.w54.voided": "Anuladas",
+  "analytics.w54.unapplied": "Sin aplicar",
+  "analytics.w54.negative": "Negativas válidas",
+  "analytics.w54.samplesTitle": "Muestras de prevalencia",
+  "analytics.w54.samplesDescription":
+    "Registros del periodo y área seleccionados. La cohorte válida oculta muestras anuladas y resultados excluidos.",
+  "analytics.w54.cohort": "Cohorte",
 } as const satisfies AreaCatalog<"analytics">;

@@ -31,7 +31,7 @@ import {
 } from "./comparison-query";
 
 /** W56: one indicator across quadrants or centers, as bars and the same data as a table. */
-export function ComparisonPage() {
+export function W56Page() {
   const { t } = useTranslation();
   const me = useMe();
   const client = useApiClient();
@@ -70,6 +70,9 @@ export function ComparisonPage() {
           ) : undefined
         }
       />
+      <InlineNotice tone="info">
+        <p>{t("comparison.state.contractLimit")}</p>
+      </InlineNotice>
       <FilterBar controller={controller} />
       {query.isFetching && comparison && <Refreshing />}
       {query.isError && comparison === undefined && (

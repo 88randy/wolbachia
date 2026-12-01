@@ -1,5 +1,13 @@
 # Synthetic browser screenshots
 
+`169-w54-{light,dark}-1440.png` show the authoritative W54 prevalence contract
+with synthetic sample cohorts from `web/e2e/w-54-api.ts`. The extended W53/W54
+spec checks exact source filters, keyboard detail focus return, es-MX/en,
+light/dark, axe, chart text contrast and 320px reflow with expanded text. Refresh
+only with `E2E_SCREENSHOTS=1`; ordinary runs write to Playwright output.
+The captures do not imply live API or production validation. Release/intervention
+context and the multi-quadrant design remain unavailable pending #122.
+
 `38-w53-{light,dark}-{1280,1440}.png` show W53 with synthetic B-4471 lab
 observations from `web/e2e/w-53-api.ts`. The chart/table journey checks both
 languages and themes, keyboard links, WCAG AA and overflow at 1280/1440 CSS pixels,

@@ -14,6 +14,8 @@ interface FilterBase {
   /** Query-string name, also the API parameter name (`?status=open`). */
   key: string;
   labelKey: MessageKey;
+  /** Always present in the URL: editable, but no chip, "clear" or empty value can remove it. */
+  locked?: boolean;
 }
 
 export interface SelectFilter extends FilterBase {
