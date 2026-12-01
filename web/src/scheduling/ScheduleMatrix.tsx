@@ -103,7 +103,12 @@ export function ScheduleMatrix({
                         ) : (
                           <Link
                             to="."
-                            search={(previous) => ({ ...previous, day: date, courier: id })}
+                            search={(previous) => ({
+                              ...previous,
+                              day: date,
+                              courier: id,
+                              page: undefined,
+                            })}
                             aria-current={isSelected ? "true" : undefined}
                             aria-label={t("scheduling.plan.openDay", {
                               name: nameOf(id),

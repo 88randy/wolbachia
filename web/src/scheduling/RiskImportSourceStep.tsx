@@ -61,7 +61,7 @@ export function RiskImportSourceStep({ flow }: { flow: RiskImport }) {
           options={flow.weekChoices.map((value) => ({
             value,
             label: t("scheduling.import.weekOption", {
-              week: weekNumberOf(value),
+              week: weekNumberOf(value, flow.convention),
               from: formatDay(value),
             }),
           }))}

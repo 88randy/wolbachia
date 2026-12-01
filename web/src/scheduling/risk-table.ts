@@ -1,4 +1,5 @@
 import type { TableQueryConfig } from "../data-table/table-types";
+import { QUADRANT_LOOKUP } from "../lookups/lookup-sources";
 
 export const RISK_PAGE_SIZE = 25;
 
@@ -12,10 +13,25 @@ export const RISK_TABLE: TableQueryConfig = {
       key: "code",
       labelKey: "scheduling.risk.blockSearch",
       input: "search",
-      maxLength: 64,
+      maxLength: 50,
+    },
+    {
+      kind: "text",
+      key: "block",
+      labelKey: "scheduling.risk.blockFilter",
+      input: "hidden",
+      maxLength: 36,
+    },
+    {
+      kind: "text",
+      key: "quadrant",
+      labelKey: "scheduling.risk.quadrantFilter",
+      input: "lookup",
+      lookup: QUADRANT_LOOKUP,
+      maxLength: 36,
     },
   ],
-  sortableIds: ["block__code", "category"],
+  sortableIds: ["block__code", "category", "created_at"],
   supportsVoided: false,
 };
 

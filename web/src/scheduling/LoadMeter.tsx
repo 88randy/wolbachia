@@ -12,15 +12,24 @@ export function LoadMeter({
   peak,
   target,
   weekPending,
+  state = "ready",
 }: {
   name: string;
   /** Pending points of the busiest day. */
   peak: number;
   target: number;
   weekPending: number;
+  state?: "loading" | "error" | "ready";
 }) {
   const { t } = useTranslation();
   const formatNumber = useFormatNumber();
+  if (state === "error") return null;
+  if (state === "loading")
+    return (
+      <p className="m-0 text-xs text-ink-2" role="status">
+        {t("common.table.loading")}
+      </p>
+    );
   const ratio = target > 0 ? peak / target : 0;
   const isOver = ratio > 1;
   const isNear = !isOver && ratio >= NEAR;

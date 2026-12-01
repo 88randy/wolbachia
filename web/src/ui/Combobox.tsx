@@ -94,12 +94,11 @@ export function Combobox(props: ComboboxProps) {
         className="w-[max(var(--radix-popover-trigger-width),16rem)] rounded-xl border border-line p-0"
       >
         <Command shouldFilter={props.onSearch === undefined}>
-          {props.options.length > 6 || props.onSearch ? (
-            <CommandInput
-              placeholder={t("table.filters.searchPlaceholder")}
-              onValueChange={props.onSearch}
-            />
-          ) : null}
+          <CommandInput
+            aria-label={t("table.filters.searchPlaceholder")}
+            placeholder={t("table.filters.searchPlaceholder")}
+            onValueChange={props.onSearch}
+          />
           <CommandList className="max-h-72">
             {props.isLoading ? (
               <div className="grid place-items-center py-4 text-ink-3">

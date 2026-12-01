@@ -1,7 +1,9 @@
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
+import { useFormatCalendarDate } from "../format/use-formatters";
 import { InlineNotice } from "../ui/InlineNotice";
 import { StatusPill } from "../ui/StatusPill";
+import { ScrollRegion } from "../ui/ScrollRegion";
 import type { RiskImport } from "./use-risk-import";
 import { weekNumberOf } from "./week-dates";
 
@@ -25,8 +27,23 @@ const KNOWN_ERRORS = [
 /** What would change, row by row, before anything is applied. Rows with problems block applying. */
 export function RiskImportPreviewStep({ flow }: { flow: RiskImport }) {
   const { t } = useTranslation();
+  const formatDay = useFormatCalendarDate();
   return (
     <div className="flex flex-col gap-4">
+      {!flow.isValid && (
+        <InlineNotice tone="critical">
+          <p>{t("scheduling.import.invalidPreview")}</p>
+        </InlineNotice>
+      )}
+      {flow.preview && (
+        <p className="m-0 break-all text-sm text-ink-2" aria-live="polite">
+          {t("scheduling.import.previewProvenance", {
+            id: flow.preview.id,
+            revision: flow.preview.revision,
+            day: formatDay(flow.targetWeek),
+          })}
+        </p>
+      )}
       {flow.errors.length > 0 && (
         <InlineNotice tone="critical">
           <p className="font-semibold">
@@ -35,8 +52,7 @@ export function RiskImportPreviewStep({ flow }: { flow: RiskImport }) {
           <ul className="mt-1 mb-0 pl-5">
             {flow.errors.slice(0, 20).map((error, index) => (
               <li key={`${String(error.row ?? 0)}-${error.code}-${String(index)}`}>
-                {error.row ? t("scheduling.import.errorRow", { row: error.row }) : ""}
-                {error.block_code ? ` ${error.block_code}: ` : " "}
+                {error.row ? t("scheduling.import.errorRow", { row: error.row }) : ""}{" "}
                 {t(
                   `scheduling.import.error.${(KNOWN_ERRORS as readonly string[]).includes(error.code) ? error.code : "unknown"}` as MessageKey,
                 )}
@@ -60,10 +76,15 @@ export function RiskImportPreviewStep({ flow }: { flow: RiskImport }) {
               ))}
             </p>
             <p className="m-0 text-[13px] text-ink-2">
-              {t("scheduling.import.willDo", { week: weekNumberOf(flow.week) })}
+              {t("scheduling.import.willDo", {
+                week: weekNumberOf(flow.targetWeek, flow.convention),
+              })}
             </p>
           </div>
-          <div className="max-h-80 overflow-auto rounded-xl border border-line">
+          <ScrollRegion
+            className="max-h-80 overflow-auto rounded-xl border border-line"
+            label={t("scheduling.import.step3")}
+          >
             <table className="w-full border-collapse text-sm">
               <caption className="sr-only">{t("scheduling.import.step3")}</caption>
               <thead className="sticky top-0 bg-surface-muted">
@@ -93,7 +114,7 @@ export function RiskImportPreviewStep({ flow }: { flow: RiskImport }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </>
       )}
     </div>

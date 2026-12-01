@@ -7,17 +7,20 @@ interface ConfirmDialogContentProps {
   consequence: string;
   actionLabel: string;
   onConfirm: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 export function ConfirmDialogContent({
   title,
   consequence,
   actionLabel,
   onConfirm,
+  onCloseAutoFocus,
 }: ConfirmDialogContentProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     <Primitive.Content
       className={DIALOG_CLASS}
+      onCloseAutoFocus={onCloseAutoFocus}
       onOpenAutoFocus={(event) => {
         event.preventDefault();
         cancelRef.current?.focus();

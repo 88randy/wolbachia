@@ -41,7 +41,15 @@ function openTaskPage(path: string, language: Locale) {
   let isCompleted = false;
   const api = createFakeApi({
     "GET /api/v1/me/": () =>
-      Response.json(makeMe({ permissions: ["shift.read", "schedule.read"] })),
+      Response.json(
+        makeMe({
+          permissions: ["shift.read", "schedule.read"],
+          scope: {
+            centers: { mode: "all", ids: [] },
+            quadrants: { mode: "all", ids: [] },
+          },
+        }),
+      ),
     "GET /api/v1/schedule/": (request) => {
       const day = new URL(request.path, "https://example.org").searchParams.get("day");
       const rows = day === null || day === DATE ? [task(isCompleted)] : [];

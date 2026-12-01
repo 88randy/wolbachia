@@ -2,22 +2,20 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ListPage } from "../components/templates/ListPage";
+import { Pager } from "../data-table/Pager";
+import { Button } from "../ui/Button";
 import { buttonVariants } from "../ui/button-variants";
-import { CardSkeleton } from "../ui/CardSkeleton";
-import { EmptyState } from "../ui/EmptyState";
-import { ErrorState } from "../ui/ErrorState";
 import { InfoHint } from "../ui/InfoHint";
 import { InlineNotice } from "../ui/InlineNotice";
-import { CourierColumn } from "./CourierColumn";
+import { AssignmentBoardContent } from "./AssignmentBoardContent";
+import { AssignmentFilters } from "./AssignmentFilters";
 import { useAssignmentBoard } from "./use-assignment-board";
+import { WeekSwitcher } from "./WeekSwitcher";
 
 /** W25: couriers as columns, quadrants as cards. Drag, or "Mover a…" with the keyboard; saves at once. */
 export function W25Page() {
   const { t } = useTranslation();
   const board = useAssignmentBoard();
-  const columns = board.columns.filter(
-    (column) => column.courier !== null || column.rows.length > 0,
-  );
   return (
     <ListPage
       title={t("scheduling.assign.title")}
@@ -28,10 +26,17 @@ export function W25Page() {
         </>
       }
       actions={
-        <Link to="/scheduling/plan" className={buttonVariants({ variant: "secondary" })}>
-          <CalendarDays aria-hidden="true" />
-          {t("scheduling.assign.goPlan")}
-        </Link>
+        <>
+          <WeekSwitcher week={board.week} />
+          <Link
+            to="/quadrants/schedule"
+            search={{ week: board.week }}
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            <CalendarDays aria-hidden="true" />
+            {t("scheduling.assign.goPlan")}
+          </Link>
+        </>
       }
       notices={
         !board.canMove && (
@@ -41,41 +46,28 @@ export function W25Page() {
         )
       }
     >
-      {board.isError ? (
-        <ErrorState onRetry={board.refetch} />
-      ) : board.isPending ? (
-        <CardSkeleton />
-      ) : board.rows.length === 0 ? (
-        <EmptyState
-          kind="noData"
-          message={`${t("scheduling.assign.empty")} ${t("scheduling.assign.emptyHelp")}`}
+      <AssignmentFilters controller={board.controller} />
+      <p className="m-0 text-xs text-ink-2">{t("scheduling.assign.scopeLoad")}</p>
+      {board.isRefreshing && (
+        <p className="m-0 text-xs text-ink-2" role="status">
+          {t("ui.states.refreshing")}
+        </p>
+      )}
+      {board.isLoadError && (
+        <InlineNotice
+          tone="warning"
           action={
-            <Link to="/quadrants" className={buttonVariants({ variant: "secondary" })}>
-              {t("scheduling.assign.emptyAction")}
-            </Link>
+            <Button variant="secondary" onClick={board.retryLoad}>
+              {t("common.actions.retry")}
+            </Button>
           }
-        />
-      ) : (
-        <>
-          <p className="m-0 text-[13px] text-ink-2">{t("scheduling.assign.pendingNote")}</p>
-          <div className="grid min-w-0 items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))]">
-            {board.unassigned.length > 0 && (
-              <CourierColumn
-                column={{
-                  courier: null,
-                  name: board.nameOf(null),
-                  rows: board.unassigned,
-                  peak: 0,
-                  weekPending: 0,
-                }}
-                board={board}
-              />
-            )}
-            {columns.map((column) => (
-              <CourierColumn key={column.courier} column={column} board={board} />
-            ))}
-          </div>
-        </>
+        >
+          <p>{t("scheduling.assign.loadUnavailable")}</p>
+        </InlineNotice>
+      )}
+      <AssignmentBoardContent board={board} />
+      {board.paging && !board.isError && (
+        <Pager paging={board.paging} controller={board.controller} />
       )}
     </ListPage>
   );

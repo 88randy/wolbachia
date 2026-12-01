@@ -2,6 +2,53 @@
 import type { scheduling as source } from "../es-MX/scheduling.ts";
 
 export const scheduling: Record<keyof typeof source, string> = {
+  "scheduling.assign.code": "Exact quadrant code",
+  "scheduling.assign.quadrant": "Quadrant",
+  "scheduling.assign.ordering": "Sort quadrants",
+  "scheduling.assign.orderCode": "Code, ascending",
+  "scheduling.assign.orderCodeDesc": "Code, descending",
+  "scheduling.assign.orderLoad": "Load, ascending",
+  "scheduling.assign.orderLoadDesc": "Load, descending",
+  "scheduling.assign.moveTitle": "Move {code}",
+  "scheduling.assign.moveTo": "Destination courier",
+  "scheduling.assign.moveConfirm": "Move quadrant",
+  "scheduling.assign.blocked":
+    "This quadrant is blocked. Refresh the list and ask the scheduling manager to review the reason.",
+  "scheduling.assign.loadUnavailable":
+    "The workload could not be loaded. Retry before comparing it with the target.",
+  "scheduling.assign.scopeLoad":
+    "Workload covers your full authorized scope; quadrant filters only change the cards.",
+  "scheduling.risk.source": "Source",
+  "scheduling.risk.originId": "Origin",
+  "scheduling.risk.revision": "Revision",
+  "scheduling.risk.createdBy": "Author",
+  "scheduling.risk.createdAt": "Created",
+  "scheduling.risk.blockFilter": "Block",
+  "scheduling.risk.quadrantFilter": "Quadrant",
+  "scheduling.import.invalidPreview":
+    "The received preview cannot be verified. Upload the file again.",
+  "scheduling.import.manualRetry":
+    "The session changed during submission. Review the data and try again.",
+  "scheduling.import.previewProvenance": "Preview {id}, revision {revision} · {day}",
+  "scheduling.plan.taskCode": "Exact task code",
+  "scheduling.plan.serverOrder": "Server order: risk, due date, point code and action.",
+  "scheduling.plan.centerGap":
+    "Scheduling cannot filter by center yet. Your authorized scope is shown; ask the scheduling manager for the center filter.",
+  "scheduling.reassign.owners": "Current ownership",
+  "scheduling.reassign.review":
+    "Ownership changed. Review each task's current owner and confirm again; your destination is retained.",
+  "scheduling.reassign.nonePending":
+    "No tasks remain pending in this selection. Completed tasks cannot be reassigned.",
+  "scheduling.reassign.completed": "Completed",
+  "scheduling.reassign.pending": "Pending",
+  "scheduling.error.completed":
+    "A task is already completed. Refresh and review pending tasks before reassigning.",
+  "scheduling.error.noRule":
+    "The revisit interval is not configured. Ask the rules manager to configure it and retry.",
+  "scheduling.error.importErrors":
+    "The import has row errors. Correct the file and generate another preview.",
+  "scheduling.error.importScope":
+    "The import scope changed. Upload the file again within your current scope.",
   "scheduling.home.description":
     "Each week is built in five steps, in this order. Here you see which step you are on and what comes next.",
   "scheduling.home.hint":
@@ -258,7 +305,7 @@ export const scheduling: Record<keyof typeof source, string> = {
   "scheduling.assign.drag": "Drag to move",
   "scheduling.assign.saving": "Saving…",
   "scheduling.assign.move": "Move to…",
-  "scheduling.assign.moveAria": "Move quadrant {code} to another courier",
+  "scheduling.assign.moveAria": "Move to… quadrant {code}",
   "scheduling.assign.unassign": "Leave without courier",
   "scheduling.assign.moved":
     "{code} now belongs to {name}. Points already scheduled this week stay with their previous courier.",
