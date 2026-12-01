@@ -1,5 +1,33 @@
 # API conventions (mobile + web)
 
+## Entomology dashboard (W53, #38)
+
+`GET /api/v1/dashboards/entomology/` requires `analytics.entomology.read` and
+applies that action's exact organization/center/quadrant scope before aggregation.
+Optional `week=YYYY-Www` follows the organization's ISO/MMWR convention and local
+time zone; `center` and `quadrant` are scoped UUID filters. `page`/`page_size`
+control block rows, while totals cover the whole selected week. Selection uses
+the capture's retained `epi_week`, exactly like the existing reading/count lists;
+changing the organization's calendar settings never rebuckets historical rows.
+Explicit week labels valid under either supported convention remain queryable.
+
+The response contains `cutoff`, `week`, `partial_week`, `bands`, `totals` and
+`blocks:{count,next,previous,results}`. Each block has its real human code and
+`link_filters:{block,week}`. Totals carry their selected week/area filters.
+Laboratory observations are `counted`, `positive` (current lab value > 0), `eggs`,
+`excluded` and `missing_count`. The existing lab average `eggs_per_counted`
+includes `value`, `numerator`, `denominator` and `reason`; denominator zero returns
+`value:null,reason:"zero_denominator"`. Effective-source, reading-exclusion and
+blind-QA rules apply before totals/paging; successful numeric publication records
+the existing durable disclosure. See [analytics](../backend/analytics/README.md).
+
+`bands` is empty because the current organization configuration has no reviewed
+entomology-band contract. No design sample becomes a scientific default. This
+projection adds no ICP/IRP/Breteau or pending pupae/IPP/ICPP computation. The
+original `/analytics/entomology/` contract remains available to existing clients.
+Existing paged block, point, reading and laboratory-count endpoints own the
+drill-down; record permissions are rechecked independently at every stage.
+
 ## Manual egg annotations (W35)
 
 The existing `POST /api/v1/bags/{id}/counts/` command accepts optional
