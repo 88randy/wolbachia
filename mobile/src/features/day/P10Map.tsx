@@ -8,7 +8,7 @@ import type { useM06 } from "./use-m-06.ts";
 import { useStartTask } from "./use-start-task.ts";
 import { useLocateDay } from "./use-locate-day.ts";
 import { useClearStaleSelection } from "./use-clear-stale-selection.ts";
-import { useP10Notices } from "./use-p10-notices.tsx";
+import { useP10Chrome } from "./use-p10-notices.tsx";
 import { useNavigation } from "../../navigation/NavigationProvider.tsx";
 import { isOutsideMapZones } from "../../maps/map-contains-point.ts";
 import { withRelativeMapDates } from "../../maps/map-relative-date.ts";
@@ -44,13 +44,13 @@ function useTaskActions(model: ReturnType<typeof useM06>) {
 export function P10Map({ model, points, zones, isEmptyDay, notes }: Props) {
   const actions = useTaskActions(model);
   useClearStaleSelection(model);
-  const { locate, popToRoot, isOutside, markedPoints, lines, emptyMessage } = useP10Presentation({
+  const { locate, openRouteList, markedPoints, lines, emptyMessage, chrome } = useP10Presentation({
     model,
     points,
     zones,
     isEmptyDay,
+    notes,
   });
-  const notices = useP10Notices({ model, notes, locateNotice: locate.notice, isOutside });
   return (
     <View className="flex-1">
       <MapView
@@ -63,19 +63,23 @@ export function P10Map({ model, points, zones, isEmptyDay, notes }: Props) {
         locate={locate}
         emptyMessage={emptyMessage}
         selectedId={model.selected?.task.id ?? null}
-        onViewList={popToRoot}
+        onViewList={openRouteList}
         initialFilter="pending"
-        chrome={{ completed: model.completed, total: model.total, notices }}
+        chrome={chrome}
       />
     </View>
   );
 }
 
-function useP10Presentation({ model, points, zones, isEmptyDay }: Omit<Props, "notes">) {
+function useP10Presentation({ model, points, zones, isEmptyDay, notes }: Props) {
   const t = useT();
   const locate = useLocateDay(model);
   const track = useOwnTrack();
-  const { popToRoot } = useNavigation();
+  const { push } = useNavigation();
+  // Mi ruta (the list of the same day) opens on top of the map, so Back returns to it.
+  const openRouteList = () => {
+    push({ name: "day" });
+  };
   const isOutside =
     model.location.kind === "granted" &&
     isOutsideMapZones([model.location.fix.lng, model.location.fix.lat], zones);
@@ -89,5 +93,12 @@ function useP10Presentation({ model, points, zones, isEmptyDay }: Omit<Props, "n
   );
   const lines = useMemo(() => [track], [track]);
   const emptyMessage = isEmptyDay ? t("mobile.map.emptyDay") : undefined;
-  return { locate, popToRoot, isOutside, markedPoints, lines, emptyMessage };
+  const chrome = useP10Chrome({
+    model,
+    notes,
+    locateNotice: locate.notice,
+    isOutside,
+    locateTaps: locate.taps,
+  });
+  return { locate, openRouteList, markedPoints, lines, emptyMessage, chrome };
 }

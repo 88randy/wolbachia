@@ -61,7 +61,11 @@ void test("P10 starts the exact selected task through Mi ruta's hook and keeps e
       "use-locate-day.ts": { useLocateDay: () => ({ notice: null, center: null }) },
       "use-start-task.ts": { useStartTask: () => (value: unknown) => started.push(value) },
       "use-p10-notices.tsx": {
-        useP10Notices: () => ({ count: 0, tone: "info", signature: "", children: null }),
+        useP10Chrome: () => ({
+          completed: 0,
+          total: 0,
+          notices: { count: 0, tone: "info", signature: "", reveal: 0, children: null },
+        }),
       },
       "use-clear-stale-selection.ts": { useClearStaleSelection: () => undefined },
     },

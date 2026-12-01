@@ -14,10 +14,13 @@ import { Icon } from "./Icon.tsx";
 /** Design: the chip is 48 dp high (`.chip`), a comfortable target next to the 44 dp minimum. */
 const MIN_HEIGHT = 48;
 const ICON_SIZE = 20;
+const SLOP = mobileLayout.compactGap;
+const COMPACT_HIT_SLOP = { top: SLOP, bottom: SLOP, left: SLOP, right: SLOP } as const;
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     large: { minHeight: 56, minWidth: 56 },
+    compact: { minHeight: 32, paddingHorizontal: spacing[1] },
     chip: {
       minHeight: MIN_HEIGHT,
       flexDirection: "row",
@@ -38,25 +41,28 @@ const createStyles = (theme: Theme) =>
  * The sync indicator of the top bar: all sent, N to upload, no signal, or error. It opens the
  * inbox (P28); on the inbox itself it only reports. Its words double as the TalkBack label.
  */
-export function SyncChip({ largeTarget = false }: { readonly largeTarget?: boolean }) {
+export function SyncChip({
+  largeTarget = false,
+  isCompact = false,
+}: {
+  readonly largeTarget?: boolean;
+  /** Floating over a map: smaller to look at, the same 44 dp to touch (hit slop). */
+  readonly isCompact?: boolean;
+}) {
   const styles = useStyles(createStyles);
-  const { theme } = useTheme();
-  const t = useT();
-  const { route, push } = useNavigation();
-  const { tone, icon, messageKey, params } = presentChip(deriveChipState(useSyncSnapshot()));
-  const color = theme.color.status[tone].fg;
-  const label = t(messageKey, params);
-  const isInbox = route.name === "inbox";
+  const { push } = useNavigation();
+  const { tone, icon, label, color, hint } = useChipPresentation();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={isInbox ? undefined : t("mobile.chip.hint")}
-      disabled={isInbox}
+      accessibilityHint={hint}
+      disabled={hint === undefined}
       onPress={() => {
         push({ name: "inbox" });
       }}
-      style={[styles.chip, styles[tone], largeTarget ? styles.large : null]}
+      hitSlop={isCompact ? COMPACT_HIT_SLOP : undefined}
+      style={[styles.chip, styles[tone], largeTarget && styles.large, isCompact && styles.compact]}
     >
       <Icon name={icon} color={color} size={ICON_SIZE} />
       <AppText variant="status" style={[styles.label, { color }]}>
@@ -64,4 +70,19 @@ export function SyncChip({ largeTarget = false }: { readonly largeTarget?: boole
       </AppText>
     </Pressable>
   );
+}
+
+function useChipPresentation() {
+  const { theme } = useTheme();
+  const t = useT();
+  const { route } = useNavigation();
+  const { tone, icon, messageKey, params } = presentChip(deriveChipState(useSyncSnapshot()));
+  return {
+    tone,
+    icon,
+    color: theme.color.status[tone].fg,
+    label: t(messageKey, params),
+    // On the inbox itself the chip only reports: no hint, not pressable.
+    hint: route.name === "inbox" ? undefined : t("mobile.chip.hint"),
+  };
 }

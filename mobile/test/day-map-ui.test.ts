@@ -126,6 +126,11 @@ void test("P10 native camera fits pending tasks independently of delivery and ig
   assert.deepEqual(dayInitialViewFor([], []), { center: [-89.6237, 20.9674], zoom: 13 });
 });
 
+interface CameraRequests {
+  readonly locateCenter?: LngLatPair | null;
+  readonly focus?: { center: LngLatPair; nonce: number } | null;
+}
+
 void test("camera fits delayed tasks once and explicit repeated locate requests center again", () => {
   const refs: { current: unknown }[] = [];
   let cursor = 0;
@@ -157,11 +162,17 @@ void test("camera fits delayed tasks once and explicit repeated locate requests 
   const draw = (
     view: InitialViewState,
     hasFitTargets: boolean,
-    locateCenter: LngLatPair | null = null,
+    { locateCenter = null, focus = null }: CameraRequests = {},
   ) => {
     cursor = 0;
     effects = [];
-    render("mobile/src/maps/MapCamera.tsx", "MapCamera", { view, hasFitTargets, locateCenter });
+    render("mobile/src/maps/MapCamera.tsx", "MapCamera", {
+      view,
+      hasFitTargets,
+      locateCenter,
+      focus,
+      zoom: 12,
+    });
     assert.ok(refs[0]);
     refs[0].current = camera;
     for (const effect of effects) effect();
@@ -172,12 +183,19 @@ void test("camera fits delayed tasks once and explicit repeated locate requests 
   assert.equal(commands.length, 1);
   draw(dayInitialViewFor([point({ status: "sent" })], []), true);
   assert.equal(commands.length, 1, "receipt changes do not override a panned camera");
-  draw(dayInitialViewFor([point()], []), true, [-89.7, 21.1]);
-  draw(dayInitialViewFor([point()], []), true, [-89.7, 21.1]);
+  draw(dayInitialViewFor([point()], []), true, { locateCenter: [-89.7, 21.1] });
+  draw(dayInitialViewFor([point()], []), true, { locateCenter: [-89.7, 21.1] });
   assert.equal(commands.length, 3);
   assert.deepEqual(plain(commands[2]), [
     "locate",
-    { center: [-89.7, 21.1], zoom: 16, duration: 0 },
+    { center: [-89.7, 21.1], zoom: 16, duration: 400 },
+  ]);
+  // "Next point" eases to the point (animated, never a jump) at street zoom, once per request.
+  commands.length = 0;
+  const target = { center: [-89.65, 21.05] as LngLatPair, nonce: 1 };
+  draw(dayInitialViewFor([point()], []), true, { focus: target });
+  assert.deepEqual(plain(commands), [
+    ["locate", { center: [-89.65, 21.05], zoom: 15, duration: 400 }],
   ]);
 });
 
@@ -339,7 +357,8 @@ void test("filtering out the selected point clears its card and returns to the r
         },
         useState: (initial: unknown) => {
           const index = cursor++;
-          if (!(index in values)) values[index] = initial;
+          if (!(index in values))
+            values[index] = typeof initial === "function" ? (initial as () => unknown)() : initial;
           return [
             values[index],
             (next: unknown) => {

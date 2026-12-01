@@ -9,14 +9,22 @@ interface LocateRequest {
   readonly onNotice: (kind: LocationState["kind"]) => void;
 }
 
-/** Uses the existing permission and shared foreground source; missing fixes never block the map. */
+/**
+ * Uses the existing permission and shared foreground source; missing fixes never block the map.
+ * Any known fix centers the camera, including an old one (the phone idles past the 60 s freshness
+ * window all the time) and one outside the quadrant: the courier asked where they are.
+ */
 export async function locateDay(request: LocateRequest): Promise<void> {
   if (!(await request.requestPermission())) {
     request.onNotice("denied");
     return;
   }
   request.retryLocation();
-  request.onNotice(request.location.kind === "denied" ? "searching" : request.location.kind);
-  if (request.location.kind === "granted")
-    request.onCenter([request.location.fix.lng, request.location.fix.lat]);
+  const { location } = request;
+  if (location.kind === "granted" || location.kind === "stale") {
+    request.onNotice("granted");
+    request.onCenter([location.fix.lng, location.fix.lat]);
+    return;
+  }
+  request.onNotice(location.kind === "denied" ? "searching" : location.kind);
 }

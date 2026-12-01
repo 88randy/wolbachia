@@ -1,4 +1,4 @@
-import { radius, shadow, spacing } from "@wolbachia/tokens";
+import { mobileLayout, radius, shadow, spacing } from "@wolbachia/tokens";
 import type { Theme } from "@wolbachia/tokens";
 import { StyleSheet } from "react-native";
 
@@ -10,6 +10,15 @@ const pillShadow = [
     color: shadow.overlay.color,
   },
 ];
+
+/** Visual height of the floating pills; the 44 dp touch target comes from `PILL_HIT_SLOP`. */
+export const PILL_HEIGHT = spacing[4];
+export const PILL_HIT_SLOP = {
+  top: mobileLayout.compactGap,
+  bottom: mobileLayout.compactGap,
+  left: mobileLayout.compactGap,
+  right: mobileLayout.compactGap,
+} as const;
 
 const row = {
   flexDirection: "row",
@@ -24,11 +33,11 @@ export const createMapChromeStyles = (theme: Theme) =>
     overlay: { position: "absolute", top: 0, left: 0, right: 0, gap: spacing[1] },
     row: { ...row, flexWrap: "wrap" },
     pill: {
-      minHeight: spacing[6],
+      minHeight: PILL_HEIGHT,
       flexDirection: "row",
       alignItems: "center",
-      gap: spacing[1],
-      paddingHorizontal: spacing[2],
+      gap: spacing[0.5],
+      paddingHorizontal: spacing[1.5],
       borderRadius: radius.full,
       borderWidth: 1,
       borderColor: theme.color.border.strong,
@@ -38,13 +47,6 @@ export const createMapChromeStyles = (theme: Theme) =>
     filterPill: { flexShrink: 1 },
     label: { flexShrink: 1 },
     spacer: { flexGrow: 1 },
-    round: {
-      borderRadius: radius.full,
-      borderWidth: 1,
-      borderColor: theme.color.border.strong,
-      backgroundColor: theme.color.surface,
-      boxShadow: pillShadow,
-    },
   });
 
 /** The notice pill. */
@@ -52,11 +54,11 @@ export const createMapNoticeStyles = (theme: Theme) =>
   StyleSheet.create({
     row: { paddingHorizontal: spacing[2], alignItems: "flex-start" },
     pill: {
-      minHeight: spacing[6],
+      minHeight: PILL_HEIGHT,
       flexDirection: "row",
       alignItems: "center",
-      gap: spacing[1],
-      paddingLeft: spacing[2],
+      gap: spacing[0.5],
+      paddingLeft: spacing[1.5],
       paddingRight: spacing[0.5],
       borderRadius: radius.full,
       borderWidth: 1,
@@ -65,7 +67,46 @@ export const createMapNoticeStyles = (theme: Theme) =>
     },
     info: { backgroundColor: theme.color.status.info.bg },
     warning: { backgroundColor: theme.color.status.warning.bg },
-    button: { ...row, flexShrink: 1, minHeight: spacing[6], paddingHorizontal: 0 },
+  });
+
+/** Buttons inside the floating pills: small to look at, 44 dp to touch through `PILL_HIT_SLOP`. */
+export const createMapPillButtonStyles = (theme: Theme) =>
+  StyleSheet.create({
+    round: {
+      width: PILL_HEIGHT,
+      height: PILL_HEIGHT,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: theme.color.border.strong,
+      backgroundColor: theme.color.surface,
+      boxShadow: pillShadow,
+    },
+    backing: {
+      flexShrink: 1,
+      borderRadius: radius.full,
+      backgroundColor: theme.color.surface,
+      boxShadow: pillShadow,
+    },
+  });
+
+/** Content of a pill button: a row of glyph and text, and the small dismiss target. */
+export const createMapPillContentStyles = () =>
+  StyleSheet.create({
+    button: {
+      ...row,
+      flexShrink: 1,
+      minHeight: PILL_HEIGHT,
+      paddingHorizontal: 0,
+      gap: spacing[0.5],
+    },
+    dismiss: {
+      width: PILL_HEIGHT,
+      height: PILL_HEIGHT,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     text: { flexShrink: 1 },
   });
 

@@ -11,6 +11,7 @@ import type { MapStatusFilter } from "../src/maps/map-status-filter.ts";
 import type { MapPoint } from "../src/maps/map-types.ts";
 import { MAP_STATUSES } from "../src/maps/task-map-presentation.ts";
 import { componentHarness, flattenStyle, minHeightOf } from "./support/m-09-render.ts";
+import { miniReact } from "./support/mini-react.ts";
 import type { RenderNode } from "./support/m-09-render.ts";
 
 const point = (id: string, extra: Partial<MapPoint> = {}): MapPoint => ({
@@ -29,6 +30,11 @@ const POINTS = [
   point("P-2", { isNext: true }),
   point("P-3", { status: "sent", statusLabel: "Enviado" }),
 ];
+/** Visual min height plus the hit slop on both sides: what the finger can hit. */
+const touchHeight = (node: RenderNode) => {
+  const slop = node.props.hitSlop as { top: number; bottom: number } | undefined;
+  return minHeightOf(node) + (slop ? slop.top + slop.bottom : 0);
+};
 const buttons = (nodes: readonly RenderNode[]) =>
   nodes.filter(({ props }) => props.accessibilityRole === "button");
 const press = (node: RenderNode | undefined) => {
@@ -36,26 +42,17 @@ const press = (node: RenderNode | undefined) => {
   (node.props.onPress as () => void)();
 };
 
-/** Minimal hook store so a stateful component can be redrawn with its previous state. */
+/** Redraws a stateful component, running its effects like React after a commit. */
 function stateful() {
-  const slots: unknown[] = [];
-  let cursor = 0;
+  const mini = miniReact();
   return {
     reset: () => {
-      cursor = 0;
+      mini.begin();
     },
-    react: {
-      useState: (initial: unknown) => {
-        const index = cursor++;
-        if (!(index in slots)) slots[index] = initial;
-        return [
-          slots[index],
-          (value: unknown) => {
-            slots[index] = value;
-          },
-        ];
-      },
+    flush: () => {
+      mini.flush();
     },
+    react: mini.react,
   };
 }
 
@@ -109,7 +106,7 @@ void test("filter button names the active filter and its count", () => {
     button.props.accessibilityLabel,
     t("mobile.map.filterButton", { status: t(MAP_STATUSES.pending.key), count: "2" }),
   );
-  assert.ok(minHeightOf(button) >= 48);
+  assert.ok(touchHeight(button) >= 44, "32 dp pill plus hit slop reaches 44 dp");
   press(button);
   assert.equal(opened, 1);
 });
@@ -178,13 +175,16 @@ void test("notice pill counts, expands to the full text and stays dismissed unti
     fontScale: 1.3,
     stubs: { react: store.react },
   });
-  const draw = (props: { count: number; signature: string }) => {
+  const draw = (props: { count: number; signature: string; reveal?: number }) => {
     store.reset();
-    return harness.render("mobile/src/maps/MapNoticePill.tsx", "MapNoticePill", {
+    const nodes = harness.render("mobile/src/maps/MapNoticePill.tsx", "MapNoticePill", {
+      reveal: 0,
       ...props,
       tone: "warning",
       children: { type: "FullText", props: {} },
     });
+    store.flush();
+    return nodes;
   };
   const label = (nodes: readonly RenderNode[]) =>
     buttons(nodes).map((n) => n.props.accessibilityLabel);
@@ -208,6 +208,17 @@ void test("notice pill counts, expands to the full text and stays dismissed unti
   );
   assert.deepEqual(draw({ count: 2, signature: "a|b" }), []);
   assert.ok(draw({ count: 3, signature: "a|b|c" }).length > 0, "a new notice brings the pill back");
+  // A locate tap that failed opens the pill (even a dismissed one) so the reason is on screen.
+  press(
+    buttons(draw({ count: 3, signature: "a|b|c" })).find(
+      (n) => n.props.accessibilityLabel === t("mobile.map.noticesDismiss"),
+    ),
+  );
+  assert.deepEqual(draw({ count: 3, signature: "a|b|c" }), []);
+  draw({ count: 3, signature: "a|b|c", reveal: 1 });
+  assert.ok(
+    draw({ count: 3, signature: "a|b|c", reveal: 1 }).some(({ type }) => type === "FullText"),
+  );
 });
 
 void test("floating top controls carry progress, filter and list toggle and wrap instead of overlapping", () => {

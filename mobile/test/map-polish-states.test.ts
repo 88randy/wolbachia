@@ -45,7 +45,10 @@ void test("the native viewport follows sheet height and waits for measurement be
       react: {
         useMemo: (factory: () => unknown) => factory(),
         useState: (value: unknown) => [value, () => undefined],
-        useRef: (initial: unknown) => (initial === false ? hasFitted : cameraRef),
+        useRef: (initial: unknown) => {
+          if (initial === false) return hasFitted;
+          return initial === null ? cameraRef : { current: initial };
+        },
         useEffect: (effect: () => void) => effects.push(effect),
       },
       "@maplibre/maplibre-react-native": { Map: "Map", Camera: "Camera" },
