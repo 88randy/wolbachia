@@ -7,6 +7,7 @@ import { useLanguage } from "../i18n/use-language";
 import { StatusPill } from "../ui/StatusPill";
 import type { Tone } from "../ui/tone";
 import { LabName } from "./LabName";
+import { SampleCode } from "./SampleCode";
 import { BagCodeLink } from "./trace/BagCodeLink";
 import { SampleOrigin } from "./trace/SampleOrigin";
 import { otherOriginKey } from "./trace/sample-origin";
@@ -145,7 +146,7 @@ export function useSampleColumns(): DataTableColumn<SampleRow>[] {
   const { t } = useTranslation();
   const format = useFormatDateTime();
   const base: DataTableColumn<SampleRow>[] = [
-    { id: "code", headerKey: "lab.col.code", cell: (row) => row.code },
+    { id: "code", headerKey: "lab.col.code", cell: (row) => <SampleCode sample={row} /> },
     originColumn(t),
     {
       id: "quadrant",

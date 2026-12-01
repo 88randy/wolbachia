@@ -2,6 +2,48 @@
 import type { AreaCatalog } from "../area.ts";
 
 export const rules = {
+  "rules.bands.title": "Bandas entomológicas",
+  "rules.bands.readPermission": "Consultar versiones de bandas entomológicas",
+  "rules.bands.createPermission": "Crear versiones de bandas entomológicas",
+  "rules.bands.description":
+    "Configura rangos por índice y organización con un protocolo de referencia. Cada publicación conserva las versiones anteriores.",
+  "rules.bands.history": "Historial de bandas entomológicas",
+  "rules.bands.metric": "Índice",
+  "rules.bands.protocol": "Protocolo de referencia",
+  "rules.bands.effectiveFrom": "Vigente desde",
+  "rules.bands.ranges": "Rangos configurados",
+  "rules.bands.label": "Banda",
+  "rules.bands.lower": "Límite inferior incluido",
+  "rules.bands.upper": "Límite superior excluido",
+  "rules.bands.unbounded": "Sin límite superior",
+  "rules.bands.rangeSeparator": "≤ valor <",
+  "rules.bands.boundsHint":
+    "Los rangos comienzan en cero, son consecutivos y terminan sin límite superior. Captura los límites del protocolo; no hay valores predeterminados.",
+  "rules.bands.addBand": "Agregar banda",
+  "rules.bands.removeBand": "Quitar última banda",
+  "rules.bands.withdraw": "Retirar las bandas de este índice desde la fecha elegida",
+  "rules.bands.withdrawn": "Sin bandas desde esta versión",
+  "rules.bands.newVersion": "Publicar una versión",
+  "rules.bands.publish": "Publicar versión",
+  "rules.bands.publishing": "Publicando versión…",
+  "rules.bands.publishConsequence":
+    "La versión se aplicará desde la fecha elegida. Las semanas anteriores conservan la configuración que les corresponde.",
+  "rules.bands.withdrawConsequence":
+    "Este índice dejará de tener bandas desde la fecha elegida. Se conservarán las versiones anteriores.",
+  "rules.bands.saved": "Versión publicada.",
+  "rules.bands.invalid":
+    "Revisa el protocolo, la fecha y los rangos. Cada banda debe tener un código distinto y límites consecutivos en orden ascendente.",
+  "rules.bands.dateRequired": "Elige la fecha de vigencia.",
+  "rules.bands.readOnly":
+    "Puedes consultar el historial. Para publicar una versión, pide a la administración que revise tu permiso de creación de bandas entomológicas.",
+  "rules.bands.figuresUnavailable":
+    "Los valores de ICP, IRP y Breteau todavía no están disponibles. Estos rangos pertenecen a esos índices y no se aplican al promedio de huevos de laboratorio.",
+  "rules.bandMetric.icp": "ICP",
+  "rules.bandMetric.irp": "IRP",
+  "rules.bandMetric.breteau": "Breteau",
+  "rules.bandCode.low": "Baja",
+  "rules.bandCode.moderate": "Moderada",
+  "rules.bandCode.high": "Alta",
   // Parameter list.
   "rules.page.title": "Parámetros de reglas",
   "rules.page.hint":

@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useSessionIdentity } from "../session/use-session-identity";
+import { useCan } from "../session/use-can";
 import { useTranslation } from "react-i18next";
 import { useApiClient } from "../api/ApiClientProvider";
 import { DataTable } from "../data-table/DataTable";
@@ -26,18 +28,23 @@ export function RuleParametersPage() {
   useDocumentTitle(t("rules.page.title"));
   const client = useApiClient();
   const controller = useTableUrlState(PARAMETERS_TABLE);
-  const columns = useParameterColumns();
   const identity = useSessionIdentity();
   const query = useQuery(parametersQueryOptions(client, identity, controller.state));
+  const canReadBands = useCan()("entomology_band_version.read");
   return (
     <section className={page.page}>
       <h1 className={page.title}>{t("rules.page.title")}</h1>
       <p className={styles.hint}>{t("rules.page.hint")}</p>
+      {canReadBands && (
+        <Link to="/settings/entomology-bands" className="text-action underline">
+          {t("rules.bands.title")}
+        </Link>
+      )}
       <div className={styles.content}>
         <FilterBar controller={controller} />
         <DataTable
           caption={t("rules.table.caption")}
-          columns={columns}
+          columns={useParameterColumns()}
           getRowId={getParameterKey}
           controller={controller}
           data={pageTableData(query, controller.state.page, PARAMETERS_PAGE_SIZE)}

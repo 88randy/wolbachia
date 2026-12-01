@@ -38,6 +38,7 @@ const DASHBOARD: Schemas["W53Dashboard"] = {
   week: WEEK,
   partial_week: true,
   bands: [],
+  previous_bands: [],
   totals,
   previous_totals: {
     ...totals,

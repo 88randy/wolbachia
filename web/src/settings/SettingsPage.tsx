@@ -69,6 +69,14 @@ export function SettingsPage() {
       description: t("refresh.settings.rules"),
     },
     {
+      id: "entomology-bands",
+      permission: "entomology_band_version.read",
+      icon: SlidersHorizontal,
+      link: { to: "/settings/entomology-bands" },
+      title: t("rules.bands.title"),
+      description: t("rules.bands.description"),
+    },
+    {
       id: "catalogs",
       permission: "catalog.read",
       icon: ListChecks,

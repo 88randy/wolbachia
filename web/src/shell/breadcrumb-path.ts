@@ -12,6 +12,7 @@ const RESOURCE_LABELS: Readonly<Record<string, MessageKey>> = {
   assignments: "scheduling.assign.title",
   phones: "phones.page.title",
   "rule-parameters": "rules.page.title",
+  "entomology-bands": "rules.bands.title",
   catalogs: "catalogs.page.title",
   organization: "orgAdmin.organization.title",
   roles: "orgAdmin.roles.title",

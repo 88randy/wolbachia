@@ -129,6 +129,7 @@ export const AREAS = [
     requiredPermissions: [
       "catalog.read",
       "rule_parameter_version.read",
+      "entomology_band_version.read",
       "device.read",
       "organization.read",
       "role.read",
