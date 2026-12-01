@@ -18,14 +18,19 @@ def _motorcycle_uses(shift: Shift) -> list[ShiftMotorcycleUse]:
     return list(uses)
 
 
-def motorcycle_use_at(shift: Shift, device_time: datetime) -> ShiftMotorcycleUse | None:
+def motorcycle_use_at(
+    shift: Shift, device_time: datetime, *, is_closing: bool = False
+) -> ShiftMotorcycleUse | None:
     """Resolve capture identity; changes use [start, end), final closure includes its instant.
 
     A single-use shift keeps its established attribution despite an inaccurate device clock.
+    A close retains the final use from its start, even after a recovery ended that use.
     """
     uses = _motorcycle_uses(shift)
     if len(uses) == 1:
         return uses[0]
+    if is_closing and uses and device_time >= uses[-1].started_at_device:
+        return uses[-1]
     return max(
         (
             use

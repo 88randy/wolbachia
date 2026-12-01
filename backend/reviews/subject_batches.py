@@ -181,7 +181,13 @@ def _motorcycle_subjects_many(
         values = payloads[envelope.id]
         if envelope.type in SHIFT_SUBJECT_TYPES:
             shift = shifts.get(envelope.shift_id)
-            use = None if shift is None else motorcycle_use_at(shift, envelope.device_time)
+            use = (
+                None
+                if shift is None
+                else motorcycle_use_at(
+                    shift, envelope.device_time, is_closing=envelope.type == "shift.close"
+                )
+            )
             motorcycle = None if use is None else use.motorcycle
         else:
             motorcycle = motorcycles.get(values.get("motorcycle_code", values.get("motorcycle_id")))

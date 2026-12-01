@@ -28,6 +28,9 @@ incidents and tracks account for every motorcycle of a shift. Recovery's existin
 Single-use shifts retain their existing attribution despite inaccurate device
 times. Multiple uses resolve half-open intervals, including the final close
 instant; safety still precedes the after-close review on the last motorcycle.
+Close review subjects retain the final use from its start onward, even when a
+recovery has already ended it before the pending close's device time. Earlier
+captures still resolve to their historical use, including an A to B to A history.
 
 Migration `0006_shift_motorcycle_use` is an atomic cutover requiring the WHOLE
 backend to stop, including API, worker and beat. Let outstanding transactions
@@ -60,8 +63,9 @@ schema; original shifts/events/checks remain byte-for-byte equivalent. Multiple
 uses or attributed checks refuse rollback; retain the matching backend in that case.
 
 Tests: `test_motorcycle_use_model_389.py`, `test_motorcycle_use_attribution_389.py`,
-`test_motorcycle_use_readers_389.py`, `test_motorcycle_use_rechecks_389.py` and
-`test_motorcycle_use_close_concurrency_389.py`. Migration coverage stays in the
+`test_motorcycle_use_readers_389.py`, `test_motorcycle_use_rechecks_389.py`,
+`test_motorcycle_use_close_concurrency_389.py` and
+`test_motorcycle_use_recovery_389.py`. Migration coverage stays in the
 registered `test_review_migrations_113.py` owner:
 `test_migration_backfills_open_and_closed_shifts_and_roundtrip_retains_original_provenance`
 and `test_migration_reverse_refuses_discarding_new_use_facts`.

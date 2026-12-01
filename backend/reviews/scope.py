@@ -421,7 +421,13 @@ def _motorcycle_subject(
             .select_related("motorcycle")
             .first()
         )
-        use = None if shift is None else motorcycle_use_at(shift, envelope.device_time)
+        use = (
+            None
+            if shift is None
+            else motorcycle_use_at(
+                shift, envelope.device_time, is_closing=envelope.type == "shift.close"
+            )
+        )
         motorcycle = None if use is None else use.motorcycle
     if motorcycle is None:
         return SubjectFacts()
