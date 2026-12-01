@@ -5,6 +5,7 @@ from typing import Any
 from rest_framework import serializers
 
 from core.pagination import MAX_PAGE_SIZE
+from rules.band_serializers import EntomologyBandVersionSerializer
 
 
 class W53QuerySerializer(serializers.Serializer[Any]):
@@ -56,7 +57,8 @@ class W53DashboardSerializer(serializers.Serializer[Any]):
     cutoff = serializers.DateTimeField()
     week = serializers.CharField()
     partial_week = serializers.BooleanField()
-    bands = serializers.ListField(child=serializers.DictField())
+    bands = EntomologyBandVersionSerializer(many=True)
+    previous_bands = EntomologyBandVersionSerializer(many=True)
     totals = W53CountsSerializer()
     previous_totals = W53CountsSerializer(allow_null=True)
     blocks = W53BlockPageSerializer()

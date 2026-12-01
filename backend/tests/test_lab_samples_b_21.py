@@ -545,6 +545,9 @@ def test_sample_openapi_exposes_commands_without_organization_selector():
     schema = SchemaGenerator().get_schema(request=None, public=True)
     paths = schema["paths"]
     assert "/api/v1/wolbachia-samples/" in paths
+    projection = schema["components"]["schemas"]["SampleSnapshot"]["properties"]
+    for field in ("voided_at", "voided_by_name", "void_reason_code", "void_reason"):
+        assert projection[field]["nullable"] is True
     for action in ("receive", "results"):
         operation = paths[f"/api/v1/wolbachia-samples/{{id}}/{action}/"]["post"]
         assert "requestBody" in operation

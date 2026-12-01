@@ -1855,6 +1855,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entomology-band-versions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["entomology_band_versions_list"];
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["entomology_band_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entomology-band-versions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["entomology_band_versions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/evaluation-notice-policy/": {
         parameters: {
             query?: never;
@@ -10347,6 +10409,74 @@ export interface components {
          * @enum {string}
          */
         EligibilityResourceTypeEnum: "training_eligibility";
+        EntomologyBandBound: {
+            code: components["schemas"]["EntomologyBandBoundCodeEnum"];
+            /** Format: double */
+            lower: number;
+            /** Format: double */
+            upper: number | null;
+        };
+        /**
+         * @description * `low` - low
+         *     * `moderate` - moderate
+         *     * `high` - high
+         * @enum {string}
+         */
+        EntomologyBandBoundCodeEnum: "low" | "moderate" | "high";
+        EntomologyBandBoundRequest: {
+            code: components["schemas"]["EntomologyBandBoundCodeEnum"];
+            /** Format: double */
+            lower: number;
+            /** Format: double */
+            upper: number | null;
+        };
+        /**
+         * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+         *
+         *     Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+         *     never link a record to another organization's data. Relations to models that are not
+         *     org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+         *     build with `ImproperlyConfigured`.
+         */
+        EntomologyBandVersion: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly metric: components["schemas"]["EntomologyMetricEnum"];
+            readonly revision: number;
+            readonly protocol: string;
+            readonly bounds: components["schemas"]["EntomologyBandBound"][];
+            /** Format: date-time */
+            readonly effective_from: string;
+            /** Format: date */
+            readonly effective_date: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: uuid */
+            readonly created_by: string | null;
+            readonly created_by_name?: string | null;
+        };
+        /**
+         * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+         *
+         *     Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+         *     never link a record to another organization's data. Relations to models that are not
+         *     org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+         *     build with `ImproperlyConfigured`.
+         */
+        EntomologyBandVersionCreateRequest: {
+            metric: components["schemas"]["EntomologyMetricEnum"];
+            protocol: string;
+            bounds: components["schemas"]["EntomologyBandBoundRequest"][];
+            /** Format: date */
+            effective_from: string;
+        };
+        /**
+         * @description * `icp` - Icp
+         *     * `irp` - Irp
+         *     * `breteau` - Breteau
+         * @enum {string}
+         */
+        EntomologyMetricEnum: "icp" | "irp" | "breteau";
         /**
          * @description * `iso` - iso
          *     * `mmwr` - mmwr
@@ -13635,6 +13765,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["EggAnnotation"][];
+        };
+        PaginatedEntomologyBandVersionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["EntomologyBandVersion"][];
         };
         PaginatedEvaluationAttemptReadList: {
             /** @example 123 */
@@ -17707,6 +17852,11 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             voided: boolean;
+            /** Format: date-time */
+            readonly voided_at: string | null;
+            readonly voided_by_name?: string | null;
+            readonly void_reason_code: string | null;
+            readonly void_reason: string | null;
             receipt: components["schemas"]["SampleReceipt"] | null;
             attempts: components["schemas"]["SampleAttempt"][];
             selected_valid_result: components["schemas"]["SampleAttempt"] | null;
@@ -19386,9 +19536,8 @@ export interface components {
             cutoff: string;
             week: string;
             partial_week: boolean;
-            bands: {
-                [key: string]: unknown;
-            }[];
+            bands: components["schemas"]["EntomologyBandVersion"][];
+            previous_bands: components["schemas"]["EntomologyBandVersion"][];
             totals: components["schemas"]["W53Counts"];
             previous_totals: components["schemas"]["W53Counts"] | null;
             blocks: components["schemas"]["W53BlockPage"];
@@ -23091,6 +23240,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaddleReuseOutcome"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    entomology_band_versions_list: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `icp` - Icp
+                 *     * `irp` - Irp
+                 *     * `breteau` - Breteau
+                 */
+                metric?: "icp" | "irp" | "breteau";
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedEntomologyBandVersionList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    entomology_band_versions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntomologyBandVersionCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntomologyBandVersion"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    entomology_band_versions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this band version. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntomologyBandVersion"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

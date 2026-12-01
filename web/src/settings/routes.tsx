@@ -7,6 +7,7 @@ import { authenticatedRoute } from "../router/base-routes";
 import { withPreload } from "../router/with-preload";
 import { requirePermission } from "../router/guards";
 import { RULE_VERSION_READ } from "../rules/permissions";
+import { BAND_READ } from "../rules/entomology-bands-query";
 import { AreaErrorState } from "../states/AreaErrorState";
 import { API_KEY_READ } from "./api-keys/api-keys-queries";
 import { ORGANIZATION_READ, ROLE_READ } from "./organization/permissions";
@@ -34,6 +35,10 @@ const RuleParametersPage = lazyRouteComponent(
   "RuleParametersPage",
 );
 const ApiKeysPage = lazyRouteComponent(() => import("./api-keys/ApiKeysPage"), "ApiKeysPage");
+const EntomologyBandsPage = lazyRouteComponent(
+  () => import("../rules/EntomologyBandsPage"),
+  "EntomologyBandsPage",
+);
 const W64Page = lazyRouteComponent(() => import("./incident-types/W64Page"), "W64Page");
 const W65Page = lazyRouteComponent(() => import("./organization/W65Page"), "W65Page");
 const W68Page = lazyRouteComponent(() => import("./organization/W68Page"), "W68Page");
@@ -132,6 +137,7 @@ export const settingsRoutes = [
   settingsListRoute("/settings/phones", PHONES_PERMISSION, PhonesPage),
   settingsListRoute("/settings/incident-types", "incident.manage_type", W64Page),
   settingsListRoute("/settings/rule-parameters", RULE_VERSION_READ, RuleParametersPage),
+  settingsListRoute("/settings/entomology-bands", BAND_READ, EntomologyBandsPage),
   settingsListRoute("/settings/rule-parameters/$key", RULE_VERSION_READ, RuleParameterPage),
   organizationRoute,
   centersRoute,

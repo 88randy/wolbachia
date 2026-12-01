@@ -2,6 +2,48 @@
 import type { rules as source } from "../es-MX/rules.ts";
 
 export const rules: Record<keyof typeof source, string> = {
+  "rules.bands.title": "Entomology bands",
+  "rules.bands.readPermission": "Read entomology band versions",
+  "rules.bands.createPermission": "Create entomology band versions",
+  "rules.bands.description":
+    "Configure ranges per index and organization with a named reference protocol. Each publication retains earlier versions.",
+  "rules.bands.history": "Entomology band history",
+  "rules.bands.metric": "Index",
+  "rules.bands.protocol": "Reference protocol",
+  "rules.bands.effectiveFrom": "Effective from",
+  "rules.bands.ranges": "Configured ranges",
+  "rules.bands.label": "Band",
+  "rules.bands.lower": "Inclusive lower limit",
+  "rules.bands.upper": "Exclusive upper limit",
+  "rules.bands.unbounded": "No upper limit",
+  "rules.bands.rangeSeparator": "≤ value <",
+  "rules.bands.boundsHint":
+    "Ranges start at zero, are contiguous and end without an upper limit. Enter limits from the protocol; no threshold values are prefilled.",
+  "rules.bands.addBand": "Add band",
+  "rules.bands.removeBand": "Remove last band",
+  "rules.bands.withdraw": "Withdraw this index's bands from the selected date",
+  "rules.bands.withdrawn": "No bands from this version",
+  "rules.bands.newVersion": "Publish a version",
+  "rules.bands.publish": "Publish version",
+  "rules.bands.publishing": "Publishing version…",
+  "rules.bands.publishConsequence":
+    "The version will apply from the selected date. Earlier weeks retain their applicable configuration.",
+  "rules.bands.withdrawConsequence":
+    "This index will have no bands from the selected date. Earlier versions will be retained.",
+  "rules.bands.saved": "Version published.",
+  "rules.bands.invalid":
+    "Review the protocol, date and ranges. Each band needs a distinct code and contiguous limits in ascending order.",
+  "rules.bands.dateRequired": "Choose an effective date.",
+  "rules.bands.readOnly":
+    "You can read the history. To publish a version, ask an administrator to review your entomology-band creation permission.",
+  "rules.bands.figuresUnavailable":
+    "ICP, IRP and Breteau figures are not available yet. These ranges belong to those indices and do not apply to the laboratory egg average.",
+  "rules.bandMetric.icp": "ICP",
+  "rules.bandMetric.irp": "IRP",
+  "rules.bandMetric.breteau": "Breteau",
+  "rules.bandCode.low": "Low",
+  "rules.bandCode.moderate": "Moderate",
+  "rules.bandCode.high": "High",
   // Parameter list.
   "rules.page.title": "Rule parameters",
   "rules.page.hint":

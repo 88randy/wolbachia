@@ -58,6 +58,12 @@ const GROUPS: Record<string, string> = {
   catalog_item: "administration",
   rule_parameter: "administration",
   rule_parameter_version: "administration",
+  entomology_band_version: "administration",
+};
+
+const BAND_PERMISSION_LABELS: Readonly<Record<string, MessageKey>> = {
+  "entomology_band_version.read": "rules.bands.readPermission",
+  "entomology_band_version.create": "rules.bands.createPermission",
 };
 
 export const PERMISSION_GROUP_ORDER = [
@@ -88,6 +94,8 @@ export function permissionLabel(
   exists: (key: string) => boolean,
 ): string {
   if (code === "egg_annotation.export") return t("annotationExport.permission.label");
+  const bandLabel = BAND_PERMISSION_LABELS[code];
+  if (bandLabel) return t(bandLabel);
   const [resource, action] = split(code);
   const verb = `perm.verb.${action}`;
   const object = `perm.object.${resource}`;

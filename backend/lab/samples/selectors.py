@@ -1,13 +1,18 @@
 """Current complete action scope precedes sample filters, counts and paging."""
 
+from collections.abc import Iterable, Mapping
 from typing import Any, cast
 
 from django.db.models import Count, OuterRef, Prefetch, Q, QuerySet, Subquery
 
+from accounts.models import Personnel
+from accounts.permissions import USER_LOOKUP
+from core.author_names import resolve_author_names
 from inventory.transfers.scope import paired_query
 from lab.methods import method_pin
 from lab.samples.models import SampleReceipt, WolbachiaResultAttempt, WolbachiaSample
 from lab.samples.sources import resolve_source
+from people.selectors import scoped_facts
 from reviews.effect_receipts import effective_effects, is_effective
 from uploads.access import UploadActor, current_scope
 
@@ -95,7 +100,7 @@ def scoped_samples(
     return (
         WolbachiaSample.objects.filter(organization=actor.organization)
         .filter(allowed)
-        .select_related("event", "method_version", "receipt")
+        .select_related("event", "method_version", "receipt", "reading__bag")
         .prefetch_related(Prefetch("attempts", queryset=attempts))
     )
 
@@ -188,7 +193,33 @@ def bag_code_of(sample: WolbachiaSample) -> str | None:
     return None if bag is None else bag.code
 
 
-def sample_snapshot(sample: WolbachiaSample) -> dict[str, Any]:
+def sample_snapshots(
+    actor: UploadActor, samples: Iterable[WolbachiaSample]
+) -> list[dict[str, Any]]:
+    """Resolve void authors once for the page, within the personnel lookup's paired scope."""
+    rows = list(samples)
+    author_ids = {
+        row.event.voided_by_id
+        for row in rows
+        if row.event.voided_at is not None and row.event.voided_by_id is not None
+    }
+    names: dict[str, str] = {}
+    if author_ids:
+        scope = current_scope(actor)
+        if scope.allows(USER_LOOKUP):
+            personnel = Personnel.objects.filter(
+                organization=actor.organization, membership__user_id__in=author_ids
+            )
+            visible_ids = scoped_facts(personnel, scope, USER_LOOKUP).values_list(
+                "membership__user_id", flat=True
+            )
+            names = resolve_author_names(actor.organization.pk, visible_ids)
+    return [sample_snapshot(sample, names) for sample in rows]
+
+
+def sample_snapshot(
+    sample: WolbachiaSample, author_names: Mapping[str, str] | None = None
+) -> dict[str, Any]:
     """An invalid, disputed, absent or voided result contributes neither numerator nor denominator."""
     attempts = [attempt_snapshot(attempt) for attempt in sample.attempts.all()]
     latest = attempts[-1] if attempts else None
@@ -202,6 +233,7 @@ def sample_snapshot(sample: WolbachiaSample) -> dict[str, Any]:
     result_status = (
         "missing" if latest is None else (latest["result"] if selected else latest["status"])
     )
+    voided_at = sample.event.voided_at
     return {
         "id": str(sample.pk),
         "code": sample.code,
@@ -222,7 +254,13 @@ def sample_snapshot(sample: WolbachiaSample) -> dict[str, Any]:
         "server_received_at": sample.server_received_at.isoformat(),
         "collector_id": str(sample.created_by_id),
         "created_at": sample.created_at.isoformat(),
-        "voided": sample.event.voided_at is not None,
+        "voided": voided_at is not None,
+        "voided_at": None if voided_at is None else voided_at.isoformat(),
+        "voided_by_name": None
+        if voided_at is None
+        else (author_names or {}).get(str(sample.event.voided_by_id)),
+        "void_reason_code": None if voided_at is None else sample.event.void_reason_code,
+        "void_reason": None if voided_at is None else sample.event.void_reason,
         "receipt": None if receipt is None else receipt_snapshot(receipt),
         "attempts": attempts,
         "selected_valid_result": selected,

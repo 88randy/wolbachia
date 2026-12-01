@@ -127,7 +127,7 @@ Exclusions are mutually exclusive counts: `voided`, `unapplied`, `unreceived`,
 collected samples enter assay classification. Missing laboratory receipt differs
 from a received sample with no attempt. No samples are fabricated for unapplied
 events; that exclusion only describes retained source rows if any exist.
-`bands:[]` is neutral, pending #411. The internal target is
+`bands:[]` is neutral. #411's ICP/IRP/Breteau bands do not classify prevalence. The internal target is
 `{value:80,unit:"percent",informational:true,version:"OP10-v1"}`. This is the
 code-versioned OP10 display policy, not a stored organization protocol, a release
 stop rule or evidence of establishment. Historical policy storage is still open.
@@ -166,7 +166,7 @@ the capture's retained `epi_week`, exactly like the existing reading/count lists
 changing the organization's calendar settings never rebuckets historical rows.
 Explicit week labels valid under either supported convention remain queryable.
 
-The response contains `cutoff`, `week`, `partial_week`, `bands`, `totals`, `previous_totals` and
+The response contains `cutoff`, `week`, `partial_week`, `bands`, `previous_bands`, `totals`, `previous_totals` and
 `blocks:{count,next,previous,results}`. Each block has its real human code and
 `link_filters:{week,center?,quadrant?}`. Totals carry the same selected week/area filters.
 `previous_totals` uses the preceding epi week with the same scope and exclusion
@@ -181,14 +181,56 @@ includes `value`, `numerator`, `denominator` and `reason`; denominator zero retu
 blind-QA rules apply before totals/paging; successful numeric publication records
 the existing durable disclosure. See [analytics](../backend/analytics/README.md).
 
-`bands` is empty because the current organization configuration has no reviewed
-entomology-band contract. No design sample becomes a scientific default. This
+`bands` contains the configured entomology band versions at the selected week's
+organization-local closing instant, capped at `cutoff`; `previous_bands` resolves
+the previous week independently. Both are empty without configuration. No design
+sample becomes a scientific default. This
 projection delivers no biological indices: ICP, IRP and Breteau require larval-survey
 sources, which ovitrap readings do not supply; the IPO formula remains pending.
 No pending pupae/IPP/ICPP computation is introduced. The
 original `/analytics/entomology/` contract remains available to existing clients.
 Existing paged block, point, reading and laboratory-count endpoints own the
 drill-down; record permissions are rechecked independently at every stage.
+
+### Organization entomology bands (#411, W62)
+
+`GET/POST /api/v1/entomology-band-versions/` and
+`GET /api/v1/entomology-band-versions/{id}/` use the independent
+`entomology_band_version.read` / `entomology_band_version.create` permissions,
+seeded only to admin. Organization and author come from the authenticated
+membership. Foreign details are `404`. History is server-paged, optionally
+filtered by `metric=icp|irp|breteau`, newest effective instant first with stable
+creation/revision/id ties. There are no update or delete routes.
+
+Create accepts `{metric,protocol,effective_from,bounds}`. `protocol` is a required
+named reference (at most 200 characters), not a claim of scientific validation.
+`effective_from` is an organization-local date: today takes effect at receipt,
+future dates at local midnight, past dates and dates more than 365 days ahead
+are rejected using the existing rule-version field codes. Corrections append a
+version, including corrections of the same scheduled date; the greatest scoped
+revision wins an equal effective instant. An organization lock serializes revision
+allocation; contention is retryable `429 administration_in_progress`.
+
+`bounds` is an ordered list of up to three `{code,lower,upper}` ranges. Codes are
+`low|moderate|high`, translated by clients. Numbers must be finite and nonnegative;
+lower is inclusive and upper exclusive. The partition starts at zero, has no gaps
+or overlaps or duplicate labels, and ends with `upper:null` (unbounded).
+Violations return `400 validation_error`, `fields.bounds` code
+`invalid_band_bounds`. Unknown metrics or labels return `invalid_choice`.
+`bounds:[]` explicitly withdraws bands from its effective instant, without falling
+back to an older version. Read versions contain
+`{id,metric,revision,protocol,bounds,effective_from,effective_date,created_at,created_by}`.
+ORM and PostgreSQL both reject historical updates and deletes.
+
+W53 `bands` and `previous_bands` resolve the latest version for each metric
+at that figure's instant, omitting empty withdrawals. Empty lists remain neutral.
+No bands are seeded, including in demo seeds (OP07). W62 accepts administrator
+values without inventing biological thresholds. Until B-23 supplies the actual
+ICP/IRP/Breteau figures, W53 displays the protocol/range legend and explicitly
+marks those figures unavailable. Larval bands never classify `eggs_per_counted`.
+
+Implementation references: [Django constraints](https://docs.djangoproject.com/en/5.2/ref/models/constraints/)
+and [DRF serializers](https://www.django-rest-framework.org/api-guide/serializers/).
 
 ## Manual egg annotations (W35)
 
@@ -358,6 +400,14 @@ FieldEvent, sync result code, queue or history producer. No sync status is chang
 Single contract for every client. Source of truth: OpenAPI schema generated by drf-spectacular; `packages/api-client` is generated from it (`npm run api:generate`), and CI fails a PR whose committed schema or client is stale.
 
 ## Wolbachia samples (#117 / B-21)
+
+`SampleSnapshot` adds nullable `voided_at`, `voided_by_name`, `void_reason_code`
+and `void_reason` (#425). These are all null on a nonvoided sample. A voided
+sample retains the actual FieldEvent's catalog code and captured text (including
+Other), never a generated reason. The author name is returned only with strict
+`user.lookup` authority covering that person's Personnel center/quadrant pair;
+otherwise it is null. List and detail share a batched projection, including the
+prevalence cohort, with query count independent of the number of authors.
 
 `GET /api/v1/wolbachia-samples/` and `/{id}/` require `sample.read` on the
 actual center and applicable quadrant. Lists use page-number paging, exact `code`,

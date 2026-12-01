@@ -274,6 +274,8 @@ SPECTACULAR_SETTINGS = {
     # Names the sync enums explicitly so the older `StatusEnum` (rule versions) keeps its name.
     "ENUM_NAME_OVERRIDES": {
         "CredentialDeliveryEnum": ["password", "invite"],
+        "MetricEnum": "analytics.compare_selectors.COMPARISON_METRICS",
+        "EntomologyMetricEnum": "rules.models.EntomologyMetric",
         "WolbachiaAttemptStatusEnum": ["valid", "invalid", "disputed"],
         "WolbachiaResultEnum": ["positive", "negative"],
         "PcrBatchStatusEnum": [
