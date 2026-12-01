@@ -1,9 +1,15 @@
 from django.urls import path
 
 from analytics.entomology_views import W53DashboardViewSet
+from analytics.prevalence_views import PrevalenceDashboardViewSet
 from analytics.views import AnalyticsViewSet
 
 urlpatterns = [
+    path(
+        "dashboards/prevalence/",
+        PrevalenceDashboardViewSet.as_view({"get": "prevalence"}),
+        name="dashboard-prevalence",
+    ),
     path(
         "dashboards/entomology/",
         W53DashboardViewSet.as_view({"get": "entomology"}),
