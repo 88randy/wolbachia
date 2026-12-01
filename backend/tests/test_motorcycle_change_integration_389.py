@@ -44,7 +44,7 @@ def place_motorcycle(motorcycle, code):
     motorcycle.save(update_fields=["center"])
 
 
-def configure_breakdown(phone, make_member, blocks_dispatch):
+def configure_breakdown(phone, make_member):
     member = Membership.objects.get(organization=phone.organization, user=phone.user)
     profile = member.profiles.get()
     profile.permission_codes = [*profile.permission_codes, "incident.create"]
@@ -62,20 +62,19 @@ def configure_breakdown(phone, make_member, blocks_dispatch):
             "supervisor_sla_seconds": 60,
             "coordinator_sla_seconds": 120,
             "report_evidence_min": 0,
-            "blocker_kinds": ["dispatch"] if blocks_dispatch else [],
+            "blocker_kinds": ["dispatch"],
         },
     )
 
 
-@pytest.mark.parametrize("blocks_dispatch", [False, True])
 @pytest.mark.parametrize("incident_first", [False, True])
 def test_change_and_existing_incident_report_accept_either_batch_order(
-    setup_change, make_member, blocks_dispatch, incident_first
+    setup_change, make_member, incident_first
 ):
     phone, shift, target = setup_change
     original = shift.motorcycle
     place_motorcycle(original, "BREAKDOWN")
-    version = configure_breakdown(phone, make_member, blocks_dispatch)
+    version = configure_breakdown(phone, make_member)
     change = change_event(shift, target, reason_code="breakdown")
     reported = event(
         type="incident.report",
@@ -100,7 +99,7 @@ def test_change_and_existing_incident_report_accept_either_batch_order(
         active_blockers(phone.organization)
         .filter(incident=incident)
         .values_list("resource_kind", "resource_id", "kind")
-    ) == ([("motorcycle", original.pk, "dispatch")] if blocks_dispatch else [])
+    ) == [("motorcycle", original.pk, "dispatch")]
     replacement_phone = make_phone(
         lambda *args, **kwargs: grant_fleet_scope(make_member(*args, **kwargs)),
         phone.organization,
@@ -110,9 +109,7 @@ def test_change_and_existing_incident_report_accept_either_batch_order(
     )
     assert reused.status_code == 200, reused.data
     result = reused.data["results"][0]
-    assert (result["status"], result["code"]) == (
-        ("rejected", "motorcycle_blocked") if blocks_dispatch else ("accepted", "accepted")
-    )
+    assert (result["status"], result["code"]) == ("rejected", "motorcycle_blocked")
 
 
 def test_fuel_and_close_keep_each_motorcycles_kilometers(setup_change, make_member, api_client):

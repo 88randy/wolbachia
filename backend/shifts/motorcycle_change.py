@@ -49,16 +49,15 @@ def lock_change_boundary(ctx: EventContext, data: dict[str, Any]) -> tuple[Shift
     )
     if len(supplied) != len(codes) or not all(_has_motorcycle_scope(ctx, row) for row in supplied):
         raise EventRejected(MOTORCYCLE_UNKNOWN)
+    supplied_ids = {row.pk for row in supplied}
     candidates = {row.pk: row for row in [*shift_motorcycles(shift), *supplied]}
-    if not all(_has_motorcycle_scope(ctx, row) for row in candidates.values()):
-        raise EventRejected(MOTORCYCLE_UNKNOWN)
     motorcycles = list(
         Motorcycle.objects.for_org(ctx.organization)
         .filter(pk__in=candidates)
         .order_by("pk")
         .select_for_update(nowait=True)
     )
-    if not all(_has_motorcycle_scope(ctx, row) for row in motorcycles):
+    if not all(_has_motorcycle_scope(ctx, row) for row in motorcycles if row.pk in supplied_ids):
         raise EventRejected(MOTORCYCLE_UNKNOWN)
     locked = Shift.objects.select_for_update(nowait=True).get(pk=shift.pk)
     if locked.motorcycle_id != shift.motorcycle_id or shift_motorcycle_use_ids(locked) != use_ids:
@@ -101,10 +100,6 @@ def change_motorcycle(ctx: EventContext, data: dict[str, Any]) -> None:
 def _validate_boundary(
     ctx: EventContext, data: dict[str, Any], current: ShiftMotorcycleUse
 ) -> None:
-    if data["from_motorcycle_code"] == data["to_motorcycle_code"]:
-        raise EventRejected(
-            INVALID_PAYLOAD, {"fields": {"to_motorcycle_code": ["same_motorcycle"]}}
-        )
     if current.motorcycle.code != data["from_motorcycle_code"]:
         raise EventRejected(INVALID_PAYLOAD, {"fields": {"from_motorcycle_code": ["invalid"]}})
     if ctx.envelope.device_time < current.started_at_device:
@@ -119,7 +114,7 @@ def _validate_boundary(
     ).first()
     if reason is None:
         raise EventRejected(INVALID_PAYLOAD, {"fields": {"reason_code": ["invalid"]}})
-    if (reason.code == "other" or reason.is_other) and not data["note"]:
+    if reason.is_other and not data["note"]:
         raise EventRejected(INVALID_PAYLOAD, {"fields": {"note": ["required"]}})
 
 

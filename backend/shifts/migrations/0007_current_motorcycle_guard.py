@@ -4,7 +4,6 @@ from django.apps.registry import Apps
 from django.db import migrations
 from django.db.backends.base.schema import BaseDatabaseSchemaEditor
 from django.db.migrations.exceptions import IrreversibleError
-from django.db.models import OuterRef, Subquery
 
 LOCK_TIMEOUT_SQL = "DO $$ BEGIN SET LOCAL lock_timeout = '2s'; END $$;\n"
 
@@ -65,18 +64,10 @@ $$ LANGUAGE plpgsql;
 
 
 def ensure_reversible(apps: Apps, schema_editor: BaseDatabaseSchemaEditor) -> None:
-    shift = apps.get_model("shifts", "Shift")
     uses = apps.get_model("shifts", "ShiftMotorcycleUse")
     alias = schema_editor.connection.alias
-    first_motorcycle = uses.objects.using(alias).filter(shift_id=OuterRef("pk"), sequence=1)
-    if (
-        shift.objects.using(alias)
-        .exclude(motorcycle_id=Subquery(first_motorcycle.values("motorcycle_id")[:1]))
-        .exists()
-    ):
-        raise IrreversibleError(
-            "Current motorcycle pointers require the motorcycle-change backend."
-        )
+    if uses.objects.using(alias).filter(sequence__gt=1).exists():
+        raise IrreversibleError("Motorcycle changes require the motorcycle-change backend.")
 
 
 class Migration(migrations.Migration):

@@ -490,12 +490,21 @@ remain retained. `severe_check` or `odometer_decreased` retain the immutable sou
 holds the target motorcycle. Source review includes both motorcycle allocations;
 acceptance applies the exact original event once. The courier try-lock precedes
 all involved motorcycles in PK order, then Shift; conflicts retry with 429.
+Historical motorcycles remain locked in PK order, while change scope covers only
+source/target and close scope covers only the current use.
+
+The latest strictly earlier unapplied `shift.motorcycle_change` of the same shift
+is the causal parent of every later `checks_shift=True` event and of close/change.
+Those captures retain `in_review` with `causal_parent_pending` and no operational
+effects. The parent must become effective before each child's explicit acceptance;
+there is no automatic replay. Rejected parents keep child acceptance blocked and
+the existing discard path available. This chain also preserves pending openings.
 
 For `breakdown`, the phone submits the existing `incident.report` alongside the
 change, explicitly referencing the old motorcycle and the same shift. It supplies
 the real configured incident type version; that configuration alone controls
-dispatch blocking. **[ASSUMPTION]** Existing batch ordering and per-event savepoints
-are preserved: both accepted events commit together, while a rejected/reviewed
+dispatch blocking. Decision 184 preserves existing batch ordering and per-event savepoints:
+both accepted events commit together, while a rejected/reviewed
 event retains its individual result. Callers must inspect both results.
 The current-use `open_shift` snapshot already exposes the replacement in bootstrap
 and every changes page; no bundle shape or producer version changes.

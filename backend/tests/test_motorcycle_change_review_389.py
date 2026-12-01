@@ -131,6 +131,29 @@ def test_change_retains_a_pending_opening_dependency_even_without_the_generic_sh
     assert dependency.kind == "shift"
     assert dependency.candidate_source_id == opening_item.field_event_id
     assert not Shift.objects.filter(pk=opening["shift_id"]).exists()
+    from tests.shift_support import close_event
+
+    closing = close_event(
+        opening["shift_id"],
+        odometer_km=5_030,
+        device_time=(opening_item.field_event.device_time + timedelta(seconds=2)).isoformat(),
+    )
+    result = phone.sync([closing]).data["results"][0]
+    assert (result["status"], result["code"]) == ("in_review", "causal_parent_pending")
+    assert (
+        str(ReviewDependency.objects.get(source_event_id=closing["id"]).candidate_source_id)
+        == capture["id"]
+    )
+    from tests.test_fleet_b_05 import fuel
+
+    loading = fuel(opening["shift_id"], target.code, 5_010)
+    loading["device_time"] = (
+        opening_item.field_event.device_time + timedelta(seconds=3)
+    ).isoformat()
+    assert phone.sync([loading]).data["results"][0]["code"] == "causal_parent_pending"
+    assert ReviewSourceSnapshot.objects.get(source_event_id=loading["id"]).facts["owner"][
+        "fuel"
+    ] == {"version": 1, "available": False}
 
 
 @pytest.mark.parametrize("observation", ["odometer_decreased", "severe_check"])
@@ -213,3 +236,240 @@ def test_severe_change_terminal_void_requires_and_retains_target_inspection(fram
     assert not has_pending_severe(frame.target.pk)
     assert frame.shift.motorcycle_uses.count() == 1
     assert not ReviewEffectReceipt.objects.filter(source_event=item.field_event).exists()
+
+
+def dependent_capture(frame, kind):
+    from tests.shift_support import close_event
+    from tests.test_fleet_b_05 import fuel
+
+    captured_at = (CHANGED + timedelta(minutes=10)).isoformat()
+    if kind == "shift.close":
+        return close_event(frame.shift.pk, odometer_km=20_030, device_time=captured_at)
+    if kind == "fuel.load":
+        return {**fuel(frame.shift.pk, frame.target.code, 20_010), "device_time": captured_at}
+    replacement = MotorcycleFactory(organization=frame.phone.organization)
+    return event(
+        type="shift.motorcycle_change",
+        shift_id=str(frame.shift.pk),
+        device_time=captured_at,
+        payload={
+            **frame.capture["payload"],
+            "from_motorcycle_code": frame.target.code,
+            "from_odometer_km": 20_020,
+            "to_motorcycle_code": replacement.code,
+            "to_odometer_km": 30_000,
+        },
+    )
+
+
+@pytest.mark.parametrize("kind", ["fuel.load", "shift.motorcycle_change", "shift.close"])
+@pytest.mark.parametrize("decision_kind", ["accept", "void"])
+def test_pending_change_quarantines_later_capture_until_its_exact_parent_is_accepted(
+    frame, make_member, kind, decision_kind
+):
+    from fleet.models import FuelLoad
+    from reviews.exceptions import ReviewBlockedError
+    from reviews.models import ReviewDependencyResolution
+
+    frame.capture["payload"].update(from_odometer_km=11_999, to_odometer_km=20_000)
+    assert frame.phone.sync([frame.capture]).data["results"][0]["code"] == "odometer_decreased"
+    capture = dependent_capture(frame, kind)
+    result = frame.phone.sync([capture]).data["results"][0]
+    assert (result["status"], result["code"]) == ("in_review", "causal_parent_pending")
+    parent_item = ReviewItem.objects.get(field_event_id=frame.capture["id"])
+    child_item = ReviewItem.objects.get(field_event_id=capture["id"])
+    dependency = ReviewDependency.objects.get(source_event=child_item.field_event)
+    assert dependency.kind == "shift"
+    assert dependency.declared_id == frame.shift.pk
+    assert dependency.candidate_source_id == parent_item.field_event_id
+    frame.shift.refresh_from_db()
+    assert (frame.shift.status, frame.shift.motorcycle_id) == ("open", frame.old.pk)
+    assert frame.shift.motorcycle_uses.count() == 1
+    assert frame.shift.motorcycle_uses.get().end_km is None
+    assert not FuelLoad.objects.filter(event_id=capture["id"]).exists()
+
+    actor = reviewer(frame.phone.organization, make_member)
+    accept = ReviewDecisionRequest("accept", 0, "Resolve the exact causal motorcycle change", [])
+    with pytest.raises(ReviewBlockedError):
+        decide_review(actor, child_item.pk, accept)
+    decide_review(
+        actor,
+        parent_item.pk,
+        ReviewDecisionRequest(decision_kind, 0, "Verify the original change capture", []),
+    )
+    assert not ReviewEffectReceipt.objects.filter(source_event=child_item.field_event).exists()
+    if decision_kind == "void":
+        with pytest.raises(ReviewBlockedError):
+            decide_review(actor, child_item.pk, accept)
+        discarded = decide_review(
+            actor,
+            child_item.pk,
+            ReviewDecisionRequest(
+                "void", 0, "Discard capture whose causal change was rejected", []
+            ),
+        )
+        assert discarded.is_terminal
+        assert not ReviewDependencyResolution.objects.filter(dependency=dependency).exists()
+        assert frame.shift.motorcycle_uses.count() == 1
+        return
+
+    decide_review(actor, child_item.pk, accept)
+    resolution = ReviewDependencyResolution.objects.get(dependency=dependency)
+    assert resolution.parent_source_id == parent_item.field_event_id
+    assert resolution.parent_effect_receipt.source_event_id == parent_item.field_event_id
+    frame.shift.refresh_from_db()
+    uses = list(frame.shift.motorcycle_uses.order_by("sequence"))
+    assert (uses[0].motorcycle_id, uses[0].end_km) == (frame.old.pk, 11_999)
+    assert uses[1].motorcycle_id == frame.target.pk
+    if kind == "fuel.load":
+        load = FuelLoad.objects.get(event_id=capture["id"])
+        assert (load.motorcycle_id, load.odometer_km) == (frame.target.pk, 20_010)
+    elif kind == "shift.close":
+        assert (frame.shift.status, uses[1].end_km) == ("closed", 20_030)
+    else:
+        assert (len(uses), uses[1].end_km, uses[2].start_km) == (3, 20_020, 30_000)
+
+
+@pytest.mark.parametrize("observation", ["severe_check", "clock_skew"])
+def test_each_review_cause_of_a_change_is_a_causal_parent(frame, observation):
+    from tests.sync_support import configure_clock_skew
+
+    overrides = {}
+    if observation == "severe_check":
+        frame.capture["payload"]["to_checks"][0]["result"] = "severe"
+    else:
+        configure_clock_skew(frame.phone.organization)
+        overrides["sent_at"] = (NOW - timedelta(hours=1)).isoformat()
+    assert frame.phone.sync([frame.capture], **overrides).data["results"][0]["code"] == observation
+    result = frame.phone.sync([dependent_capture(frame, "shift.close")]).data["results"][0]
+    assert (result["status"], result["code"]) == ("in_review", "causal_parent_pending")
+
+
+def test_shift_dependency_uses_exact_change_type_and_strictly_earlier_device_time(frame):
+    from tests.factories import FieldEventFactory
+    from tests.test_fleet_b_05 import fuel
+
+    FieldEventFactory(
+        organization=frame.phone.organization,
+        created_by=frame.phone.user,
+        device_id=frame.phone.device_id,
+        shift_id=frame.shift.pk,
+        type="unregistered.motorcycle_change",
+        status="in_review",
+        status_code="clock_skew",
+        device_time=CHANGED - timedelta(minutes=1),
+    )
+    frame.capture["payload"]["from_odometer_km"] = 11_999
+    assert frame.phone.sync([frame.capture]).data["results"][0]["code"] == "odometer_decreased"
+    earlier = fuel(frame.shift.pk, frame.old.code, 12_010)
+    earlier["device_time"] = CHANGED.isoformat()
+    assert frame.phone.sync([earlier]).data["results"][0]["status"] == "accepted"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("first", ["capture", "decision"])
+@pytest.mark.parametrize("decision_kind", ["accept", "void"])
+@pytest.mark.parametrize("kind", ["fuel.load", "shift.motorcycle_change", "shift.close"])
+def test_change_decision_and_later_capture_serialize_in_both_winner_orders(
+    frame, make_member, monkeypatch, first, decision_kind, kind
+):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from django.db import connection
+
+    from field_sync.exceptions import SyncInProgressError
+    from reviews import history, source_store
+
+    frame.capture["payload"].update(from_odometer_km=11_999, to_odometer_km=20_000)
+    assert frame.phone.sync([frame.capture]).data["results"][0]["code"] == "odometer_decreased"
+    parent = ReviewItem.objects.get(field_event_id=frame.capture["id"])
+    actor = reviewer(frame.phone.organization, make_member)
+    capture = dependent_capture(frame, kind)
+    request = ReviewDecisionRequest(decision_kind, 0, "Check change against concurrent capture", [])
+    meeting = threading.Barrier(2, timeout=10)
+    release = threading.Event()
+    stored = source_store.store_source_facts
+    published = history.publish_review_decision
+
+    def retain_capture(batch, envelope, source, prepared):
+        stored(batch, envelope, source, prepared)
+        if first == "capture" and str(source.pk) == capture["id"]:
+            meeting.wait()
+            assert release.wait(timeout=10)
+
+    def retain_decision(decision, source):
+        published(decision, source)
+        if first == "decision" and source.pk == parent.field_event_id:
+            meeting.wait()
+            assert release.wait(timeout=10)
+
+    monkeypatch.setattr(source_store, "store_source_facts", retain_capture)
+    monkeypatch.setattr(history, "publish_review_decision", retain_decision)
+    contenders = {
+        "capture": lambda: frame.phone.sync([capture]),
+        "decision": lambda: decide_review(actor, parent.pk, request),
+    }
+
+    def run_winner():
+        try:
+            return contenders[first]()
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        job = pool.submit(run_winner)
+        try:
+            meeting.wait()
+            if first == "capture":
+                with pytest.raises(SyncInProgressError):
+                    decide_review(actor, parent.pk, request)
+            else:
+                refused = frame.phone.sync([capture])
+                assert (refused.status_code, refused.data["code"]) == (429, "sync_in_progress")
+                assert not FieldEvent.objects.filter(pk=capture["id"]).exists()
+        finally:
+            release.set()
+        winner = job.result(timeout=10)
+    monkeypatch.setattr(source_store, "store_source_facts", stored)
+    monkeypatch.setattr(history, "publish_review_decision", published)
+    if first == "capture":
+        result = winner.data["results"][0]
+        decide_review(actor, parent.pk, request)
+    else:
+        result = frame.phone.sync([capture]).data["results"][0]
+    if first == "decision" and decision_kind == "accept":
+        assert result["status"] == "accepted"
+    else:
+        assert (result["status"], result["code"]) == ("in_review", "causal_parent_pending")
+        resolve_racing_capture(actor, capture, decision_kind)
+    frame.shift.refresh_from_db()
+    uses = list(frame.shift.motorcycle_uses.order_by("sequence"))
+    if decision_kind == "accept":
+        assert (uses[0].motorcycle_id, uses[0].end_km) == (frame.old.pk, 11_999)
+        assert (uses[1].motorcycle_id, uses[1].start_km) == (frame.target.pk, 20_000)
+        expected = {
+            "fuel.load": ("open", 2, None),
+            "shift.motorcycle_change": ("open", 3, None),
+            "shift.close": ("closed", 2, 20_030),
+        }
+        assert (frame.shift.status, len(uses), uses[-1].end_km) == expected[kind]
+    else:
+        assert (frame.shift.status, len(uses), uses[0].end_km) == ("open", 1, None)
+
+
+def resolve_racing_capture(actor, capture, decision_kind):
+    from reviews.exceptions import ReviewBlockedError
+
+    item = ReviewItem.objects.get(field_event_id=capture["id"])
+    accept = ReviewDecisionRequest("accept", 0, "Resolve the captured dependent event", [])
+    if decision_kind == "accept":
+        decide_review(actor, item.pk, accept)
+        return
+    with pytest.raises(ReviewBlockedError):
+        decide_review(actor, item.pk, accept)
+    decide_review(
+        actor,
+        item.pk,
+        ReviewDecisionRequest("void", 0, "Discard rejected change's dependent capture", []),
+    )

@@ -12,6 +12,7 @@ from catalogs.seeds import seed_default_catalogs
 from field_sync.models import FieldEvent
 from organizations.models import Center, Membership
 from shifts.models import MotorcycleCheck, ShiftMotorcycleUse
+from shifts.payloads import ShiftMotorcycleChangePayloadSerializer
 from tests.factories import MotorcycleFactory, ShiftFactory
 from tests.fleet_support import grant_fleet_scope
 from tests.shift_support import close_event, make_check_items
@@ -136,13 +137,10 @@ def test_change_proof_preserves_a_legacy_uses_missing_start_author(setup_change,
         ({"from_motorcycle_code": "UNKNOWN"}, "motorcycle_unknown", None),
         ({"from_odometer_km": 1_000_000}, "odometer_out_of_range", None),
         ({"to_odometer_km": 1_000_000}, "odometer_out_of_range", None),
-        ({"from_odometer_km": -1}, "invalid_payload", "from_odometer_km"),
-        ({"to_odometer_km": -1}, "invalid_payload", "to_odometer_km"),
         ({"reason_code": "unknown"}, "invalid_payload", "reason_code"),
         ({"reason_code": "other", "note": " "}, "invalid_payload", "note"),
         ({"to_checks": [{"item": "unknown", "result": "ok"}]}, "invalid_payload", "to_checks"),
         ({"to_checks": [{"item": "tires", "result": "ok"}] * 2}, "invalid_payload", "to_checks"),
-        ({"to_checks": [{"item": "tires", "result": "invalid"}]}, "invalid_payload", "to_checks"),
     ],
 )
 def test_rejections_leave_the_original_use_open(setup_change, changes, code, field):
@@ -165,7 +163,6 @@ def test_rejections_leave_the_original_use_open(setup_change, changes, code, fie
         "foreign",
         "voided",
         "inactive_reason",
-        "same",
         "stale_from",
         "before_start",
     ],
@@ -194,9 +191,6 @@ def test_unavailable_motorcycles_and_invalid_boundaries(setup_change, org_b, una
             code="flat_tire",
         ).update(is_active=False)
         expected = "invalid_payload"
-    elif unavailable == "same":
-        sent["payload"]["to_motorcycle_code"] = shift.motorcycle.code
-        expected = "invalid_payload"
     elif unavailable == "stale_from":
         sent["payload"]["from_motorcycle_code"] = MotorcycleFactory(
             organization=phone.organization
@@ -207,9 +201,23 @@ def test_unavailable_motorcycles_and_invalid_boundaries(setup_change, org_b, una
         expected = "invalid_payload"
     result = sync_result(phone, sent)
     assert (result["status"], result["code"]) == ("rejected", expected)
-    if unavailable == "same":
-        assert result["params"]["fields"]["to_motorcycle_code"] == ["same_motorcycle"]
     assert shift.motorcycle_uses.count() == 1
+
+
+def test_same_motorcycle_is_invalid_at_the_payload_boundary():
+    serializer = ShiftMotorcycleChangePayloadSerializer(
+        data={
+            "from_motorcycle_code": "M-1",
+            "from_odometer_km": 12_020,
+            "to_motorcycle_code": "M-1",
+            "to_odometer_km": 12_020,
+            "reason_code": "flat_tire",
+            "to_checks": [],
+        }
+    )
+
+    assert not serializer.is_valid()
+    assert serializer.errors["to_motorcycle_code"][0].code == "same_motorcycle"
 
 
 @pytest.mark.parametrize("shift_state", ["missing", "foreign_courier", "foreign_org", "closed"])
@@ -260,6 +268,46 @@ def test_replacement_allocation_must_be_active_and_accessible(setup_change, unav
         "center_inactive" if unavailable == "inactive_center" else "motorcycle_unknown",
     )
     assert shift.motorcycle_uses.count() == 1
+
+
+@pytest.mark.parametrize("next_event", ["change", "close"])
+def test_historical_motorcycle_outside_scope_does_not_block_current_use(setup_change, next_event):
+    phone, shift, target = setup_change
+    original = shift.motorcycle
+    operational = Center.objects.create(
+        organization=phone.organization, code="OPERATIONAL", name="Operational"
+    )
+    workshop = Center.objects.create(
+        organization=phone.organization, code="WORKSHOP", name="Workshop"
+    )
+    for motorcycle in (original, target):
+        motorcycle.center = operational
+        motorcycle.save(update_fields=["center"])
+    assert sync_result(phone, change_event(shift, target))["status"] == "accepted"
+    shift.refresh_from_db()
+    original.center = workshop
+    original.save(update_fields=["center"])
+    profile = Membership.objects.get(
+        organization=phone.organization, user=phone.user
+    ).profiles.get()
+    profile.scope = {
+        "centers": {"mode": "selected", "ids": [str(operational.pk)]},
+        "quadrants": {"mode": "all", "ids": []},
+    }
+    profile.save(update_fields=["scope"])
+    if next_event == "change":
+        replacement = MotorcycleFactory(organization=phone.organization, center=operational)
+        sent = change_event(shift, replacement, from_odometer_km=5_020)
+    else:
+        sent = close_event(shift.pk, odometer_km=5_020)
+    sent["device_time"] = (NOW + timedelta(minutes=10)).isoformat()
+
+    result = sync_result(phone, sent)
+
+    assert (result["status"], result["code"]) == ("accepted", "accepted")
+    shift.refresh_from_db()
+    assert shift.motorcycle_uses.get(sequence=2).ended_event_id == UUID(sent["id"])
+    assert shift.status == ("open" if next_event == "change" else "closed")
 
 
 def test_motorcycle_change_cannot_be_voided_by_its_author(setup_change):

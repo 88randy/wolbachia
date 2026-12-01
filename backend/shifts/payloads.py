@@ -58,3 +58,11 @@ class ShiftMotorcycleChangePayloadSerializer(serializers.Serializer[Any]):
     to_checks = serializers.ListField(
         child=CheckPayloadSerializer(), allow_empty=True, max_length=MAX_CHECKS
     )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs["from_motorcycle_code"] == attrs["to_motorcycle_code"]:
+            raise serializers.ValidationError(
+                {"to_motorcycle_code": "The replacement motorcycle must differ."},
+                code="same_motorcycle",
+            )
+        return attrs

@@ -21,8 +21,8 @@ Open-shift dashboard and center-closure counts follow the open use's motorcycle
 center. Fuel charts sum each ended use's own `end_km - start_km`, filtered by that
 use's motorcycle scope; odometers from different motorcycles are never subtracted.
 Fuel and safety checks resolve the motorcycle at the capture's device time;
-odometer maxima include every use's start/end. Scope, validation, review,
-incidents and tracks account for every motorcycle of a shift. Recovery's existing
+odometer maxima include every use's start/end. Whole-shift validation and attribution
+retain the history; individual event authorization covers its actual subjects. Recovery's existing
 `open_shift` shape reads the current use. No API shape, permission, catalog,
 `shift.motorcycle_change` handler, mobile or web behavior is added in this part.
 Single-use shifts retain their existing attribution despite inaccurate device
@@ -79,7 +79,8 @@ the replacement's checklist, then updates `Shift.motorcycle` in one event savepo
 Opening facts remain immutable. The replacement guard in `0007_current_motorcycle_guard`
 allows the pointer update only while open and only when consecutive uses share
 the ending/starting event and instant. It replaces a function without rebuilding
-tables or indexes. Rollback refuses pointers that differ from use 1; retain the
+tables or indexes. Rollback refuses any use with sequence greater than 1, including
+A -> B -> A; retain the
 matching backend after actual changes. Catalog and review guard migrations also
 preserve retained choices and safety facts on rollback.
 Use the same whole-backend stop/migrate/restart procedure above with the matching
@@ -90,6 +91,9 @@ The courier try-lock precedes the union of all historical, source and target
 motorcycles in PK order, followed by Shift. Fresh ordered use IDs are compared
 after locking, including A -> B -> A. Contention returns 429; snapshot readers
 remain ordinary reads. Close and whole-shift validation retain every used motorcycle.
+Change checks scope only for source/target; close checks only the current use.
+A historical motorcycle moved outside the courier's scope remains locked and
+attributed without preventing either operation.
 
 Use the active `motorcycle-change-reason` catalog. `other` requires `note`.
 Source/target codes must differ; the source must match the current use. A capture
@@ -99,6 +103,13 @@ replacement checks, lower odometers and clock skew retain a source `in_review`
 without operational changes. Its severe hold pins the replacement. Review scope
 includes both allocations; acceptance applies once, and source-bound safety void
 requires a real replacement inspection and verified evidence.
+
+Every later shift-checked event, and close/change themselves, retains the latest
+earlier unapplied `shift.motorcycle_change` as its exact causal parent. The child
+stays `in_review` with `causal_parent_pending`, without writes, until individual
+review after the parent becomes effective. Rejected changes do not authorize a
+child against the old motorcycle; the existing child discard path remains available.
+Chained changes retain each predecessor even when the opening is itself pending.
 
 For breakdowns, submit the existing configured `incident.report` in the same batch
 with an explicit old-motorcycle resource reference. Incident type configuration

@@ -4,10 +4,12 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
+from accounts.models import User
 from field_sync.codes import CAUSAL_PARENT_PENDING
 from field_sync.envelope import BatchContext, EventEnvelope
 from field_sync.exceptions import EventRejected
 from field_sync.models import FieldEvent
+from organizations.models import Organization
 from reviews.contracts import HandlerPreparation
 from reviews.effect_receipts import is_effective
 from reviews.models import ReviewParentClaim
@@ -113,6 +115,9 @@ def _shift_dependency(
         .select_related("opened_event")
         .first()
     )
+    change = pending_shift_change(batch.organization, batch.user, envelope)
+    if change is not None:
+        return _pending("shift", envelope.shift_id, change.pk)
     if shift is not None and not is_effective(shift.opened_event):
         if envelope.type == "shift.close" and _complete_frame(shift.opened_event):
             return HandlerPreparation()
@@ -123,6 +128,27 @@ def _shift_dependency(
             raise EventRejected("shift_not_open", {"shift_id": str(envelope.shift_id)})
         return pending
     return HandlerPreparation()
+
+
+def pending_shift_change(
+    organization: Organization, user: User, envelope: EventEnvelope
+) -> FieldEvent | None:
+    """Retain the latest unapplied transition, including a discarded parent's children."""
+    if envelope.shift_id is None:
+        return None
+    return (
+        FieldEvent.objects.filter(
+            organization=organization,
+            created_by=user,
+            shift_id=envelope.shift_id,
+            type="shift.motorcycle_change",
+            status="in_review",
+            device_time__lt=envelope.device_time,
+            review_effect_receipt__isnull=True,
+        )
+        .order_by("-device_time", "-pk")
+        .first()
+    )
 
 
 def _physical_dependency(

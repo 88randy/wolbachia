@@ -7,7 +7,11 @@ effective source selection (accepted ingest or receipt). Legacy adoption never
 changes provisional/threshold/baseline/history or reruns the writer. Fuel v1 facts
 copy the SAME selected original baseline/neighbors/maximum/thresholds/assessment
 before rollback. Changed original applicability blocks fuel_context_changed;
-unknown causal baseline is not invented. Severe review safety proof is current
+unknown causal baseline is not invented.
+For a pending motorcycle change on an effective opening, the replacement's genuine
+fuel comparison is retained before any effects and revalidated on explicit review;
+a pending opening still has no available comparison.
+Severe review safety proof is current
 administrative attestation, not maintenance: real Motorcycle -> fresh ServiceRecord
 inspection locks, review_item.decide + motorcycle.service_clear, exact review proof.
 Only its own derived hold ends. void_history under those same locks and the raw

@@ -71,7 +71,7 @@ class ShiftReviewAdapter(ReviewAdapter):
             raise EventRejected(SHIFT_NOT_OPEN)
         use_ids = shift_motorcycle_use_ids(candidate)
         candidates = shift_motorcycles(candidate)
-        if not all(_has_motorcycle_scope(ctx, row) for row in candidates):
+        if not _has_motorcycle_scope(ctx, candidate.motorcycle):
             raise EventRejected(MOTORCYCLE_UNKNOWN)
         identifiers = {row.pk for row in candidates}
         motorcycles = list(
@@ -79,7 +79,8 @@ class ShiftReviewAdapter(ReviewAdapter):
             .order_by("pk")
             .select_for_update(nowait=True)
         )
-        if not all(_has_motorcycle_scope(ctx, row) for row in motorcycles):
+        current = next(row for row in motorcycles if row.pk == candidate.motorcycle_id)
+        if not _has_motorcycle_scope(ctx, current):
             raise EventRejected(MOTORCYCLE_UNKNOWN)
         locked = Shift.objects.select_for_update(nowait=True).get(pk=candidate.pk)
         if locked.courier_id != ctx.user.pk or locked.motorcycle_id != candidate.motorcycle_id:

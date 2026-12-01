@@ -523,6 +523,17 @@ def _dependency_parent(source: FieldEvent, dependency: ReviewDependency) -> Fiel
     if dependency.kind == "shift":
         from shifts.models import Shift
 
+        if dependency.candidate_source_id is not None:
+            change = FieldEvent.objects.filter(
+                organization=source.organization,
+                pk=dependency.candidate_source_id,
+                type="shift.motorcycle_change",
+                shift_id=dependency.declared_id,
+                created_by=source.created_by,
+                device_time__lt=source.device_time,
+            ).first()
+            if change is not None and source.shift_id == dependency.declared_id:
+                return change
         shift = (
             Shift.objects.filter(
                 organization=source.organization,

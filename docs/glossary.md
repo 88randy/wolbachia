@@ -166,7 +166,7 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | --- | --- | --- | --- |
 | evento de bloqueo de motocicleta | motorcycle block event | `MotorcycleBlockEvent`, `action` (`block`, `unblock`) | Insert-only audit of severe-check blocks and manual unblocks; stores the actor and reason. |
 | motocicleta | motorcycle | `/motorcycles/`, `motorcycle` | Never "bike". |
-| uso de motocicleta | motorcycle use | `ShiftMotorcycleUse`, `motorcycle_uses` | One motorcycle segment of a shift: immutable start facts, ended once. Shift retains its first motorcycle; the current motorcycle comes from its open use. |
+| uso de motocicleta | motorcycle use | `ShiftMotorcycleUse`, `motorcycle_uses` | One motorcycle segment of a shift: immutable start facts, ended once. Use 1 retains the first motorcycle; Shift.motorcycle points to the current/final motorcycle. |
 | revisión de la moto | motorcycle check | `MotorcycleCheck`, `checks`, `result` (`ok`, `minor`, `severe`) | One line of the checklist done when the shift opens; the items are the catalog `motorcycle-check-item`. A `severe` result blocks the motorcycle. |
 | odómetro | odometer | `odometer_km`, `odometer_open_km`, `odometer_close_km` | Kilometers shown by the motorcycle. Never "mileage". |
 
