@@ -25,8 +25,6 @@ void test("P10 clock ticks preserve point and zone identity until the task day c
       "use-m-06.ts": { useM06: () => model },
       "use-field-zones.ts": { useFieldZones: () => zones },
       "P10Map.tsx": { P10Map: "DayMap" },
-      "RouteProblems.tsx": { RouteProblems: "Problems" },
-      "TrackNoticeBanner.tsx": { TrackNoticeBanner: "TrackNotice" },
       "ScreenScaffold.tsx": { ScreenScaffold: "Screen" },
       "I18nProvider.tsx": { useT: () => translate, useLocale: () => "en" },
     },
@@ -62,6 +60,7 @@ void test("P10 starts the exact selected task through Mi ruta's hook and keeps e
       "use-own-track.ts": { useOwnTrack: () => [] },
       "use-locate-day.ts": { useLocateDay: () => ({ notice: null, center: null }) },
       "use-start-task.ts": { useStartTask: () => (value: unknown) => started.push(value) },
+      "use-p10-notices.tsx": { useP10Notices: () => ({ count: 0, signature: "", children: null }) },
     },
   });
   const model = {
@@ -81,6 +80,7 @@ void test("P10 starts the exact selected task through Mi ruta's hook and keeps e
     model,
     points: [],
     zones: [],
+    notes: [],
     isEmptyDay: true,
   }).find((candidate) => candidate.type === "DayMap");
   assert.ok(node);
@@ -98,6 +98,7 @@ void test("P10 starts the exact selected task through Mi ruta's hook and keeps e
     model: { ...model, state: null },
     points: [],
     zones: [],
+    notes: [],
     isEmptyDay: false,
   }).find((candidate) => candidate.type === "DayMap");
   assert.equal(loading?.props.isLoading, true, "loading must reach the sheet skeleton");

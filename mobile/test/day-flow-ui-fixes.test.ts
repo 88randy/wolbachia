@@ -103,7 +103,7 @@ void test("map sheet Start renders the filled primary button", () => {
   assert.equal(flattenStyle(start.props.style).backgroundColor, lightTheme.color.action);
 });
 
-void test("P10 header uses the list's total and says what the map leaves out", () => {
+void test("P10 passes the list's total and says what the map leaves out", () => {
   const { built } = day([{ date: "2026-12-01" }, { date: "2026-12-03" }]);
   const t = createTranslate("es-MX");
   const model = {
@@ -122,21 +122,15 @@ void test("P10 header uses the list's total and says what the map leaves out", (
       "use-m-06.ts": { useM06: () => model },
       "use-field-zones.ts": { useFieldZones: () => [] },
       "P10Map.tsx": { P10Map: "DayMap" },
-      "RouteProblems.tsx": { RouteProblems: "Problems" },
-      "TrackNoticeBanner.tsx": { TrackNoticeBanner: "TrackNotice" },
       "ScreenScaffold.tsx": { ScreenScaffold: "Screen" },
-      "MapRouteHeader.tsx": { MapRouteHeader: "Header" },
-      "InfoNotice.tsx": { InfoNotice: "Notice" },
-      "AppHeader.tsx": { AppHeader: "AppHeader" },
     },
   });
   const nodes = render("mobile/src/features/day/P10Screen.tsx", "P10Screen", {});
-  const header = nodes.find(({ type }) => type === "Header");
-  assert.ok(header);
-  assert.equal(header.props.total, built.total);
-  assert.equal(header.props.total, 2);
-  const notes = nodes.filter(({ type }) => type === "Notice").map(({ props }) => props.message);
-  assert.ok(notes.includes(t("field.map.otherWeek", { count: 1 })));
+  const map = nodes.find(({ type }) => type === "DayMap");
+  assert.ok(map);
+  assert.equal((map.props.model as { total: number }).total, built.total);
+  assert.equal(built.total, 2);
+  assert.ok((map.props.notes as string[]).includes(t("field.map.otherWeek", { count: 1 })));
 });
 
 void test("a correction keeps the bag scanned in the current draft and drops the old visit's gate state", () => {

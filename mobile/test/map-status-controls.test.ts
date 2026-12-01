@@ -52,29 +52,3 @@ void test("status chips expose their counts and selected state and invoke the ma
     assert.deepEqual(selected, ["unknown", "all"]);
   }
 });
-
-void test("map header announces authoritative progress before its reachable Lista/Mapa navigation", () => {
-  const harness = componentHarness({ locale: "es-MX", scheme: "light", fontScale: 1.3 });
-  let listOpens = 0;
-  const nodes = harness.render("mobile/src/maps/MapRouteHeader.tsx", "MapRouteHeader", {
-    completed: 12,
-    total: 34,
-    onViewList: () => {
-      listOpens += 1;
-    },
-  });
-  const progress = nodes.find(({ props }) => props.accessibilityRole === "progressbar");
-  const tabs = nodes.filter(({ props }) => props.accessibilityRole === "tab");
-  const [list, map] = tabs;
-  assert.ok(progress && list && map);
-  assert.ok(nodes.indexOf(progress) < nodes.indexOf(list));
-  assert.deepEqual(
-    { ...(progress.props.accessibilityValue as object) },
-    { min: 0, max: 34, now: 12 },
-  );
-  assert.equal(list.props.accessibilityLabel, "Lista");
-  assert.equal((map.props.accessibilityState as { selected: boolean }).selected, true);
-  assert.ok(tabs.every((tab) => minHeightOf(tab) >= 48));
-  (list.props.onPress as () => void)();
-  assert.equal(listOpens, 1);
-});

@@ -67,6 +67,20 @@ the existing day/calendar map, live-update and day-plan regressions. Host render
 and the synthetic browser preview do not qualify native MapLibre bitmaps, gestures,
 TalkBack or the S24's real task density.
 
+## Full-screen day map (#436)
+
+`MapView` takes an optional `chrome` prop (P10 only; the calendar map keeps the classic layout).
+With it the map fills the screen and the filter row, route header and stacked notices disappear:
+
+- `MapFloatingTop`: progress pill (`1/34`, Mi ruta's total), one filter button that opens
+  `MapFilterSheet` (status chips with day-wide counts), the list toggle, and `MapNoticePill`.
+- `MapNoticePill`: counts the notices, expands on tap to their full text and actions, and a
+  dismissal lasts until the set of notices (`signature`) changes. It never reserves map space.
+- The sheet rests at a one-row peek (`MapPeekRow`: "Sigue: <point> · status · Empezar"; empty day and
+  loading show their own message). Selecting a point opens half (`selectSnap`), close returns to peek,
+  and the full detent stops below the floating row (`CompactSheet.topReserve`).
+- Locate, next point and legend stay above the sheet; next point works with nothing selected.
+
 ## Tiles and offline
 
 - Stack: `@maplibre/maplibre-react-native` 11.5.1 (already a dependency, with its Expo plugin).

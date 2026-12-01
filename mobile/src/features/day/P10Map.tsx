@@ -7,10 +7,9 @@ import { useOwnTrack } from "../track/use-own-track.ts";
 import type { useM06 } from "./use-m-06.ts";
 import { useStartTask } from "./use-start-task.ts";
 import { useLocateDay } from "./use-locate-day.ts";
-import { DayMapLocationNotice } from "./DayMapLocationNotice.tsx";
+import { useP10Notices } from "./use-p10-notices.tsx";
 import { useNavigation } from "../../navigation/NavigationProvider.tsx";
 import { isOutsideMapZones } from "../../maps/map-contains-point.ts";
-import { InfoNotice } from "../../ui/InfoNotice.tsx";
 import { withRelativeMapDates } from "../../maps/map-relative-date.ts";
 
 interface Props {
@@ -18,6 +17,8 @@ interface Props {
   readonly points: readonly MapPoint[];
   readonly zones: readonly MapZone[];
   readonly isEmptyDay: boolean;
+  /** What the map leaves out, already translated. */
+  readonly notes: readonly string[];
 }
 
 function useTaskActions(model: ReturnType<typeof useM06>) {
@@ -39,20 +40,17 @@ function useTaskActions(model: ReturnType<typeof useM06>) {
 }
 
 /** P10's map: route points, zones and the courier's own day track. */
-export function P10Map({ model, points, zones, isEmptyDay }: Props) {
+export function P10Map({ model, points, zones, isEmptyDay, notes }: Props) {
   const actions = useTaskActions(model);
-  const { t, locate, popToRoot, isOutside, markedPoints, lines, emptyMessage } = useP10Presentation(
-    {
-      model,
-      points,
-      zones,
-      isEmptyDay,
-    },
-  );
+  const { locate, popToRoot, isOutside, markedPoints, lines, emptyMessage } = useP10Presentation({
+    model,
+    points,
+    zones,
+    isEmptyDay,
+  });
+  const notices = useP10Notices({ model, notes, locateNotice: locate.notice, isOutside });
   return (
     <View className="flex-1">
-      <DayMapLocationNotice notice={locate.notice} />
-      {isOutside ? <InfoNotice tone="info" message={t("mobile.map.outsideQuadrant")} /> : null}
       <MapView
         {...actions}
         points={markedPoints}
@@ -64,12 +62,13 @@ export function P10Map({ model, points, zones, isEmptyDay }: Props) {
         emptyMessage={emptyMessage}
         selectedId={model.selected?.task.id ?? null}
         onViewList={popToRoot}
+        chrome={{ completed: model.completed, total: model.total, notices }}
       />
     </View>
   );
 }
 
-function useP10Presentation({ model, points, zones, isEmptyDay }: Props) {
+function useP10Presentation({ model, points, zones, isEmptyDay }: Omit<Props, "notes">) {
   const t = useT();
   const locate = useLocateDay(model);
   const track = useOwnTrack();
@@ -87,5 +86,5 @@ function useP10Presentation({ model, points, zones, isEmptyDay }: Props) {
   );
   const lines = useMemo(() => [track], [track]);
   const emptyMessage = isEmptyDay ? t("mobile.map.emptyDay") : undefined;
-  return { t, locate, popToRoot, isOutside, markedPoints, lines, emptyMessage };
+  return { locate, popToRoot, isOutside, markedPoints, lines, emptyMessage };
 }

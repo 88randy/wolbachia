@@ -1,18 +1,11 @@
 import { useMemo } from "react";
-import { View } from "react-native";
 import { useLocale, useT } from "../../i18n/I18nProvider.tsx";
 import { useFieldZones } from "../../maps/use-field-zones.ts";
-import { AppHeader } from "../../ui/AppHeader.tsx";
-import { InfoNotice } from "../../ui/InfoNotice.tsx";
 import { ScreenScaffold } from "../../ui/ScreenScaffold.tsx";
-import { TrackNoticeBanner } from "../track/TrackNoticeBanner.tsx";
 import { toMapPoints, zonesOfTasks } from "./map-points.ts";
 import { P10Map } from "./P10Map.tsx";
-import { RouteProblems } from "./RouteProblems.tsx";
 import { useM06 } from "./use-m-06.ts";
 import { todayMapTasks } from "./today-map-tasks.ts";
-import { MapRouteHeader } from "../../maps/MapRouteHeader.tsx";
-import { useNavigation } from "../../navigation/NavigationProvider.tsx";
 
 function useTodayMapTasks(model: ReturnType<typeof useM06>) {
   return useMemo(
@@ -21,27 +14,16 @@ function useTodayMapTasks(model: ReturnType<typeof useM06>) {
   );
 }
 
-/** Day map: every point of the route with its state; tap one, then "Cómo llegar". No scrolling here. */
+/** Day map (#436): full-screen map; progress, filter, list and notices float over it. No scrolling. */
 export function P10Screen() {
-  const { model, t, tasks, points, zones, notes, popToRoot } = useP10Content();
+  const { model, tasks, points, zones, notes } = useP10Content();
   return (
-    <ScreenScaffold
-      tab="map"
-      isScrollable={false}
-      header={<AppHeader title={t("field.map.title")} onBack={null} />}
-    >
-      <MapRouteHeader completed={model.completed} total={model.total} onViewList={popToRoot} />
-      <View className="gap-3 px-4 pt-3">
-        <RouteProblems model={model} />
-        <TrackNoticeBanner />
-        {notes.map((message) => (
-          <InfoNotice key={message} tone="info" message={message} />
-        ))}
-      </View>
+    <ScreenScaffold tab="map" isScrollable={false} header={null}>
       <P10Map
         model={model}
         points={points}
         zones={zones}
+        notes={notes}
         isEmptyDay={model.state !== null && tasks.length === 0}
       />
     </ScreenScaffold>
@@ -50,7 +32,6 @@ export function P10Screen() {
 
 function useP10Content() {
   const model = useM06();
-  const { popToRoot } = useNavigation();
   const t = useT();
   const locale = useLocale();
   const tasks = useTodayMapTasks(model);
@@ -64,5 +45,5 @@ function useP10Content() {
       : null,
     tasks.length > points.length ? t("field.map.someWithoutLocation") : null,
   ].filter((message) => message !== null);
-  return { model, t, tasks, points, zones, notes, popToRoot };
+  return { model, tasks, points, zones, notes };
 }

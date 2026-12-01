@@ -5,7 +5,7 @@ import { MapSheetControls } from "./MapSheetControls.tsx";
 import { MapTaskSheetContent } from "./MapTaskSheetContent.tsx";
 import type { MapDisplayProps } from "./map-display-types.ts";
 import type { TaskMapModel } from "./use-task-map.ts";
-import type { MapSheetSnap } from "./map-sheet-state.ts";
+import type { CompactSheet, MapSheetSnap } from "./map-sheet-state.ts";
 
 interface Props {
   readonly model: TaskMapModel;
@@ -16,24 +16,33 @@ interface Props {
   readonly locate?: MapDisplayProps["locate"];
   readonly emptyMessage?: string;
   readonly isLoading?: boolean;
+  /** Set by the full-screen map: one-row peek, and "next point" is always reachable. */
+  readonly compact?: CompactSheet;
 }
 
-export function MapTaskPanel({ model, height, locate, ...props }: Props) {
-  const footer = model.point ? (
-    <MapPointActions
-      point={model.point}
-      showDirections={props.showDirections}
-      onStart={props.onStart}
-    />
-  ) : undefined;
+export function MapTaskPanel({ model, height, locate, compact, ...props }: Props) {
+  const isPeekRow = compact !== undefined && model.sheet.snap === "peek";
+  const footer =
+    model.point && !isPeekRow ? (
+      <MapPointActions
+        point={model.point}
+        showDirections={props.showDirections}
+        onStart={props.onStart}
+      />
+    ) : undefined;
   const sheetProps = useTaskSheetProps({ model, height, ...props });
   return (
     <MapSheet
       {...sheetProps}
+      compact={compact}
       footer={footer}
-      controls={<MapSheetControls {...taskPanelControls(model, locate)} />}
+      controls={<MapSheetControls {...taskPanelControls(model, locate, compact !== undefined)} />}
     >
-      <MapTaskSheetContent {...taskPanelContent(model, props)} />
+      <MapTaskSheetContent
+        {...taskPanelContent(model, props)}
+        isCompact={compact !== undefined}
+        onStart={props.onStart}
+      />
     </MapSheet>
   );
 }
@@ -74,10 +83,14 @@ function useTaskSheetProps({
   };
 }
 
-function taskPanelControls(model: TaskMapModel, locate: MapDisplayProps["locate"]) {
+function taskPanelControls(
+  model: TaskMapModel,
+  locate: MapDisplayProps["locate"],
+  isCompact: boolean,
+) {
   return {
     onLocate: locate?.onLocate,
     onLegend: model.legend,
-    onNext: model.point ? model.selectNext : undefined,
+    onNext: model.point || (isCompact && model.points.length > 0) ? model.selectNext : undefined,
   };
 }

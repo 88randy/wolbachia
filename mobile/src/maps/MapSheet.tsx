@@ -7,7 +7,7 @@ import { useStyles, useTheme } from "../theme/ThemeProvider.tsx";
 import { MapSheetContent } from "./MapSheetContent.tsx";
 import { MapSheetHandle, SHEET_SNAP_KEYS } from "./MapSheetHandle.tsx";
 import { mapSheetHeights } from "./map-sheet-state.ts";
-import type { MapSheetSnap } from "./map-sheet-state.ts";
+import type { CompactSheet, MapSheetSnap } from "./map-sheet-state.ts";
 import { createMapSheetStyles, mapSheetFrameStyle } from "./map-sheet-styles.ts";
 import { useMapSheetMotion } from "./use-map-sheet-motion.ts";
 
@@ -19,6 +19,8 @@ export interface MapSheetProps {
   readonly controls?: ReactNode;
   readonly footer?: ReactNode;
   readonly onVisibleHeightChange?: (height: number) => void;
+  /** One-row peek for the full-screen map; omitted keeps the classic peek. */
+  readonly compact?: CompactSheet;
 }
 
 /** Persistent, nonmodal details: map interaction and TalkBack remain available above it. */
@@ -27,9 +29,10 @@ export function MapSheet({
   controls,
   footer,
   availableHeight,
+  compact,
   ...options
 }: MapSheetProps) {
-  const { styles, heights, motion } = useSheetLayout({ ...options, availableHeight });
+  const { styles, heights, motion } = useSheetLayout({ ...options, availableHeight, compact });
   useAnnounceSheetSnap(options.snap);
   return (
     <Animated.View
@@ -53,14 +56,15 @@ export function MapSheet({
 
 function useSheetLayout({
   availableHeight,
+  compact,
   ...options
 }: Omit<MapSheetProps, "children" | "controls" | "footer">) {
   const styles = useStyles(createMapSheetStyles);
   const { textScale } = useTheme();
   const effectiveScale = Math.max(1, PixelRatio.getFontScale()) * textScale;
   const heights = useMemo(
-    () => mapSheetHeights(availableHeight, effectiveScale),
-    [availableHeight, effectiveScale],
+    () => mapSheetHeights(availableHeight, effectiveScale, compact),
+    [availableHeight, effectiveScale, compact],
   );
   const motion = useMapSheetMotion({ ...options, heights });
   return { styles, heights, motion };
