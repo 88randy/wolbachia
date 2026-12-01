@@ -7,7 +7,7 @@ import { DetailSection } from "../../components/templates/DetailSection";
 import { useCan } from "../../session/use-can";
 import { useLanguage } from "../../i18n/use-language";
 import { formatInventoryQuantity } from "../format-inventory-quantity";
-import { useLocationNames } from "../use-location-names";
+import { transferLocation, manifestLineLabel } from "./transfer-identities";
 import { TransferStatus } from "./TransferStatus";
 import { TransferHistory } from "./TransferHistory";
 import { TransferDispatch } from "./TransferDispatch";
@@ -51,7 +51,7 @@ function TransferItems({ transfer }: { transfer: Transfer }) {
         <tbody>
           {transfer.lines.map((line) => (
             <tr key={line.id} className="border-t border-line">
-              <td className="py-2 pr-4">{line.lot_code}</td>
+              <td className="py-2 pr-4">{manifestLineLabel(line, t)}</td>
               <td className="py-2 text-right tabular-nums">
                 {formatInventoryQuantity(line.quantity, language)}
               </td>
@@ -85,17 +85,17 @@ function stepOf(
 }
 export function TransferRecord(props: TransferRecordProps) {
   const can = useCan();
-  const nameOf = useLocationNames();
   const { transfer } = props;
   const { t } = useTranslation();
   const unknown = t("inventory.state.unconfigured");
+  const action = transfer.lifecycle === "active" ? stepOf(transfer.state, can) : null;
   return (
     <DetailPage
       title={transfer.code}
-      status={<TransferStatus state={transfer.state} />}
+      status={<TransferStatus state={transfer.state} lifecycle={transfer.lifecycle} />}
       subtitle={t("transfers.record.route", {
-        origin: nameOf(transfer.origin_id) ?? unknown,
-        destination: nameOf(transfer.destination_id) ?? unknown,
+        origin: transferLocation(transfer, "origin") ?? unknown,
+        destination: transferLocation(transfer, "destination") ?? unknown,
       })}
       back={{ label: t("inventory.action.back"), link: { to: "/inventory/transfers" } }}
       actions={
@@ -105,7 +105,7 @@ export function TransferRecord(props: TransferRecordProps) {
       }
     >
       <TransferSteps state={transfer.state} />
-      <TransferAction {...props} action={stepOf(transfer.state, can)} />
+      <TransferAction {...props} action={action} />
       <TransferItems transfer={transfer} />
       <Card title={t("transfers.history.title")}>
         <TransferHistory transfer={transfer} />

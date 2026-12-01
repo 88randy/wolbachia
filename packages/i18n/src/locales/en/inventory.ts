@@ -1,5 +1,6 @@
 import type { inventory as Spanish } from "../es-MX/inventory.ts";
 export const inventory = {
+  "inventory.source.writeOffVoid": "Write-off void",
   "inventory.context.invalidTitle": "Invalid custody context",
   "inventory.context.invalid":
     "Check the location link or return to the previous page. The admission location will not be used.",
@@ -165,6 +166,10 @@ export const inventory = {
   "inventory.blocker.supplyTypeInactive":
     "Supply is inactive. Ask the catalog administrator to review it.",
   "inventory.blocker.lotExpired": "Lot expired. Warehouse staff must review its disposition.",
+  "inventory.blocker.transferInsufficientStock":
+    "There is not enough stock after reservations. Reduce the quantity or contact warehouse staff.",
+  "inventory.blocker.notDispatchable":
+    "The material cannot be dispatched because of current blockers. Request warehouse review.",
   "inventory.blocker.protocolNotConfigured":
     "Protocol is not configured. Warehouse staff must record and adopt the approved configuration.",
   "inventory.blocker.storageSafetyNotConfigured":

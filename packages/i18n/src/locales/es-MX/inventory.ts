@@ -1,5 +1,6 @@
 import type { AreaCatalog } from "../area.ts";
 export const inventory = {
+  "inventory.source.writeOffVoid": "Anulación de baja",
   "inventory.context.invalidTitle": "Contexto de custodia no válido",
   "inventory.context.invalid":
     "Verifica el enlace de la ubicación o vuelve a la página anterior. No se usará la ubicación de admisión.",
@@ -167,6 +168,10 @@ export const inventory = {
   "inventory.blocker.supplyTypeInactive":
     "Insumo desactivado. Solicita a quien administra el catálogo revisar el insumo.",
   "inventory.blocker.lotExpired": "Lote caducado. Almacén debe revisar su disposición.",
+  "inventory.blocker.transferInsufficientStock":
+    "No hay existencias suficientes después de descontar las reservas. Reduce la cantidad o consulta a almacén.",
+  "inventory.blocker.notDispatchable":
+    "El material no puede despacharse por sus bloqueos vigentes. Solicita revisión a almacén.",
   "inventory.blocker.protocolNotConfigured":
     "Protocolo sin configurar. Almacén debe registrar y adoptar la configuración aprobada.",
   "inventory.blocker.storageSafetyNotConfigured":

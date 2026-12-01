@@ -39,7 +39,7 @@ export function reconciliationListOptions(scope: AllocationScope, state: TableSt
 }
 
 export function writeOffListOptions(scope: AllocationScope, state: TableState, route: string) {
-  const query = listParams(state) as WriteOffQuery;
+  const query = { ...listParams(state), include_voided: state.includeVoided } as WriteOffQuery;
   return inventoryScopedOptions(allocationRouteScope(scope, route), {
     key: ["allocation", "write-offs", query],
     queryFn: async ({ signal }) =>

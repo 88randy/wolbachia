@@ -4,7 +4,9 @@ from decimal import Decimal
 
 import pytest
 
-from tests.test_inventory_transfers_106 import custody as custody
+from tests.test_inventory_transfers_106 import custody as custody_fixture
+
+custody = custody_fixture
 
 
 @pytest.fixture
@@ -152,6 +154,41 @@ def held_supply_operation(operation, holding, release):
         connection.close()
 
 
+def transfer_choice_values(context):
+    from inventory.masters import MasterChange, revise_location
+
+    context.profile.permission_codes.append("transfer.dispatch")
+    context.profile.save(update_fields=["permission_codes"])
+    destination = revise_location(
+        MasterChange(
+            context.actor,
+            {
+                "code": "RESERVATION-CHOICE-DEST",
+                "center_id": context.center.pk,
+                "quadrant_id": None,
+                "name": "Synthetic destination",
+                "kind": "warehouse",
+                "owner_id": context.member.pk,
+                "geometry": {"type": "Point", "coordinates": [-99, 19]},
+                "is_insecticide_free": True,
+            },
+        )
+    ).location
+    return {"action": "dispatch", "origin": context.location.pk, "destination": destination.pk}
+
+
+def assert_transfer_choice(context, values, expected):
+    from inventory.allocations.models import SupplyAssignmentLine
+    from inventory.allocations.stock import spendable_balance
+    from inventory.transactions import inventory_transaction
+    from inventory.transfers.choice_selectors import preparation_stock
+
+    line = SupplyAssignmentLine.objects.get(lot=context.lot)
+    with inventory_transaction(context.actor):
+        choices = list(preparation_stock(context.actor, values))
+        assert choices[0]["available"] == spendable_balance(line, context.location) == expected
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("first", ["release", "dispatch"])
 def test_real_release_and_transfer_dispatch_share_one_spendable_balance(custody, first):
@@ -167,11 +204,12 @@ def test_real_release_and_transfer_dispatch_share_one_spendable_balance(custody,
     from inventory.exceptions import InventoryConflictError, InventoryInProgressError
     from inventory.models import StockMovement
     from inventory.transactions import inventory_transaction
+    from inventory.transfers.choice_selectors import preparation_stock
     from inventory.transfers.services import dispatch_transfer
     from tests.inventory_support import AT
     from tests.test_inventory_transfers_106 import dispatch_request, prepared
 
-    context, _ = custody
+    context, destination = custody
     context.profile.permission_codes += ["inventory.allocate", "field_event.sync"]
     context.profile.save(update_fields=["permission_codes"])
     plan = write_assignment(
@@ -210,6 +248,8 @@ def test_real_release_and_transfer_dispatch_share_one_spendable_balance(custody,
         UUID(intent.body["intent"]["id"]), "assignment_release", assignment_id
     )
     transfer_command = dispatch_request(context.actor, prepared(custody, "5"))
+    choices = {"action": "dispatch", "origin": context.location.pk, "destination": destination.pk}
+    assert list(preparation_stock(context.actor, choices))[0]["available"] == Decimal(5)
     operations = {
         "release": lambda: execute_inventory_intent(context.actor, release_command),
         "dispatch": lambda: dispatch_transfer(transfer_command),
@@ -233,6 +273,12 @@ def test_real_release_and_transfer_dispatch_share_one_spendable_balance(custody,
     assert depleted.value.blocked_by[0]["reason"] == (
         "transfer_insufficient_stock" if loser == "dispatch" else "supply_insufficient_stock"
     )
+    if loser == "release":
+        assert depleted.value.blocked_by[0]["params"] == {
+            "line_id": plan.body["assignment"]["lines"][0]["id"],
+            "lot_id": str(context.lot.pk),
+            "piece_id": None,
+        }
     assert OriginReleaseProof.objects.count() == (1 if first == "release" else 0)
     assert StockMovement.objects.filter(operation__source_kind="transfer_dispatch").count() == (
         1 if first == "dispatch" else 0
@@ -244,6 +290,8 @@ def test_real_release_and_transfer_dispatch_share_one_spendable_balance(custody,
         actual = TransferLine.objects.get(transfer_id=transfer_command.transfer_id)
         assert balance(actual, context.location) >= 0
         assert spendable_balance(actual, context.location) == 0
+        remaining = list(preparation_stock(context.actor, choices))
+        assert not remaining if first == "dispatch" else remaining[0]["available"] == 0
 
 
 @pytest.mark.django_db(transaction=True)
@@ -852,8 +900,11 @@ def test_source_void_compensates_real_custody_once_and_retains_declared_dependen
     from inventory.transfers.custody import balance
     from tests.sync_support import event
 
+    choices = transfer_choice_values(allocation.context)
+    assert_transfer_choice(allocation.context, choices, Decimal(0))
     first, _ = receive_capture(allocation)
     assert allocation.phone.sync([first]).data["results"][0]["status"] == "accepted"
+    assert_transfer_choice(allocation.context, choices, Decimal(0))
     line = SupplyReceiptLine.objects.get(receipt__event__declared_source_uuid=first["id"])
     original = FieldEvent.objects.filter(pk=first["id"]).values().get()
     too_short = event(
@@ -881,6 +932,7 @@ def test_source_void_compensates_real_custody_once_and_retains_declared_dependen
     source_line = line.release_line.line
     assert balance(source_line, allocation.context.location) == Decimal(10)
     assert release_reservations(source_line, allocation.context.location) == Decimal(10)
+    assert_transfer_choice(allocation.context, choices, Decimal(0))
     retained = FieldEvent.objects.filter(pk=first["id"]).values().get()
     for key in (
         "status",
@@ -1206,6 +1258,36 @@ def test_whole_bag_disposal_retains_lab_audit_and_only_proved_historical_correct
     assert (result.status, result.code) == ("rejected", "ovitrap_void_blocked")
     assert type(bag.event).objects.filter(pk=bag.event_id).values().get() == original
     assert BagDisposition.objects.filter(pk=disposition.pk).values().get() == preserved
+    from inventory.allocations.write_off_voids import WriteOffVoidCommand, void_write_off
+
+    corrected_disposal = void_write_off(
+        WriteOffVoidCommand(
+            context.actor,
+            disposition.pk,
+            "bag",
+            {
+                "command_id": uuid4(),
+                "reason_code": "other",
+                "reason": "Correct the audit while preserving physical disposal",
+            },
+        )
+    )
+    assert corrected_disposal.body["write_off"]["is_voided"] is True
+    assert BagDisposition.objects.filter(pk=disposition.pk).values().get() == preserved
+    from inventory.models import StockOperation
+
+    assert not StockOperation.objects.filter(
+        write_off_void__execution=disposition.execution
+    ).exists()
+    assert material_availability(bag)["available"] is False
+    still_blocked = execute_lab_command(
+        context.actor,
+        replace(
+            count_input(context, bag, 0),
+            values={"expected_revision": 4, "value": 0, "confirmed_implausible": False},
+        ),
+    )
+    assert (still_blocked.status, still_blocked.body["code"]) == (409, "bag_material_unavailable")
 
 
 def _assert_disposed_count_raw_denials(context, predecessor, other):
@@ -1513,6 +1595,8 @@ def test_release_refreshes_distinct_courier_before_new_effect_and_saved_result(
         for row in prepared
     ]
     first = execute_inventory_intent(context.actor, commands[0])
+    choices = transfer_choice_values(context)
+    assert_transfer_choice(context, choices, Decimal(2))
     membership.is_active = False
     membership.save(update_fields=["is_active"])
     for command in commands:
@@ -1551,6 +1635,7 @@ def test_release_refreshes_distinct_courier_before_new_effect_and_saved_result(
     )
     assert OriginReleaseProof.objects.count() == SupplyAssignmentVersion.objects.count() == 1
     assert ReleaseCancellation.objects.count() == 1
+    assert_transfer_choice(context, choices, Decimal(3))
 
 
 @pytest.mark.django_db

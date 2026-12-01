@@ -11,12 +11,17 @@ export const voiding: Record<keyof typeof source, string> = {
   "voiding.dialog.placeholder": "Select a reason",
   "voiding.dialog.loading": "Loading reasons…",
   "voiding.dialog.retry": "Retry",
+  "voiding.dialog.retryOriginal":
+    "The reason and details are locked. Retrying will send the original reason and details.",
   "voiding.dialog.required": "required",
   "voiding.dialog.minHelp": "Write at least {min} characters so the reason is useful later.",
   "voiding.dialog.counterBelow": "{count} of {min} minimum characters",
   "voiding.dialog.counterOk": "{count} of {max} characters at most",
   "voiding.dialog.confirm": "Void",
   "voiding.dialog.busy": "Voiding…",
+  "voiding.writeOff.lotConsequence": "When voided, the quantity returns to stock at {location}.",
+  "voiding.writeOff.bagConsequence":
+    "When voided, only the record is corrected; the bag remains disposed.",
 
   // What went wrong. Generic failures use `errors.api.*`.
   "voiding.error.chooseReason": "Choose a reason.",

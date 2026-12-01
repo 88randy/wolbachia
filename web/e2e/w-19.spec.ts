@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import { messages } from "@wolbachia/i18n";
 import { expect, test } from "./fixtures/test";
 import {
@@ -6,7 +5,7 @@ import {
   LANGUAGES,
   rememberPreferences,
   expectNoAxeViolations,
-  expectNoHorizontalScroll,
+  expectExpandedTextReflow,
 } from "./fixtures/a11y";
 import { mockReviewJourney, REVIEW_ID, APPROVE_ID, REJECT_ID, TASK_CODE } from "./w-19-api";
 
@@ -15,24 +14,6 @@ const DESKTOP = { width: 1280, height: 1000 };
 const REVIEW_REASON = "Original evidence verified by authorized reviewer";
 const APPROVE_REASON = "Approved the proposed location with retained point identity";
 const REJECT_REASON = "Access remains blocked; return to the original point tomorrow";
-
-async function expectExpandedTextReflow(page: Page) {
-  await expectNoHorizontalScroll(page);
-  await page.locator('main, [role="dialog"]').evaluateAll((surfaces) => {
-    surfaces.forEach((surface) => {
-      const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const text = node.textContent ?? "";
-        if (text.trim()) node.textContent = `${text}${text.slice(0, Math.ceil(text.length * 0.3))}`;
-      }
-    });
-  });
-  await expectNoHorizontalScroll(page);
-  const sheet = page.getByRole("dialog");
-  if (await sheet.isVisible()) {
-    expect(await sheet.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
-  }
-}
 
 for (const theme of THEMES) {
   for (const language of LANGUAGES) {

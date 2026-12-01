@@ -1653,6 +1653,54 @@ HTTP evidence has the fifth transfer_event parent; sync retains actual FieldEven
 primary parent. See ../backend/inventory/transfers/README.md for locks, mandatory
 phase safety, source/review/history, exact resolution proofs and SQL test ownership.
 
+### Transfer preparation and manifest labels (#337)
+
+Preparation reads use the **target action's** current complete paired authority,
+never `location.read`, `lot.read` or a combination of separate endpoint grants.
+They expose only the active organization. UUIDs are retained wire identities;
+operators choose human location, lot and existing physical-unit labels.
+
+| Method and path | Authority and query | Result |
+| --- | --- | --- |
+| `GET /transfers/preparation-locations/` | `action=create\|dispatch` (default `create`), optional `counterpart` Location UUID, `search`, `page`, `page_size` | Real location `id`, `code`, `name`, immutable `version_id` and `revision`. One contributing action binding must cover the location and a distinct counterpart; when supplied, that exact counterpart must be covered. |
+| `GET /transfers/preparation-stock/` | Same `action`, required `origin` and `destination` Location UUIDs, `search`, `page`, `page_size` | Exact lot/piece/unit identities, human labels, immutable lot/location pins, available decimal quantity and `blocked_by: [{code, params}]`. |
+| `GET /transfers/{id}/resolve-code/` | Current `transfer.receive` over the whole manifest, required literal `code` and `expected_revision` | `status=expected\|ambiguous\|unknown`, current `revision` and expected-line `matches`. An ambiguous result requires an explicit operator choice. |
+
+Both choice collections use the standard bounded page-number envelope. Scope is
+applied before search, count and page. Availability uses the existing signed stock
+ledger minus active uncredited reservations for the **exact** lot, piece and unit
+version at the selected origin. Safety blockers come from the canonical inventory
+policy and current destination requirements. All three GETs refresh current action
+scope without taking actor or Organization row locks. They do not return lock-contention
+`429` or block dispatch. Stock is projected in one SQL statement; safety and location
+metadata may reflect an adjacent committed state. Reading availability neither reserves
+stock nor authorizes custody; dispatch revalidates availability, scope and safety
+atomically under the existing shared Organization arbiter. Writer contention retains
+bounded `429`.
+
+The resolver searches only the already authorized manifest. It reuses existing
+`wbf:1` label parsers and exact human codes, without a global foreign-resource
+lookup or a new QR grammar. A parsed typed QR resolves only by its typed identity,
+before any textual code comparison; a plain short code resolves by code. Lot QR
+resolution also covers lines without a Piece. A Piece has a human physical code only when its actual
+EggPaddle owns one; no generic Piece code is fabricated. Unknown and foreign codes
+return the same empty `unknown` result. They can become only the existing
+`unidentified_extra` uncredited observation when the operator submits a receipt.
+A stale expected revision uses the existing `transfer_revision_conflict` blocker.
+
+Transfer and event projections add human immutable manifest identities and
+retained source lifecycle independently of the operational phase, including typed
+`source_lifecycles` for captured sources that produced no operational event. An original
+`in_review` source remains an ingest fact after a canonical effective receipt;
+voided source facts remain visible as voided without inferring void from balances
+or adding an HTTP void command. A terminal review `void` counts even if it never
+materialized an operational event. Source void reasons retain their code and free
+text, plus nullable organization catalog `void_reason_label_es` / `void_reason_label_en`
+data for localized display without a separate catalog permission. Empty English
+labels fall back to Spanish; absent catalog items fall back to the retained code.
+Signed manifests, hashes and command/retry bodies
+are unchanged. The generated schema is the exact field reference.
+
 ## Laboratory reception and authoritative counts (#114)
 
 All paths retain the existing /api/v1 prefix and inherited current session/bearer,
@@ -1873,6 +1921,82 @@ nullable source_supply adds only real typed kind/id/assignment/source-event UUID
 under current complete supply authority; null without private supply read context.
 It grants no actor PII and leaves source_transfer unchanged. Page-level relation
 lookup/prefetch avoids one metadata query per movement or Assignment.
+
+### Allocation follow-ups (W15-W17, W39; #357)
+
+Piece identity already belongs to the allocation and lot-write-off commands:
+`piece_id` identifies one real Piece and its quantity is exactly one. The web
+selects identities from the existing paginated Location stock read; lot admission
+quantity is never treated as current availability. Stock reads now expose the
+actual `unit_version_id` and accept an exact `piece_id` filter. Selection retains
+that custody unit rather than substituting the Lot's current supply version.
+Availability is rechecked under
+the existing inventory arbiter when a release or write-off executes. A competing
+reservation returns the existing coded `409 inventory_state_conflict`; clients
+retain the draft and selection so the person can review and retry.
+
+**Owner default:** planning does not reserve pieces. Multiple drafts can select
+the same piece; only release reserves it. Revising a released assignment excludes
+that assignment's own reservations from the availability check, while reservations
+held by other assignments still block it. `supply_insufficient_stock` blockers
+carry `params` with the actual `line_id`, `lot_id` and nullable `piece_id` when
+there is an assignment line, so the web can mark it and name the affected material.
+The web keeps the reviewed `expected_revision` after a 409. An inline notice lists
+server changes; only choosing to keep the local draft or load the saved version
+adopts the refreshed revision. A background read never authorizes an overwrite.
+
+**Documented defaults:** a write-off correction appends an immutable void fact
+with the actual author and a required catalog reason plus normalized note; it never
+edits or deletes the original. A lot correction compensates its exact stock debit
+through the same ledger. A Bag correction changes the displayed audit state only:
+it does not restore physical material or remove the original disposal's
+`material_unavailable` protection. There is no undo of disposal or QA clearance.
+
+Courier reconciliation uses `SupplyDiscrepancy`, which is distinct from a facility
+transfer `Discrepancy`. The documented code default is `SD-` followed by the full
+immutable discrepancy UUID in hexadecimal: it is collision-free and requires no
+backfill or mutation of historical cases. `discrepancy_code` accompanies the
+existing nullable `discrepancy_id` in reconciliation reads. Its code resolves at
+the W14 web route
+`/inventory/discrepancies/<code>` through an independently authorized read of the
+real reconciliation case. No Transfer, receipt or discrepancy identity is
+fabricated. Closed cases remain readable; the existing transfer collection and
+resolution workflow retain their contract.
+
+The additive `discrepancy_code` field is optional and nullable in OpenAPI so
+existing retained mobile projections remain valid generated-client values. New
+reconciliation reads always populate it with the actual code or null; clients
+without it keep their existing behavior, and the web explains the unavailable link.
+
+`POST /write-offs/{id}/void/?kind=lot|bag` takes
+`{command_id, reason_code, reason}`. The `kind` query parameter is required and
+accepts only `lot` or `bag`; list filters are not part of this POST contract.
+A lot identifier requested with `kind=bag` is an opaque 404.
+The existing `inventory.write_off` and
+`bag.dispose` permissions apply to their respective real source and current full
+scope. A retry with the same command and canonical body returns the same retained correction;
+a second correction cannot compensate the same write-off twice. A required reason
+never substitutes for current authority. `GET /write-offs/` accepts
+`include_voided=false` by default; explicit inclusion does not expand scope.
+Read projections expose `is_voided`, `voided_at`, `voided_by`, `voided_by_name`,
+`void_reason_code` and `void_reason`, leaving original reason/author facts intact.
+The confirmation explains the consequence: a lot's quantity returns to the
+original location's stock; a Bag correction changes only the record and leaves
+the Bag disposed.
+
+`GET /supply-discrepancies/` and `/{id}/` expose the actual reconciliation case
+under `inventory.reconcile`. Exact `code`, status, ordinary page/page_size and
+stable server ordering resolve the record without disclosing another
+organization's case. The W14 code URL is read-only for this source; justification
+continues through the existing exact-frame reconciliation command.
+
+Migrations 0015/0016 add only the missing immutable void fact and its concrete
+stock-operation source. The unique execution and organization/command constraints
+prevent double correction/replay aliasing; the unique nullable stock-operation
+link allows only one exact inverse operation. Its index is built concurrently.
+Deferred SQL guards preserve source, organization, author, reason and inverse-leg
+integrity. Metadata DDL uses a transaction-local two-second lock timeout; existing
+stock-source checks and foreign keys are validated outside the metadata transaction.
 
 ## Independent laboratory observations and physical paddles (#115)
 

@@ -30,11 +30,12 @@ export function assertInventoryAction(scope: InventoryReadScope, signal: AbortSi
 /** Private entry keys and remounted consumers retain the central session placeholder policy. */
 export function inventoryScopedOptions<T>(
   scope: InventoryReadScope,
-  request: { key: readonly unknown[]; queryFn: QueryFunction<T> },
+  request: { key: readonly unknown[]; queryFn: QueryFunction<T>; keepPlaceholder?: boolean },
 ) {
   const fence = scope.context ?? JSON.stringify([scope.identity, scope.readContext]);
   const options = orgScopedQueryOptions(scope.identity, {
     key: [...request.key, fence],
+    keepPlaceholder: request.keepPlaceholder,
     queryFn: async (context) => {
       assertInventoryRead(scope, context.signal);
       try {

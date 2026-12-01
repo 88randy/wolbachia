@@ -1,68 +1,68 @@
 import { View } from "react-native";
 import { useStyles } from "../theme/ThemeProvider.tsx";
-import { MapFooter } from "./MapFooter.tsx";
-import { MapLegend } from "./MapLegend.tsx";
-import { MapNextPoint } from "./MapNextPoint.tsx";
-import { MapViewport } from "./MapViewport.tsx";
+import { MapStatusFilters } from "./MapStatusFilters.tsx";
+import { MapTaskCanvas } from "./MapTaskCanvas.tsx";
 import type { MapDisplayProps } from "./map-display-types.ts";
 import { createMapStyles } from "./map-styles.ts";
 import type { LngLatPair, MapPoint, MapZone } from "./map-types.ts";
-
+import { useTaskMap } from "./use-task-map.ts";
 interface Props {
   readonly points?: readonly MapPoint[];
   readonly zones?: readonly MapZone[];
-  /** The courier's own track, one line per shift, drawn under the points. */
   readonly lines?: readonly (readonly LngLatPair[])[];
-  /** Highlighted point; the directions button targets it. */
   readonly selectedId?: string | null;
   readonly onSelectPoint?: (id: string) => void;
-  /** "Empezar" in the selected point's card. */
   readonly onStart?: (id: string) => void;
-  /** Shows the directions button under the map when a point is selected. Default true. */
   readonly showDirections?: boolean;
   readonly onDeselect?: () => void;
   readonly fitToPoints?: boolean;
   readonly emptyMessage?: string;
   readonly locate?: MapDisplayProps["locate"];
+  readonly onViewList?: () => void;
+  readonly isLoading?: boolean;
 }
-
 const NO_POINTS: readonly MapPoint[] = [];
 const NO_ZONES: readonly MapZone[] = [];
 const NO_LINES: readonly (readonly LngLatPair[])[] = [];
 const NO_SELECT = (): void => undefined;
 
-/**
- * Embeddable offline map: quadrants as polygons (color + dash pattern + label), points with
- * status icon + text, the user location and a big directions button. Tiles come from our own
- * extract, downloaded once and kept on the device. Place it inside a plain flex View.
- */
-export function MapView({
+/** Shared P10/P33b field map: a nonmodal sheet and display-only filters. */
+export function MapView(props: Props) {
+  const styles = useStyles(createMapStyles);
+  const { points, model, viewport, showDirections } = useMapContent(props);
+  return (
+    <View style={styles.root}>
+      <MapStatusFilters points={points} filter={model.filter} onFilter={model.onFilter} />
+      <MapTaskCanvas
+        model={model}
+        display={viewport}
+        onStart={props.onStart}
+        showDirections={showDirections}
+        isLoading={props.isLoading}
+      />
+    </View>
+  );
+}
+
+function useMapContent({
   points = NO_POINTS,
   zones = NO_ZONES,
   lines = NO_LINES,
   selectedId = null,
   onSelectPoint = NO_SELECT,
-  onStart,
   showDirections = true,
   ...display
 }: Props) {
-  const styles = useStyles(createMapStyles);
-  const viewport = { ...display, points, zones, lines, selectedId, onSelectPoint };
-  return (
-    <View style={styles.root}>
-      <MapViewport {...viewport} />
-      {points.some((point) => point.status !== undefined) ? <MapLegend /> : null}
-      <MapNextPoint
-        points={points}
-        selectedId={selectedId}
-        onSelect={onSelectPoint === NO_SELECT ? undefined : onSelectPoint}
-      />
-      <MapFooter
-        point={points.find((point) => point.id === selectedId) ?? null}
-        showDirections={showDirections}
-        onStart={onStart}
-        onClose={display.onDeselect}
-      />
-    </View>
-  );
+  const model = useTaskMap({ points, selectedId, onSelectPoint, onDeselect: display.onDeselect });
+  const viewport = {
+    ...display,
+    points: model.points,
+    zones,
+    lines,
+    selectedId: model.point?.id ?? null,
+    onSelectPoint: model.select,
+    onDeselect: model.close,
+    emptyMessage: points.length === 0 ? display.emptyMessage : undefined,
+  };
+  return { points, model, viewport, showDirections };
 }

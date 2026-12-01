@@ -56,6 +56,7 @@ export const RECONCILIATION_TABLE: TableQueryConfig = { ...base, filters: [date]
 
 export const WRITE_OFF_TABLE: TableQueryConfig = {
   ...base,
+  supportsVoided: true,
   filters: [
     {
       key: "reason_code",

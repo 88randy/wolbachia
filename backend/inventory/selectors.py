@@ -397,13 +397,20 @@ def location_stock(actor: UploadActor, location: Location) -> QuerySet[Any]:
 
     query = scoped_legs(actor).filter(location=location)
     result: QuerySet[Any] = (
-        query.values("lot_id", "lot__code", "lot__supply_id", "piece_id", "unit_version__unit")
+        query.values(
+            "lot_id",
+            "lot__code",
+            "lot__supply_id",
+            "piece_id",
+            "unit_version__unit",
+            "unit_version_id",
+        )
         .annotate(
             quantity=Sum("quantity"),
             source_ids=ArrayAgg("operation_id", distinct=True, order_by="operation_id"),
         )
         .exclude(quantity=0)
-        .order_by("lot__code", "piece_id")
+        .order_by("lot__code", "piece_id", "unit_version_id")
     )
     return result
 

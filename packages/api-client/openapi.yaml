@@ -8892,6 +8892,11 @@ paths:
         schema:
           type: integer
       - in: query
+        name: piece_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
         name: supply
         schema:
           type: string
@@ -17787,6 +17792,149 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/supply-discrepancies/:
+    get:
+      operationId: supply_discrepancies_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: assignment
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: center
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: code
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 50
+      - in: query
+        name: courier
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: created_at_before
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_at_from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: ordering
+        schema:
+          enum:
+          - created_at
+          - -created_at
+          type: string
+          minLength: 1
+        description: |-
+          * `created_at` - created_at
+          * `-created_at` - -created_at
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          $ref: '#/components/schemas/SupplyDiscrepancyStatusEnum'
+      tags:
+      - supply-discrepancies
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupplyDiscrepancyReadList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/supply-discrepancies/{id}/:
+    get:
+      operationId: supply_discrepancies_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        required: true
+      tags:
+      - supply-discrepancies
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyDiscrepancyRead'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/supply-types/:
     get:
       operationId: supply_types_list
@@ -19099,6 +19247,212 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/transfers/{id}/resolve-code/:
+    get:
+      operationId: transfers_resolve_code_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: code
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - in: query
+        name: expected_revision
+        schema:
+          type: integer
+          minimum: 0
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this transfer.
+        required: true
+      tags:
+      - transfers
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferCodeResolution'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/transfers/preparation-locations/:
+    get:
+      operationId: transfers_preparation_locations_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: action
+        schema:
+          enum:
+          - create
+          - dispatch
+          type: string
+          default: create
+          minLength: 1
+        description: |-
+          * `create` - create
+          * `dispatch` - dispatch
+      - in: query
+        name: counterpart
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 200
+      tags:
+      - transfers
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransferPreparationLocationList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/transfers/preparation-stock/:
+    get:
+      operationId: transfers_preparation_stock_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: action
+        schema:
+          enum:
+          - create
+          - dispatch
+          type: string
+          default: create
+          minLength: 1
+        description: |-
+          * `create` - create
+          * `dispatch` - dispatch
+      - in: query
+        name: destination
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: origin
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 200
+      tags:
+      - transfers
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransferPreparationStockList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/uieb-shipments/:
     get:
       operationId: uieb_shipments_list
@@ -20309,6 +20663,11 @@ paths:
           type: string
           format: date
       - in: query
+        name: include_voided
+        schema:
+          type: boolean
+          default: false
+      - in: query
         name: kind
         schema:
           enum:
@@ -20444,6 +20803,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WriteOffRead'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/write-offs/{id}/void/:
+    post:
+      operationId: write_offs_void_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        required: true
+      - in: query
+        name: kind
+        schema:
+          enum:
+          - lot
+          - bag
+          type: string
+          minLength: 1
+        description: |-
+          * `lot` - lot
+          * `bag` - bag
+        required: true
+      tags:
+      - write-offs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidWriteOffRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteOffOutcome'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -21536,6 +21956,26 @@ components:
         rpbi_upload_id:
           type: string
           format: uuid
+          nullable: true
+        is_voided:
+          type: boolean
+          default: false
+        voided_at:
+          type: string
+          format: date-time
+          nullable: true
+        voided_by:
+          type: string
+          format: uuid
+          nullable: true
+        voided_by_name:
+          type: string
+          nullable: true
+        void_reason_code:
+          type: string
+          nullable: true
+        void_reason:
+          type: string
           nullable: true
         id:
           type: string
@@ -28682,6 +29122,12 @@ components:
       required:
       - courier
       - issued_at
+    LifecycleEnum:
+      type: string
+      enum:
+      - active
+      - voided
+      - in_review
     LinkFilter:
       type: object
       properties:
@@ -29211,6 +29657,26 @@ components:
         rpbi_upload_id:
           type: string
           format: uuid
+          nullable: true
+        is_voided:
+          type: boolean
+          default: false
+        voided_at:
+          type: string
+          format: date-time
+          nullable: true
+        voided_by:
+          type: string
+          format: uuid
+          nullable: true
+        voided_by_name:
+          type: string
+          nullable: true
+        void_reason_code:
+          type: string
+          nullable: true
+        void_reason:
+          type: string
           nullable: true
         id:
           type: string
@@ -33439,6 +33905,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SupplyConfigurationRead'
+    PaginatedSupplyDiscrepancyReadList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyDiscrepancyRead'
     PaginatedSupplyList:
       type: object
       required:
@@ -33573,6 +34062,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Transfer'
+    PaginatedTransferPreparationLocationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferPreparationLocation'
+    PaginatedTransferPreparationStockList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferPreparationStock'
     PaginatedUserLookupList:
       type: object
       required:
@@ -41435,6 +41970,7 @@ components:
       - supply_reconcile
       - supply_return
       - lot_write_off
+      - write_off_void
       - supply_compensation
       - paddle_return
       type: string
@@ -41447,6 +41983,7 @@ components:
         * `supply_reconcile` - supply_reconcile
         * `supply_return` - supply_return
         * `lot_write_off` - lot_write_off
+        * `write_off_void` - write_off_void
         * `supply_compensation` - supply_compensation
         * `paddle_return` - paddle_return
     SourceStatusEnum:
@@ -41517,6 +42054,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        unit_version_id:
+          type: string
+          format: uuid
         quantity:
           type: string
           format: decimal
@@ -41536,6 +42076,7 @@ components:
       - source_ids
       - supply
       - unit
+      - unit_version_id
     SummaryCard:
       type: object
       properties:
@@ -41867,6 +42408,62 @@ components:
       - reference
       - revision
       - supply_version_id
+    SupplyDiscrepancyRead:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        status:
+          $ref: '#/components/schemas/SupplyDiscrepancyStatusEnum'
+        reconciliation_id:
+          type: string
+          format: uuid
+        assignment_id:
+          type: string
+          format: uuid
+        frame_id:
+          type: string
+          format: uuid
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyDiscrepancyReason'
+        created_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - assignment_id
+      - closed_at
+      - code
+      - created_at
+      - frame_id
+      - id
+      - reasons
+      - reconciliation_id
+      - status
+    SupplyDiscrepancyReason:
+      type: object
+      properties:
+        assignment_line_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+      required:
+      - assignment_line_id
+      - reason
+    SupplyDiscrepancyStatusEnum:
+      type: string
+      enum:
+      - open
+      - closed
     SupplyEvidenceRoleEnum:
       type: string
       enum:
@@ -42134,6 +42731,9 @@ components:
         discrepancy_id:
           type: string
           format: uuid
+          nullable: true
+        discrepancy_code:
+          type: string
           nullable: true
         justification_ids:
           type: array
@@ -43212,6 +43812,15 @@ components:
           additionalProperties:
             type: string
           readOnly: true
+        lifecycle:
+          allOf:
+          - $ref: '#/components/schemas/LifecycleEnum'
+          readOnly: true
+        source_lifecycles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferSourceLifecycle'
+          readOnly: true
         created_by:
           type: string
           format: uuid
@@ -43232,10 +43841,12 @@ components:
       - destination_id
       - events
       - id
+      - lifecycle
       - lines
       - origin_id
       - outstanding
       - revision
+      - source_lifecycles
       - state
     TransferAuthorization:
       type: object
@@ -43354,6 +43965,61 @@ components:
       - uieb_shipment
       type: string
       description: '* `uieb_shipment` - uieb_shipment'
+    TransferCodeMatch:
+      type: object
+      properties:
+        line_id:
+          type: string
+          format: uuid
+        lot_code:
+          type: string
+        piece_code:
+          type: string
+          nullable: true
+        piece_ordinal:
+          type: integer
+          minimum: 1
+          nullable: true
+        unit:
+          type: string
+        supply_label:
+          type: string
+        quantity:
+          type: string
+      required:
+      - line_id
+      - lot_code
+      - piece_code
+      - piece_ordinal
+      - quantity
+      - supply_label
+      - unit
+    TransferCodeResolution:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TransferCodeResolutionStatusEnum'
+        revision:
+          type: integer
+          minimum: 0
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferCodeMatch'
+      required:
+      - matches
+      - revision
+      - status
+    TransferCodeResolutionStatusEnum:
+      enum:
+      - expected
+      - ambiguous
+      - unknown
+      type: string
+      description: |-
+        * `expected` - expected
+        * `ambiguous` - ambiguous
+        * `unknown` - unknown
     TransferEvent:
       type: object
       description: |-
@@ -43413,6 +44079,11 @@ components:
           format: uuid
           nullable: true
           readOnly: true
+        source_lifecycle:
+          allOf:
+          - $ref: '#/components/schemas/TransferSourceLifecycle'
+          nullable: true
+          readOnly: true
         created_by:
           type: string
           format: uuid
@@ -43440,6 +44111,7 @@ components:
       - operation_id
       - revision
       - server_received_at
+      - source_lifecycle
       - transfer_id
     TransferEventKindEnum:
       enum:
@@ -43569,6 +44241,32 @@ components:
         lot_code:
           type: string
           readOnly: true
+        piece_code:
+          type: string
+          nullable: true
+          readOnly: true
+        piece_ordinal:
+          type: integer
+          readOnly: true
+          nullable: true
+        unit:
+          type: string
+          readOnly: true
+        supply_label:
+          type: string
+          readOnly: true
+        origin_code:
+          type: string
+          readOnly: true
+        origin_name:
+          type: string
+          readOnly: true
+        destination_code:
+          type: string
+          readOnly: true
+        destination_name:
+          type: string
+          readOnly: true
         piece_id:
           type: string
           format: uuid
@@ -43592,13 +44290,21 @@ components:
           format: uuid
           readOnly: true
       required:
+      - destination_code
+      - destination_name
       - destination_version_id
       - id
       - lot_code
       - lot_id
+      - origin_code
+      - origin_name
       - origin_version_id
+      - piece_code
       - piece_id
+      - piece_ordinal
       - quantity
+      - supply_label
+      - unit
       - unit_version_id
     TransferManifest:
       type: object
@@ -43709,6 +44415,99 @@ components:
       - origin_version_id
       - protocol_id
       - supply_version_id
+    TransferPreparationBlocker:
+      type: object
+      properties:
+        code:
+          type: string
+        params:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - params
+    TransferPreparationLocation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        version_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+      required:
+      - code
+      - id
+      - name
+      - revision
+      - version_id
+    TransferPreparationStock:
+      type: object
+      properties:
+        lot_id:
+          type: string
+          format: uuid
+        lot_code:
+          type: string
+        piece_id:
+          type: string
+          format: uuid
+          nullable: true
+        piece_code:
+          type: string
+          nullable: true
+        piece_ordinal:
+          type: integer
+          minimum: 1
+          nullable: true
+        unit_version_id:
+          type: string
+          format: uuid
+        unit:
+          type: string
+        supply_label:
+          type: string
+        identity_kind:
+          $ref: '#/components/schemas/IdentityKindEnum'
+        lot_version_id:
+          type: string
+          format: uuid
+        lot_revision:
+          type: integer
+        origin_version_id:
+          type: string
+          format: uuid
+        destination_version_id:
+          type: string
+          format: uuid
+        available:
+          type: string
+        blocked_by:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferPreparationBlocker'
+      required:
+      - available
+      - blocked_by
+      - destination_version_id
+      - identity_kind
+      - lot_code
+      - lot_id
+      - lot_revision
+      - lot_version_id
+      - origin_version_id
+      - piece_code
+      - piece_id
+      - piece_ordinal
+      - supply_label
+      - unit
+      - unit_version_id
     TransferRevocationRequest:
       type: object
       properties:
@@ -43718,6 +44517,56 @@ components:
           maxLength: 2000
       required:
       - reason
+    TransferSourceLifecycle:
+      type: object
+      properties:
+        source_event_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/EventStatusEnum'
+        code:
+          type: string
+        params: {}
+        is_effective:
+          type: boolean
+        is_voided:
+          type: boolean
+        voided_at:
+          type: string
+          format: date-time
+          nullable: true
+        void_reason_code:
+          type: string
+        void_reason_label_es:
+          type: string
+          nullable: true
+        void_reason_label_en:
+          type: string
+          nullable: true
+        void_reason:
+          type: string
+        voided_by_id:
+          type: string
+          format: uuid
+          nullable: true
+        voided_by_label:
+          type: string
+          nullable: true
+      required:
+      - code
+      - is_effective
+      - is_voided
+      - params
+      - source_event_id
+      - status
+      - void_reason
+      - void_reason_code
+      - void_reason_label_en
+      - void_reason_label_es
+      - voided_at
+      - voided_by_id
+      - voided_by_label
     TransferStateEnum:
       type: string
       enum:
@@ -44049,6 +44898,23 @@ components:
           default: ''
       required:
       - reason_code
+    VoidWriteOffRequest:
+      type: object
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        reason_code:
+          type: string
+          minLength: 1
+          maxLength: 64
+        reason:
+          type: string
+          maxLength: 1000
+      required:
+      - command_id
+      - reason
+      - reason_code
     VoidedResourceTypeEnum:
       enum:
       - placement
@@ -44135,7 +45001,10 @@ components:
         params:
           type: object
           additionalProperties:
-            type: integer
+            oneOf:
+            - type: integer
+            - type: string
+              nullable: true
           description: Values for the client message of `reason`, e.g. `{count}`.
         unblocked_by_role:
           type: string

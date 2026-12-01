@@ -5,6 +5,7 @@ from inventory.allocations.views import (
     InventoryIntentViewSet,
     MaterialMappingViewSet,
     SupplyAssignmentViewSet,
+    SupplyDiscrepancyViewSet,
     SupplyReconciliationViewSet,
     TransitConfigurationViewSet,
     WriteOffViewSet,
@@ -15,6 +16,7 @@ router.register("courier-assignments", SupplyAssignmentViewSet, basename="courie
 router.register("reconciliations", SupplyReconciliationViewSet, basename="supply-reconciliation")
 router.register("inventory-intents", InventoryIntentViewSet, basename="inventory-intent")
 router.register("write-offs", WriteOffViewSet, basename="write-off")
+router.register("supply-discrepancies", SupplyDiscrepancyViewSet, basename="supply-discrepancy")
 
 urlpatterns = [
     *router.urls,

@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useStyles, useTheme } from "../theme/ThemeProvider.tsx";
-import { AppText } from "../ui/AppText.tsx";
 import { MapSurface } from "./MapSurface.tsx";
 import { MapUnavailable } from "./MapUnavailable.tsx";
 import { buildMapStyle } from "./map-style.ts";
@@ -18,15 +17,14 @@ export function MapViewport(props: MapDisplayProps) {
   const mapStyle = useMemo(() => (uri === null ? null : buildMapStyle(uri, theme)), [uri, theme]);
   return (
     <View style={styles.canvas}>
-      {props.emptyMessage ? (
-        <View style={styles.footer}>
-          <AppText variant="caption" accessibilityLiveRegion="polite">
-            {props.emptyMessage}
-          </AppText>
-        </View>
-      ) : null}
       {mapStyle === null ? (
-        <MapUnavailable isLoading={state.kind === "loading"} onRetry={retry} />
+        <View style={[styles.canvas, { paddingBottom: props.bottomPadding ?? 0 }]}>
+          <MapUnavailable
+            isLoading={state.kind === "loading"}
+            onRetry={retry}
+            onViewList={props.onViewList}
+          />
+        </View>
       ) : (
         <MapSurface {...props} mapStyle={mapStyle} />
       )}

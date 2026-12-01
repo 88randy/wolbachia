@@ -1,5 +1,58 @@
 import type { AreaCatalog } from "../area.ts";
 export const allocation = {
+  "allocation.revision.title": "Elige cómo continuar con tu borrador",
+  "allocation.revision.changed":
+    "La entrega guardada cambió. Estas líneas cambiaron en el servidor. Revisa las diferencias y elige cómo continuar antes de guardar.",
+  "allocation.revision.removedLine": "Antes:",
+  "allocation.revision.savedLine": "Guardado:",
+  "allocation.revision.unchangedLines": "Las líneas coinciden; cambió la versión del registro.",
+  "allocation.revision.keepDraft": "Conservar mi borrador",
+  "allocation.revision.loadSaved": "Cargar la versión guardada",
+  "allocation.revision.chooseFirst":
+    "Elige conservar tu borrador o cargar la versión guardada antes de continuar.",
+  "allocation.command.stockPieceUnavailable":
+    "La pieza {piece} del lote {lot} ya no está disponible en este almacén. Tu selección se conservó; elige otra pieza o revisa sus existencias.",
+  "allocation.command.stockLotUnavailable":
+    "El lote {lot} ya no tiene existencias suficientes en este almacén. Tu borrador se conservó; ajusta la cantidad o elige otro lote.",
+  "allocation.piece.label": "Pieza",
+  "allocation.reconciliation.noLinkedDiscrepancy":
+    "Abrir diferencia (no hay un registro vinculado)",
+  "allocation.piece.stock": "Existencias",
+  "allocation.piece.currentLocation": "Ubicación actual",
+  "allocation.writeOff.visibility": "Registros",
+  "allocation.writeOff.active": "Sin anular",
+  "allocation.writeOff.registered": "Registro",
+  "allocation.piece.choose": "Elige una pieza",
+  "allocation.piece.search": "Identificador de pieza",
+  "allocation.piece.find": "Buscar pieza",
+  "allocation.piece.invalidId": "Escribe el identificador UUID completo de la pieza para buscarla.",
+  "allocation.piece.order": "Orden de las piezas",
+  "allocation.piece.ascending": "Identificador ascendente",
+  "allocation.piece.descending": "Identificador descendente",
+  "allocation.piece.stockHint":
+    "Existencias en esta ubicación (predeterminado). Se vuelve a comprobar la disponibilidad al entregar.",
+  "allocation.piece.chooseLocation": "Elige primero el almacén para ver sus piezas.",
+  "allocation.piece.empty": "No hay piezas en esta ubicación con estos filtros.",
+  "allocation.piece.failed": "No pudimos leer las piezas. Reintenta para continuar.",
+  "allocation.piece.selected": "Pieza elegida: {id}",
+  "allocation.piece.page": "Página {page}",
+  "allocation.piece.one": "1 pieza",
+  "allocation.piece.addAnother": "Agregar otra pieza",
+  "allocation.piece.remove": "Quitar esta pieza de la entrega",
+  "allocation.piece.required": "Elige una pieza de cada lote identificado por pieza.",
+  "allocation.piece.duplicate": "Una pieza está elegida más de una vez. Quita la línea repetida.",
+  "allocation.writeOff.void": "Anular baja",
+  "allocation.writeOff.alreadyVoided": "Esta baja ya está anulada",
+  "allocation.writeOff.recordLabel": "baja del {date}",
+  "allocation.discrepancy.subtitle": "Diferencia de la conciliación del material del repartidor",
+  "allocation.discrepancy.readOnly":
+    "Registro de consulta. Las justificaciones se capturan desde la conciliación.",
+  "allocation.discrepancy.created": "Detectada",
+  "allocation.discrepancy.closed": "Cerrada",
+  "allocation.discrepancy.back": "Volver a conciliaciones",
+  "allocation.discrepancy.receiptUnknown": "La recepción firmada del material está pendiente.",
+  "allocation.discrepancy.difference":
+    "El material entregado y conciliado presenta una diferencia.",
   "allocation.filter.date": "Fecha",
   "allocation.page.denied":
     "Tu alcance no incluye este inventario. Pide acceso a un administrador.",

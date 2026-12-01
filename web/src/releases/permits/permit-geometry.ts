@@ -34,6 +34,22 @@ export function parsePolygon(text: string): PolygonBody | null {
   }
 }
 
+/** The value as a polygon when it has the shape of one, else null (missing or malformed). */
+export function asPolygon(value: unknown): PolygonBody | null {
+  return isPolygon(value) ? value : null;
+}
+
+/** South-west and north-east corners of the outer ring, to fit a map to the zone. */
+export function polygonBounds(polygon: PolygonBody): [[number, number], [number, number]] {
+  const ring = polygon.coordinates[0] ?? [];
+  const lngs = ring.map(([lng = 0]) => lng);
+  const lats = ring.map(([, lat = 0]) => lat);
+  return [
+    [Math.min(...lngs), Math.min(...lats)],
+    [Math.max(...lngs), Math.max(...lats)],
+  ];
+}
+
 /** Vertices of the outer ring without the closing repeat: the table alternative of a map. */
 export function outerVertices(geometry: unknown): readonly Vertex[] {
   if (!isPolygon(geometry)) return [];

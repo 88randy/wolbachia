@@ -101,6 +101,9 @@ def test_session_audit_upgrade_keeps_unknown_end_honest_and_cannot_restore_peopl
                 cursor.execute(sql, [user.pk, known.pk])
             assert blocked.value.__cause__.sqlstate == "23514"
         executor = MigrationExecutor(connection)
+        # Unwind #357's concurrent index before the owner's rollback-only transaction.
+        executor.migrate([("inventory", "0015_allocation_followups")])
+        executor = MigrationExecutor(connection)
         applied = set(executor.recorder.applied_migrations())
         with pytest.raises(IrreversibleError, match="cannot be restored"), transaction.atomic():
             executor.migrate(previous)
@@ -145,8 +148,10 @@ def test_personnel_guards_cannot_be_reversed_after_private_facts_are_stored(org_
     retained_receipt = AccessLog.objects.filter(pk=receipt.pk).values().get()
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     try:
+        # Unwind #357's concurrent index before the owner's rollback-only transaction.
+        MigrationExecutor(connection).migrate([("inventory", "0015_allocation_followups")])
         # Atomic so the refused reverse also rolls back later migrations it already unapplied
-        # (e.g. accounts 0009 dropping `reason`), leaving the schema at head for the live models.
+        # (e.g. accounts 0009 dropping `reason`), preserving the remaining live-model schema.
         with pytest.raises(IrreversibleError, match="Retain personnel"), transaction.atomic():
             MigrationExecutor(connection).migrate(
                 [("accounts", "0004_personnel_accesslog_and_more")]

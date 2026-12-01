@@ -55,6 +55,9 @@ while its caller retains the draft. It validates on blur, then on change after
 its first error. Existing `TextField` remains presentational and compatible with
 React Hook Form. Submission progress uses the shared `Button`.
 
+`ScrollRegion` retains the existing named DataTable scroll container and keyboard
+tab stop. Reuse it for wide operational tables; its label is translated by the caller.
+
 Compact card period selectors may use Select hideLabel; their accessible label remains present. DataTable embedded removes its outer frame when a parent Card already supplies the surface; it does not change table behavior.
 
 Issue #218 adds `Switch` (native keyboard behavior, visible label and announced checked state)

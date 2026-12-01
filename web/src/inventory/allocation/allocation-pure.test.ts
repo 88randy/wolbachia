@@ -3,6 +3,7 @@ import { compareDelivery } from "./delivery-compare";
 import { lineState, signatureState } from "./reconciliation-equation";
 import { buildWriteOffDraft, writeOffBlockers } from "./write-off-draft";
 import { biologicalLot, plainLot } from "./allocation-fixtures";
+import { inventoryLot, inventorySupply } from "../../test/inventory-fixtures";
 
 const LINE = {
   assignment_line_id: "l",
@@ -73,5 +74,27 @@ test("the lot write-off carries the lot revision and the RPBI evidence", () => {
     kind: "lot_write_off",
     expected_revision: biologicalLot().revision,
     evidence: [{ role: "rpbi", upload_id: "up" }],
+  });
+});
+
+test("a piece write-off requires the chosen identity and pins its actual stock unit", () => {
+  const lot = inventoryLot({
+    supply_version: inventorySupply({ identity_kind: "piece", is_biological: false }),
+  });
+  const target = {
+    kind: "lot" as const,
+    lot,
+    locationId: "loc",
+    quantity: "1",
+    pieceId: "piece",
+    unitVersionId: "historical-unit",
+  };
+  expect(writeOffBlockers({ ...base, target: { ...target, pieceId: "" } }, context)).toContain(
+    "allocation.piece.required",
+  );
+  expect(buildWriteOffDraft({ ...base, target })?.body).toMatchObject({
+    piece_id: "piece",
+    unit_version_id: "historical-unit",
+    quantity: "1",
   });
 });

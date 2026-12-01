@@ -35,13 +35,24 @@ function useInputs(kinds: WriteOffKind[], defaultKind: WriteOffKind) {
   );
   const [code, setCode] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [pieceId, setPieceId] = useState("");
+  const [pieceUnitVersionId, setPieceUnitVersionId] = useState("");
   const [locationId, setLocationId] = useState("");
   const timeZone = useOrganizationTimeZone();
   const [date, setDate] = useState(todayIn(timeZone));
   const [rpbiUploadId, setRpbiUploadId] = useState("");
   return {
-    ...{ kind, code, quantity, locationId, date, rpbiUploadId },
-    ...{ setKind, setCode, setQuantity, setLocationId, setDate, setRpbiUploadId },
+    ...{ kind, code, quantity, locationId, date, rpbiUploadId, pieceId, pieceUnitVersionId },
+    ...{
+      setKind,
+      setCode,
+      setQuantity,
+      setLocationId,
+      setDate,
+      setRpbiUploadId,
+      setPieceId,
+      setPieceUnitVersionId,
+    },
   };
 }
 type Inputs = ReturnType<typeof useInputs>;
@@ -50,7 +61,14 @@ function targetOf(found: Found | null, inputs: Inputs): WriteOffTarget | null {
   if (found?.kind === "bag") return { kind: "bag", bag: found.bag };
   if (found?.kind !== "lot") return null;
   const locationId = inputs.locationId || (found.lot.initial_location_id ?? "");
-  return { kind: "lot", lot: found.lot, quantity: inputs.quantity, locationId };
+  return {
+    kind: "lot",
+    lot: found.lot,
+    quantity: inputs.quantity,
+    locationId,
+    pieceId: inputs.pieceId,
+    unitVersionId: inputs.pieceUnitVersionId,
+  };
 }
 
 /** Warehouse (W17) and lab (W39) share this one form; only the default target kind differs. */
@@ -71,6 +89,8 @@ export function useWriteOffForm(scope: AllocationScope, route: string, defaultKi
     inputs.setKind(next);
     inputs.setCode("");
     inputs.setRpbiUploadId("");
+    inputs.setPieceId("");
+    inputs.setPieceUnitVersionId("");
     lookup.clear();
   };
   /** Scanned, typed or picked code: find the record and fill the rest (all of a lot by default). */
@@ -79,13 +99,20 @@ export function useWriteOffForm(scope: AllocationScope, route: string, defaultKi
     inputs.setQuantity("");
     inputs.setLocationId("");
     inputs.setRpbiUploadId("");
+    inputs.setPieceId("");
+    inputs.setPieceUnitVersionId("");
     const found = await lookup.find(inputs.kind, code);
-    if (found?.kind === "lot") inputs.setQuantity(wholeLotQuantity(found.lot));
+    if (found?.kind === "lot")
+      inputs.setQuantity(
+        found.lot.supply_version.identity_kind === "piece" ? "1" : wholeLotQuantity(found.lot),
+      );
   };
   const startOver = () => {
     inputs.setCode("");
     inputs.setQuantity("");
     inputs.setLocationId("");
+    inputs.setPieceId("");
+    inputs.setPieceUnitVersionId("");
     lookup.clear();
   };
   const submit = () => {
@@ -93,10 +120,14 @@ export function useWriteOffForm(scope: AllocationScope, route: string, defaultKi
     if (draft) void command.send(draft);
   };
   const locationId = target?.kind === "lot" ? target.locationId : "";
+  const selectPiece = (pieceId: string, version: string) => {
+    inputs.setPieceId(pieceId);
+    inputs.setPieceUnitVersionId(version);
+  };
   const isBio = isBiological(target);
   return {
     ...{ kinds, lookup, reason, command, blockers, target, changeKind, submit, locations, lots },
-    ...{ chooseCode, startOver },
+    ...{ chooseCode, startOver, selectPiece },
     ...{ ...inputs, locationId, isBiological: isBio },
   };
 }

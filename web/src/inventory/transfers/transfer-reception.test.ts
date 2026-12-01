@@ -24,7 +24,11 @@ test.each([
     const record = transfer({ lines: [transferLine({ quantity: expected })] });
     let draft = emptyDraft();
     for (const quantity of scanned)
-      draft = appendScan(record, draft, { code: TRANSFER_LINE_ID, quantity }).draft;
+      draft = appendScan(record, draft, {
+        code: "L-001",
+        lineId: TRANSFER_LINE_ID,
+        quantity,
+      }).draft;
     expect(receivedUnits(draft, TRANSFER_LINE_ID)).toBe(units);
     expect(missingLines(record, draft)).toEqual([
       { line_id: TRANSFER_LINE_ID, quantity: missing, evidence_ids: [] },
@@ -41,9 +45,17 @@ test.each([
 
 test("scanning an indivisible piece twice announces duplicate without crediting a second piece", () => {
   const record = transfer({ lines: [transferLine({ piece_id: TRANSFER_PIECE_ID })] });
-  const first = appendScan(record, emptyDraft(), { code: TRANSFER_PIECE_ID, quantity: "1" });
+  const first = appendScan(record, emptyDraft(), {
+    code: "OT-001",
+    lineId: TRANSFER_LINE_ID,
+    quantity: "1",
+  });
   expect(first.result).toBe("accepted");
-  const duplicate = appendScan(record, first.draft, { code: TRANSFER_PIECE_ID, quantity: "1" });
+  const duplicate = appendScan(record, first.draft, {
+    code: "OT-001",
+    lineId: TRANSFER_LINE_ID,
+    quantity: "1",
+  });
   expect(duplicate.result).toBe("duplicate");
   expect(duplicate.draft).toBe(first.draft);
   expect(missingLines(record, duplicate.draft)).toEqual([]);
@@ -70,18 +82,6 @@ test("unknown scanned literals remain unidentified extras and never credit expec
   ]);
 });
 
-test("a lot matching multiple manifest lines is ambiguous and requires an exact line or piece", () => {
-  const first = transferLine({ piece_id: TRANSFER_PIECE_ID });
-  const record = transfer({
-    lines: [first, transferLine({ id: "another-line", piece_id: "another-piece" })],
-  });
-  const draft = emptyDraft();
-  expect(appendScan(record, draft, { code: first.lot_id, quantity: "1" })).toEqual({
-    draft,
-    result: "ambiguous",
-  });
-});
-
 test.each([
   { piece: null, quantity: "1.000001" },
   { piece: TRANSFER_PIECE_ID, quantity: "0.5" },
@@ -92,7 +92,9 @@ test.each([
   ({ piece, quantity }) => {
     const record = transfer({ lines: [transferLine({ piece_id: piece })] });
     const draft = emptyDraft();
-    expect(appendScan(record, draft, { code: TRANSFER_LINE_ID, quantity })).toEqual({
+    expect(
+      appendScan(record, draft, { code: "L-001", lineId: TRANSFER_LINE_ID, quantity }),
+    ).toEqual({
       draft,
       result: "invalid",
     });

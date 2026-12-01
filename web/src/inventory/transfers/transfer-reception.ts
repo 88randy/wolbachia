@@ -31,20 +31,16 @@ export function missingLines(transfer: Transfer, draft: ReceptionDraft) {
       : [];
   });
 }
-/** Only manifest identities are resolved. Unknown literals remain uncredited observations. */
+/** Only a line proven by the scoped resolver is expected; literals alone never grant credit. */
 export function appendScan(
   transfer: Transfer,
   draft: ReceptionDraft,
-  input: { code: string; quantity: string },
+  input: { code: string; quantity: string; lineId?: string },
 ) {
   const code = input.code.trim();
   const units = quantityUnits(input.quantity);
   if (!code || units === null || units <= 0n) return { draft, result: "invalid" as const };
-  const matches = transfer.lines.filter((line) =>
-    [line.id, line.piece_id, line.lot_id].includes(code),
-  );
-  if (matches.length > 1) return { draft, result: "ambiguous" as const };
-  const line = matches[0];
+  const line = transfer.lines.find((line) => line.id === input.lineId);
   if (!line) return appendUnknown(draft, input);
   return appendExpected(line, draft, { quantity: input.quantity, units });
 }
@@ -93,15 +89,9 @@ export function receptionBody(
   };
 }
 
-/** Everything arrived as expected: one scan per line with its full quantity (the starting point). */
-export function prefilledDraft(transfer: Transfer): ReceptionDraft {
-  const scanned = transfer.lines.map<Schemas["ClosedScanRequest"]>((line) => ({
-    kind: "expected",
-    scan_id: crypto.randomUUID(),
-    line_id: line.id,
-    quantity: line.quantity,
-  }));
-  return { scanned, photos: {}, signature: "" };
+/** A fresh reception records physical observations; the expected manifest is shown separately. */
+export function newReceptionDraft(): ReceptionDraft {
+  return { scanned: [], photos: {}, signature: "" };
 }
 
 /** The person says how much of one line really arrived; its earlier scans are replaced by it. */

@@ -14,14 +14,25 @@ interface Props extends MapDisplayProps {
 /** Native boundary: overview layer dots give way to readable annotations at street zoom. */
 export function MapCanvas(props: Props) {
   const { map, view, zoom } = useMapCanvas(props);
+  const isCameraReady = props.bottomPadding === undefined || props.bottomPadding > 0;
   return (
     <Map {...map} mapStyle={props.mapStyle}>
-      <MapCamera
-        view={view}
-        hasFitTargets={props.fitToPoints === true && props.points.length > 0}
-        locateCenter={props.locateCenter}
+      {isCameraReady ? (
+        <MapCamera
+          view={view}
+          hasFitTargets={props.fitToPoints === true && props.points.length > 0}
+          locateCenter={props.locateCenter}
+        />
+      ) : null}
+      <MapLayers
+        points={props.points}
+        zones={props.zones}
+        lines={props.lines}
+        selectedId={props.selectedId}
+        onSelectPoint={props.onSelectPoint}
+        hasLocation={props.locate?.center != null}
+        zoom={zoom}
       />
-      <MapLayers {...props} zoom={zoom} />
     </Map>
   );
 }

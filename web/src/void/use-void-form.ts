@@ -15,6 +15,7 @@ interface VoidFormOptions {
   limits: VoidLimits;
   submit: (choice: VoidChoice) => Promise<VoidResult>;
   onVoided: () => void;
+  reasonPolicy?: "catalog" | "required-note";
 }
 
 function useReasonSelection() {
@@ -41,6 +42,7 @@ interface FormActionsOptions {
   selection: ReturnType<typeof useReasonSelection>;
   text: ReturnType<typeof useVoidText>;
   request: ReturnType<typeof useVoidRequest>;
+  requiresNote: boolean;
 }
 
 function handleChoiceSubmit(event: SyntheticEvent, options: FormActionsOptions) {
@@ -52,29 +54,48 @@ function handleChoiceSubmit(event: SyntheticEvent, options: FormActionsOptions) 
     selection.requireSelection();
     return;
   }
-  const choice = { reasonCode: selected.code, reason: selected.is_other ? text.normalized : "" };
-  if (selected.is_other) sendOtherChoice(request, choice, text.minLength);
+  const needsNote = selected.is_other || options.requiresNote;
+  const choice = { reasonCode: selected.code, reason: needsNote ? text.normalized : "" };
+  if (needsNote) sendOtherChoice(request, choice, text.minLength);
   else void request.send(choice);
 }
 
 function formActions(options: FormActionsOptions) {
   const { catalog, selection, request } = options;
+  const isLocked = isCaptureLocked(options);
   return {
-    isOther: catalog.items.find((item) => item.code === selection.reasonCode)?.is_other === true,
+    isOther:
+      options.requiresNote ||
+      catalog.items.find((item) => item.code === selection.reasonCode)?.is_other === true,
     isBusy: request.status.kind === "busy",
+    isCaptureLocked: isLocked,
+    setReason: (reason: string) => {
+      if (!isLocked) options.text.setReason(reason);
+    },
     handleSubmit: (event: SyntheticEvent) => {
       handleChoiceSubmit(event, options);
     },
     chooseReason: (code: string) => {
-      if (request.status.kind === "busy") return;
+      if (request.status.kind === "busy" || isLocked) return;
       selection.chooseReason(code);
       request.reset();
     },
   };
 }
 
+function isCaptureLocked(options: FormActionsOptions): boolean {
+  const status = options.request.status;
+  const hasUncertainResult = status.kind === "failed" && status.failure.kind === "service";
+  return options.requiresNote && (status.kind === "busy" || hasUncertainResult);
+}
+
 /** Catalog selection and Other's free-text validation share one submit boundary. */
-export function useVoidForm({ limits, submit, onVoided }: VoidFormOptions) {
+export function useVoidForm({
+  limits,
+  submit,
+  onVoided,
+  reasonPolicy = "catalog",
+}: VoidFormOptions) {
   const catalog = useVoidReasons();
   const selection = useReasonSelection();
   const request = useVoidRequest(submit, onVoided, () => {
@@ -82,11 +103,16 @@ export function useVoidForm({ limits, submit, onVoided }: VoidFormOptions) {
     catalog.refreshCatalog();
   });
   const text = useVoidText(limits, request);
+  const requiresNote = reasonPolicy === "required-note";
+  const isSubmitBlocked =
+    catalog.isCatalogBlocked ||
+    (requiresNote && (!selection.reasonCode || text.count < text.minLength));
   return {
     ...catalog,
     ...selection,
     ...text,
-    ...formActions({ catalog, selection, text, request }),
+    ...formActions({ catalog, selection, text, request, requiresNote }),
+    isSubmitBlocked,
   };
 }
 

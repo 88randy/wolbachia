@@ -25,6 +25,7 @@ from inventory.allocations.models import (
     SupplyReceiptLine,
 )
 from inventory.allocations.permissions import ALLOCATE
+from inventory.allocations.planning import append_plan_lines
 from inventory.allocations.policy import validate_supply_note
 from inventory.allocations.scope import (
     location_context,
@@ -34,9 +35,9 @@ from inventory.allocations.scope import (
 )
 from inventory.allocations.transactions import SupplyParticipants, supply_transaction
 from inventory.exceptions import InventoryConflictError
-from inventory.models import Location, Lot, Piece, SupplyTypeVersion
+from inventory.models import Location
 from inventory.selectors import current_location, current_lot, lot_safety
-from inventory.transfers.policy import json_facts, stock_quantity
+from inventory.transfers.policy import json_facts
 from shifts.models import Shift
 from uploads.access import UploadActor
 
@@ -75,7 +76,7 @@ def write_assignment(command: AssignmentWrite) -> SupplyOutcome:
             previous=previous,
             planning_proof={"kind": "manual", "actor_id": str(command.actor.user.pk)},
         )
-        lines = [_plan_line(version, row) for row in command.values["lines"]]
+        lines = append_plan_lines(version, command.values["lines"])
         response = {"assignment": assignment_data(assignment, version, lines)}
         SupplyAssignmentCommandReceipt.objects.create(
             organization=assignment.organization,
@@ -160,36 +161,6 @@ def _check_plan_replay(
         )
     ):
         raise InventoryConflictError("supply_command_conflict")
-
-
-def _plan_line(version: SupplyAssignmentVersion, values: dict[str, Any]) -> SupplyAssignmentLine:
-    organization = version.organization
-    lot = Lot.objects.filter(organization=organization, pk=values["lot_id"]).first()
-    unit = SupplyTypeVersion.objects.filter(
-        organization=organization, pk=values["unit_version_id"]
-    ).first()
-    piece = (
-        None
-        if values.get("piece_id") is None
-        else Piece.objects.filter(organization=organization, pk=values["piece_id"], lot=lot).first()
-    )
-    if lot is None or unit is None or lot.supply_id != unit.supply_type_id:
-        raise Http404
-    if values.get("piece_id") is not None and piece is None:
-        raise Http404
-    quantity = stock_quantity(values["quantity"])
-    if (unit.identity_kind == "piece") != (piece is not None) or (piece and quantity != 1):
-        raise InventoryConflictError("supply_identity_conflict")
-    return SupplyAssignmentLine.objects.create(
-        id=values["id"],
-        organization=organization,
-        created_by=version.created_by,
-        version=version,
-        lot=lot,
-        piece=piece,
-        unit_version=unit,
-        quantity=quantity,
-    )
 
 
 def assignment_data(
@@ -293,7 +264,14 @@ def _release_plan(
         if remaining <= 0:
             raise InventoryConflictError("supply_already_released")
         if spendable_balance(line, origin) < remaining:
-            raise InventoryConflictError("supply_insufficient_stock")
+            raise InventoryConflictError(
+                "supply_insufficient_stock",
+                params={
+                    "line_id": str(line.pk),
+                    "lot_id": str(line.lot_id),
+                    "piece_id": None if line.piece_id is None else str(line.piece_id),
+                },
+            )
         OriginReleaseLine.objects.create(
             organization=actor.organization,
             created_by=actor.user,

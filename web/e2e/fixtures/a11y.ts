@@ -23,19 +23,24 @@ export async function rememberPreferences(
   );
 }
 
+/**
+ * True when no finite animation is pending, running or paused. Infinite ones (skeleton, spinner)
+ * never settle and do not change the final colors. Runs in the page, so it must stay self-contained.
+ */
+export const animationsSettled = (): boolean =>
+  document
+    .getAnimations()
+    .every(
+      (animation) =>
+        animation.effect?.getComputedTiming().iterations === Infinity ||
+        animation.playState === "finished" ||
+        animation.playState === "idle",
+    );
+
 /** axe against WCAG 2.0, 2.1 and 2.2 level A and AA. */
 export async function expectNoAxeViolations(page: Page): Promise<void> {
   // Sample final rendered colors, not intermediate dialog/backdrop opacity.
-  // Infinite skeleton/spinner motion must not prevent an accessibility audit.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (animation) =>
-          animation.playState !== "running" ||
-          animation.effect?.getComputedTiming().iterations === Infinity,
-      ),
-  );
+  await page.waitForFunction(animationsSettled);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(results.violations).toEqual([]);
 }
@@ -45,4 +50,23 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBe(0);
+}
+
+/** Lengthens every text of `main` and of the dialogs by 30 % and checks nothing overflows (WCAG 1.4.10). */
+export async function expectExpandedTextReflow(page: Page): Promise<void> {
+  await expectNoHorizontalScroll(page);
+  await page.locator('main, [role="dialog"]').evaluateAll((surfaces) => {
+    surfaces.forEach((surface) => {
+      const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? "";
+        if (text.trim()) node.textContent = `${text}${text.slice(0, Math.ceil(text.length * 0.3))}`;
+      }
+    });
+  });
+  await expectNoHorizontalScroll(page);
+  const sheet = page.getByRole("dialog");
+  if (await sheet.isVisible()) {
+    expect(await sheet.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  }
 }

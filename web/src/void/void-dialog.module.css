@@ -33,6 +33,7 @@
 .hint {
   margin: 0;
   color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .form {
@@ -74,6 +75,12 @@
 .textarea:focus-visible {
   border-color: var(--color-action);
   box-shadow: 0 0 0 var(--web-focus-ring-halo-spread) var(--web-focus-ring-halo-color);
+}
+
+.textarea[readonly],
+.select[data-capture-locked="true"] {
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
 }
 
 .invalid {

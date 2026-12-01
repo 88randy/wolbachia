@@ -4,19 +4,48 @@ Routes: `/inventory/transfers[/:code]` and
 `/inventory/discrepancies[/:code]`. Human codes resolve through the scoped exact
 `?code=` collection before a UUID detail request. Lists use DataTable/FilterBar
 and server paging, ordering and filters. No export or HTTP void endpoint exists;
-these projections also omit retained source void/review lifecycle (#337).
+source lifecycle is projected separately from the retained operational phase (#337).
 
 ## Contract boundary
 
-The generated B-09 client supports dispatch, receipt and discrepancy closure.
-W12 dispatches **existing prepared transfers**. W13 accepts the explicit line,
-piece or lot UUID displayed by that manifest; ambiguous lots require their exact
-line/piece identity. Unknown literal codes become uncredited `unidentified_extra`
-observations, without a foreign resource lookup. Preparation choices, exact
-action-scoped availability, physical QR decoding and human-readable manifest
-relations are missing: [#337](https://github.com/88randy/wolbachia/issues/337)
-owns that backend contract and subsequent web integration. No backend or generated
-artifact changes belong to this delivery.
+The generated B-09 client supports preparation, dispatch, receipt and discrepancy
+closure. W12 prepares real transfers at `/inventory/transfers/new` using only
+`transfer.create` choices: `/transfers/preparation-locations/` and
+`/transfers/preparation-stock/`. Search and 25-row pagination stay on the server;
+no location/lot directory permission or full-catalog lookup is required. Choices
+retain the exact lot, optional piece, unit version and advisory availability after
+active reservations. Dispatch remains the atomic authority for current stock,
+expiry, reservations and safety.
+
+Combobox searches are debounced; changing either endpoint or the search starts
+stock paging at page 1. An absent page is a read error, not an authorization
+denial, and preserves the selected endpoints. An empty search result names the
+search separately from a location with no stock.
+
+W13 starts with zero received observations, separately displays expected manifest
+quantities and accepts USB-scanner/keyboard labels through
+`/transfers/{id}/resolve-code/` with the current revision. A real lot or paddle
+label resolves only inside the authorized manifest; ambiguous matches require an
+explicit human piece/unit choice. Unknown and foreign labels remain identical
+uncredited `unidentified_extra` observations. No new QR grammar is defined.
+Generic pieces without a physical code use their stable lot ordinal for explicit
+selection; internal UUIDs are never shown. Pinned names, codes and units also
+label the signed history without unrelated directory reads.
+
+Enter captures and clears the physical code synchronously. The scanner is disabled
+with a resolving notice while the request is pending; same-tick input or quantity
+changes cannot replace that captured observation. Focus returns when resolution
+settles, and context/revision changes reject late results.
+
+Retained source review/void facts are shown alongside the operational phase;
+a source without operational effects does not invent a transfer cancellation.
+No HTTP transfer void action or client-authoritative custody state is added.
+The operational status remains visible alongside a separate record review/void
+badge; retained void reasons include the translated reason code and free text.
+
+W12's scan-first preparation from the design remains a declared deviation for
+the orchestrator's follow-up issue. This delivery retains the real-place/material
+selection flow; W13 provides manifest-only physical scanning.
 
 Signatures are uploaded PNG/JPEG images rather than a drawing canvas. B-04
 authorization, same-buffer authenticated PUT and finalization happen **without a
@@ -34,6 +63,10 @@ it does not download private image bytes.
   Only an explicit retry resends it. Reauthentication never replays a POST.
   A confirmed 400/409 can explicitly refresh authorization/current state and
   release the draft for correction. Unknown delivery remains frozen for retry.
+- Preparation also retains its exact original folio and body in the existing
+  user/organization inventory memory. A context change masks an uncertain command
+  until a fresh action-scoped read proves its complete route vector; only an
+  explicit retry can submit it again. Action revocation retires that memory.
 - Discrepancy close has **no client command UUID**: backend replay uses its
   discrepancy/revision/body digest. Each outcome covers its complete saved line.
   Recovery/return require new signature/photo proof; extras reference an actual
@@ -61,8 +94,10 @@ it does not download private image bytes.
 
 | Criterion / invariant                                                                                 | Owning proof                                             |
 | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Transfer-only paginated preparation, exact piece/unit/decimal and stale route/scope isolation | `new/transfer-draft.test.ts`, `new/preparation.test.tsx` |
+| Physical label resolution, explicit ambiguity, opaque unknowns, revision/scope fence and scanner focus | `physical-scan.test.tsx` |
 | Verified signature/photo, same-file retry and pending/stale proof rejection                           | `transfer-evidence.test.ts`                              |
-| Exact quantities, missing coverage, duplicate pieces, ambiguous/unknown scans                         | `transfer-reception.test.ts`                             |
+| Exact quantities, missing coverage, duplicate pieces and uncredited unknown scans                         | `transfer-reception.test.ts`                             |
 | Same-batch signature, photo and scan preservation                                                     | `reception-draft.test.ts`                                |
 | Lost receipt retry UUID/body, 401 no replay, 409 draft retention/blockers                             | `transfer-session.test.tsx`                              |
 | Empty/changed scope, permitted draft restoration/denial retirement, opaque codes and committed detail | `transfer-session.test.tsx`, `discrepancy.test.tsx`      |

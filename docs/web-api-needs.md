@@ -70,6 +70,13 @@ This is a proposal, used as input for the OpenAPI + `packages/api-client` issue.
 | POST | /reconciliations/{id}/justify/ | justified line | SUP | W16 |
 | POST | /write-offs/ · GET /write-offs/ | write-off with reason, evidence, owner; biological ones require an RPBI receipt | ALM, SUP, ENT | W17, W39 |
 
+The #357 follow-up reuses Location stock identities for piece selection and adds
+an immutable write-off void command and audit projection. Voided rows are excluded
+by default; the URL-backed Include voided filter reveals their reason and author.
+Reconciliation supplies its exact courier discrepancy human code for the W14
+record URL; courier cases remain distinct from facility-transfer discrepancies.
+See [the implemented contract](api-conventions.md#allocation-follow-ups-w15-w17-w39-357).
+
 Inventory #270 also provides exact pinned Lot.supply_version, minimal retained
 location_version and admission_id, Protocol.incident_type and Location.owner_label.
 Lot labels require lot.read; current Location data still requires location.read.
@@ -213,6 +220,20 @@ mistaking page read context for capture authority.
 | GET | /portal/downloads/ · /portal/downloads/{id}/?format=pdf\|csv | reports with cut-off date | GOB | W71 |
 
 Machine access via API keys (W66) uses the same `/portal/` endpoints, limited by the key's scope and rate limit. **[PENDING]** Confirm.
+
+## W12/W13 transfer preparation and physical labels (#337)
+
+The generated B-09 contract now includes action-scoped
+`/transfers/preparation-locations/` and `/transfers/preparation-stock/`, plus
+`/transfers/{id}/resolve-code/` under current whole receiving authority. W12
+selects real human-labelled places and exact lot/piece/unit choices with server
+search/paging and advisory availability; it does not require inventory directory
+grants. W13 resolves only labels proven by its manifest and requires an explicit
+choice when ambiguous. Unknown/foreign labels remain uncredited observations.
+Retained source review/void lifecycle is distinct from operational phase.
+The exact authority, fields, opaque errors and unchanged signed command bodies
+are defined in [API conventions](api-conventions.md#transfer-preparation-and-manifest-labels-337).
+No new custody grant, ledger, QR grammar or HTTP void action is implied.
 
 ## W-03 web consumption limits (#147)
 

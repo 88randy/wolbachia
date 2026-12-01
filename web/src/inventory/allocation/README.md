@@ -22,13 +22,33 @@ changes, so old results and drafts are dropped.
   names the blocker until it exists.
 - The reconciliation equation is computed by the backend; the client only classifies it
   (`pending` = no signed receipt, never zero; `balanced`; `difference`) with sign, icon and text.
+- Piece-tracked lots use the existing paginated location stock read, scoped to the selected lot
+  and warehouse, with exact UUID filtering and server ordering. Each line selects one real Piece
+  UUID and quantity one. Piece identifiers have no human code in the existing model. A conflict
+  retains the selection; changing the warehouse clears it. Availability is checked again by
+  the backend when saving/releasing the assignment, including active reservations.
+  **Owner default:** planning does not reserve pieces; release does. Competing plans can
+  select the same piece, and a stock conflict marks the affected line with its lot/piece.
+  After a 409, refreshed saved lines are listed inline while the reviewed revision stays
+  pinned. Only "Keep my draft" or "Load saved version" adopts the new revision; saving is
+  blocked until that choice. Loading replaces local edits; keeping them is an explicit
+  decision to apply them against the displayed saved changes.
+- Write-offs hide voided facts by default (`include_voided=false`). The shared void dialog posts
+  `{command_id,reason_code,reason}` directly to `/write-offs/{id}/void/?kind=lot|bag`, preserving
+  the command on an uncertain retry. This appends an audit event rather than an inventory intent.
+  Reason controls stay locked while pending or uncertain; explicit retry sends the original values.
+  Included voided rows show the retained reason, author and time with strike-through styling.
+  The confirmation names the original location whose stock a Lot void restores. Bag voids
+  explain that only the record is corrected and the Bag remains disposed.
+- Reconciliation's `discrepancy_code` opens `/inventory/discrepancies/<SD-code>`. W14 resolves
+  the exact real supply discrepancy through `/supply-discrepancies/?code=...` and its detail read,
+  under `inventory.reconcile`, including closed records. It is read-only; justification stays on
+  W16. Transfer discrepancy lists and their independent permissions remain separate.
 
 ## Known limits (assumptions)
 
 - The signature state is read from the signed receipt credit of the reconciliation frame, so it
   needs `inventory.reconcile`; otherwise it is shown as unavailable. The contract has no explicit
   "sent" state: "sent" only means a release succeeded in this session.
-- Piece-identified lots cannot be allocated or written off here (piece selection is not exposed).
-- Write-off rows carry no void lifecycle in the contract, so no voided state is rendered.
 - Reasons use the organization's void-reason catalog (the backend resolves them there).
 - RPBI evidence accepts the same PNG/JPEG images as transfer evidence.

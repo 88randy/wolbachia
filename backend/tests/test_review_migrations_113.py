@@ -98,6 +98,9 @@ def test_reviews_upgrade_preserves_legacy_source_and_binding_and_guards_new_audi
             connection.check_constraints()
         assert not ReviewDecision.objects.filter(review_item=item).exists()
         executor = MigrationExecutor(connection)
+        # Unwind #357's concurrent index before the owner's rollback-only transaction.
+        executor.migrate([("inventory", "0015_allocation_followups")])
+        executor = MigrationExecutor(connection)
         applied = set(executor.recorder.applied_migrations())
         # The real rejected reverse must roll back dependent DDL and its recorder too.
         with pytest.raises(IrreversibleError), transaction.atomic():
