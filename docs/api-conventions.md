@@ -1,5 +1,18 @@
 # API conventions (mobile + web)
 
+## Public aggregate disclosure (#439)
+
+The existing `/portal/<org_slug>/`, `/releases-by-week/` and `/coverage/`
+routes retain their paths and public activation rules. All responses include
+`suppression_policy_version`; home also includes it inside `indicators`.
+Home `indicators.values` permits numeric or null values with a corresponding
+boolean `indicators.suppressed` map. Weekly rows and coverage areas each include
+`suppressed`; protected numerical cells are null. Empty data and a zero lab
+denominator are distinct from protected data. `egg_positivity` now uses current
+effective, nonvoid, eligible laboratory counts, as W53 does. See
+[the shared policy and configurable assumptions](portal-privacy.md) for the
+canonical matrix, cross-route margins and independent-QA exclusions.
+
 ## Operations and comparison figures (B-26, #122 partial delivery)
 
 `GET /api/v1/dashboards/operations/` requires `analytics.operations.read`.

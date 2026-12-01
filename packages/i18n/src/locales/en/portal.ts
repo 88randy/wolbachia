@@ -23,7 +23,8 @@ export const portal: Record<keyof typeof esPortal, string> = {
   "portal.card.readings_total": "Ovitrap checks",
   "portal.card.readings_total.hint": "Traps checked to keep watch on the mosquito.",
   "portal.card.egg_positivity": "Ovitraps with eggs",
-  "portal.card.egg_positivity.hint": "Out of every 100 traps checked, how many had eggs.",
+  "portal.card.egg_positivity.hint":
+    "Out of every 100 paddles counted in the laboratory, how many had eggs.",
   "portal.card.noData": "No data",
   "portal.trends.title": "Releases per week",
   "portal.trends.lead": "Each bar adds up the releases of one week across the city.",
@@ -52,6 +53,9 @@ export const portal: Record<keyof typeof esPortal, string> = {
   "portal.map.unavailable": "The map is not available right now. The table has the same data.",
   "portal.map.empty": "There are no zones to show yet.",
   "portal.state.loading": "Loading data",
+  "portal.state.suppressed": "Protected figure",
+  "portal.state.suppressedHint":
+    "Some figures are withheld to protect privacy. They do not mean zero.",
   "portal.state.error": "We could not load the data. Try again in a few minutes.",
   "portal.state.retry": "Try again",
   "portal.state.notFound.title": "This portal is not available",

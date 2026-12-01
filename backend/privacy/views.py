@@ -57,6 +57,9 @@ from privacy.serializers import (
     ArcoUpdateSerializer,
     ExportLogSerializer,
     ExportQuerySerializer,
+    PortalCoverageSerializer,
+    PortalHomeSerializer,
+    PortalReleasesSerializer,
     PortalSettingsSerializer,
     RetentionSerializer,
     TransferAuthorizationCreateSerializer,
@@ -396,7 +399,7 @@ class PortalView(APIView):
 
 
 class PortalHomeView(PortalView):
-    @extend_schema(responses={200: dict[str, Any]})
+    @extend_schema(responses={200: PortalHomeSerializer})
     def get(self, request: Request, org_slug: str) -> Response:
         organization, enabled = self._context(org_slug)
         summary = [code for code in enabled if code in portal.SUMMARY_INDICATORS]
@@ -412,13 +415,14 @@ class PortalHomeView(PortalView):
                     ),
                 },
                 "enabled_indicators": enabled,
+                "suppression_policy_version": portal.policy_version(),
                 "indicators": portal.indicators(organization, summary),
             }
         )
 
 
 class PortalReleasesByWeekView(PortalView):
-    @extend_schema(responses={200: dict[str, Any]})
+    @extend_schema(responses={200: PortalReleasesSerializer})
     def get(self, request: Request, org_slug: str) -> Response:
         organization, enabled = self._context(org_slug)
         if "releases_by_week" not in enabled:
@@ -427,7 +431,7 @@ class PortalReleasesByWeekView(PortalView):
 
 
 class PortalCoverageView(PortalView):
-    @extend_schema(responses={200: dict[str, Any]})
+    @extend_schema(responses={200: PortalCoverageSerializer})
     def get(self, request: Request, org_slug: str) -> Response:
         organization, enabled = self._context(org_slug)
         if "coverage" not in enabled:
