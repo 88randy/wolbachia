@@ -16,6 +16,7 @@ const MOBILE_WIDTH = 320;
 const MOBILE_HEIGHT = 800;
 const DESKTOP_WIDTH = 1280;
 const DESKTOP_HEIGHT = 1800;
+
 async function mockIncidentWorkspace(
   page: Page,
   theme: (typeof THEMES)[number],
@@ -158,7 +159,8 @@ for (const theme of THEMES) {
       expect(await page.evaluate(animationsSettled)).toBe(false);
       await page.evaluate(() => {
         document.getAnimations().forEach((animation) => {
-          animation.finish();
+          // finish() throws on infinite animations (skeleton, spinner).
+          if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
         });
       });
       await expect(dialog).toHaveCSS("opacity", "1");
