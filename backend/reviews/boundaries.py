@@ -12,7 +12,7 @@ from field_sync.models import FieldEvent
 from field_sync.registry import EventContext, EventHandler
 from organizations.models import Organization
 from reviews.contracts import HandlerPreparation
-from reviews.dependencies import BatchCandidates, classify_dependencies
+from reviews.dependencies import BatchCandidates, classify_dependencies, pending_shift_change
 from reviews.scope import SubjectFacts, subject_facts, vector_allows
 
 if TYPE_CHECKING:
@@ -80,7 +80,6 @@ def prepare_batch_participants(
 
 def _batch_source_ids(ctx: EventContext) -> set[UUID]:
     from field_sync.exceptions import EventNeedsReview, EventRejected
-    from shifts.models import Shift
 
     identifiers = set(
         FieldEvent.objects.filter(
@@ -93,12 +92,7 @@ def _batch_source_ids(ctx: EventContext) -> set[UUID]:
                 organization=ctx.organization, created_by=ctx.user, pk=ctx.envelope.voids_event_id
             ).values_list("pk", flat=True)
         )
-    if ctx.envelope.shift_id is not None:
-        identifiers.update(
-            Shift.objects.filter(
-                organization=ctx.organization, courier=ctx.user, pk=ctx.envelope.shift_id
-            ).values_list("opened_event_id", flat=True)
-        )
+    identifiers.update(_shift_source_ids(ctx))
     try:
         if ctx.envelope.type in {"transfer.dispatch", "transfer.receive"}:
             from inventory.transfers.dependencies import source_references as transfer_references
@@ -277,9 +271,23 @@ def require_same_review_sources(
         raise SyncInProgressError
 
 
-def lock_source_references(ctx: EventContext) -> None:
+def _shift_source_ids(ctx: EventContext) -> set[UUID]:
     from shifts.models import Shift
 
+    if ctx.envelope.shift_id is None:
+        return set()
+    identifiers = set(
+        Shift.objects.filter(
+            organization=ctx.organization, courier=ctx.user, pk=ctx.envelope.shift_id
+        ).values_list("opened_event_id", flat=True)
+    )
+    change = pending_shift_change(ctx.organization, ctx.user, ctx.envelope)
+    if change is not None:
+        identifiers.add(change.pk)
+    return identifiers
+
+
+def lock_source_references(ctx: EventContext) -> None:
     identifiers = set()
     if ctx.envelope.type in {"transfer.dispatch", "transfer.receive"}:
         from inventory.transfers.dependencies import source_references as transfer_references
@@ -293,12 +301,7 @@ def lock_source_references(ctx: EventContext) -> None:
         ).first()
         if owned_target is not None:
             identifiers.add(owned_target.pk)
-    if ctx.envelope.shift_id is not None:
-        shift = Shift.objects.filter(
-            organization=ctx.organization, pk=ctx.envelope.shift_id, courier=ctx.user
-        ).first()
-        if shift is not None:
-            identifiers.add(shift.opened_event_id)
+    identifiers.update(_shift_source_ids(ctx))
     marker_source_id = _authorized_marker_source(ctx)
     if marker_source_id is not None:
         identifiers.add(marker_source_id)

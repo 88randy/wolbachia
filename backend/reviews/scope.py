@@ -89,6 +89,7 @@ def subject_facts(organization: Organization, envelope: EventEnvelope) -> Subjec
             "release.record": release_subjects,
             "community.activity": _community_subject,
             "sample.collect": sample_subjects,
+            "shift.motorcycle_change": _motorcycle_change_subject,
         }
         if selector := selectors.get(envelope.type):
             return selector(organization, data)
@@ -441,4 +442,37 @@ def _motorcycle_subject(
         ),
         "motorcycle",
         motorcycle.pk,
+    )
+
+
+def _motorcycle_change_subject(organization: Organization, data: dict[str, Any]) -> SubjectFacts:
+    from shifts.models import Motorcycle
+
+    motorcycles = {
+        row.code: row
+        for row in Motorcycle.objects.filter(
+            organization=organization,
+            code__in=[data["from_motorcycle_code"], data["to_motorcycle_code"]],
+        )
+    }
+    return motorcycle_change_facts(motorcycles, data)
+
+
+def motorcycle_change_facts(motorcycles: dict[str, Any], data: dict[str, Any]) -> SubjectFacts:
+    """Require both current allocations; the target owns a severe replacement checklist."""
+    old = motorcycles.get(data["from_motorcycle_code"])
+    target = motorcycles.get(data["to_motorcycle_code"])
+    if old is None or target is None:
+        return SubjectFacts()
+    return SubjectFacts(
+        True,
+        tuple(
+            {
+                "center_id": None if row.center_id is None else str(row.center_id),
+                "quadrant_id": None,
+            }
+            for row in (old, target)
+        ),
+        "motorcycle",
+        target.pk,
     )

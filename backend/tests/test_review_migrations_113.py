@@ -135,6 +135,18 @@ GUARDS_SQL = """
 """
 
 
+@pytest.fixture
+def _isolate_use_migration_head(transactional_db):
+    """Keep the 0006 roundtrip isolated from later guard-only migrations, then restore head."""
+    executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
+    try:
+        executor.migrate([CURRENT, ("reviews", "0005_supply_source_dependency")])
+        yield
+    finally:
+        MigrationExecutor(connection).migrate(latest)
+
+
 def legacy_shift(old_apps, organization, *, is_closed):
     actor = UserFactory()
     device = DeviceFactory(organization=organization, created_by=actor)
@@ -167,6 +179,7 @@ def legacy_shift(old_apps, organization, *, is_closed):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.usefixtures("_isolate_use_migration_head")
 def test_migration_backfills_open_and_closed_shifts_and_roundtrip_retains_original_provenance(
     org_a, monkeypatch
 ):
@@ -179,7 +192,9 @@ def test_migration_backfills_open_and_closed_shifts_and_roundtrip_retains_origin
         (step.app_label, step.name, backwards)
         for step, backwards in executor.migration_plan(PREVIOUS)
     ] == [(*CURRENT, True)]
-    prior_targets = [leaf for leaf in executor.loader.graph.leaf_nodes() if leaf != CURRENT]
+    prior_targets = [
+        leaf for leaf in executor.loader.graph.leaf_nodes() if leaf != CURRENT and leaf in applied
+    ]
     prior_state = executor.loader.project_state([*prior_targets, *PREVIOUS])
     try:
         legacy_state = executor.unapply_migration(prior_state.clone(), migration)
@@ -314,3 +329,171 @@ def test_migration_reverse_refuses_discarding_new_use_facts(org_a, new_fact):
     with connection.cursor() as cursor:
         cursor.execute(GUARDS_SQL)
         assert cursor.fetchall() == retained_guards
+
+
+def append_changed_use(shift, motorcycle, at):
+    current = shift.motorcycle_uses.get(ended_event__isnull=True)
+    changed = FieldEventFactory(
+        organization=shift.organization,
+        created_by=shift.courier,
+        device=shift.device,
+        type="shift.motorcycle_change",
+        shift_id=shift.pk,
+        device_time=at,
+    )
+    current.ended_event = changed
+    current.ended_at_device = at
+    current.end_km = current.start_km + 1
+    current.save(update_fields=["ended_event", "ended_at_device", "end_km"])
+    ShiftMotorcycleUse.objects.create(
+        organization=shift.organization,
+        created_by=shift.courier,
+        shift=shift,
+        motorcycle=motorcycle,
+        sequence=current.sequence + 1,
+        started_event=changed,
+        started_at_device=at,
+        start_km=12_100,
+        reason_code="flat_tire",
+    )
+    shift.motorcycle = motorcycle
+    shift.save(update_fields=["motorcycle"])
+    return changed
+
+
+def refuse_reverse(target, message):
+    executor = MigrationExecutor(connection)
+    migration = executor.loader.get_migration(*target)
+    prior_state = executor.loader.project_state(migration.dependencies)
+    with (
+        transaction.atomic(),
+        pytest.raises(IrreversibleError, match=message),
+        connection.schema_editor(atomic=migration.atomic) as schema_editor,
+    ):
+        migration.unapply(prior_state, schema_editor)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_current_motorcycle_guard_reverse_refuses_return_to_the_opening_motorcycle(org_a):
+    shift = ShiftFactory(organization=org_a, opened_at_device=AT)
+    opening_motorcycle = shift.motorcycle
+    replacement = MotorcycleFactory(organization=org_a)
+    append_changed_use(shift, replacement, AT + timedelta(hours=1))
+    append_changed_use(shift, opening_motorcycle, AT + timedelta(hours=2))
+    shift.refresh_from_db()
+    assert shift.motorcycle_id == opening_motorcycle.pk
+    retained_uses = list(shift.motorcycle_uses.order_by("sequence").values())
+
+    refuse_reverse(("shifts", "0007_current_motorcycle_guard"), "Motorcycle changes require")
+
+    assert list(shift.motorcycle_uses.order_by("sequence").values()) == retained_uses
+
+
+@pytest.mark.django_db(transaction=True)
+def test_motorcycle_change_review_guard_reverse_retains_change_dependency(org_a):
+    from reviews.models import ReviewDependency
+
+    shift = ShiftFactory(organization=org_a, opened_at_device=AT)
+    parent = append_changed_use(
+        shift, MotorcycleFactory(organization=org_a), AT + timedelta(hours=1)
+    )
+    child = FieldEventFactory(
+        organization=org_a,
+        created_by=shift.courier,
+        device=shift.device,
+        shift_id=shift.pk,
+        device_time=AT + timedelta(hours=2),
+        status="in_review",
+    )
+    dependency = ReviewDependency.objects.create(
+        organization=org_a,
+        created_by=shift.courier,
+        source_event=child,
+        kind="shift",
+        declared_id=shift.pk,
+        candidate_source_id=parent.pk,
+    )
+
+    refuse_reverse(("reviews", "0006_motorcycle_change_safety"), "causal dependencies")
+
+    assert ReviewDependency.objects.filter(pk=dependency.pk, candidate_source_id=parent.pk).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_motorcycle_change_review_guard_reverse_retains_real_safety_disposition(
+    org_a, make_member, monkeypatch
+):
+    from django.utils import timezone
+
+    from catalogs.seeds import seed_default_catalogs
+    from fleet.services import append_service
+    from reviews.actions import ReviewDecisionRequest, decide_review
+    from reviews.contracts import SafetyDispositionRequest
+    from reviews.models import ReviewItem, ReviewSafetyDisposition
+    from tests.fleet_support import grant_fleet_scope
+    from tests.review_support import audit_current_membership, reviewer
+    from tests.shift_support import all_ok_checks, open_event
+    from tests.sync_support import event, make_phone
+    from tests.uploads_support import verified_upload
+
+    monkeypatch.setattr("incidents.tasks.publish_incident_notices.delay", lambda *_args: None)
+    monkeypatch.setattr(timezone, "now", lambda: AT - timedelta(hours=1))
+    user, member = grant_fleet_scope(make_member(org_a, ("field_event.sync", "field.upload")))
+    audit_current_membership(member)
+    monkeypatch.setattr(timezone, "now", lambda: AT + timedelta(hours=2))
+    phone = make_phone(lambda *_args, **_kwargs: (user, member), org_a)
+    seed_default_catalogs(org_a)
+    make_check_items(org_a)
+    original, replacement = [MotorcycleFactory(organization=org_a) for _ in range(2)]
+    opening = open_event(original.code, device_time=AT.isoformat())
+    assert phone.sync([opening]).data["results"][0]["status"] == "accepted"
+    checks = all_ok_checks()
+    checks[0]["result"] = "severe"
+    changed = event(
+        type="shift.motorcycle_change",
+        shift_id=opening["shift_id"],
+        device_time=(AT + timedelta(hours=1)).isoformat(),
+        payload={
+            "from_motorcycle_code": original.code,
+            "from_odometer_km": 12_020,
+            "reason_code": "flat_tire",
+            "to_motorcycle_code": replacement.code,
+            "to_odometer_km": 5_000,
+            "to_checks": checks,
+        },
+    )
+    assert phone.sync([changed]).data["results"][0]["code"] == "severe_check"
+    item = ReviewItem.objects.get(field_event_id=changed["id"])
+    actor = reviewer(org_a, make_member)
+    profile = actor.user.memberships.get(organization=org_a).profiles.get()
+    profile.permission_codes += ["motorcycle.service_clear", "motorcycle.manage"]
+    profile.save(update_fields=["permission_codes"])
+    inspection = append_service(
+        replacement,
+        actor.user,
+        {
+            "kind": "inspection",
+            "performed_at": AT.date(),
+            "odometer_km": 5_000,
+            "notes": "Current replacement inspection",
+        },
+    )
+    upload = verified_upload(org_a, actor.user)
+    decision = decide_review(
+        actor,
+        item.pk,
+        ReviewDecisionRequest(
+            "void",
+            0,
+            "Replacement inspected and found safe",
+            [upload.public_id],
+            SafetyDispositionRequest(inspection.pk, True),
+        ),
+    )
+    disposition = ReviewSafetyDisposition.objects.get(decision=decision)
+
+    refuse_reverse(("reviews", "0006_motorcycle_change_safety"), "safety dispositions")
+
+    assert ReviewSafetyDisposition.objects.filter(
+        pk=disposition.pk, source_event_id=changed["id"], motorcycle=replacement
+    ).exists()

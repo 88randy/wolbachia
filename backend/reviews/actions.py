@@ -427,25 +427,16 @@ def _prepare_accept(
     handler.review_adapter.prepare_boundary(evaluation.context, validated_original_payload(source))
     if handler.checks_shift:
         _require_current_envelope(source, evaluation)
+    elif source.type == "shift.motorcycle_change":
+        _require_effective_shift(source)
     return publisher
 
 
 def _require_current_envelope(source: FieldEvent, evaluation: ReviewEvaluation) -> None:
     if evaluation.context is not None:
         from field_sync.registry import run_envelope_checks
-        from reviews.effect_receipts import is_effective
-        from shifts.models import Shift
 
-        if source.shift_id is not None:
-            shift = (
-                Shift.objects.filter(
-                    organization=source.organization, pk=source.shift_id, courier=source.created_by
-                )
-                .select_related("opened_event")
-                .first()
-            )
-            if shift is not None and not is_effective(shift.opened_event):
-                raise ReviewBlockedError(("causal_parent_pending",))
+        _require_effective_shift(source)
         try:
             signal = run_envelope_checks(
                 source.organization, evaluation.context.user, evaluation.context.envelope
@@ -456,18 +447,31 @@ def _require_current_envelope(source: FieldEvent, evaluation: ReviewEvaluation) 
             raise ReviewBlockedError((signal.code,))
 
 
+def _require_effective_shift(source: FieldEvent) -> None:
+    from reviews.effect_receipts import is_effective
+    from shifts.models import Shift
+
+    if source.shift_id is None:
+        return
+    shift = (
+        Shift.objects.filter(
+            organization=source.organization, pk=source.shift_id, courier=source.created_by
+        )
+        .select_related("opened_event")
+        .first()
+    )
+    if shift is not None and not is_effective(shift.opened_event):
+        raise ReviewBlockedError(("causal_parent_pending",))
+
+
 def _resolve_dependencies(source: FieldEvent, actor: UploadActor) -> None:
     from reviews.effect_receipts import is_effective
 
     for dependency in ReviewDependency.objects.filter(source_event=source):
         parent = _dependency_parent(source, dependency)
-        if (
-            parent is None
-            or (
-                dependency.kind not in {"ovitrap", "transfer_source", "supply_source"}
-                and parent.created_by_id != source.created_by_id
-            )
-            or not is_effective(parent)
+        if parent is None or (
+            dependency.kind not in {"ovitrap", "transfer_source", "supply_source"}
+            and parent.created_by_id != source.created_by_id
         ):
             raise ReviewBlockedError(("causal_parent_pending",))
         if (
@@ -480,6 +484,20 @@ def _resolve_dependencies(source: FieldEvent, actor: UploadActor) -> None:
 
             if envelope_metadata(original_source_envelope(parent)) != dependency.candidate_envelope:
                 raise ReviewBlockedError(("causal_parent_identity_conflict",))
+        if not is_effective(parent):
+            if (
+                dependency.kind == "shift"
+                and parent.type == "shift.motorcycle_change"
+                and (
+                    parent.status == "rejected"
+                    or ReviewDecision.objects.filter(
+                        review_item__field_event=parent, is_terminal=True
+                    ).exists()
+                )
+            ):
+                # Discard releases the child, but proves no parent operational effect.
+                continue
+            raise ReviewBlockedError(("causal_parent_pending",))
         resolution = ReviewDependencyResolution.objects.filter(dependency=dependency).first()
         if resolution is not None:
             if resolution.parent_source_id != parent.pk:
@@ -515,6 +533,17 @@ def _dependency_parent(source: FieldEvent, dependency: ReviewDependency) -> Fiel
     if dependency.kind == "shift":
         from shifts.models import Shift
 
+        if dependency.candidate_source_id is not None:
+            change = FieldEvent.objects.filter(
+                organization=source.organization,
+                pk=dependency.candidate_source_id,
+                type="shift.motorcycle_change",
+                shift_id=dependency.declared_id,
+                created_by=source.created_by,
+                device_time__lt=source.device_time,
+            ).first()
+            if change is not None and source.shift_id == dependency.declared_id:
+                return change
         shift = (
             Shift.objects.filter(
                 organization=source.organization,

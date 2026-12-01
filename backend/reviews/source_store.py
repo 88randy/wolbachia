@@ -32,8 +32,11 @@ def store_source_facts(  # noqa: PLR0913 -- capture identity and retained prepar
             for codes, scope in captured_scope(member).grants
         ]
     )
-    severe = source.type == "shift.open" and any(
-        line.get("result") == "severe" for line in envelope.payload.get("checks", [])
+    checklist_key = {"shift.open": "checks", "shift.motorcycle_change": "to_checks"}.get(
+        source.type
+    )
+    severe = checklist_key is not None and any(
+        line.get("result") == "severe" for line in envelope.payload.get(checklist_key, [])
     )
     ReviewSourceSnapshot.objects.create(
         organization=batch.organization,

@@ -70,6 +70,10 @@ def envelope_of_source(source: FieldEvent, snapshot: ReviewSourceSnapshot | None
 def inspect_shift(source: FieldEvent, envelope: EventEnvelope) -> ExistingEffect:
     from shifts.models import MotorcycleBlockEvent, Shift
 
+    if source.type == "shift.motorcycle_change":
+        from reviews.motorcycle_changes import inspect_motorcycle_change
+
+        return inspect_motorcycle_change(source, envelope)
     field_name = {"shift.open": "opened_event", "shift.close": "closed_event"}.get(source.type)
     if field_name is None:
         raise ValueError(f"Unsupported shift review event type: {source.type}")
@@ -100,18 +104,17 @@ def inspect_shift(source: FieldEvent, envelope: EventEnvelope) -> ExistingEffect
         checks = sorted(
             (line["item"], line["result"], line.get("note", "")) for line in data.get("checks", [])
         )
-        use = shift.motorcycle_uses.filter(sequence=1).first()
+        use = shift.motorcycle_uses.filter(sequence=1).select_related("motorcycle").first()
         real = sorted(
             shift.checks.filter(use__isnull=True).values_list("item__code", "result", "note")
         )
         valid &= (
             shift.device_id == source.device_id
-            and shift.motorcycle.code == data.get("motorcycle_code")
             and shift.opened_at_device == source.device_time
             and shift.odometer_open_km == data.get("odometer_km")
             and shift.open_note == data.get("note", "")
             and use is not None
-            and use.motorcycle_id == shift.motorcycle_id
+            and use.motorcycle.code == data.get("motorcycle_code")
             and use.started_event_id == source.pk
             and use.started_at_device == source.device_time
             and use.start_km == data.get("odometer_km")
@@ -121,7 +124,9 @@ def inspect_shift(source: FieldEvent, envelope: EventEnvelope) -> ExistingEffect
         severe = any(line[1] == "severe" for line in checks)
         valid &= (
             blocks.filter(
-                motorcycle=shift.motorcycle, action="block", blocked_reason="severe_check"
+                motorcycle_id=None if use is None else use.motorcycle_id,
+                action="block",
+                blocked_reason="severe_check",
             ).count()
             == 1
             if severe

@@ -135,16 +135,15 @@ def legacy_severe_open(org, make_member, *, partial=False):
 
 
 def legacy_decreased_close(phone, shift):
-    """A legitimate close by the same courier on another authenticated device."""
+    """Seed a retained legacy close the current service refuses to create."""
     from accounts.models import Device
     from field_sync.envelope import describe_payload
-    from field_sync.exceptions import EventNeedsReview
     from field_sync.registry import EventContext
     from reviews.inspection import original_source_envelope
     from reviews.services import create_review_item
     from reviews.transactions import review_transaction
+    from shifts.models import ShiftStatus
     from shifts.review import ShiftReviewAdapter
-    from shifts.services import close_shift
     from tests.factories import FieldEventFactory
     from tests.sync_support import second_device_of
 
@@ -172,7 +171,23 @@ def legacy_decreased_close(phone, shift):
         UploadActor(phone.user, phone.organization), source, {shift.opened_event_id}
     ):
         ShiftReviewAdapter().prepare_boundary(ctx, payload)
-        with pytest.raises(EventNeedsReview) as observation:
-            close_shift(ctx, payload)
-        assert observation.value.code == "odometer_decreased"
+        current = shift.motorcycle_uses.get(ended_event__isnull=True)
+        current.ended_event = source
+        current.ended_at_device = source.device_time
+        current.end_km = payload["odometer_km"]
+        current.save(update_fields=["ended_event", "ended_at_device", "end_km"])
+        shift.status = ShiftStatus.CLOSED
+        shift.closed_at_device = source.device_time
+        shift.closed_event = source
+        shift.odometer_close_km = payload["odometer_km"]
+        shift.close_note = payload["note"]
+        shift.save(
+            update_fields=[
+                "status",
+                "closed_at_device",
+                "closed_event",
+                "odometer_close_km",
+                "close_note",
+            ]
+        )
         return create_review_item(source)

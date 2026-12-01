@@ -1,7 +1,7 @@
 """The courier's shift ("jornada"): the day that frames all field work (issue #68).
 
-`Shift` and `MotorcycleCheck` are insert-only: a shift is written by `shift.open` and changes
-exactly once, when `shift.close` closes it (`mutable_fields`). Nothing is deleted; a correction is
+`Shift` retains its opening facts; only an audited motorcycle-use change or its final close
+can update its current state (`mutable_fields`). MotorcycleCheck is insert-only. A correction is
 a supervisor's decision later (#34), never an edit. `Motorcycle` is fleet configuration that only
 an administrator changes through the fleet API (#72).
 """
@@ -117,11 +117,19 @@ class Shift(ImmutableMixin, OrgScopedModel):
     receipt time. A courier has at most one open shift; each motorcycle has at most one open
     ShiftMotorcycleUse. The partial unique indexes arbitrate, and handlers check first (under
     the motorcycle row locks) so a race never surfaces as an `IntegrityError`. A database trigger
-    (migration 0001) refuses deletes and any update other than closing an open shift.
+    refuses deletes and opening-fact edits; a motorcycle pointer change requires an audited
+    successor use while open, and a closed shift cannot change again.
     """
 
     mutable_fields: ClassVar[frozenset[str]] = frozenset(
-        {"status", "closed_at_device", "closed_event", "odometer_close_km", "close_note"}
+        {
+            "motorcycle",
+            "status",
+            "closed_at_device",
+            "closed_event",
+            "odometer_close_km",
+            "close_note",
+        }
     )
 
     # Short human code (JOR-0128), allocated when the shift opens: sequential per organization.
