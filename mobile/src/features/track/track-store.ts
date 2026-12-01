@@ -19,6 +19,7 @@ const SHIFT_OWNER_KEY = "track_shift_owner:";
 const OPEN_SHIFT_SQL = `SELECT shift_id FROM outbox_event opening WHERE type='shift.open'
   AND local_status!='rejected' AND shift_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM outbox_event
   closing WHERE closing.type='shift.close' AND closing.shift_id=opening.shift_id)
+  AND NOT EXISTS (SELECT 1 FROM shift_superseded sup WHERE sup.opening_event_id=opening.id)
   AND COALESCE((SELECT value FROM kv WHERE key='${SHIFT_OWNER_KEY}'||opening.shift_id), ?)=?
   ORDER BY seq DESC LIMIT 1`;
 const POINT_COLUMNS = "recorded_at, lat, lng, accuracy_m";

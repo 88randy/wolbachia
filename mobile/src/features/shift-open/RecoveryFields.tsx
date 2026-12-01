@@ -13,7 +13,7 @@ export function RecoveryFields({ model }: { readonly model: M04Model }) {
         label={t("field.open.recoveryOdometer")}
         value={fields.odometer}
         numeric
-        disabled={model.isBusy}
+        disabled={model.isBusy || Boolean(model.state.recoveryParked)}
         onChange={(odometer) => {
           model.editRecovery({ odometer });
         }}
@@ -21,7 +21,7 @@ export function RecoveryFields({ model }: { readonly model: M04Model }) {
       <ShiftField
         label={t("field.open.noteOptional")}
         value={fields.note}
-        disabled={model.isBusy}
+        disabled={model.isBusy || Boolean(model.state.recoveryParked)}
         onChange={(note) => {
           model.editRecovery({ note });
         }}

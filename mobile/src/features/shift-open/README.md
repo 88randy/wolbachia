@@ -35,12 +35,17 @@ A background projection change invalidates the original opening/closing SQL guar
 replacing its rejected draft; bootstrap failure preserves the original draft/event.
 
 If the phone retains a non-rejected opening A and downloads a different open
-shift B, Home blocks recovery until A is locally closed. The notice names B and
-offers only "Close day" for A; the opening wizard never exposes an editable
-recovery form while A retains the local slot. A queued or sent local close takes
-precedence over the recovery gate on Home. Starting again then releases A's slot
-through the existing local-close path, allowing ordinary recovery of B. Superseding
-A without a local close remains deferred to #393; no SQLite migration is added.
+shift B, Home blocks recovery. A `sent` opening is superseded (#393): additive
+schema26 `shift_superseded` archives A's draft and B's UUID, and the slot trigger
+lets that archived opening yield. One transaction archives and yields, guarded by
+the exact facts read, so a late local close of A, a projection change or a restart
+leaves the opening untouched. A's events (including unsent ones) stay in the outbox
+and the track no longer follows A. Pending, sending, errored, reviewed or closed
+openings keep their own paths: the notice offers only "Close day" for them. A queued
+or sent local close takes precedence over the recovery gate on Home.
+
+A recovery close left in `error` resends its original immutable payload on retry, so
+the form shows those exact values read-only (`recoveryParked`) and ignores edits.
 
 `shift-recovery.test.ts` covers the gate/bypasses, server UUID and event ordering,
 deferred projection race, bootstrap failure/fallback, terminal-close retries,
@@ -98,8 +103,20 @@ ShiftOpenService/Store opening and public outbox claim→severe_check review at 
 last SQL boundary, with unchanged generation/assignment. It also checks catalog/map
 availability before start. No duplicate gate matrix or manual status SQL is used.
 
-This authorization read does not implement ShiftOpen PhotoCapturePort integration
-([#260](https://github.com/88randy/wolbachia/issues/260)), camera permissions or M09.
-No schema, auth policy, queue, scheduler or event contract changes are introduced.
-Native camera/lifecycle/SQLCipher/API/accessibility qualification remains UNRUN;
+This authorization read does not touch the odometer photo (#260, below). No schema,
+auth policy, queue or scheduler changes are introduced. Native camera/lifecycle/SQLCipher/API/accessibility qualification remains UNRUN;
 see [#253 qualification](../../../../docs/qa/native-photo-253.md).
+
+## Odometer photo as durable evidence (#260)
+
+`createShiftOpen` receives the shared `createNativePhotoAcquisition` port and the owned-file
+journal. `capturePhoto(signal)` runs the camera outside the write queue, adopts the file into the
+owner-bound journal, and only then appends its UUID to `draft.photoRefs` (now evidence UUIDs; old
+camera URIs are ignored by `photoIds`). The append is one SQL UPDATE guarded by the same draft id and
+motorcycle plus the file's capture authority, so a replaced draft or motorcycle cancels the photo.
+`open()` declares `payload.evidence_ids` (backend `ShiftOpenPayloadSerializer`, linked by
+`uploads.linking` like `fuel.load`) and binds exactly those files to the opening event in the same
+transaction as the Save; a missing file fails the whole Save. Without photos the payload is unchanged.
+The opening waits for its files to verify through the existing evidence eligibility rule.
+Tests: `shift-open-photo.test.ts` (real files and SQLite, restart, replaced motorcycle).
+Native camera and live upload remain device qualification.

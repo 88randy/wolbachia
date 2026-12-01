@@ -9,6 +9,7 @@ from shifts.models import CODE_MAX_LENGTH, NOTE_MAX_LENGTH, CheckResult
 
 # A motorcycle checklist has a handful of lines; the cap only stops abuse.
 MAX_CHECKS = 50
+MAX_EVIDENCE = 10
 
 
 class CheckPayloadSerializer(serializers.Serializer[Any]):
@@ -22,7 +23,7 @@ class CheckPayloadSerializer(serializers.Serializer[Any]):
 
 
 class ShiftOpenPayloadSerializer(serializers.Serializer[Any]):
-    """`{motorcycle_code, odometer_km, checks[], note?}`. The shift id is the envelope's
+    """`{motorcycle_code, odometer_km, checks[], note?, evidence_ids?[]}`. The shift id is the envelope's
     `shift_id`. The upper bound of `odometer_km` is checked by the handler (`odometer_out_of_range`)."""
 
     motorcycle_code = serializers.CharField(max_length=CODE_MAX_LENGTH, trim_whitespace=True)
@@ -32,6 +33,10 @@ class ShiftOpenPayloadSerializer(serializers.Serializer[Any]):
     )
     note = serializers.CharField(
         max_length=NOTE_MAX_LENGTH, required=False, allow_blank=True, default=""
+    )
+    # Declared odometer photos: the upload UUIDs are linked after the verdict (uploads.linking).
+    evidence_ids = serializers.ListField(
+        child=serializers.UUIDField(), required=False, max_length=MAX_EVIDENCE, default=list
     )
 
 
