@@ -25,7 +25,6 @@ export const hub: Record<keyof typeof source, string> = {
   "hub.invHome.unitDeliveries": "deliveries",
   "hub.invHome.unitWriteOffs": "write-offs",
   "hub.invHome.usedSub": "Last 7 days",
-  "hub.invHome.noAccess": "Your profile cannot see this stage.",
   "hub.invHome.inbox": "Pending",
   "hub.invHome.kindReceive": "Receive",
   "hub.invHome.kindDispatch": "Dispatch",

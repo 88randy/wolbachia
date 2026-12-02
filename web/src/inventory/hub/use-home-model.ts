@@ -82,19 +82,14 @@ const STAGE_PERMISSIONS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The four stages of the material, always in the same places. A stage this profile cannot read
- * keeps its slot with "—" and the reason, so the flow reads the same for every profile; no
- * figure, badge or detail of it is shown or fetched.
+ * The stages of the material this profile may read (CLAUDE.md: no permission, hidden). A readable
+ * stage whose source does not exist yet shows "—" with the reason instead of a number.
  */
 export function useHomeStages(data: InventoryHomeData): Stage[] {
   const { t } = useTranslation();
   const can = useCan();
   const stages = [warehouseStage(data, t), transitStage(data, t), ...outboundStages(data, t)];
-  return stages.map((stage) =>
-    can(STAGE_PERMISSIONS[stage.id] ?? "")
-      ? stage
-      : { ...stage, badge: undefined, sub: undefined, unavailable: t("hub.invHome.noAccess") },
-  );
+  return stages.filter((stage) => can(STAGE_PERMISSIONS[stage.id] ?? ""));
 }
 
 type Transfer = Schemas["Transfer"];

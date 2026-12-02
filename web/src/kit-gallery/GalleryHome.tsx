@@ -28,7 +28,7 @@ function useSampleStages(): Stage[] {
     stage("c", t("hub.invHome.couriers"), 14, t("hub.invHome.unitDeliveries")),
     {
       ...stage("d", t("hub.invHome.used"), 0, t("hub.invHome.unitWriteOffs")),
-      unavailable: t("hub.invHome.noAccess"),
+      unavailable: t("hub.invHome.returnsUnavailable"),
     },
   ];
 }

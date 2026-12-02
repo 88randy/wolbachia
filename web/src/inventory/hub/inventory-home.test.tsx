@@ -35,13 +35,30 @@ test("the inventory home shows the flow strip, its exception badge and the pendi
   );
 });
 
-test("a stage the profile cannot read keeps its slot with a reason and no figure", async () => {
+test("a stage the profile cannot read is hidden and never fetched", async () => {
   const { api } = await openInventory({ path: "/inventory", routes });
   const strip = await screen.findByRole("list", { name: "Dónde está el material" });
-  expect(within(strip).getAllByRole("listitem")).toHaveLength(4);
-  expect(within(strip).getAllByLabelText("Tu perfil no tiene acceso a esta etapa.")).toHaveLength(
-    3,
-  );
+  expect(within(strip).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(strip).getByText("En almacén")).toBeDefined();
+  expect(within(strip).queryByText("En camino")).toBeNull();
+  expect(within(strip).queryByText("Con repartidores")).toBeNull();
   expect(api.requests.some((request) => request.path.startsWith("/api/v1/transfers/"))).toBe(false);
   expect(await screen.findByText("Todo al día")).toBeDefined();
+});
+
+test("a readable stage whose source does not exist yet shows a dash with the reason", async () => {
+  await openInventory({
+    path: "/inventory",
+    routes: {
+      ...routes,
+      "GET /api/v1/courier-assignments/": () => Response.json(inventoryPage([], 5)),
+    },
+    me: inventoryMe({ permissions: [...inventoryPermissions, "inventory.allocate"] }),
+  });
+  const strip = await screen.findByRole("list", { name: "Dónde está el material" });
+  expect(within(strip).getByText("Con repartidores")).toBeDefined();
+  const returns = within(strip).getByRole("button", {
+    name: "Devoluciones por aceptar: todavía no se consultan desde aquí.",
+  });
+  expect(returns.textContent).toBe("—");
 });

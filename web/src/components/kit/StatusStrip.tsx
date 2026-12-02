@@ -25,7 +25,7 @@ export interface Stage {
    * whose full text is its tooltip and accessible name; it links to the filtered list when it can.
    */
   badge?: { tone: Tone; count: ReactNode; label: string; link?: Target };
-  /** Set when the figure cannot be shown (no source yet, no permission): "—" plus this reason. */
+  /** Set when a readable figure has no source yet: "—" plus this reason (no permission = no stage). */
   unavailable?: string;
 }
 
@@ -97,15 +97,16 @@ function StageCard({ stage, isLast }: { stage: Stage; isLast: boolean }) {
 }
 
 /**
- * Where things are now, stage by stage, in one compact row (from the shadcn dashboard-01 section
- * cards). Each stage carries its exception badge, so a problem shows where it happens.
+ * Where things are now, stage by stage (from the shadcn dashboard-01 section cards): one compact
+ * row whose 2 to 4 cards share the width. Each stage carries its exception badge, so a problem
+ * shows where it happens.
  */
 export function StatusStrip({ label, stages }: { label: string; stages: readonly Stage[] }) {
   return (
     <div className="@container min-w-0">
       <ol
         aria-label={label}
-        className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-3 p-0 @md:grid-cols-2 @2xl:grid-cols-4"
+        className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-x-6 gap-y-3 p-0"
       >
         {stages.map((stage, index) => (
           <StageCard key={stage.id} stage={stage} isLast={index === stages.length - 1} />

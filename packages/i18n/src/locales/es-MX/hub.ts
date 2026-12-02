@@ -25,7 +25,6 @@ export const hub = {
   "hub.invHome.unitDeliveries": "entregas",
   "hub.invHome.unitWriteOffs": "bajas",
   "hub.invHome.usedSub": "Últimos 7 días",
-  "hub.invHome.noAccess": "Tu perfil no tiene acceso a esta etapa.",
   "hub.invHome.inbox": "Pendientes",
   "hub.invHome.kindReceive": "Recibir",
   "hub.invHome.kindDispatch": "Despachar",
