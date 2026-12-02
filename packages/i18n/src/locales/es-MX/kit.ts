@@ -6,6 +6,7 @@ export const kit = {
   "kit.quickView.openRecord": "Abrir registro",
   "kit.quickView.notOnPage":
     "Este registro no está en la página actual de la lista. Ábrelo para ver todos sus datos.",
+  "kit.numberCell.label": "{count}: abrir la lista filtrada por {filter}",
   "kit.newMenu.label": "Nuevo",
   "kit.newMenu.empty": "Tu perfil no puede crear registros desde aquí.",
   "kit.inbox.all": "Todo",

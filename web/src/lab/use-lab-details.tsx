@@ -11,57 +11,71 @@ import { SampleVoidDetails } from "./SampleVoidDetails";
 import { BagCodeLink } from "./trace/BagCodeLink";
 import { SampleOrigin } from "./trace/SampleOrigin";
 import { otherOriginKey } from "./trace/sample-origin";
-import type { LabDetail } from "./LabDetailSheet";
+import type { LabDetailSource } from "./lab-detail";
 import type { MaterialRow, PaddleRow, RecountRow, SampleRow, ShipmentRow } from "./lab-lists";
 import { MaterialDelivery, MaterialNotice } from "./use-lab-list-columns";
 
-export function useRecountDetail(): (row: RecountRow) => LabDetail {
+export function useRecountDetail(): LabDetailSource<RecountRow> {
   const { t } = useTranslation();
-  return (row) => ({
-    title: t("lab.detail.recount", { code: row.bag_code }),
-    status: <StatusBadge domain="recount" state={row.state} />,
-    content: (
-      <LabFacts items={[{ label: t("lab.col.bag"), value: <BagCodeLink code={row.bag_code} /> }]} />
-    ),
-  });
+  return {
+    kind: t("lab.detail.kindRecount"),
+    codeOf: (row) => row.bag_code,
+    of: (row) => ({
+      status: <StatusBadge domain="recount" state={row.state} />,
+      content: (
+        <LabFacts
+          items={[{ label: t("lab.col.bag"), value: <BagCodeLink code={row.bag_code} /> }]}
+        />
+      ),
+    }),
+  };
 }
 
-export function usePaddleDetail(): (row: PaddleRow) => LabDetail {
+export function usePaddleDetail(): LabDetailSource<PaddleRow> {
   const { t } = useTranslation();
   const format = useFormatDateTime();
-  return (row) => ({
-    title: t("lab.detail.paddle", { code: row.code }),
-    content: (
-      <LabFacts
-        items={[
-          { label: t("lab.col.location"), value: <LabName kind="location" id={row.location_id} /> },
-          { label: t("lab.paddles.created"), value: format(row.created_at) },
-        ]}
-      />
-    ),
-  });
+  return {
+    kind: t("lab.detail.kindPaddle"),
+    codeOf: (row) => row.code,
+    of: (row) => ({
+      content: (
+        <LabFacts
+          items={[
+            {
+              label: t("lab.col.location"),
+              value: <LabName kind="location" id={row.location_id} />,
+            },
+            { label: t("lab.paddles.created"), value: format(row.created_at) },
+          ]}
+        />
+      ),
+    }),
+  };
 }
 
-export function useShipmentDetail(): (row: ShipmentRow) => LabDetail {
+export function useShipmentDetail(): LabDetailSource<ShipmentRow> {
   const { t } = useTranslation();
   const format = useFormatDateTime();
-  return (row) => ({
-    title: t("lab.detail.shipment", { code: row.code }),
-    description: row.is_superseded ? t("lab.shipments.superseded") : t("lab.shipments.current"),
-    content: (
-      <LabFacts
-        items={[
-          { label: t("lab.col.recipient"), value: row.recipient_institution },
-          { label: t("lab.col.cutoff"), value: format(row.cutoff) },
-          { label: t("lab.shipments.samples"), value: row.source_snapshot.length },
-          {
-            label: t("lab.col.rfc"),
-            value: row.rfc === "" ? t("lab.shipments.rfcOmitted") : row.rfc,
-          },
-        ]}
-      />
-    ),
-  });
+  return {
+    kind: t("discovery.typeOne.shipment"),
+    codeOf: (row) => row.code,
+    of: (row) => ({
+      description: row.is_superseded ? t("lab.shipments.superseded") : t("lab.shipments.current"),
+      content: (
+        <LabFacts
+          items={[
+            { label: t("lab.col.recipient"), value: row.recipient_institution },
+            { label: t("lab.col.cutoff"), value: format(row.cutoff) },
+            { label: t("lab.shipments.samples"), value: row.source_snapshot.length },
+            {
+              label: t("lab.col.rfc"),
+              value: row.rfc === "" ? t("lab.shipments.rfcOmitted") : row.rfc,
+            },
+          ]}
+        />
+      ),
+    }),
+  };
 }
 
 function attemptStatus(attempt: SampleRow["attempts"][number]): SampleRow["result_status"] {
@@ -117,21 +131,24 @@ function sampleFacts(t: Translate, format: Format, row: SampleRow, showCenter: b
   ];
 }
 
-export function useSampleDetail(): (row: SampleRow) => LabDetail {
+export function useSampleDetail(): LabDetailSource<SampleRow> {
   const { t } = useTranslation();
   const format = useFormatDateTime();
   const showCenter = useShowCenter();
-  return (row) => ({
-    title: t("lab.detail.sample", { code: row.code }),
-    status: <StatusBadge domain="sampleResult" state={row.result_status} />,
-    content: (
-      <>
-        {row.voided && <SampleVoidDetails sample={row} />}
-        <LabFacts items={sampleFacts(t, format, row, showCenter)} />
-        <AttemptList sample={row} />
-      </>
-    ),
-  });
+  return {
+    kind: t("discovery.typeOne.sample"),
+    codeOf: (row) => row.code,
+    of: (row) => ({
+      status: <StatusBadge domain="sampleResult" state={row.result_status} />,
+      content: (
+        <>
+          {row.voided && <SampleVoidDetails sample={row} />}
+          <LabFacts items={sampleFacts(t, format, row, showCenter)} />
+          <AttemptList sample={row} />
+        </>
+      ),
+    }),
+  };
 }
 
 function materialFacts(t: Translate, row: MaterialRow): LabFact[] {
@@ -144,25 +161,28 @@ function materialFacts(t: Translate, row: MaterialRow): LabFact[] {
   ];
 }
 
-export function useMaterialDetail(): (row: MaterialRow) => LabDetail {
+export function useMaterialDetail(): LabDetailSource<MaterialRow> {
   const { t } = useTranslation();
   const format = useFormatDateTime();
-  return (row) => ({
-    title: t("lab.detail.material", { code: row.code }),
-    status: <MaterialDelivery row={row} />,
-    content: (
-      <>
-        <LabFacts items={materialFacts(t, row)} />
-        {row.notifications.map((notice) => (
-          <LabFacts
-            key={notice.id}
-            items={[
-              { label: t("lab.detail.noticeRef"), value: notice.reference },
-              { label: t("lab.detail.noticeDate"), value: format(notice.date) },
-            ]}
-          />
-        ))}
-      </>
-    ),
-  });
+  return {
+    kind: t("lab.detail.kindMaterial"),
+    codeOf: (row) => row.code,
+    of: (row) => ({
+      status: <MaterialDelivery row={row} />,
+      content: (
+        <>
+          <LabFacts items={materialFacts(t, row)} />
+          {row.notifications.map((notice) => (
+            <LabFacts
+              key={notice.id}
+              items={[
+                { label: t("lab.detail.noticeRef"), value: notice.reference },
+                { label: t("lab.detail.noticeDate"), value: format(notice.date) },
+              ]}
+            />
+          ))}
+        </>
+      ),
+    }),
+  };
 }

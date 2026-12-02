@@ -990,11 +990,6 @@
       "count": 1
     }
   },
-  "web/src/operations/track/TrackSegmentsTable.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "web/src/operations/use-shift-columns.tsx": {
     "max-lines-per-function": {
       "count": 1

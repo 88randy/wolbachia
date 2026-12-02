@@ -1,8 +1,9 @@
 import type { LinkProps } from "@tanstack/react-router";
 import type { MessageKey } from "@wolbachia/i18n";
+import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "../../../data-table/table-types";
 import { useFormatDateTime } from "../../../format/use-format-date-time";
-import { useFormatNumber } from "../../../format/use-formatters";
+import { NumberCell } from "../../../components/kit/NumberCell";
 import type { CenterRow } from "./centers-api";
 import { StatusBadge } from "@/components/kit/StatusBadge";
 
@@ -51,13 +52,18 @@ const FIXED: DataTableColumn<CenterRow>[] = [
 /** Name, code, status, what the center holds (each count links to its filtered list), update. */
 export function useCenterColumns(): DataTableColumn<CenterRow>[] {
   const formatDateTime = useFormatDateTime();
-  const formatNumber = useFormatNumber();
+  const { t } = useTranslation();
   const counts = COUNTS.map((count): DataTableColumn<CenterRow> => ({
     id: count.id,
     headerKey: count.headerKey,
     align: "end",
-    cell: (row) => formatNumber(row[count.field] ?? 0),
-    link: (row) => ({ to: count.to, search: { center: row.id } }),
+    cell: (row) => (
+      <NumberCell
+        value={row[count.field] ?? 0}
+        link={{ to: count.to, search: { center: row.id } }}
+        filter={`${t(count.headerKey)} · ${row.code}`}
+      />
+    ),
   }));
   return [
     ...FIXED,

@@ -33,7 +33,7 @@ export function W54SamplesPage() {
       options={prevalenceSamplesOptions}
       columns={columns}
       getRowId={(row) => row.id}
-      detailOf={useSampleDetail()}
+      detail={useSampleDetail()}
       gate={(state) =>
         hasPeriod(state) ? undefined : (
           <EmptyState kind="noData" message={t("analytics.w54.choosePeriod")} />

@@ -28,10 +28,10 @@ async function shoot(context, { name, path, width, theme }) {
   await page.goto(`${base}${path}`);
   await page.waitForLoadState("networkidle").catch(() => undefined);
   await page.waitForTimeout(1500);
-  // "-palette" screens open the Ctrl+K palette and search a record code.
+  // "-palette" screens open the Ctrl+K palette and search a code (UI_KIT_PALETTE_QUERY).
   if (name.endsWith("-palette")) {
     await page.keyboard.press("Control+k");
-    await page.keyboard.type("I-00000");
+    await page.keyboard.type(process.env.UI_KIT_PALETTE_QUERY ?? "I-00000");
     await page.waitForTimeout(1500);
   }
   await page.screenshot({ path: `${outDir}/${name}-${String(width)}-${theme}.png` });

@@ -18880,6 +18880,16 @@ paths:
           - shipment
           - sample
           - bag
+          - shift
+          - lot
+          - supply
+          - location
+          - transfer
+          - discrepancy
+          - permit
+          - release
+          - pcr
+          - center
           type: string
           minLength: 1
         description: |-
@@ -18890,6 +18900,16 @@ paths:
           * `shipment` - shipment
           * `sample` - sample
           * `bag` - bag
+          * `shift` - shift
+          * `lot` - lot
+          * `supply` - supply
+          * `location` - location
+          * `transfer` - transfer
+          * `discrepancy` - discrepancy
+          * `permit` - permit
+          * `release` - release
+          * `pcr` - pcr
+          * `center` - center
       tags:
       - search
       security:
@@ -47883,6 +47903,16 @@ components:
       - shipment
       - sample
       - bag
+      - shift
+      - lot
+      - supply
+      - location
+      - transfer
+      - discrepancy
+      - permit
+      - release
+      - pcr
+      - center
       type: string
       description: |-
         * `incident` - incident
@@ -47892,6 +47922,16 @@ components:
         * `shipment` - shipment
         * `sample` - sample
         * `bag` - bag
+        * `shift` - shift
+        * `lot` - lot
+        * `supply` - supply
+        * `location` - location
+        * `transfer` - transfer
+        * `discrepancy` - discrepancy
+        * `permit` - permit
+        * `release` - release
+        * `pcr` - pcr
+        * `center` - center
     UnavailableReasonEnum:
       enum:
       - rule_context_unavailable

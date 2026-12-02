@@ -1,9 +1,11 @@
 # Laboratory web workflows
 
-Read-only row detail sheets restore keyboard focus to their actual code button
-on close. The opener is retained across local detail updates and is used only
-while still connected; an authorization remount clears it. The W54 sample
-drill-down exercises Enter → detail → Escape → focus return and scope loss in
+Read-only row details open in the kit `QuickView` (`?peek=<code>`, #449): the
+first cell links to it, the URL keeps it shareable, and Escape returns keyboard
+focus to that link while it is still connected. A code that is not on the
+current page (or no longer readable after a scope change) shows the "not on this
+page" notice instead of its facts. The W54 sample drill-down exercises Enter →
+detail → Escape → focus return and scope loss in
 `dashboards/prevalence/W54SamplesPage.test.tsx` and the W54 e2e journey (#169).
 
 ## Training dataset exports (W72)
