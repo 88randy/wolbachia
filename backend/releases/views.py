@@ -23,6 +23,7 @@ from releases.documents import permit_document_response
 from releases.models import Permit, PermitType, Release, ReleaseDevice
 from releases.permissions import PERMIT_MANAGE, PERMIT_SUSPEND, RELEASE_READ
 from releases.selectors import (
+    CURRENT_STATUSES_ATTR,
     CURRENT_VERSIONS_ATTR,
     filter_context,
     scoped_devices,
@@ -41,6 +42,8 @@ from releases.serializers import (
     PermitVersionSerializer,
     PermitWriteSerializer,
     ReleaseContextFilterSerializer,
+    ReleaseDeviceBulkSerializer,
+    ReleaseDeviceBulkWriteSerializer,
     ReleaseDeviceSerializer,
     ReleaseDeviceStatusSerializer,
     ReleaseDeviceStatusWriteSerializer,
@@ -55,6 +58,7 @@ from releases.services import (
     create_permit,
     create_permit_type,
     create_release_device,
+    create_release_devices,
     suspend_permit,
 )
 from uploads.access import actor_from_request
@@ -221,6 +225,7 @@ class ReleaseDeviceViewSet(ReleaseReadViewSet):
         "list": RELEASE_READ,
         "retrieve": RELEASE_READ,
         "create": PERMIT_MANAGE,
+        "bulk": PERMIT_MANAGE,
         "change_status": PERMIT_MANAGE,
     }
     code_lookup_field = "code"
@@ -243,6 +248,21 @@ class ReleaseDeviceViewSet(ReleaseReadViewSet):
         body.is_valid(raise_exception=True)
         row = create_release_device(actor_from_request(request), body.validated_data)
         return Response(ReleaseDeviceSerializer(row).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        request=ReleaseDeviceBulkWriteSerializer, responses={201: ReleaseDeviceBulkSerializer}
+    )
+    @action(detail=False, methods=["post"], url_path="bulk", filter_backends=[])
+    def bulk(self, request: Request) -> Response:
+        body = ReleaseDeviceBulkWriteSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        rows = create_release_devices(actor_from_request(request), body.validated_data)
+        for row in rows:  # a fresh device is active at revision 1: no per-row status query
+            setattr(row, CURRENT_STATUSES_ATTR, [])
+            row.center = row.quadrant.center
+        return Response(
+            ReleaseDeviceBulkSerializer({"devices": rows}).data, status=status.HTTP_201_CREATED
+        )
 
     @extend_schema(
         request=ReleaseDeviceStatusWriteSerializer, responses=ReleaseDeviceStatusSerializer

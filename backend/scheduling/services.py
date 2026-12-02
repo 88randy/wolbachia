@@ -19,7 +19,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied
 from core.exceptions import FieldValidationError
 from core.time import epi_week_label
 from field_sync.exceptions import SyncInProgressError
-from geography.models import Block, SamplingPoint
+from geography.models import Block, ReleasePoint, SamplingPoint
 from geography.selectors import get_quadrant, point_version_at
 from organizations.models import Membership, Organization
 from organizations.selectors import filter_by_effective_scope
@@ -460,15 +460,21 @@ def _pending_tasks(member: Membership, change: PendingReassignment) -> list[Sche
         member,
         SCHEDULE_MANAGE,
     )
-    tasks = list(visible.select_related("point__block__quadrant").order_by("point_id", "pk"))
+    tasks = list(
+        visible.select_related("point__block__quadrant", "release_point__quadrant").order_by("pk")
+    )
     if len(tasks) != len(identifiers):
         raise NotFound
     return tasks
 
 
 def _lock_task_points(tasks: list[ScheduledTask]) -> None:
-    for point_id in sorted({task.point_id for task in tasks}):
+    for point_id in sorted({task.point_id for task in tasks if task.point_id}):
         SamplingPoint.objects.select_for_update(nowait=True, no_key=True).get(pk=point_id)
+    for release_point_id in sorted(
+        {task.release_point_id for task in tasks if task.release_point_id}
+    ):
+        ReleasePoint.objects.select_for_update(nowait=True, no_key=True).get(pk=release_point_id)
 
 
 def _check_pending(member: Membership, tasks: list[ScheduledTask]) -> None:
@@ -489,7 +495,7 @@ def reassign_pending(member: Membership, change: PendingReassignment) -> dict[st
         tasks = _pending_tasks(current, change)
         courier = courier_member(current, change.courier)
         for task in tasks:
-            check_courier_scope(courier, task.point.block.quadrant)
+            check_courier_scope(courier, task.quadrant)
         _check_revision(schedule_revision(current.organization), change.expected_revision)
         previous_owners = {
             row["id"]: UUID(row["courier"]) if row["courier"] else None
@@ -507,7 +513,7 @@ def reassign_pending(member: Membership, change: PendingReassignment) -> dict[st
                 task=task,
                 courier_id=change.courier,
                 revision=previous.revision + 1 if previous else 1,
-                assignment_version=assignment_at(task.point.block.quadrant, timezone.now()),
+                assignment_version=assignment_at(task.quadrant, timezone.now()),
             )
             owners.append(
                 {"task": str(task.pk), "courier": str(owner.courier_id), "revision": owner.revision}

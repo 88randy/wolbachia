@@ -15,7 +15,7 @@ from organizations.models import Organization
 from organizations.scope import EffectiveScope
 
 if TYPE_CHECKING:
-    from geography.models import SamplingPoint
+    from geography.models import ReleasePoint, SamplingPoint
     from inventory.models import Lot
     from releases.models import Permit, ReleaseDevice
 
@@ -183,10 +183,10 @@ def release_subjects(organization: Organization, values: dict[str, Any]) -> Subj
     lot = Lot.objects.filter(organization=organization, pk=values["lot_id"]).first()
     task = (
         ScheduledTask.objects.filter(organization=organization, pk=values["schedule_task_id"])
-        .select_related("point__block__quadrant")
+        .select_related("point__block__quadrant", "release_point__quadrant")
         .first()
     )
-    return _release_subject_facts((permit, device, lot, None if task is None else task.point))
+    return _release_subject_facts((permit, device, lot, None if task is None else task.place))
 
 
 def _release_subjects_many(
@@ -207,7 +207,7 @@ def _release_subjects_many(
     )
     tasks = (
         ScheduledTask.objects.filter(organization=organization)
-        .select_related("point__block__quadrant")
+        .select_related("point__block__quadrant", "release_point__quadrant")
         .in_bulk({values["schedule_task_id"] for values in releases.values()})
     )
     facts = {}
@@ -219,14 +219,16 @@ def _release_subjects_many(
                 permits.get(values["permit_id"]),
                 device if device is not None and device.source_lot_id == values["lot_id"] else None,
                 lots.get(values["lot_id"]),
-                None if task is None else task.point,
+                None if task is None else task.place,
             )
         )
     return facts
 
 
 def _release_subject_facts(
-    rows: tuple[Permit | None, ReleaseDevice | None, Lot | None, SamplingPoint | None],
+    rows: tuple[
+        Permit | None, ReleaseDevice | None, Lot | None, SamplingPoint | ReleasePoint | None
+    ],
 ) -> SubjectFacts:
     permit, device, lot, point = rows
     if permit is None or device is None or lot is None or point is None:

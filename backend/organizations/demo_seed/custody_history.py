@@ -28,7 +28,7 @@ from core.time import local_today
 from field_sync.envelope import BatchContext, EventEnvelope, GpsFix, describe_payload
 from field_sync.models import FieldEvent
 from field_sync.services import sync_batch
-from geography.models import Quadrant, SamplingPoint
+from geography.models import Quadrant, ReleasePoint
 from inventory.allocations.commands import AssignmentWrite, IntentExecution
 from inventory.allocations.intents import execute_inventory_intent, prepare_inventory_intent
 from inventory.allocations.models import OriginReleaseLine
@@ -190,17 +190,17 @@ def _release(
     )
     if not _stored(f"receive:{tag}"):
         _custody(facts, courier_actor, (number, tag), lot, shift_id, clock, courier)
-    point = SamplingPoint.objects.get(organization=organization, code=f"{quadrant_code}-REL-P1")
+    point = ReleasePoint.objects.get(organization=organization, code=f"{quadrant_code}-REL-P1")
     if not _stored(f"release:{tag}"):
         planned = ScheduledTask.objects.filter(
-            organization=organization, point=point, action="release", due_date=day
+            organization=organization, release_point=point, action="release", due_date=day
         ).first()
         if planned is None:  # an interrupted run may already have scheduled it
             task_id = schedule_release(
                 facts.admin,
                 permit.pk,
                 {
-                    "point_id": point.pk,
+                    "release_point_id": point.pk,
                     "courier_id": facts.members[courier].user_id,
                     "due_date": day,
                     "expected_revision": permit_revision(permit),

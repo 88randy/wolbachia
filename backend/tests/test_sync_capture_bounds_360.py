@@ -46,7 +46,8 @@ def add_task(context, day):
     task = ScheduledTask.objects.create(
         organization=context.organization,
         created_by=context.actor.user,
-        point=context.point,
+        release_point=context.release_point,
+        release_point_version=context.release_point.versions.get(),
         action="release",
         due_date=day,
     )
