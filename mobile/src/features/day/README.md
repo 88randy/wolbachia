@@ -343,4 +343,3 @@ list shows it with the existing remove label; "Empezar" opens the existing remov
 (`task.ovitrap_id`, joined locally in `LOCATED_ASSIGNMENTS`), or the QR scanner when the phone
 cannot name exactly one. The server completes the task from the effective removal; the phone only
 captures the event.
-

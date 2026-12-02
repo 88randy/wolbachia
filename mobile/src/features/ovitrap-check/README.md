@@ -15,6 +15,11 @@ statements in the same existing outbox transaction. No new transport or queue.
 
 See `mobile/README.md`, M-08, for decisions and verification boundaries.
 
+The local day-assignment adapter includes sampling-point work only (place, check and
+remove). Assignments7 release tasks retain their separate release-point identity
+and pinned coordinates in the day route, without granting ovitrap capture scope.
+`capture-assignment-refresh.test.ts` covers a mixed place/release/remove bundle.
+
 Departure authorization is read live through ShiftOpenService before starting/resuming
 and saving. Capture-week identity derives from deviceTime plus downloaded organization
 ISO/MMWR and timezone settings, never the assignment package week label. Missing
