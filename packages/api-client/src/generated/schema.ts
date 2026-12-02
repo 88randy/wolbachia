@@ -6032,6 +6032,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quadrants/{id}/closure/plan-removals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List, retrieve, create and update; there is deliberately no destroy. */
+        post: operations["quadrants_closure_plan_removals_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quadrants/{id}/versions/": {
         parameters: {
             query?: never;
@@ -9614,7 +9631,44 @@ export interface components {
             id?: string;
             code?: string;
             link: string;
+            target?: components["schemas"]["ClosureTarget"];
+            /** Format: uuid */
+            task_id?: string;
+            /** Format: date */
+            task_due_date?: string;
         };
+        ClosureRemovalPlanRequestRequest: {
+            /** Format: uuid */
+            courier_id: string;
+            /** Format: date */
+            due_date: string;
+            expected_revision: number;
+        };
+        ClosureRemovalPlanResult: {
+            tasks: components["schemas"]["ClosureRemovalTask"][];
+        };
+        ClosureRemovalTask: {
+            /** Format: uuid */
+            task_id: string;
+            ovitrap_code?: string;
+            /** Format: uuid */
+            point_id: string;
+        };
+        /** @description Typed route target of a blocker; the client builds the route, the API sends no URL. */
+        ClosureTarget: {
+            kind: components["schemas"]["ClosureTargetKindEnum"];
+            id: string;
+            code: string;
+        };
+        /**
+         * @description * `point` - point
+         *     * `removal` - removal
+         *     * `relocation` - relocation
+         *     * `review_item` - review_item
+         *     * `incident` - incident
+         * @enum {string}
+         */
+        ClosureTargetKindEnum: "point" | "removal" | "relocation" | "review_item" | "incident";
         /**
          * @description * `incident_conflict` - incident_conflict
          * @enum {string}
@@ -18896,9 +18950,10 @@ export interface components {
          * @description * `place` - place
          *     * `check` - check
          *     * `release` - release
+         *     * `remove` - remove
          * @enum {string}
          */
-        TaskActionEnum: "place" | "check" | "release";
+        TaskActionEnum: "place" | "check" | "release" | "remove";
         TemporaryPassword: {
             temporary_password: string;
             /** Format: date-time */
@@ -30797,6 +30852,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuadrantReadiness"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    quadrants_closure_plan_removals_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this quadrant. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureRemovalPlanRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureRemovalPlanResult"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

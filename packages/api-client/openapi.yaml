@@ -15357,6 +15357,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/quadrants/{id}/closure/plan-removals/:
+    post:
+      operationId: quadrants_closure_plan_removals_create
+      description: List, retrieve, create and update; there is deliberately no destroy.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quadrant.
+        required: true
+      tags:
+      - quadrants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosureRemovalPlanRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosureRemovalPlanResult'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/quadrants/{id}/versions/:
     get:
       operationId: quadrants_versions_list
@@ -24957,10 +24999,86 @@ components:
           type: string
         link:
           type: string
+        target:
+          $ref: '#/components/schemas/ClosureTarget'
+        task_id:
+          type: string
+          format: uuid
+        task_due_date:
+          type: string
+          format: date
       required:
       - link
       - permission
       - reason
+    ClosureRemovalPlanRequestRequest:
+      type: object
+      properties:
+        courier_id:
+          type: string
+          format: uuid
+        due_date:
+          type: string
+          format: date
+        expected_revision:
+          type: integer
+          minimum: 1
+      required:
+      - courier_id
+      - due_date
+      - expected_revision
+    ClosureRemovalPlanResult:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClosureRemovalTask'
+      required:
+      - tasks
+    ClosureRemovalTask:
+      type: object
+      properties:
+        task_id:
+          type: string
+          format: uuid
+        ovitrap_code:
+          type: string
+        point_id:
+          type: string
+          format: uuid
+      required:
+      - point_id
+      - task_id
+    ClosureTarget:
+      type: object
+      description: Typed route target of a blocker; the client builds the route, the
+        API sends no URL.
+      properties:
+        kind:
+          $ref: '#/components/schemas/ClosureTargetKindEnum'
+        id:
+          type: string
+        code:
+          type: string
+      required:
+      - code
+      - id
+      - kind
+    ClosureTargetKindEnum:
+      enum:
+      - point
+      - removal
+      - relocation
+      - review_item
+      - incident
+      type: string
+      description: |-
+        * `point` - point
+        * `removal` - removal
+        * `relocation` - relocation
+        * `review_item` - review_item
+        * `incident` - incident
     CodeEnum:
       enum:
       - incident_conflict
@@ -46057,11 +46175,13 @@ components:
       - place
       - check
       - release
+      - remove
       type: string
       description: |-
         * `place` - place
         * `check` - check
         * `release` - release
+        * `remove` - remove
     TemporaryPassword:
       type: object
       properties:

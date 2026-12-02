@@ -101,3 +101,13 @@ test_history_contract_b_33. Existing113/B15/217/104/scheduling regressions remai
 The implementation ledger/ADR proposal and offline connection-denial harness are
 ignored under backend/.pytest_cache/issue-126. Local PostgreSQL/HTTP/concurrency
 and migration execution remain UNRUN; root's later PostgreSQL CI is mandatory.
+
+## Closure blocker targets (#443)
+
+Each visible readiness blocker carries `target = {kind, id, code}` (`point` for
+`removal_unconfirmed`, `removal` for `removal_unrecovered`, `relocation` for `relocation_pending`,
+`review_item` for the `*_review_pending` causes, `incident`), so clients build their own route; the
+legacy `link` string stays and only the incident cause fills it. A blocker hidden by a missing read
+grant stays opaque: `{reason, permission, link: ""}` with no target, code or task. An
+unresolvable review item omits `target`. `removal_unconfirmed` also reports `task_id` and
+`task_due_date` of the latest planned remove task at its point (see ../../scheduling/README.md).

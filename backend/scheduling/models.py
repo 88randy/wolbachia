@@ -114,7 +114,13 @@ class ScheduledTask(PlanningRecord):
         "geography.SamplingPoint", on_delete=models.PROTECT, related_name="scheduled_tasks"
     )
     action = models.CharField(
-        max_length=7, choices=[("place", "place"), ("check", "check"), ("release", "release")]
+        max_length=7,
+        choices=[
+            ("place", "place"),
+            ("check", "check"),
+            ("release", "release"),
+            ("remove", "remove"),
+        ],
     )
     due_date = models.DateField()
     rule_version_ids = models.JSONField(default=dict)
@@ -128,7 +134,7 @@ class ScheduledTask(PlanningRecord):
                 name="scheduling_task_identity",
             ),
             models.CheckConstraint(
-                condition=models.Q(action__in=["place", "check", "release"]),
+                condition=models.Q(action__in=["place", "check", "release", "remove"]),
                 name="scheduling_task_action",
             ),
         ]

@@ -35,6 +35,7 @@ from geography.selectors import get_quadrant, visible_quadrants
 from organizations.models import Membership, Organization
 from organizations.selectors import filter_by_effective_scope
 from organizations.services import effective_scope
+from ovitraps.lifecycle.models import RemovalAttempt
 from ovitraps.models import Ovitrap, OvitrapReading
 from reviews.effect_receipts import effective_effects
 from rules.selectors import get_values_in_force
@@ -254,6 +255,17 @@ def _task_projection(
         organization,
         anchor,
     )
+    # A remove task is not week-bucketed: any effective removal at its point applied after the
+    # task was planned completes it (an earlier removal already retired the trap, so no task
+    # would exist). Void or an in_review source reopens it, like place/check.
+    removals = effective_effects(
+        RemovalAttempt.objects.filter(
+            organization=organization,
+            ovitrap__sampling_point_id=OuterRef("point_id"),
+            created_at__gte=OuterRef("created_at"),
+        ),
+        "event",
+    )
     annotated = (
         tasks.select_related("organization", "point__block__quadrant")
         .annotate(due_week=_week_index(F("due_date"), anchor))
@@ -270,6 +282,7 @@ def _task_projection(
             is_completed=Case(
                 When(action="place", then=Exists(placements)),
                 When(action="release", then=Exists(releases)),
+                When(action="remove", then=Exists(removals)),
                 default=Exists(readings),
             ),
         )
@@ -469,12 +482,12 @@ def capture_day(point: SamplingPoint, event: EventEnvelope | FieldEvent) -> date
     return event.device_time.astimezone(ZoneInfo(point.organization.timezone)).date()
 
 
+def _week_tasks_of(tasks: QuerySet[Any], start: date) -> QuerySet[Any]:
+    return tasks.filter(due_date__gte=start, due_date__lt=start + timedelta(days=DAYS_PER_WEEK))
+
+
 def _week_tasks(organization: Organization, start: date) -> QuerySet[Any]:
-    return ScheduledTask.objects.filter(
-        organization=organization,
-        due_date__gte=start,
-        due_date__lt=start + timedelta(days=DAYS_PER_WEEK),
-    )
+    return _week_tasks_of(ScheduledTask.objects.filter(organization=organization), start)
 
 
 def completion_group(organization: Organization, tasks: Iterable[ScheduledTask]) -> list[Any]:
@@ -510,8 +523,23 @@ def completion_task_rows(
     independent of the capturing courier or quadrant allocation; the fan-out publisher
     enforces each owner's captured paired download scope.
     """
+    action = event.type.removeprefix("ovitrap.")
+    if action == "remove":
+        return remove_task_rows(point)
     start = week_start(point.organization, capture_day(point, event))
-    tasks = _week_tasks(point.organization, start).filter(
-        point=point, action=event.type.removeprefix("ovitrap.")
-    )
+    tasks = _week_tasks(point.organization, start).filter(point=point, action=action)
     return task_rows(_task_projection(tasks, point.organization, start), {})
+
+
+def remove_task_rows(point: SamplingPoint) -> list[dict[str, Any]]:
+    """Every remove task of the point, each projected at its own epi week."""
+    organization = point.organization
+    tasks = ScheduledTask.objects.filter(organization=organization, point=point, action="remove")
+    rows: list[dict[str, Any]] = []
+    for start in sorted(
+        {week_start(organization, day) for day in tasks.values_list("due_date", flat=True)}
+    ):
+        rows.extend(
+            task_rows(_task_projection(_week_tasks_of(tasks, start), organization, start), {})
+        )
+    return rows

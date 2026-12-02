@@ -334,3 +334,13 @@ chips and a persistent peek/half/full sheet with pinned actions. Status pins and
 patterned overview dots retain the #385 vocabulary; #388 timing and capture-start
 authority remain unchanged. See [map presentation](../../maps/README.md) for the
 interaction contract, deterministic tests and native validation limits.
+
+## Remove tasks (#443)
+
+Assignments v6 admits `action: "remove"`, a task the supervisor plans at quadrant close. The day
+list shows it with the existing remove label; "Empezar" opens the existing removal capture
+(`ovitrapRemove`, features/ovitrap-lifecycle) of the unique current physical ovitrap at the point
+(`task.ovitrap_id`, joined locally in `LOCATED_ASSIGNMENTS`), or the QR scanner when the phone
+cannot name exactly one. The server completes the task from the effective removal; the phone only
+captures the event.
+
