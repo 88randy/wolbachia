@@ -89,7 +89,7 @@ These apply to every screen. Designed once on the global-states board; they are 
 | W53 | Entomology dashboard | ENT, COO, SUP | weekly laboratory observations and paged block drill-down; keyboard chart table; exclusions/partial/null reasons; 1280/1440, EN and dark; no sample bands or unconfirmed formulas ([workflow](../web/src/dashboards/README.md)) | R8 |
 | W54 | Wolbachia prevalence | ENT, COO | line per quadrant with confidence interval; release band; dotted threshold; 1440; dark | — |
 | W55 | Operations dashboard | SUP, COO | coverage, productivity vs target, closed houses, readings without count, fleet, supplies, sync | — |
-| W56 | Comparison | COO | bars + table across centers or quadrants for one indicator | built (`/dashboards/comparison`, `GET /analytics/comparison/`); numbers do not link to record lists yet |
+| W56 | Comparison | COO | bars + table across centers or quadrants for one indicator | built (`/dashboards/comparison`, `GET /dashboards/compare/`): every figure links to its source list (#453). Laboratory indicators (`/dashboards/comparison/laboratory`, `GET /analytics/comparison/`) stay unlinked: no record list matches their cohort |
 | W57 | Official exports (E-Ov2 preview) | REG, ENT | 3-step wizard; RFC empty without authorization; export history | — |
 | W58 | ARCO requests | REG | type, received date, remaining legal time (bar changes color), owner, status | — |
 | W59 | Data transfers | REG | authorizations for personal data leaving the platform; exports check this list | R4 |

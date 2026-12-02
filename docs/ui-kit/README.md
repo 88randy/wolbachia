@@ -38,6 +38,9 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `AreaHome`, `StatusStrip`, `Inbox`                                      | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".                                             |
 | `AreaHome variant="index"`, `AreaIndex`                | Index variant (Settings, public portal): header and one list of sections with their status, no strip, no inbox.    |
 | `AreaScan`, `AreaShortcuts`, `ShortcutList`            | Scan icon in the title row (opens the global palette for a code); 40 px link rows, two columns under the inbox.    |
+| `DashboardPage`, `DashboardMeta`, `DashboardLoadState` | Dashboard template (#453): header with cutoff and one page-wide note, one filter toolbar row, first-load skeleton/error. |
+| `FigureRow`, `FigureTile`, `FigureDelta`, `FigureUnavailable(Row)` | Headline figures: the whole tile links to its list, compact delta with full text in a tooltip, basis in an (i) tooltip, muted "—" tile with its reason. |
+| `ChartSection`, `ChartDataTable`, `HorizontalBarChart` | A chart card with its equivalent table under it (disclosure, every row, single-line numbers); ranked bars in Recharts. |
 | `StatusBadge`                                                           | A registry state: tone color + tone icon + translated label.                                                                                         |
 
 **Kept (bespoke, still the kit's choice for that role)**
@@ -109,7 +112,23 @@ Screenshots of #449 in [`screens/449/`](screens/449/): `palette-mixed-palette` (
 `UI_KIT_PALETTE_QUERY=Q-MER-01`), `w29-record-full` (history + related slots, motorcycles table fitting its card),
 `w40-results-quickview` and `w40-results-peek-not-on-page` (lab list `QuickView`, entomologist).
 
-Plus: forms use `FormLayout` (sticky footer); dashboards are figures + chart + equivalent table (`dashboards/figures`).
+Plus: forms use `FormLayout` (sticky footer).
+
+5. **Dashboard** (`DashboardPage`, #453): title row with the data cutoff (`DashboardMeta`), filters in one `Toolbar` row
+   (fields, active chips, "Limpiar"; the default filter is visible), notices (partial, exclusions, null reasons), a
+   `FigureRow` of `FigureTile`s, then one `ChartSection` per chart. Every chart has its `ChartDataTable` under it, built
+   from the same rows and units (`{ columns, rows }`; first column is the row header, numbers right-aligned and linked).
+   The whole `FigureTile` is the link to the filtered list behind the figure (stretched link: label + value name it,
+   underline on hover/focus, focus ring on the tile); secondary links (parts, exclusions) stay clickable above it. A
+   figure without a matching list stays plain text; one without a value is a compact muted `FigureUnavailable`, grouped in a `FigureUnavailableRow` under the figures ("—" and
+   the reason in a tooltip). Density: a note that applies to every figure (partial period) is said once in
+   `DashboardMeta`; a time basis or definition is an (i) tooltip (`hint`); a delta is compact ("+1 vs. S48",
+   `FigureDelta`) with the full sentence as its tooltip and accessible name; notices go in one `InlineNotice`, one
+   line each. Table rows: numbers on one line, notes as a muted second line under the row header. Charts are Recharts with `--web-chart-1…4`, thin marks and direct labels; color is never the
+   only cue (dash pattern, written names, map patterns). First load: `DashboardLoadState` (figure + chart skeletons, or
+   error with retry); no data: `EmptyState` naming the period. Drill-down pages (W53 blocks/counts, W55 sources) use
+   `DashboardPage` without figures. The public portal (W70) keeps its own layout and title block but uses `ChartSection`.
+   Screens: W53, W54, W55, W56, laboratory comparison, W70 trends and map. Screenshots: `screens/453/`.
 
 **Exceptions** (owner, 2026-12-01): the work tools keep the kit, tokens and global bar but get a task-specific layout:
 W23 quadrant editor, W35 counting and photo annotation, W19 labels, W25 assignment board, W28 live map.

@@ -12,12 +12,12 @@ numerator, denominator, exclusions, partial flag, cutoff and `link_filters` are 
   explanation. A count of zero renders "0" with no reason.
 - **Every number is a link.** `figure-link.ts` sends the exact filters to
   `/dashboards/operations/sources?endpoint=...` (schedule, shifts, incidents, fuel loads; any other
-  endpoint is plain text) or, for prevalence rows, to `/samples`. The sources page reads that list
+  endpoint is plain text) or, for prevalence rows, to `/dashboards/prevalence/samples`. The sources page reads that list
   in `dashboard=operations` mode (`dashboard_sources`, or `results` for fuel), server paged.
   Numerator, denominator and fuel exclusions use their own `numerator_link_filters`,
   `denominator_*` and `cohort` facets.
-- **Comparison.** One metric across centers or quadrants, a bar chart plus an always visible,
-  keyboard-scrollable table (same server rows). Previous and change show "—" with the reason when
+- **Comparison.** One metric across centers or quadrants, a bar chart plus its keyboard-scrollable
+  `ChartDataTable` (open by default, same server rows). Previous and change show "—" with the reason when
   null (current-state metrics carry `historical_snapshot_unavailable`). Change is sign + arrow +
   words, in a neutral tone. Prevalence rows keep the Wilson 95 % interval.
 - **Laboratory indicators** (positive index, eggs per ovitrap) stay on the legacy

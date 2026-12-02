@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { PageFrame } from "../components/templates/PageFrame";
-import { PageHeader } from "../components/templates/PageHeader";
-import { useDocumentTitle } from "../shell/use-document-title";
+import { DashboardPage } from "@/components/kit/DashboardPage";
 import { DrillBreadcrumb } from "./DrillBreadcrumb";
 import { drillOriginSearch } from "./drilldown-search";
 import styles from "./drilldown.module.css";
 
+/** W53 drill-down pages: the dashboard frame without figures, with the trail and the way back. */
 export function DrillFrame({
   title,
   week,
@@ -19,19 +18,22 @@ export function DrillFrame({
 }) {
   const { t } = useTranslation();
   const search = useSearch({ strict: false });
-  useDocumentTitle(title);
   return (
-    <PageFrame>
-      <DrillBreadcrumb week={week} />
-      <PageHeader title={title} description={week} />
-      <Link
-        to="/dashboards/entomology"
-        search={drillOriginSearch(search, week)}
-        className="min-h-8 text-action-strong underline"
-      >
-        {t("analytics.w53.back")}
-      </Link>
+    <DashboardPage
+      title={title}
+      description={week}
+      meta={
+        <Link
+          to="/dashboards/entomology"
+          search={drillOriginSearch(search, week)}
+          className="inline-flex min-h-8 items-center text-label text-action-strong underline"
+        >
+          {t("analytics.w53.back")}
+        </Link>
+      }
+      filters={<DrillBreadcrumb week={week} />}
+    >
       <div className={styles.tables}>{children}</div>
-    </PageFrame>
+    </DashboardPage>
   );
 }

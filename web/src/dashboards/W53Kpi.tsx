@@ -1,6 +1,8 @@
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
+import { FigureTile } from "@/components/kit/FigureTile";
 import { useLanguage } from "../i18n/use-language";
 import { W53FigureLink } from "./W53FigureLink";
 import { W53KpiDelta } from "./W53KpiDelta";
@@ -16,8 +18,6 @@ const LABELS = {
 } as const satisfies Record<string, MessageKey>;
 type Field = keyof typeof LABELS;
 type Totals = W53Dashboard["totals"];
-const CELL =
-  "flex h-full min-w-0 flex-col gap-2 rounded-2xl border border-line bg-surface p-4 text-ink no-underline shadow-card";
 
 function valueOf(totals: Totals | null, field: Field) {
   return field === "eggs_per_counted"
@@ -29,9 +29,11 @@ interface W53KpiProps {
   field: Field;
   totals: Totals;
   previous: Totals | null;
+  previousWeek: string | undefined;
 }
 
-export function W53Kpi({ field, totals, previous }: W53KpiProps) {
+/** One weekly total: linked to its block breakdown unless no list matches its cohort. */
+export function W53Kpi({ field, totals, previous, previousWeek }: W53KpiProps) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const format = useMemo(
@@ -39,20 +41,19 @@ export function W53Kpi({ field, totals, previous }: W53KpiProps) {
     [language],
   );
   const value = valueOf(totals, field);
-  const contents = (
-    <>
-      <span className="text-sm text-ink-2">{t(LABELS[field])}</span>
-      <span className="text-3xl font-bold tabular-nums">
-        {value === null ? "—" : format.format(value)}
-      </span>
-      <W53KpiDelta current={value} previous={valueOf(previous, field)} />
-    </>
-  );
-  if (field === "excluded" || field === "missing_count")
-    return <div className={CELL}>{contents}</div>;
-  return (
-    <W53FigureLink totals={totals} className={`${CELL} hover:border-action`}>
-      {contents}
+  const linked = field !== "excluded" && field !== "missing_count";
+  const comparison = { current: value, previous: valueOf(previous, field), previousWeek };
+  const link = (body: ReactNode, className: string) => (
+    <W53FigureLink totals={totals} className={className}>
+      {body}
     </W53FigureLink>
+  );
+  return (
+    <FigureTile
+      label={t(LABELS[field])}
+      value={value === null ? "—" : format.format(value)}
+      delta={<W53KpiDelta {...comparison} />}
+      link={linked ? link : undefined}
+    />
   );
 }

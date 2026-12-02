@@ -1,8 +1,13 @@
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
+import { FigureTile } from "@/components/kit/FigureTile";
+import { FigureUnavailable } from "@/components/kit/FigureUnavailable";
 import type { Figure, OperationsMetric } from "./figure-query";
 import { METRIC_LABELS } from "./figure-metrics";
-import { FigureValue } from "./FigureValue";
+import { FigureLink } from "./FigureLink";
+import { partTarget } from "./figure-link";
+import { figureReasonKey } from "./figure-reason";
+import { useFigureFormat } from "./use-figure-format";
 import { W55Exclusions } from "./W55Exclusions";
 import { W55Parts } from "./W55Parts";
 
@@ -13,19 +18,27 @@ const BASIS: Readonly<Record<string, MessageKey>> = {
   shift_opened: "figures.basis.shiftOpened",
 };
 
-/** One operations figure: name, value (or why there is none), parts, exclusions and time basis. */
+/** One operations figure: the tile opens its source list; parts and exclusions keep their own. */
 export function W55Kpi({ metric, figure }: { metric: OperationsMetric; figure: Figure }) {
   const { t } = useTranslation();
+  const format = useFigureFormat();
+  const label = <h3 className="m-0 text-caption font-medium">{t(METRIC_LABELS[metric])}</h3>;
+  if (figure.value === null)
+    return <FigureUnavailable label={label} reason={t(figureReasonKey(figure.reason ?? ""))} />;
   const basis = figure.temporal_basis ? BASIS[figure.temporal_basis] : undefined;
   return (
-    <li className="min-w-0 rounded-2xl border border-line bg-surface p-4 text-ink shadow-card">
-      <h3 className="m-0 text-sm font-semibold">{t(METRIC_LABELS[metric])}</h3>
-      <div className="mt-2 text-2xl">
-        <FigureValue figure={figure} />
-      </div>
+    <FigureTile
+      label={label}
+      value={format.value(figure)}
+      hint={basis && t(basis)}
+      link={(body, className) => (
+        <FigureLink target={partTarget(figure, "value")} className={className}>
+          {body}
+        </FigureLink>
+      )}
+    >
       <W55Parts metric={metric} figure={figure} />
       <W55Exclusions figure={figure} />
-      {basis && <p className="m-0 mt-3 text-xs text-ink-2">{t(basis)}</p>}
-    </li>
+    </FigureTile>
   );
 }

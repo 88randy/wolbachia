@@ -14,7 +14,7 @@ export function W56Delta({ row }: { row: FigureComparisonRow }) {
     return (
       <span className="flex flex-col gap-1">
         <span className="font-mono">—</span>
-        <span className="max-w-56 text-xs whitespace-normal text-ink-2">
+        <span className="max-w-56 text-caption whitespace-normal text-ink-2">
           {t(reason ? figureReasonKey(reason) : "figures.reason.noDelta")}
         </span>
       </span>
@@ -30,7 +30,7 @@ export function W56Delta({ row }: { row: FigureComparisonRow }) {
         {format.signed(delta, row.figure.unit)}
         {row.figure.unit === "percent" && ` ${t("figures.delta.points")}`}
       </span>
-      <span className="text-xs text-ink-2">{t(words)}</span>
+      <span className="text-caption text-ink-2">{t(words)}</span>
     </span>
   );
 }

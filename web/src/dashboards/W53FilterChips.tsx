@@ -21,7 +21,11 @@ export function W53FilterChips({ filters, centers, quadrants, onChange }: W53Fil
   };
   if (!filters.center && !filters.quadrant) return null;
   return (
-    <div role="group" aria-label={t("analytics.filters.active")} className="flex flex-wrap gap-2">
+    <div
+      role="group"
+      aria-label={t("analytics.filters.active")}
+      className="flex flex-wrap items-center gap-2"
+    >
       <W53FilterChip value={filters.center} options={centers} onRemove={clear} />
       <W53FilterChip value={filters.quadrant} options={quadrants} onRemove={clearQuadrant} />
       <Button size="sm" variant="tertiary" onClick={clear}>

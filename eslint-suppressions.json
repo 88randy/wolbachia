@@ -533,16 +533,6 @@
       "count": 1
     }
   },
-  "web/src/dashboards/ChartDataTable.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "web/src/dashboards/comparison/ComparisonPage.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "web/src/data-table/DataTableRow.tsx": {
     "max-lines-per-function": {
       "count": 1
