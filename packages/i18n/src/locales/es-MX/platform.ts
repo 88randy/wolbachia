@@ -17,7 +17,6 @@ export const platform = {
   "platform.filter.status": "Estado",
   "platform.status.active": "Activa",
   "platform.status.suspended": "Suspendida",
-  "platform.action.open": "Abrir",
 
   "platform.wizard.title": "Nueva organización",
   "platform.wizard.create": "Crear organización",
@@ -116,7 +115,6 @@ export const platform = {
   "platform.detail.epiWeek": "Semana epidemiológica",
   "platform.detail.languages": "Idiomas",
   "platform.detail.created": "Creada",
-  "platform.detail.address": "Dirección corta",
   "platform.detail.centers": "Centros de trabajo",
   "platform.detail.admins": "Administradores",
   "platform.detail.logo": "Logotipo",

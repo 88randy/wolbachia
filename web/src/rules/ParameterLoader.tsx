@@ -20,9 +20,11 @@ export function ParameterLoader({ parameterKey }: { parameterKey: string }) {
   const view = useRetainedParameter(identity, parameterKey, query);
   const retry = () => void query.refetch();
   if (view.parameter !== undefined) {
-    const notice = (
-      <ParameterRefreshState error={error} onRetry={retry} isFetching={query.isFetching} />
-    );
+    // Only a refresh in flight or a failed one takes a row; an idle record has no gap above it.
+    const notice =
+      error !== null || query.isFetching ? (
+        <ParameterRefreshState error={error} onRetry={retry} isFetching={query.isFetching} />
+      ) : undefined;
     return <ParameterScreen key={view.scope} parameter={view.parameter} notice={notice} />;
   }
   if (error instanceof ApiError && error.status === HTTP_NOT_FOUND) return <NotFoundState />;

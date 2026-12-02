@@ -77,7 +77,7 @@ function TypeField({ form }: { form: ArcoForm }) {
 function RequestSection({ form }: { form: ArcoForm }) {
   const { t } = useTranslation();
   return (
-    <FormSection title={t("regulatory.arco.form.request")}>
+    <FormSection title={t("regulatory.arco.formRequest")}>
       <FieldGrid>
         <TypeField form={form} />
         <TextField
@@ -119,7 +119,7 @@ export function ArcoCreateSheet() {
       description={t("regulatory.arco.newDescription")}
       submitLabel={t("regulatory.arco.form.submit")}
       canSubmit={draft.type !== "" && draft.requester.trim() !== ""}
-      blockedReason={t("regulatory.arco.form.incomplete")}
+      blockedReason={t("regulatory.arco.formIncomplete")}
       isBusy={form.action.isBusy}
       failure={form.action.hasFailed ? t("regulatory.common.failed") : undefined}
       onReset={form.reset}

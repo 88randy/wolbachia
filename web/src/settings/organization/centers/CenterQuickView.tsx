@@ -22,7 +22,6 @@ export function CenterQuickView({ rows, isLoading }: { rows?: CenterRow[]; isLoa
     >
       {(center) => ({
         status: <StatusBadge domain="center" state={center.is_active ? "active" : "inactive"} />,
-        description: center.name,
         content: <CenterPeekFacts center={center} />,
         actions: (
           <OpenRecordLink

@@ -76,7 +76,6 @@ export const discovery: Record<keyof typeof spanish, string> = {
   "discovery.typeOne.release": "Release",
   "discovery.typeOne.pcr": "PCR test",
   "discovery.typeOne.center": "Center",
-  "discovery.history.title": "History of {code}",
   "discovery.history.timeline": "Record timeline",
   "discovery.history.openRecord": "Open record",
   "discovery.history.empty": "This record has no activity yet.",

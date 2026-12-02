@@ -73,7 +73,6 @@ export const users: Record<keyof typeof source, string> = {
     "User {name} was created, but has no profile or scope yet and cannot work. Retry the assignment.",
   "users.new.assigned": "Profile and scope assigned.",
   "users.new.retry": "Retry assignment",
-  "users.new.close": "Close",
 
   "users.password.action": "Generate temporary password",
   "users.password.title": "Temporary password for {name}",

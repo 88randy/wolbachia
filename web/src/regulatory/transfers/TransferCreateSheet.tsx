@@ -50,7 +50,7 @@ function ReferenceField({ form }: { form: TransferForm }) {
 function RecipientSection({ form }: { form: TransferForm }) {
   const { t } = useTranslation();
   return (
-    <FormSection title={t("regulatory.transfers.form.recipient")}>
+    <FormSection title={t("regulatory.transfers.formRecipient")}>
       <FieldGrid>
         <div className="col-span-full">
           <TextField
@@ -74,7 +74,7 @@ function TermsSection({ form }: { form: TransferForm }) {
   const { t } = useTranslation();
   return (
     <FormSection
-      title={t("regulatory.transfers.form.terms")}
+      title={t("regulatory.transfers.formTerms")}
       description={`${t("regulatory.transfers.form.fields")}: ${t("regulatory.transfers.field.rfc")}`}
     >
       <FieldGrid>
@@ -105,7 +105,7 @@ export function TransferCreateSheet() {
       description={t("regulatory.transfers.newDescription")}
       submitLabel={t("regulatory.transfers.form.submit")}
       canSubmit={form.canSubmit}
-      blockedReason={t("regulatory.transfers.form.incomplete")}
+      blockedReason={t("regulatory.transfers.formIncomplete")}
       isBusy={form.action.isBusy}
       failure={form.action.hasFailed ? t("regulatory.common.failed") : undefined}
       onReset={form.reset}

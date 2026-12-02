@@ -17,7 +17,6 @@ export const platform: Record<keyof typeof source, string> = {
   "platform.filter.status": "Status",
   "platform.status.active": "Active",
   "platform.status.suspended": "Suspended",
-  "platform.action.open": "Open",
 
   "platform.wizard.title": "New organization",
   "platform.wizard.create": "Create organization",
@@ -114,7 +113,6 @@ export const platform: Record<keyof typeof source, string> = {
   "platform.detail.epiWeek": "Epidemiological week",
   "platform.detail.languages": "Languages",
   "platform.detail.created": "Created",
-  "platform.detail.address": "Short address",
   "platform.detail.centers": "Work centers",
   "platform.detail.admins": "Administrators",
   "platform.detail.logo": "Logo",

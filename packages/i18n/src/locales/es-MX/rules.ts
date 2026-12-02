@@ -87,7 +87,6 @@ export const rules = {
   "rules.unit.kmPerLiter": "km/l",
 
   // Parameter page.
-  "rules.detail.back": "Volver a parámetros",
   "rules.detail.key": "Clave",
   "rules.detail.loading": "Cargando el parámetro",
   "rules.detail.refreshFailed":

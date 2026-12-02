@@ -77,7 +77,6 @@ export const discovery = {
   "discovery.typeOne.release": "Liberación",
   "discovery.typeOne.pcr": "Prueba PCR",
   "discovery.typeOne.center": "Centro",
-  "discovery.history.title": "Historial de {code}",
   "discovery.history.timeline": "Línea de tiempo del registro",
   "discovery.history.openRecord": "Abrir registro",
   "discovery.history.empty": "Este registro todavía no tiene movimientos.",

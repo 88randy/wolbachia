@@ -98,7 +98,6 @@ export function RecordHistoryPage() {
       kind={type === undefined ? t("discovery.history.timeline") : t(`discovery.typeOne.${type}`)}
       code={code}
       status={isVoided ? <StatusBadge domain="record" state="voided" /> : undefined}
-      subtitle={t("discovery.history.title", { code })}
       actions={<HistoryActions type={type} code={code} />}
     >
       <HistoryBody model={model} />

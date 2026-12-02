@@ -115,7 +115,6 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["discovery.history.by", ["name"]],
   ["discovery.history.reason", ["reason"]],
   ["discovery.history.related", ["code", "type"]],
-  ["discovery.history.title", ["code"]],
   ["discovery.home.dueBy", ["date"]],
   ["discovery.home.support", ["contact"]],
   ["discovery.kind.fuel.load", ["litres"]],

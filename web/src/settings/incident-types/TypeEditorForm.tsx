@@ -44,14 +44,14 @@ export function TypeEditorForm(props: EditorFormProps) {
       onSubmit={submit}
       notices={<TypeEditorNotices {...props} />}
       footer={
-        <FormFooter status={t("incidentTypes.form.retainedRules")}>
+        <FormFooter>
           <TypeEditorActions {...props} />
         </FormFooter>
       }
     >
       <FormSection
         title={t("incidentTypes.form.label")}
-        description={t("incidentTypes.form.reminder")}
+        description={`${t("incidentTypes.form.reminder")} ${t("incidentTypes.form.retainedRules")}`}
       >
         <TypeEditorFields {...props} />
       </FormSection>
