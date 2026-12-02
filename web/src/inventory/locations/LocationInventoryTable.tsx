@@ -74,6 +74,7 @@ export function LocationInventoryTable(props: Props) {
         <LocationFilters controller={controller} movements={props.movements} />
       </div>
       <DataTable<StockRow>
+        density="compact"
         embedded
         caption={caption}
         controller={controller}

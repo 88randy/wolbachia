@@ -26,6 +26,7 @@ export function ConditionHistory({ lot }: { lot: string }) {
         <div className="flex flex-col gap-3">
           <FilterBar controller={controller} />
           <DataTable
+            density="compact"
             caption={t("conditions.section.history")}
             columns={columns}
             getRowId={(row) => row.id}

@@ -52,7 +52,13 @@ export function InventoryListScreen<Row extends RowData>(props: InventoryListScr
     >
       {props.notice}
       <FilterBar controller={controller} {...props.filters} />
-      <DataTable caption={title} controller={controller} {...table} {...peekRows} />
+      <DataTable
+        caption={title}
+        controller={controller}
+        density="compact"
+        {...table}
+        {...peekRows}
+      />
       {props.children}
     </ListPage>
   );

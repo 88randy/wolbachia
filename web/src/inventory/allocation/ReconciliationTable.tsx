@@ -72,6 +72,7 @@ export function ReconciliationTable({
   };
   return (
     <DataTable
+      density="compact"
       caption={t("allocation.reconciliation.tableCaption")}
       columns={columns}
       controller={view.controller}

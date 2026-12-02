@@ -1,14 +1,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { FormSheet } from "../../components/kit/FormSheet";
 import { Button } from "../../ui/Button";
 import { WriteOffForm } from "./WriteOffForm";
 import { useWriteOffForm } from "./use-write-off-form";
@@ -26,34 +19,26 @@ function SheetBody(props: SheetProps & { onClose: () => void }) {
   return <WriteOffForm scope={props.scope} form={form} onClose={props.onClose} />;
 }
 
-/**
- * The write-off form in a side sheet (shadcn `Sheet`): modal, traps focus and returns it to the
- * trigger on close. The form body scrolls; its footer with the submit stays at the bottom.
- */
+/** The W17/W39 write-off form in the kit side panel; the list keeps its filters and scroll. */
 export function WriteOffSheet(props: SheetProps) {
   const { t } = useTranslation();
   const [isOpen, setOpen] = useState(false);
   return (
-    <Sheet open={isOpen} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
+    <FormSheet
+      open={isOpen}
+      onOpenChange={setOpen}
+      title={t("allocation.writeOff.formTitle")}
+      description={t("allocation.writeOff.formDescription")}
+      trigger={
         <Button leadingIcon={<Plus aria-hidden="true" />}>{t("allocation.writeOff.open")}</Button>
-      </SheetTrigger>
-      <SheetContent className="w-full gap-0 overflow-y-auto border-l border-line bg-surface p-0 sm:max-w-lg">
-        <SheetHeader className="gap-1 border-b border-line px-6 pt-6 pb-4">
-          <SheetTitle className="text-base font-semibold text-ink">
-            {t("allocation.writeOff.formTitle")}
-          </SheetTitle>
-          <SheetDescription className="text-label text-ink-2">
-            {t("allocation.writeOff.formDescription")}
-          </SheetDescription>
-        </SheetHeader>
-        <SheetBody
-          {...props}
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
-      </SheetContent>
-    </Sheet>
+      }
+    >
+      <SheetBody
+        {...props}
+        onClose={() => {
+          setOpen(false);
+        }}
+      />
+    </FormSheet>
   );
 }

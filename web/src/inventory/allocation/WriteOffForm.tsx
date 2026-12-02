@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { FormFooter } from "../../components/kit/FormFooter";
+import { FormLayout } from "../../components/kit/FormLayout";
 import { DateField } from "../../ui/DateField";
 import { Button } from "../../ui/Button";
 import { CommandFeedback } from "./CommandFeedback";
@@ -54,16 +55,16 @@ export function WriteOffForm(props: { scope: AllocationScope; form: Form; onClos
   const { t } = useTranslation();
   const { scope, form } = props;
   return (
-    <form
-      className="flex flex-1 flex-col"
-      aria-label={t("allocation.writeOff.formTitle")}
-      noValidate
+    <FormLayout
+      surface="plain"
+      label={t("allocation.writeOff.formTitle")}
       onSubmit={(event) => {
         event.preventDefault();
         form.submit();
       }}
+      footer={<Footer form={form} onClose={props.onClose} />}
     >
-      <div className="flex flex-1 flex-col gap-5 px-6 py-5">
+      <div className="flex flex-col gap-5 px-6 py-5">
         <WriteOffTargetFields form={form} />
         <ReasonFields fields={form.reason} />
         <DateInput form={form} />
@@ -76,7 +77,6 @@ export function WriteOffForm(props: { scope: AllocationScope; form: Form; onClos
         )}
         <CommandFeedback command={form.command} successKey="allocation.writeOff.recorded" />
       </div>
-      <Footer form={form} onClose={props.onClose} />
-    </form>
+    </FormLayout>
   );
 }

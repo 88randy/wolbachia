@@ -37,6 +37,7 @@ export function WriteOffTable({ scope, route }: { scope: AllocationScope; route:
     <>
       <FilterBar controller={read.controller} />
       <DataTable
+        density="compact"
         {...read}
         caption={t("allocation.writeOff.tableCaption")}
         getRowId={rowId}
