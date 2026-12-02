@@ -9,6 +9,7 @@ import { AppHeader } from "../ui/AppHeader.tsx";
 import { InfoNotice } from "../ui/InfoNotice.tsx";
 import { PrimaryButton } from "../ui/PrimaryButton.tsx";
 import { ScreenScaffold } from "../ui/ScreenScaffold.tsx";
+import { NoticeSection } from "../features/notifications/NoticeSection.tsx";
 import { EvidenceNotice } from "./inbox/EvidenceNotice.tsx";
 import { InboxLists } from "./inbox/InboxLists.tsx";
 import { InboxNoticeBanner } from "./inbox/InboxNoticeBanner.tsx";
@@ -39,6 +40,7 @@ export function InboxScreen() {
     >
       {errorKey !== null && <InfoNotice tone="danger" message={t(errorKey)} />}
       <InboxNoticeBanner snapshot={snapshot} />
+      <NoticeSection />
       <EvidenceNotice />
       <InboxLists model={model} />
     </ScreenScaffold>

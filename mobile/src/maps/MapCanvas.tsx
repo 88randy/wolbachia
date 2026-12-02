@@ -44,9 +44,14 @@ function focusOf({
   focus,
   points,
   topReserve = 0,
-}: Pick<Props, "focus" | "points" | "topReserve">) {
+  bottomPadding = 0,
+  focusBottom = bottomPadding,
+}: Pick<Props, "focus" | "points" | "topReserve" | "bottomPadding" | "focusBottom">) {
   const point = focus ? points.find((candidate) => candidate.id === focus.id) : undefined;
+  // The camera centers above the current inset; the point belongs midway between the top
+  // controls and the sheet's settled top, so it shifts by half of what differs.
+  const shiftDown = topReserve + bottomPadding - focusBottom;
   return focus && point
-    ? { center: [point.lng, point.lat] as const, nonce: focus.nonce, topReserve }
+    ? { center: [point.lng, point.lat] as const, nonce: focus.nonce, shiftDown }
     : null;
 }

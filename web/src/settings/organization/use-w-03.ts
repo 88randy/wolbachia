@@ -69,11 +69,13 @@ export function membersOptions({ client, identity }: AdminContext, state: TableS
   });
 }
 export function organizationOptions({ client, identity }: AdminContext) {
-  return adminScopedOptions(identity, {
+  const options = adminScopedOptions(identity, {
     permission: ORGANIZATION_READ,
     key: ["administration", "organization"],
     queryFn: async ({ signal }) => unwrap(await client.GET("/api/v1/organization/", { signal })),
   });
+  // An edit form must open on the latest revision, so it always revalidates on mount.
+  return { ...options, staleTime: 0 };
 }
 /** Backend lacks fixed-profile metadata: fail closed for empty and exclusively portal bundles. */
 export function isReadOnlyProfile(profile: Profile): boolean {

@@ -77,6 +77,7 @@ MO02-MO04 supply reviewed inclusive safety bounds and all missing defaults:
 | track_simplify_tolerance_m | 5 | m | 0 | 50 |
 | track_high_accuracy | 0 | count | 0 | 1 |
 | track_day_end_minutes | 1200 | min | 600 | 1439 |
+| device_not_uploading_minutes | 1440 | min | 60 | 10080 |
 
 The `track_*` keys tune the courier track capture on the phone (#370, `docs/sync.md` "Courier
 track"); the server never reads them. `track_high_accuracy` is a boolean stored as 0/1 (1 = high

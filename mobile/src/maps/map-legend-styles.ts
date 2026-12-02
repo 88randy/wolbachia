@@ -40,17 +40,25 @@ export const createMapLegendStyles = (theme: Theme) =>
     body: { maxHeight: spacing[6] * 6 },
   });
 
-/** Aligned two-column grids of the legend items. */
-export const createMapLegendGridStyles = () =>
+/** Compact legend rows: a 24 dp glyph swatch and a 13 sp label, evenly spaced. */
+export const createMapLegendGridStyles = (theme: Theme) =>
   StyleSheet.create({
-    content: { gap: spacing[1.5], paddingHorizontal: spacing[2], paddingBottom: spacing[2] },
-    grid: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing[1], rowGap: spacing[1] },
-    cell: {
-      flexBasis: "47%",
-      flexGrow: 1,
-      flexDirection: "row",
+    content: { gap: spacing[1], paddingHorizontal: spacing[2], paddingBottom: spacing[2] },
+    list: { gap: spacing[0.5] },
+    grid: { flexDirection: "row", flexWrap: "wrap", rowGap: spacing[0.5] },
+    row: { flexDirection: "row", alignItems: "center", gap: spacing[1] },
+    cell: { width: "50%", flexDirection: "row", alignItems: "center", gap: spacing[1] },
+    swatch: {
+      width: spacing[3],
+      height: spacing[3],
+      borderRadius: radius.full,
       alignItems: "center",
-      gap: spacing[1],
+      justifyContent: "center",
     },
-    label: { flexShrink: 1 },
+    success: { backgroundColor: theme.color.status.success.bg },
+    warning: { backgroundColor: theme.color.status.warning.bg },
+    critical: { backgroundColor: theme.color.status.critical.bg },
+    info: { backgroundColor: theme.color.status.info.bg },
+    neutral: { backgroundColor: theme.color.status.neutral.bg },
+    label: { flexShrink: 1, color: theme.color.text.primary },
   });

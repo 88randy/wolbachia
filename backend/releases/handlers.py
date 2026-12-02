@@ -111,7 +111,7 @@ def _schedule(ctx: EventContext, values: dict[str, Any], permit: Permit) -> dict
         organization=ctx.organization,
         pk=values["schedule_task_id"],
         action="release",
-        point__block__quadrant_id=permit.quadrant_id,
+        release_point__quadrant_id=permit.quadrant_id,
         due_date=ctx.envelope.device_time.astimezone(ZoneInfo(ctx.organization.timezone)).date(),
         created_at__lte=ctx.envelope.device_time,
     ).first()

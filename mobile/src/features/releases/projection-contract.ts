@@ -5,6 +5,7 @@ import {
   choice,
   nullable,
   readBoolean,
+  readCoordinates,
   readDate,
   readInstant,
   readNonempty,
@@ -21,7 +22,11 @@ export type ReleaseTask = Schemas["Bootstrap"]["assignments"][number] & {
   readonly id: string;
   readonly kind: "task";
   readonly code: string;
-  readonly point: string;
+  /** A release task has no sampling point; its place is the release point below (#441). */
+  readonly point: string | null;
+  readonly release_point_id: string;
+  readonly release_point_code: string;
+  readonly location: readonly number[];
   readonly quadrant_id: string;
   readonly courier: string;
   readonly revision: number;
@@ -88,7 +93,10 @@ export function readReleaseTask(value: unknown): ReleaseTask {
     id: readUuid(row.id),
     kind: choice(["task"])(row.kind),
     code: readNonempty(row.code),
-    point: readUuid(row.point),
+    point: nullable(readUuid)(row.point),
+    release_point_id: readUuid(row.release_point_id),
+    release_point_code: readNonempty(row.release_point_code),
+    location: readCoordinates(row.location),
     quadrant_id: readUuid(row.quadrant_id),
     courier: readUuid(row.courier),
     revision: readPositiveInteger(row.revision),

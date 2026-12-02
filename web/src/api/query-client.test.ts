@@ -44,3 +44,12 @@ describe("createAppQueryClient", () => {
     expect(client.getDefaultOptions().queries?.retry).toBe(shouldRetry);
   });
 });
+
+describe("cache defaults", () => {
+  test("lists stay fresh for a while and a window focus does not refetch them", () => {
+    const queries = createAppQueryClient().getDefaultOptions().queries;
+
+    expect(queries?.staleTime).toBeGreaterThan(0);
+    expect(queries?.refetchOnWindowFocus).toBe(false);
+  });
+});

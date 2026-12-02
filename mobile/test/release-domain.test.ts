@@ -161,7 +161,9 @@ function pins(): ReleasePins {
   };
   const task: Schemas["ReleaseCaptureTask"] = {
     id: id(20),
-    point_id: id(21),
+    release_point_id: id(21),
+    release_point_code: "RP-139",
+    location: [-99, 19],
     permit_id: id(22),
     permit_version_id: id(23),
     courier_id: id(24),
@@ -557,7 +559,10 @@ void test("assignments4 release work remains visible to the day list", () => {
     id: "task",
     kind: "task",
     code: "RELEASE-139",
-    point: "point",
+    point: null,
+    release_point_id: "release-point",
+    release_point_code: "RP-139",
+    location: [-99, 19],
     quadrant_id: "quadrant",
     courier: "courier",
     action: "release",
@@ -565,5 +570,15 @@ void test("assignments4 release work remains visible to the day list", () => {
     revision: 1,
     is_completed: false,
   };
-  assert.equal(parseAssignment(task)?.action, "release");
+  const parsed = parseAssignment(task);
+  assert.ok(parsed);
+  assert.equal(parsed.action, "release");
+  // The release point is the task's place: its id, code and pinned location (#441).
+  assert.equal(parsed.point_id, "release-point");
+  assert.deepEqual([parsed.lat, parsed.lng], [19, -99]);
+  assert.equal(parseAssignment({ ...task, release_point_id: undefined }), null);
+  assert.equal(
+    parseAssignment({ ...task, point: "sampling", action: "check" })?.point_id,
+    "sampling",
+  );
 });

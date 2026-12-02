@@ -157,7 +157,7 @@ class TaskSerializer(serializers.Serializer[Any]):
     organization_id = serializers.UUIDField(read_only=True)
     center_id = serializers.UUIDField()
     quadrant_id = serializers.UUIDField()
-    action = serializers.ChoiceField(choices=("place", "check", "release"))
+    action = serializers.ChoiceField(choices=("place", "check", "release", "remove"))
     date = serializers.DateField()
     courier = serializers.UUIDField(allow_null=True)
     revision = serializers.IntegerField(
@@ -211,3 +211,19 @@ class OwnershipResultSerializer(serializers.Serializer[Any]):
 class ReassignResultSerializer(serializers.Serializer[Any]):
     revision = serializers.IntegerField()
     owners = OwnershipResultSerializer(many=True)
+
+
+class ClosureRemovalPlanRequestSerializer(serializers.Serializer[Any]):
+    courier_id = serializers.UUIDField()
+    due_date = PlanningDateField()
+    expected_revision = serializers.IntegerField(min_value=1)
+
+
+class ClosureRemovalTaskSerializer(serializers.Serializer[Any]):
+    task_id = serializers.UUIDField()
+    ovitrap_code = serializers.CharField()
+    point_id = serializers.UUIDField()
+
+
+class ClosureRemovalPlanResultSerializer(serializers.Serializer[Any]):
+    tasks = ClosureRemovalTaskSerializer(many=True)

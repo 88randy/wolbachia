@@ -16,6 +16,7 @@ from django.db.models import (
     Func,
     IntegerField,
     OuterRef,
+    Q,
     QuerySet,
     Subquery,
     Value,
@@ -35,6 +36,7 @@ from geography.selectors import get_quadrant, visible_quadrants
 from organizations.models import Membership, Organization
 from organizations.selectors import filter_by_effective_scope
 from organizations.services import effective_scope
+from ovitraps.lifecycle.models import RemovalAttempt
 from ovitraps.models import Ovitrap, OvitrapReading
 from reviews.effect_receipts import effective_effects
 from rules.selectors import get_values_in_force
@@ -254,12 +256,32 @@ def _task_projection(
         organization,
         anchor,
     )
+    # A remove task is not week-bucketed: any effective removal at its point applied after the
+    # task was planned completes it (an earlier removal already retired the trap, so no task
+    # would exist). Void or an in_review source reopens it, like place/check.
+    removals = effective_effects(
+        RemovalAttempt.objects.filter(
+            organization=organization,
+            ovitrap__sampling_point_id=OuterRef("point_id"),
+            created_at__gte=OuterRef("created_at"),
+        ),
+        "event",
+    )
     annotated = (
-        tasks.select_related("organization", "point__block__quadrant")
+        tasks.select_related(
+            "organization",
+            "point__block__quadrant",
+            "release_point__quadrant",
+            "release_point_version",
+        )
         .annotate(due_week=_week_index(F("due_date"), anchor))
         .annotate(
             task_code=Concat(
-                "point__code", Value(":"), "action", Value(":"), Cast("due_date", CharField())
+                Coalesce("point__code", "release_point__code"),
+                Value(":"),
+                "action",
+                Value(":"),
+                Cast("due_date", CharField()),
             ),
             courier_id=Subquery(owners.values("courier_id")[:1]),
             owner_revision=Coalesce(Subquery(owners.values("revision")[:1]), Value(0)),
@@ -270,6 +292,7 @@ def _task_projection(
             is_completed=Case(
                 When(action="place", then=Exists(placements)),
                 When(action="release", then=Exists(releases)),
+                When(action="remove", then=Exists(removals)),
                 default=Exists(readings),
             ),
         )
@@ -284,7 +307,9 @@ def _task_projection(
     )
     return cast(
         "QuerySet[ScheduledTask]",
-        annotated.order_by("-risk_rank", "due_date", "point__code", "action", "id"),
+        annotated.order_by(
+            "-risk_rank", "due_date", "point__code", "release_point__code", "action", "id"
+        ),
     )
 
 
@@ -305,14 +330,15 @@ def filtered_tasks(
         if week_start(membership.organization, day) != start:
             raise FieldValidationError("day", "outside_week")
         tasks = tasks.filter(due_date=day)
-    paths = {
-        "courier": "courier_id",
-        "quadrant": "point__block__quadrant_id",
-        "code": "task_code",
-    }
+    paths = {"courier": "courier_id", "code": "task_code"}
     for key, path in paths.items():
         if query.get(key) is not None:
             tasks = tasks.filter(**{path: query[key]})
+    if query.get("quadrant") is not None:
+        tasks = tasks.filter(
+            Q(point__block__quadrant_id=query["quadrant"])
+            | Q(release_point__quadrant_id=query["quadrant"])
+        )
     return tasks
 
 
@@ -338,14 +364,15 @@ def task_rows(tasks: Iterable[ScheduledTask], loads: dict[str | None, int]) -> l
     rows = []
     for task in tasks:
         courier = str(task.courier_id) if task.courier_id else None
+        quadrant = task.quadrant
         rows.append(
             {
                 "id": str(task.pk),
                 "code": task.code,
-                "point": str(task.point_id),
+                "point": None if task.point_id is None else str(task.point_id),
                 "organization_id": str(task.organization_id),
-                "center_id": str(task.point.center_id),
-                "quadrant_id": str(task.point.quadrant_id),
+                "center_id": str(quadrant.center_id),
+                "quadrant_id": str(quadrant.pk),
                 "action": task.action,
                 "date": task.due_date.isoformat(),
                 "courier": courier,
@@ -358,9 +385,21 @@ def task_rows(tasks: Iterable[ScheduledTask], loads: dict[str | None, int]) -> l
                 "category": task.risk_category,
                 "is_completed": task.is_completed,
                 "blockers": [] if courier else [{"code": "unassigned"}],
+                **_release_point_fields(task),
             }
         )
     return rows
+
+
+def _release_point_fields(task: ScheduledTask) -> dict[str, Any]:
+    """Only release tasks carry their release point; place/check rows keep their old shape."""
+    if task.release_point_id is None:
+        return {}
+    return {
+        "release_point_id": str(task.release_point_id),
+        "release_point_code": task.release_point.code,  # type: ignore[union-attr]
+        "location": task.release_point_version.location,  # type: ignore[union-attr]
+    }
 
 
 def assignment_rows(membership: Membership, query: dict[str, Any]) -> list[dict[str, Any]]:
@@ -435,15 +474,20 @@ def _courier_task_rows(
 ) -> list[dict[str, Any]]:
     """The cursor covers future upserts too; project each owned task at its own epi week."""
     owners = TaskOwnership.objects.filter(task=OuterRef("pk")).order_by("-revision")
+    quadrant_ids = [quadrant.pk for quadrant in quadrants]
     tasks = (
         cast(
             "QuerySet[Any]",
             ScheduledTask.objects.filter(
                 organization=courier.organization,
-                point__block__quadrant_id__in=[quadrant.pk for quadrant in quadrants],
                 due_date__gte=start,
+            ).filter(
+                Q(point__block__quadrant_id__in=quadrant_ids)
+                | Q(release_point__quadrant_id__in=quadrant_ids)
             ),
         )
+        # Legacy release tasks on sampling points stay readable to planners but never reach a phone.
+        .exclude(action="release", release_point__isnull=True)
         .annotate(current_courier=Subquery(owners.values("courier_id")[:1]))
         .filter(current_courier=courier.user_id)
     )
@@ -469,12 +513,12 @@ def capture_day(point: SamplingPoint, event: EventEnvelope | FieldEvent) -> date
     return event.device_time.astimezone(ZoneInfo(point.organization.timezone)).date()
 
 
+def _week_tasks_of(tasks: QuerySet[Any], start: date) -> QuerySet[Any]:
+    return tasks.filter(due_date__gte=start, due_date__lt=start + timedelta(days=DAYS_PER_WEEK))
+
+
 def _week_tasks(organization: Organization, start: date) -> QuerySet[Any]:
-    return ScheduledTask.objects.filter(
-        organization=organization,
-        due_date__gte=start,
-        due_date__lt=start + timedelta(days=DAYS_PER_WEEK),
-    )
+    return _week_tasks_of(ScheduledTask.objects.filter(organization=organization), start)
 
 
 def completion_group(organization: Organization, tasks: Iterable[ScheduledTask]) -> list[Any]:
@@ -510,8 +554,23 @@ def completion_task_rows(
     independent of the capturing courier or quadrant allocation; the fan-out publisher
     enforces each owner's captured paired download scope.
     """
+    action = event.type.removeprefix("ovitrap.")
+    if action == "remove":
+        return remove_task_rows(point)
     start = week_start(point.organization, capture_day(point, event))
-    tasks = _week_tasks(point.organization, start).filter(
-        point=point, action=event.type.removeprefix("ovitrap.")
-    )
+    tasks = _week_tasks(point.organization, start).filter(point=point, action=action)
     return task_rows(_task_projection(tasks, point.organization, start), {})
+
+
+def remove_task_rows(point: SamplingPoint) -> list[dict[str, Any]]:
+    """Every remove task of the point, each projected at its own epi week."""
+    organization = point.organization
+    tasks = ScheduledTask.objects.filter(organization=organization, point=point, action="remove")
+    rows: list[dict[str, Any]] = []
+    for start in sorted(
+        {week_start(organization, day) for day in tasks.values_list("due_date", flat=True)}
+    ):
+        rows.extend(
+            task_rows(_task_projection(_week_tasks_of(tasks, start), organization, start), {})
+        )
+    return rows

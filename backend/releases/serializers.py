@@ -78,8 +78,26 @@ class ReleaseDeviceWriteSerializer(StrictPayloadSerializer):
     source_lot = serializers.UUIDField(source="source_lot_id")
 
 
+MAX_BULK_DEVICES = 500
+
+
+class ReleaseDeviceBulkWriteSerializer(StrictPayloadSerializer):
+    quadrant = serializers.UUIDField(source="quadrant_id")
+    source_lot = serializers.UUIDField(source="source_lot_id")
+    codes = serializers.ListField(
+        child=serializers.CharField(max_length=50, trim_whitespace=True),
+        min_length=1,
+        max_length=MAX_BULK_DEVICES,
+    )
+
+    def validate_codes(self, codes: list[str]) -> list[str]:
+        if len(set(codes)) != len(codes):
+            raise serializers.ValidationError("Codes must be unique.", code="duplicate_codes")
+        return codes
+
+
 class ReleaseScheduleWriteSerializer(StrictPayloadSerializer):
-    point_id = serializers.UUIDField()
+    release_point_id = serializers.UUIDField()
     courier_id = serializers.UUIDField()
     due_date = PlanningDateField()
     expected_revision = PeopleIntegerField(min_value=1)
@@ -93,6 +111,7 @@ class ReleaseDeviceStatusWriteSerializer(StrictPayloadSerializer):
 
 class ReleaseScheduleSerializer(serializers.Serializer[Any]):
     task_id = serializers.UUIDField()
+    release_point_id = serializers.UUIDField()
     permit_version_id = serializers.UUIDField()
     due_date = serializers.DateField()
     courier_id = serializers.UUIDField()
@@ -279,6 +298,10 @@ class ReleaseDeviceSerializer(OrgScopedModelSerializer):
             "created_at",
         ]
         read_only_fields = fields
+
+
+class ReleaseDeviceBulkSerializer(serializers.Serializer[Any]):
+    devices = ReleaseDeviceSerializer(many=True)
 
 
 class ReleaseDeviceStatusSerializer(OrgScopedModelSerializer):

@@ -93,16 +93,23 @@ def _visible_readings(actor: UploadActor, filters: W53Filters) -> QuerySet[Any]:
         ).filter(paddle_present=True, epi_week=filters.week),
         "event",
     )
-    current = LabResultRevision.objects.filter(
-        organization=actor.organization, bag__reading=OuterRef("pk")
-    ).order_by("-revision")
     visible = blind_visible_counts(
         actor, EggCountAttempt.objects.filter(organization=actor.organization)
     )
+    return with_current_lab_result(readings, actor.organization).filter(
+        Q(selected_count__isnull=True) | Q(selected_count__in=visible.values("pk"))
+    )
+
+
+def with_current_lab_result(readings: QuerySet[Any], organization: Organization) -> QuerySet[Any]:
+    """Annotate the same latest first-pass result for private and public aggregates."""
+    current = LabResultRevision.objects.filter(
+        organization=organization, bag__reading=OuterRef("pk")
+    ).order_by("-revision")
     return readings.annotate(
         selected_count=Subquery(current.values("count_id")[:1]),
         lab_eggs=Subquery(current.values("count__value")[:1]),
-    ).filter(Q(selected_count__isnull=True) | Q(selected_count__in=visible.values("pk")))
+    )
 
 
 def _aggregates() -> dict[str, Any]:

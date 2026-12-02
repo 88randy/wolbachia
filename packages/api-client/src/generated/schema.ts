@@ -2980,6 +2980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/institution/{indicator}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["institution_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory-intents/": {
         parameters: {
             query?: never;
@@ -6016,6 +6032,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quadrants/{id}/closure/plan-removals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List, retrieve, create and update; there is deliberately no destroy. */
+        post: operations["quadrants_closure_plan_removals_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quadrants/{id}/versions/": {
         parameters: {
             query?: never;
@@ -6497,6 +6530,32 @@ export interface paths {
          *     `APIView`s do not have.
          */
         post: operations["release_devices_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/release-devices/bulk/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["release_devices_bulk_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7352,6 +7411,26 @@ export interface paths {
          *     device order, plus how many segments wait in review.
          */
         get: operations["shifts_track_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/{id}/work-summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What the courier did in a readable shift (W29): counts plus a server-paged list of the
+         *     shift's effective sources (accepted, not voided; track segments and replies excluded).
+         */
+        get: operations["shifts_work_summary_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9598,7 +9677,44 @@ export interface components {
             id?: string;
             code?: string;
             link: string;
+            target?: components["schemas"]["ClosureTarget"];
+            /** Format: uuid */
+            task_id?: string;
+            /** Format: date */
+            task_due_date?: string;
         };
+        ClosureRemovalPlanRequestRequest: {
+            /** Format: uuid */
+            courier_id: string;
+            /** Format: date */
+            due_date: string;
+            expected_revision: number;
+        };
+        ClosureRemovalPlanResult: {
+            tasks: components["schemas"]["ClosureRemovalTask"][];
+        };
+        ClosureRemovalTask: {
+            /** Format: uuid */
+            task_id: string;
+            ovitrap_code?: string;
+            /** Format: uuid */
+            point_id: string;
+        };
+        /** @description Typed route target of a blocker; the client builds the route, the API sends no URL. */
+        ClosureTarget: {
+            kind: components["schemas"]["ClosureTargetKindEnum"];
+            id: string;
+            code: string;
+        };
+        /**
+         * @description * `point` - point
+         *     * `removal` - removal
+         *     * `relocation` - relocation
+         *     * `review_item` - review_item
+         *     * `incident` - incident
+         * @enum {string}
+         */
+        ClosureTargetKindEnum: "point" | "removal" | "relocation" | "review_item" | "incident";
         /**
          * @description * `incident_conflict` - incident_conflict
          * @enum {string}
@@ -10027,6 +10143,12 @@ export interface components {
          * @enum {string}
          */
         CourierHistoryKindEnum: "review_decision" | "shift_validation";
+        /**
+         * @description * `awaiting_courier` - awaiting_courier
+         *     * `reply_received` - reply_received
+         * @enum {string}
+         */
+        CourierStateEnum: "awaiting_courier" | "reply_received";
         CreateAssignmentRequest: {
             /** Format: uuid */
             command_id: string;
@@ -11575,6 +11697,7 @@ export interface components {
             readonly evidence_ids: string[];
             readonly reviewer_name?: string | null;
         };
+        InstitutionAggregate: components["schemas"]["PortalIndicators"] | components["schemas"]["PortalReleases"] | components["schemas"]["PortalCoverage"];
         Intervention: {
             /** Format: uuid */
             readonly id: string;
@@ -13107,9 +13230,16 @@ export interface components {
          *     * `training.certification_expired` - training.certification_expired
          *     * `training.third_adverse` - training.third_adverse
          *     * `notification.system` - notification.system
+         *     * `shift.observed` - shift.observed
+         *     * `shift.approved` - shift.approved
+         *     * `shift.reply_received` - shift.reply_received
+         *     * `relocation.pending` - relocation.pending
+         *     * `relocation.decided` - relocation.decided
+         *     * `permit.suspended` - permit.suspended
+         *     * `device.not_uploading` - device.not_uploading
          * @enum {string}
          */
-        NotificationCodeEnum: "field.event_rejected" | "field.event_in_review" | "field.critical_event" | "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system";
+        NotificationCodeEnum: "field.event_rejected" | "field.event_in_review" | "field.critical_event" | "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system" | "shift.observed" | "shift.approved" | "shift.reply_received" | "relocation.pending" | "relocation.decided" | "permit.suspended" | "device.not_uploading";
         /**
          * @description * `critical` - Critical
          *     * `incident` - Incident
@@ -13118,21 +13248,25 @@ export interface components {
          * @enum {string}
          */
         NotificationKindEnum: "critical" | "incident" | "training" | "system";
-        /**
-         * @description * `incident` - incident
-         *     * `motorcycle` - motorcycle
-         *     * `review_item` - review_item
-         * @enum {string}
-         */
-        NotificationObjectKindEnum: "incident" | "motorcycle" | "review_item";
         NotificationObjectReference: {
-            kind: components["schemas"]["NotificationObjectKindEnum"];
+            kind: components["schemas"]["NotificationObjectReferenceKindEnum"];
             available: boolean;
             /** Format: uuid */
             id: string | null;
             code: string | null;
             is_voided: boolean | null;
         };
+        /**
+         * @description * `incident` - incident
+         *     * `motorcycle` - motorcycle
+         *     * `review_item` - review_item
+         *     * `shift` - shift
+         *     * `relocation` - relocation
+         *     * `permit` - permit
+         *     * `device` - device
+         * @enum {string}
+         */
+        NotificationObjectReferenceKindEnum: "incident" | "motorcycle" | "review_item" | "shift" | "relocation" | "permit" | "device";
         NotificationPage: {
             results: components["schemas"]["Notification"][];
             /** Format: uri */
@@ -15831,6 +15965,55 @@ export interface components {
             point: components["schemas"]["SamplingPoint"];
             spacing_warnings: components["schemas"]["SpacingWarning"][];
         };
+        PortalArea: {
+            area_code: string;
+            geometry: unknown;
+            releases: number | null;
+            suppressed: boolean;
+        };
+        PortalCoverage: {
+            /** Format: date-time */
+            cutoff: string | null;
+            areas: components["schemas"]["PortalArea"][];
+            suppression_policy_version: string;
+        };
+        PortalHome: {
+            organization: components["schemas"]["PortalOrganization"];
+            enabled_indicators: string[];
+            indicators: components["schemas"]["PortalIndicators"];
+            suppression_policy_version: string;
+        };
+        PortalIndicators: {
+            /** Format: date-time */
+            cutoff: string | null;
+            values: {
+                [key: string]: number | null;
+            };
+            suppressed: {
+                [key: string]: boolean;
+            };
+            suppression_policy_version: string;
+        };
+        PortalOrganization: {
+            name: string;
+            slug: string;
+            logo_url: string | null;
+        };
+        PortalReleaseRow: {
+            /** Format: date */
+            week_start: string;
+            area_code: string;
+            releases: number | null;
+            quantity: number | null;
+            suppressed: boolean;
+        };
+        PortalReleases: {
+            /** Format: date-time */
+            cutoff: string | null;
+            unit: string;
+            rows: components["schemas"]["PortalReleaseRow"][];
+            suppression_policy_version: string;
+        };
         PortalSettings: {
             enabled?: boolean;
             indicators: components["schemas"]["IndicatorsEnum"][];
@@ -16732,7 +16915,9 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
-            point_id: string;
+            release_point_id: string;
+            release_point_code: string;
+            location: number[];
             /** Format: uuid */
             permit_id: string;
             /** Format: uuid */
@@ -16781,6 +16966,16 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly created_by_name?: string | null;
+        };
+        ReleaseDeviceBulk: {
+            devices: components["schemas"]["ReleaseDevice"][];
+        };
+        ReleaseDeviceBulkWriteRequest: {
+            /** Format: uuid */
+            quadrant: string;
+            /** Format: uuid */
+            source_lot: string;
+            codes: string[];
         };
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
@@ -16903,6 +17098,8 @@ export interface components {
             /** Format: uuid */
             task_id: string;
             /** Format: uuid */
+            release_point_id: string;
+            /** Format: uuid */
             permit_version_id: string;
             /** Format: date */
             due_date: string;
@@ -16917,7 +17114,7 @@ export interface components {
         };
         ReleaseScheduleWriteRequest: {
             /** Format: uuid */
-            point_id: string;
+            release_point_id: string;
             /** Format: uuid */
             courier_id: string;
             /** Format: date */
@@ -18152,6 +18349,7 @@ export interface components {
             readonly reason: string;
             readonly validation_fingerprint: string;
             readonly subjects: unknown;
+            readonly replies: components["schemas"]["ShiftObservationReply"][];
             /** Format: uuid */
             readonly created_by: string | null;
             /** Format: date-time */
@@ -18215,6 +18413,24 @@ export interface components {
             readonly reason_code: string;
             readonly incident_codes: string[];
         };
+        /** @description The courier's answer: a note and/or evidence upload ids (never user-facing text). */
+        ShiftObservationReply: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly decision: string;
+            /** Format: uuid */
+            readonly event: string;
+            readonly note: string;
+            readonly evidence_ids: string[];
+            /** Format: date-time */
+            readonly device_time: string;
+            /** Format: date-time */
+            readonly server_received_at: string;
+            /** Format: uuid */
+            readonly created_by: string | null;
+            readonly created_by_name?: string | null;
+        };
         /**
          * @description * `open` - Open
          *     * `closed` - Closed
@@ -18233,6 +18449,7 @@ export interface components {
             /** Format: uuid */
             latest_decision: string | null;
             kind: (components["schemas"]["ShiftValidationKindEnum"] | components["schemas"]["NullEnum"]) | null;
+            courier_state: (components["schemas"]["CourierStateEnum"] | components["schemas"]["NullEnum"]) | null;
             approval_current: boolean;
             blockers: string[];
         };
@@ -18830,9 +19047,10 @@ export interface components {
          * @description * `place` - place
          *     * `check` - check
          *     * `release` - release
+         *     * `remove` - remove
          * @enum {string}
          */
-        TaskActionEnum: "place" | "check" | "release";
+        TaskActionEnum: "place" | "check" | "release" | "remove";
         TemporaryPassword: {
             temporary_password: string;
             /** Format: date-time */
@@ -19665,6 +19883,53 @@ export interface components {
          * @enum {string}
          */
         WolbachiaResultEnum: "positive" | "negative";
+        /** @description One effective source of the shift. `code` is the human code of the record it concerns. */
+        WorkItem: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            code: string | null;
+            /** Format: date-time */
+            device_time: string;
+            status: string;
+            link: components["schemas"]["WorkItemLink"] | null;
+        };
+        WorkItemLink: {
+            kind: components["schemas"]["WorkItemLinkKindEnum"];
+            code: string;
+        };
+        /**
+         * @description * `ovitrap` - ovitrap
+         *     * `sampling_point` - sampling_point
+         *     * `permit` - permit
+         *     * `incident` - incident
+         * @enum {string}
+         */
+        WorkItemLinkKindEnum: "ovitrap" | "sampling_point" | "permit" | "incident";
+        WorkItemPage: {
+            count: number;
+            /** Format: uri */
+            next: string | null;
+            /** Format: uri */
+            previous: string | null;
+            results: components["schemas"]["WorkItem"][];
+        };
+        /** @description W29: counts of what the courier did in the shift and a server-paged list of it. */
+        WorkSummary: {
+            points: number;
+            readings: number;
+            placements: number;
+            checks: number;
+            removals: number;
+            releases: number;
+            incidents: components["schemas"]["WorkSummaryIncident"][];
+            items: components["schemas"]["WorkItemPage"];
+        };
+        WorkSummaryIncident: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+        };
         WriteOffOutcome: {
             write_off: components["schemas"]["WriteOffRead"];
         };
@@ -23939,6 +24204,9 @@ export interface operations {
                  *     * `xlsx` - xlsx
                  */
                 file_format?: "csv" | "xlsx";
+                include_voided?: boolean;
+                /** @description * `uieb_shipment` - uieb_shipment */
+                purpose?: "uieb_shipment" | "";
                 recipient_institution?: string;
             };
             header?: {
@@ -25406,6 +25674,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedIncidentContextOptionList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    institution_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                indicator: "coverage" | "egg_positivity" | "quadrants_covered" | "readings_total" | "releases_by_week" | "releases_total";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstitutionAggregate"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30338,9 +30636,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PortalHome"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30370,9 +30666,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PortalCoverage"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30432,9 +30726,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PortalReleases"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30704,6 +30996,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuadrantReadiness"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    quadrants_closure_plan_removals_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this quadrant. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureRemovalPlanRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureRemovalPlanResult"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -31565,6 +31895,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleaseDeviceStatus"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    release_devices_bulk_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseDeviceBulkWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDeviceBulk"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -33294,6 +33659,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShiftTrack"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    shifts_work_summary_retrieve: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this shift. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkSummary"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

@@ -61,6 +61,8 @@ export function PortalTrends() {
                   week: t("portal.trends.week"),
                   releases: t("portal.trends.releases"),
                   quantity: t("portal.trends.quantity"),
+                  suppressed: t("portal.state.suppressed"),
+                  noData: t("portal.card.noData"),
                 });
               }}
             >
@@ -73,52 +75,57 @@ export function PortalTrends() {
           <EmptyState kind="noData" message={t("portal.trends.empty")} />
         ) : (
           <div className="flex flex-col gap-6">
-            <ChartContainer
-              config={config}
-              height={CHART_HEIGHT}
-              role="img"
-              aria-label={t("portal.trends.chartLabel")}
-            >
-              <BarChart
-                data={weeks.map((week) => ({ ...week }))}
-                margin={{ top: 8, right: 8, left: 0 }}
+            {weeks.some((week) => week.suppressed) && (
+              <p className="m-0 text-sm text-ink-2">{t("portal.state.suppressedHint")}</p>
+            )}
+            {weeks.some((week) => week.releases !== null) && (
+              <ChartContainer
+                config={config}
+                height={CHART_HEIGHT}
+                role="img"
+                aria-label={t("portal.trends.chartLabel")}
               >
-                <CartesianGrid vertical={false} stroke="var(--web-chart-grid)" />
-                <XAxis
-                  dataKey="weekStart"
-                  tickLine={false}
-                  tickMargin={8}
-                  minTickGap={16}
-                  tickFormatter={(value: string) => format.date(value)}
-                />
-                <YAxis
-                  width={Y_WIDTH}
-                  tickLine={false}
-                  axisLine={false}
-                  allowDecimals={false}
-                  tickFormatter={(value: number) => format.number(value)}
-                />
-                <Tooltip
-                  cursor={{ fill: "var(--color-tint)" }}
-                  content={(tip) =>
-                    tip.active && typeof tip.label === "string" ? (
-                      <div className="grid gap-1 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink shadow-overlay">
-                        <p className="m-0 font-semibold">{`${t("portal.trends.week")} ${format.date(tip.label)}`}</p>
-                        <p className="m-0 tabular-nums">
-                          {`${t("portal.trends.releases")}: ${format.number(Number(tip.payload[0]?.value ?? 0))}`}
-                        </p>
-                      </div>
-                    ) : null
-                  }
-                />
-                <Bar
-                  dataKey="releases"
-                  fill="var(--color-releases)"
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={44}
-                />
-              </BarChart>
-            </ChartContainer>
+                <BarChart
+                  data={weeks.map((week) => ({ ...week }))}
+                  margin={{ top: 8, right: 8, left: 0 }}
+                >
+                  <CartesianGrid vertical={false} stroke="var(--web-chart-grid)" />
+                  <XAxis
+                    dataKey="weekStart"
+                    tickLine={false}
+                    tickMargin={8}
+                    minTickGap={16}
+                    tickFormatter={(value: string) => format.date(value)}
+                  />
+                  <YAxis
+                    width={Y_WIDTH}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                    tickFormatter={(value: number) => format.number(value)}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "var(--color-tint)" }}
+                    content={(tip) =>
+                      tip.active && typeof tip.label === "string" ? (
+                        <div className="grid gap-1 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink shadow-overlay">
+                          <p className="m-0 font-semibold">{`${t("portal.trends.week")} ${format.date(tip.label)}`}</p>
+                          <p className="m-0 tabular-nums">
+                            {`${t("portal.trends.releases")}: ${weeks.find((week) => week.weekStart === tip.label)?.suppressed ? t("portal.state.suppressed") : typeof tip.payload[0]?.value === "number" ? format.number(tip.payload[0].value) : t("portal.card.noData")}`}
+                          </p>
+                        </div>
+                      ) : null
+                    }
+                  />
+                  <Bar
+                    dataKey="releases"
+                    fill="var(--color-releases)"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={44}
+                  />
+                </BarChart>
+              </ChartContainer>
+            )}
             <PortalWeekTable weeks={weeks} />
           </div>
         )}

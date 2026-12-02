@@ -292,9 +292,26 @@ def test_the_schema_documents_bearer_authentication() -> None:
     assert {"bearerAuth": []} in schema["paths"]["/api/v1/me/"]["get"]["security"]
 
 
-def test_the_schema_has_one_bearer_scheme_including_logout() -> None:
+def test_the_schema_keeps_device_and_institution_bearers_on_their_own_routes() -> None:
     schema = SchemaGenerator().get_schema(request=None, public=True)
 
     schemes = schema["components"]["securitySchemes"]
-    assert [name for name in schemes if "earer" in name] == ["bearerAuth"]
+    assert {name for name, scheme in schemes.items() if scheme.get("scheme") == "bearer"} == {
+        "bearerAuth",
+        "institutionBearerAuth",
+    }
+    assert schemes["institutionBearerAuth"]["type"] == "http"
     assert {"bearerAuth": []} in schema["paths"]["/api/v1/auth/logout/"]["post"]["security"]
+    operation_security = {
+        (path, method): operation.get("security", schema.get("security", []))
+        for path, methods in schema["paths"].items()
+        for method, operation in methods.items()
+        if method in {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+    }
+    institution_route = ("/api/v1/institution/{indicator}/", "get")
+    assert {
+        route
+        for route, security in operation_security.items()
+        if any("institutionBearerAuth" in requirement for requirement in security)
+    } == {institution_route}
+    assert operation_security[institution_route] == [{"institutionBearerAuth": []}]

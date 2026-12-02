@@ -71,12 +71,25 @@ class QuadrantClosureSerializer(AuthorNamesMixin, serializers.ModelSerializer[Qu
         read_only_fields = fields
 
 
+class ClosureTargetSerializer(serializers.Serializer[Any]):
+    """Typed route target of a blocker; the client builds the route, the API sends no URL."""
+
+    kind = serializers.ChoiceField(
+        choices=("point", "removal", "relocation", "review_item", "incident")
+    )
+    id = serializers.CharField()
+    code = serializers.CharField(allow_blank=True)
+
+
 class ClosureBlockerSerializer(serializers.Serializer[Any]):
     reason = serializers.CharField()
     permission = serializers.CharField()
     id = serializers.CharField(required=False)
     code = serializers.CharField(required=False)
     link = serializers.CharField(allow_blank=True)
+    target = ClosureTargetSerializer(required=False)
+    task_id = serializers.UUIDField(required=False)
+    task_due_date = serializers.DateField(required=False)
 
 
 class QuadrantReadinessSerializer(serializers.Serializer[Any]):

@@ -159,9 +159,16 @@ def task_sources(member: Membership, filters: DashboardFilters) -> QuerySet[Any]
     scope = effective_scope(member)
     tasks = scoped(ScheduledTask.objects.all(), member, scope, OPERATIONS_READ)
     tasks = scoped(tasks, member, scope, "schedule.read")
-    tasks = apply_area(tasks, filters, TASK_CENTER, TASK_QUADRANT).filter(
-        due_date__gte=filters.date_from, due_date__lte=filters.date_to
-    )
+    if filters.center is not None:
+        tasks = tasks.filter(
+            Q(**{TASK_CENTER: filters.center})
+            | Q(release_point__quadrant__center_id=filters.center)
+        )
+    if filters.quadrant is not None:
+        tasks = tasks.filter(
+            Q(**{TASK_QUADRANT: filters.quadrant}) | Q(release_point__quadrant_id=filters.quadrant)
+        )
+    tasks = tasks.filter(due_date__gte=filters.date_from, due_date__lte=filters.date_to)
     return tasks_with_completion(tasks, member.organization)
 
 

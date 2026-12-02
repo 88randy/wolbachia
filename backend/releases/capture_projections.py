@@ -41,12 +41,12 @@ def _capture_tasks(ctx: ProducerContext, permit: Permit, start: date) -> list[di
             organization=ctx.organization,
             permit_version__permit=permit,
             task__action="release",
-            task__point__block__quadrant_id=permit.quadrant_id,
+            task__release_point__quadrant_id=permit.quadrant_id,
             task__due_date__gte=start,
             created_at__lte=ctx.now,
             task__created_at__lte=ctx.now,
         )
-        .select_related("task", "permit_version")
+        .select_related("task__release_point", "task__release_point_version", "permit_version")
         .prefetch_related(
             Prefetch(
                 "task__ownerships",
@@ -75,7 +75,9 @@ def _capture_tasks(ctx: ProducerContext, permit: Permit, start: date) -> list[di
         tasks.append(
             {
                 "id": str(plan.task_id),
-                "point_id": str(plan.task.point_id),
+                "release_point_id": str(plan.task.release_point_id),
+                "release_point_code": plan.task.release_point.code,
+                "location": plan.task.release_point_version.location,
                 "permit_id": str(permit.pk),
                 "permit_version_id": str(plan.permit_version_id),
                 "courier_id": str(owner.courier_id),

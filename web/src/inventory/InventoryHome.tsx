@@ -6,7 +6,7 @@ import { InventoryCommandBar } from "./hub/InventoryCommandBar";
 import { useHomeInbox, useHomeStages } from "./hub/use-home-model";
 import { useInventoryHome } from "./hub/use-inventory-home";
 
-/** Inventory home (#445) on the area-home template: command bar, material flow strip, pending inbox. */
+/** Inventory home (issue 445) on the area-home template: command bar, material flow strip, pending inbox. */
 export function InventoryHome() {
   const { t } = useTranslation();
   const data = useInventoryHome();

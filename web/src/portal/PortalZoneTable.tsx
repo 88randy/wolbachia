@@ -37,12 +37,20 @@ export function PortalZoneTable({ zones }: { zones: readonly Zone[] }) {
               <TableRow key={zone.code}>
                 <TableCell>{zone.code}</TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {format.number(zone.releases)}
+                  {zone.suppressed
+                    ? t("portal.state.suppressed")
+                    : zone.releases === null
+                      ? t("portal.card.noData")
+                      : format.number(zone.releases)}
                 </TableCell>
                 <TableCell>
                   <span className="inline-flex items-center gap-2">
                     <LevelSwatch level={level} />
-                    {t(`portal.map.level.${level}`)}
+                    {t(
+                      level === "suppressed"
+                        ? "portal.state.suppressed"
+                        : `portal.map.level.${level}`,
+                    )}
                   </span>
                 </TableCell>
               </TableRow>

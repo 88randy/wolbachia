@@ -18,7 +18,7 @@ function tasksToPoints(tasks: readonly CachedTask[]) {
   const placeIds = new Set<string>();
   const ovitraps = new Map<string, { id: string; point: Point }>();
   for (const { task } of tasks) {
-    if (!hasCoordinates(task)) continue;
+    if (task.action === "release" || !hasCoordinates(task)) continue;
     const point = { id: task.point_id, code: task.point_code, lat: task.lat, lng: task.lng };
     points.set(point.id, point);
     if (task.action === "place") placeIds.add(point.id);
@@ -43,8 +43,8 @@ function assignmentOf(cache: DayCache, version: string, organization: Organizati
 }
 
 /**
- * The capture's assignment is the same set of tasks the route shows (the downloaded day bundle),
- * so a point on the route is always a point the courier can capture. Null while there is no day
+ * The capture's assignment is the ovitrap work the route shows (the downloaded day bundle).
+ * Release points belong only to release capture. Null while there is no day
  * or no organization on the phone: the capture then says so instead of listing nothing.
  */
 export function createDayAssignments({ bundle, auth }: Dependencies) {

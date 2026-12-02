@@ -1075,17 +1075,7 @@
       "count": 1
     }
   },
-  "web/src/portal/PortalHome.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "web/src/portal/PortalLayout.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/portal/PortalMapLegend.tsx": {
     "no-restricted-syntax": {
       "count": 1
     }

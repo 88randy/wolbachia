@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from django.http import Http404
 
 from geography.geometry import contains_point
-from geography.models import PointVersion, SamplingPoint
+from geography.models import ReleasePoint, ReleasePointVersion
 from organizations.models import Membership
 from organizations.services import effective_scope
 from people.transactions import people_transaction
@@ -42,17 +42,21 @@ def schedule_release(
         if permit is None:
             raise Http404
         authorized_quadrant(actor, permit.quadrant_id, PERMIT_MANAGE)
-        point, courier, version = _planning_inputs(actor, permit, values)
+        release_point, point_version, courier, version = _planning_inputs(actor, permit, values)
         if permit_revision(permit) != values["expected_revision"]:
             raise ReleaseConflictError("permit_revision_conflict")
         if permit_blockers(permit):
             raise ReleaseConflictError("release_schedule_blocked")
         task, created = ScheduledTask.objects.get_or_create(
             organization=actor.organization,
-            point=point,
+            release_point=release_point,
             action="release",
             due_date=values["due_date"],
-            defaults={"created_by": actor.user, "rule_version_ids": {}},
+            defaults={
+                "created_by": actor.user,
+                "rule_version_ids": {},
+                "release_point_version": point_version,
+            },
         )
         if created:
             ReleaseSchedule.objects.create(
@@ -84,6 +88,7 @@ def schedule_release(
                 raise ReleaseConflictError("release_schedule_conflict")
         return {
             "task_id": task.pk,
+            "release_point_id": release_point.pk,
             "permit_version_id": version.pk,
             "due_date": task.due_date,
             "courier_id": courier.user_id,
@@ -92,11 +97,11 @@ def schedule_release(
 
 def _planning_inputs(
     actor: UploadActor, permit: Permit, values: dict[str, Any]
-) -> tuple[Any, Any, Any]:
-    point = SamplingPoint.objects.filter(
+) -> tuple[ReleasePoint, ReleasePointVersion, Any, Any]:
+    release_point = ReleasePoint.objects.filter(
         organization=actor.organization,
-        pk=values["point_id"],
-        block__quadrant_id=permit.quadrant_id,
+        pk=values["release_point_id"],
+        quadrant_id=permit.quadrant_id,
     ).first()
     courier = (
         Membership.objects.filter(
@@ -109,7 +114,7 @@ def _planning_inputs(
         .first()
     )
     if (
-        point is None
+        release_point is None
         or courier is None
         or not all(
             effective_scope(courier).allows(
@@ -121,9 +126,13 @@ def _planning_inputs(
         raise Http404
     version = current_permit_version(permit)
     instant = datetime.combine(values["due_date"], time.min, ZoneInfo(actor.organization.timezone))
+    # [ASSUMPTION] A release point has no retirement; its version in force through the end of
+    # the due day is pinned, so a point created that same day can still be planned.
     location = (
-        PointVersion.objects.filter(
-            organization=actor.organization, point=point, effective_from__lte=instant
+        ReleasePointVersion.objects.filter(
+            organization=actor.organization,
+            point=release_point,
+            effective_from__lt=instant + timedelta(days=1),
         )
         .order_by("-effective_from", "-version")
         .first()
@@ -131,12 +140,11 @@ def _planning_inputs(
     if (
         version is None
         or location is None
-        or location.is_retired
         or not contains_point(version.geometry, location.location)
         or not (version.valid_from < instant + timedelta(days=1) and version.valid_to > instant)
     ):
         raise ReleaseConflictError("release_schedule_blocked")
-    return point, courier, version
+    return release_point, location, courier, version
 
 
 def _publish(actor: UploadActor, task: ScheduledTask, courier_id: UUID) -> None:

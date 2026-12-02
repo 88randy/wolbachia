@@ -38,6 +38,10 @@ descending. Receipts after cutoff preserve original rank; new arrivals appear on
 the next first-page poll. Tampering, expiration or a different scope/session
 identity yields 400 `validation_error`, field code `invalid_cursor`.
 
+## Operation notices (#444)
+
+Registered codes (kind `system`, params are UUIDs only, no prose): `shift.observed` and `shift.approved` `{shift_id, decision_id}` to the shift's courier; `shift.reply_received` `{shift_id, decision_id}` to the observing supervisor [ASSUMPTION]; `relocation.pending` `{proposal_id}` to members whose captured grants include `relocation.decide` over the proposal's quadrant; `relocation.decided` `{proposal_id}` to the proposing courier; `permit.suspended` `{permit_id}` to the recipients decision 171 already records; `device.not_uploading` `{device_id}` to members with `device.read`, produced by `notifications.tasks.notify_silent_devices` (beat, every 15 minutes) when `Device.last_seen_at` is older than the rule parameter `device_not_uploading_minutes` [ASSUMPTION: default 1440 = 24 h, 60..10080]; revoked devices and devices without a live session never notify. One notice per (code, source, recipient) through `OperationNotification` (device: per elapsed threshold window), so replays publish nothing. Notices about the recipient's own shift or proposal (`is_owner`) reach them whatever their center/quadrant scope; the others follow the usual scope. The phone feed carries them like field notices (needs a live device session). They ignore the `system` in-app preference [ASSUMPTION]: a returned shift must always arrive.
+
 ## Preferences and errors
 
 GET/PATCH return `{preferences:[{kind,in_app,email,required_in_app,required_email}]}`.

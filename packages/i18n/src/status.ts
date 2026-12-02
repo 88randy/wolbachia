@@ -21,6 +21,10 @@ export const STATUS_REGISTRY = {
     observed: { tone: "critical", labelKey: "shift.status.observed" },
     outdated: { tone: "warning", labelKey: "shift.status.outdated" },
   },
+  shiftCourier: {
+    awaiting_courier: { tone: "warning", labelKey: "shift.courierState.awaiting" },
+    reply_received: { tone: "info", labelKey: "shift.courierState.replied" },
+  },
   incident: {
     open: { tone: "info", labelKey: "incidents.state.open" },
     escalated: { tone: "critical", labelKey: "incidents.workspace.escalated" },

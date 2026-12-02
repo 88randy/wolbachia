@@ -16,6 +16,7 @@ from reviews.decision_models import (
     ReviewIncidentLink,
     ReviewSafetyDisposition,
     ShiftDecision,
+    ShiftObservationReply,
 )
 from reviews.source_models import (
     ReviewDependency,
@@ -32,6 +33,7 @@ __all__ = [
     "ReviewIncidentLink",
     "ReviewSafetyDisposition",
     "ShiftDecision",
+    "ShiftObservationReply",
     "ReviewDependency",
     "ReviewDependencyResolution",
     "ReviewParentClaim",

@@ -60,7 +60,7 @@ function outboundStages(data: InventoryHomeData, t: Translate): Stage[] {
       unit: t("hub.invHome.unitDeliveries"),
       link: { to: "/inventory/assignments" },
       sub: t("hub.invHome.couriersSub", { count: data.planned ?? 0 }),
-      // Returns to accept have no read model yet (#445): the badge says so instead of a number.
+      // Returns to accept have no read model yet (issue 445): the badge says so instead of a number.
       badge: { tone: "neutral", count: "—", label: t("hub.invHome.returnsUnavailable") },
     },
     {
@@ -108,7 +108,7 @@ function transferItem(transfer: Transfer, kind: "receive" | "dispatch", t: Trans
   };
 }
 
-/** The inbox rows: oldest first within each kind, no global urgency ranking (#445). */
+/** The inbox rows: oldest first within each kind, no global urgency ranking (issue 445). */
 export function useHomeInbox(data: InventoryHomeData): InboxItem[] {
   const { t } = useTranslation();
   const format = useFormatDateTime();

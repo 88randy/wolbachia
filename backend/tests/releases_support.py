@@ -7,7 +7,14 @@ from uuid import UUID, uuid4
 
 from django.utils import timezone
 
-from geography.models import Block, PointVersion, QuadrantVersion, SamplingPoint
+from geography.models import (
+    Block,
+    PointVersion,
+    QuadrantVersion,
+    ReleasePoint,
+    ReleasePointVersion,
+    SamplingPoint,
+)
 from inventory.allocations.commands import AssignmentWrite, ConfigurationWrite, IntentExecution
 from inventory.allocations.intents import execute_inventory_intent, prepare_inventory_intent
 from inventory.allocations.models import OriginReleaseLine, SupplyAssignment, SupplyReceiptLine
@@ -90,6 +97,7 @@ def release_setup(organization, make_member, monkeypatch, settings, tmp_path):
     require_training(people, course)
     certify(people, course)
     point = release_point(people, stock.actor)
+    planned_point = make_release_point(people.quadrant, stock.actor, "R116-RP")
     permit, version, device = regulatory_facts(stock, point)
     make_check_items(organization)
     opened = open_event(MotorcycleFactory(organization=organization, center=stock.center).code)
@@ -110,6 +118,7 @@ def release_setup(organization, make_member, monkeypatch, settings, tmp_path):
         center=stock.center,
         quadrant=people.quadrant,
         point=point,
+        release_point=planned_point,
         permit=permit,
         permit_version=version,
         device=device,
@@ -121,7 +130,7 @@ def release_setup(organization, make_member, monkeypatch, settings, tmp_path):
         stock.actor,
         permit.pk,
         {
-            "point_id": point.pk,
+            "release_point_id": planned_point.pk,
             "courier_id": people.phone.user.pk,
             "due_date": AT.astimezone(timezone.get_current_timezone()).date(),
             "expected_revision": 1,
@@ -159,6 +168,22 @@ def release_point(people, actor):
         effective_from=AT - timedelta(days=2),
     )
     return point
+
+
+def make_release_point(quadrant, actor, code, location=None):
+    """A planned release point with a version in force since before the planning day."""
+    release = ReleasePoint.objects.create(
+        organization=actor.organization, created_by=actor.user, quadrant=quadrant, code=code
+    )
+    ReleasePointVersion.objects.create(
+        organization=actor.organization,
+        created_by=actor.user,
+        point=release,
+        location=location or [-99.0, 19.0],
+        version=1,
+        effective_from=AT - timedelta(days=2),
+    )
+    return release
 
 
 def regulatory_facts(stock, point):
@@ -318,27 +343,13 @@ def accept_release(context, capture=None):
 
 
 def additional_release_task(context, code):
-    """A distinct real point/plan/owner lets another command share retained custody."""
-    point = SamplingPoint.objects.create(
-        organization=context.organization,
-        created_by=context.actor.user,
-        block=context.point.block,
-        code=code,
-    )
-    original = context.point.versions.get()
-    PointVersion.objects.create(
-        organization=context.organization,
-        created_by=context.actor.user,
-        point=point,
-        location=[-98.999, 19.0],
-        version=1,
-        effective_from=original.effective_from,
-    )
+    """A distinct real release point/plan/owner lets another command share retained custody."""
+    point = make_release_point(context.release_point.quadrant, context.actor, code, [-98.999, 19.0])
     return schedule_release(
         context.actor,
         context.permit.pk,
         {
-            "point_id": point.pk,
+            "release_point_id": point.pk,
             "courier_id": context.phone.user.pk,
             "due_date": context.task["due_date"],
             "expected_revision": 1,

@@ -51,16 +51,18 @@ export function PortalHome() {
                 <Icon className="size-6" />
               </span>
               <p className="m-0 text-sm font-semibold text-ink-2">{t(`portal.card.${code}`)}</p>
-              <p className="m-0 text-5xl leading-none font-bold tracking-tight text-navy tabular-nums">
-                {value === null || value === undefined
-                  ? t("portal.card.noData")
-                  : code === "egg_positivity"
-                    ? `${format.number(value)} %`
-                    : format.number(value)}
+              <p
+                className={`m-0 font-bold tracking-tight text-navy tabular-nums ${home.suppressed[code] ? "text-2xl" : "text-5xl leading-none"}`}
+              >
+                {home.suppressed[code]
+                  ? t("portal.state.suppressed")
+                  : value === null || value === undefined
+                    ? t("portal.card.noData")
+                    : code === "egg_positivity"
+                      ? `${format.number(value)} %`
+                      : format.number(value)}
               </p>
-              <p className="m-0 text-[13px] leading-5 text-ink-2">
-                {t(`portal.card.${code}.hint`)}
-              </p>
+              <p className="m-0 text-label text-ink-2">{t(`portal.card.${code}.hint`)}</p>
             </li>
           );
         })}

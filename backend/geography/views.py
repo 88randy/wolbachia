@@ -79,6 +79,11 @@ from geography.services import (
 )
 from organizations.models import Center, Membership
 from organizations.selectors import filter_by_effective_scope
+from scheduling.serializers import (
+    ClosureRemovalPlanRequestSerializer,
+    ClosureRemovalPlanResultSerializer,
+)
+from scheduling.services import ClosureRemovalPlan, plan_closure_removals
 from uploads.access import actor_from_request
 
 
@@ -162,6 +167,7 @@ class QuadrantViewSet(GeographyViewSet):
         "versions": QUADRANT_READ,
         "publish_version": QUADRANT_PUBLISH,
         "closure": QUADRANT_CLOSE,
+        "plan_removals": QUADRANT_CLOSE,
         "close": QUADRANT_CLOSE,
     }
 
@@ -187,6 +193,20 @@ class QuadrantViewSet(GeographyViewSet):
                 readiness(actor_from_request(request), self.get_object())
             ).data
         )
+
+    @extend_schema(
+        request=ClosureRemovalPlanRequestSerializer,
+        responses={201: ClosureRemovalPlanResultSerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="closure/plan-removals")
+    def plan_removals(self, request: Request, pk: str | None = None) -> Response:
+        quadrant = self.get_object()
+        payload = ClosureRemovalPlanRequestSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        tasks = plan_closure_removals(
+            self.membership, ClosureRemovalPlan(quadrant_id=quadrant.pk, **payload.validated_data)
+        )
+        return Response({"tasks": tasks}, status=201)
 
     @extend_schema(request=RevisionRequestSerializer, responses={201: QuadrantClosureSerializer})
     @action(detail=True, methods=["post"])

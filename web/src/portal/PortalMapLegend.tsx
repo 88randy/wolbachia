@@ -18,12 +18,12 @@ export function PortalMapLegend() {
   return (
     <ul
       aria-label={t("portal.map.legend")}
-      className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-[13px] text-ink"
+      className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-label text-ink"
     >
       {LEVELS.map((level) => (
         <li key={level} className="flex items-center gap-2">
           <LevelSwatch level={level} />
-          {t(`portal.map.level.${level}`)}
+          {t(level === "suppressed" ? "portal.state.suppressed" : `portal.map.level.${level}`)}
         </li>
       ))}
     </ul>

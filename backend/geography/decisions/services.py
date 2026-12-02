@@ -218,4 +218,7 @@ def _complete_decision(
     elif result.point_version is not None:
         emit_point_projection(result.point_version, emit)
     publish_proposal(decision.proposal, cause=decision)
+    from notifications.operations import notify_relocation_decided
+
+    notify_relocation_decided(decision.proposal)
     return RelocationDecisionResult(decision, result.point_version, origin, result.warnings)

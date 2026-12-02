@@ -16,6 +16,7 @@ import { ShiftTimeline } from "./ShiftTimeline";
 import { ShiftActions } from "./ShiftActions";
 import { ShiftBlockerNotices } from "./ShiftBlockerNotices";
 import { ShiftRoute } from "./ShiftRoute";
+import { ShiftWorkSummaryCard } from "./work-summary/ShiftWorkSummaryCard";
 
 interface RecordProps {
   shift: ShiftDetail;
@@ -43,6 +44,17 @@ export function ShiftRecord({ id, reference }: { id: string; reference: string }
   );
 }
 
+/** The validation state, plus whether the courier still owes an answer to an observation. */
+function ShiftStatus({ shift }: { shift: ShiftDetail }) {
+  const courier = shift.validation.courier_state;
+  return (
+    <>
+      <StatusBadge domain="shift" state={validationState(shift)} />
+      {courier !== null && <StatusBadge domain="shiftCourier" state={courier} />}
+    </>
+  );
+}
+
 function ShiftRecordView(props: RecordProps) {
   const { shift, readSequence, isReady, canValidate, isFetching, isError, refresh } = props;
   const { t } = useTranslation();
@@ -50,7 +62,7 @@ function ShiftRecordView(props: RecordProps) {
     <RecordPage
       code={shift.code}
       kind={t("shift.page.detail")}
-      status={<StatusBadge domain="shift" state={validationState(shift)} />}
+      status={<ShiftStatus shift={shift} />}
       actions={
         <>
           <Button variant="ghost" leadingIcon={<RefreshCw aria-hidden="true" />} onClick={refresh}>
@@ -76,6 +88,7 @@ function ShiftRecordView(props: RecordProps) {
       }
     >
       <ShiftRoute shiftId={shift.id} />
+      <ShiftWorkSummaryCard shiftId={shift.id} />
       <ShiftMotorcycleUses uses={shift.motorcycle_uses} />
     </RecordPage>
   );

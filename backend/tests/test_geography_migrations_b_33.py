@@ -53,13 +53,18 @@ def test_raw_bare_decision_cannot_commit_without_its_effect_and_publication(fiel
 def test_additive_upgrade_keeps_legacy_decision_unknown_audit_and_protects_new_provenance(field):  # noqa: F811 -- pytest injects the imported shared fixture by name
     from geography.decisions.models import NextDayTask
     from geography.decisions.services import RelocationDecisionRequest, decide_relocation
+    from notifications.models import OperationNotification
     from ovitraps.lifecycle.models import RelocationDecision
     from tests.factories import OrganizationFactory
 
     source = proposal(field)
+    pending_notice = OperationNotification.objects.values().get(
+        code="relocation.pending", source_key=str(source.pk)
+    )
     executor = MigrationExecutor(connection)
     leaves = executor.loader.graph.leaf_nodes()
-    previous = [("geography", "0002_insert_only_guards"), ("ovitraps", "0004_removal_resolution")]
+    # Rewind the provenance fields without reversing unrelated, retained notification history.
+    previous = [("ovitraps", "0004_removal_resolution")]
     head_state = None
     try:
         legacy_state = executor.migrate(previous)
@@ -81,6 +86,7 @@ def test_additive_upgrade_keeps_legacy_decision_unknown_audit_and_protects_new_p
         assert retained.created_at == legacy.created_at
         assert retained.event_id == source.event_id
         assert not NextDayTask.objects.exists()
+        assert OperationNotification.objects.values().get(pk=pending_notice["id"]) == pending_notice
         from ovitraps.lifecycle.models import RelocationProposal
         from tests.ovitrap_support import ingest
 
@@ -89,6 +95,9 @@ def test_additive_upgrade_keeps_legacy_decision_unknown_audit_and_protects_new_p
         current = RelocationProposal.objects.get(event_id=sent.id)
         result = decide_relocation(
             field.actor, current.pk, RelocationDecisionRequest("rejected", REASON, 0)
+        )
+        decided_notice = OperationNotification.objects.values().get(
+            code="relocation.decided", source_key=str(current.pk)
         )
         with (
             pytest.raises(DatabaseError, match="real decision and task provenance"),
@@ -123,6 +132,7 @@ def test_additive_upgrade_keeps_legacy_decision_unknown_audit_and_protects_new_p
             executor.migrate(previous)
         assert set(executor.recorder.applied_migrations()) == applied
         assert NextDayTask.objects.filter(pk=result.next_day_task.pk).exists()
+        assert OperationNotification.objects.values().get(pk=decided_notice["id"]) == decided_notice
     finally:
         executor = MigrationExecutor(connection)
         plan = executor.migration_plan(leaves)

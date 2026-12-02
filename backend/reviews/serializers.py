@@ -19,6 +19,7 @@ from reviews.models import (
     ReviewKind,
     ReviewSafetyDisposition,
     ShiftDecision,
+    ShiftObservationReply,
 )
 
 
@@ -177,7 +178,29 @@ class ReviewDecisionSerializer(OrgScopedModelSerializer):
         return None if link is None else link.incident.code
 
 
+class ShiftObservationReplySerializer(OrgScopedModelSerializer):
+    """The courier's answer: a note and/or evidence upload ids (never user-facing text)."""
+
+    evidence_ids = serializers.ListField(child=serializers.UUIDField(), read_only=True)
+
+    class Meta:
+        model = ShiftObservationReply
+        fields = [
+            "id",
+            "decision",
+            "event",
+            "note",
+            "evidence_ids",
+            "device_time",
+            "server_received_at",
+            "created_by",
+        ]
+        read_only_fields = fields
+
+
 class ShiftDecisionSerializer(OrgScopedModelSerializer):
+    replies = ShiftObservationReplySerializer(many=True, read_only=True)
+
     class Meta:
         model = ShiftDecision
         fields = [
@@ -190,6 +213,7 @@ class ShiftDecisionSerializer(OrgScopedModelSerializer):
             "reason",
             "validation_fingerprint",
             "subjects",
+            "replies",
             "created_by",
             "created_at",
         ]

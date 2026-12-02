@@ -192,7 +192,7 @@ void test("camera fits delayed tasks once and explicit repeated locate requests 
   ]);
   // "Next point" eases to the point (animated, never a jump) at street zoom, once per request.
   commands.length = 0;
-  const target = { center: [-89.65, 21.05] as LngLatPair, nonce: 1, topReserve: 0 };
+  const target = { center: [-89.65, 21.05] as LngLatPair, nonce: 1, shiftDown: 0 };
   draw(dayInitialViewFor([point()], []), true, { focus: target });
   assert.deepEqual(plain(commands), [
     ["locate", { center: [-89.65, 21.05], zoom: 15, duration: 400 }],

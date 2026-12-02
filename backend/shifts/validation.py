@@ -20,6 +20,7 @@ from reviews.safety import has_pending_severe
 from reviews.scope import unresolved_scope_allows, vector_allows
 from reviews.subject_batches import source_subject_facts
 from reviews.transactions import review_transaction
+from shifts.codes import SHIFT_OBSERVATION_REPLY_EVENT_TYPE
 from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 from shifts.permissions import SHIFT_VALIDATE
 from shifts.selectors import shift_motorcycle_use_ids, shift_motorcycles
@@ -35,13 +36,14 @@ class ShiftDecisionRequest:
 
 
 def shift_sources(shift: Shift) -> QuerySet[FieldEvent]:
-    """The work events of the shift. Courier track segments (#370) are observations, not work:
-    they neither scope, block nor change the fingerprint of a shift decision."""
+    """The work events of the shift. Courier track segments (#370) and observation replies (#444)
+    are observations, not work: they neither scope, block nor change the fingerprint of a shift
+    decision."""
     return (
         FieldEvent.objects.filter(
             organization=shift.organization, created_by=shift.courier, shift_id=shift.pk
         )
-        .exclude(type=TRACK_SEGMENT_EVENT_TYPE)
+        .exclude(type__in=(TRACK_SEGMENT_EVENT_TYPE, SHIFT_OBSERVATION_REPLY_EVENT_TYPE))
         .order_by("pk")
     )
 
@@ -219,6 +221,7 @@ def readable_shifts(
 def decide_shift(
     actor: UploadActor, shift_id: UUID, request: ShiftDecisionRequest
 ) -> ShiftDecision:
+    from notifications.operations import notify_shift_decision
     from reviews.history import publish_shift_decision
 
     reason = validate_void_reason(request.reason, "reason")
@@ -273,15 +276,21 @@ def decide_shift(
             subjects=shift_subjects(shift)[0],
         )
         publish_shift_decision(decision)
+        notify_shift_decision(decision)
     return decision
 
 
 def validation_projection(shift: Shift) -> dict[str, Any]:
     latest = shift.decisions.order_by("-revision").first()
+    courier_state = None
+    if latest is not None and latest.kind == "observe":
+        replied = latest.replies.exists()
+        courier_state = "reply_received" if replied else "awaiting_courier"
     return {
         "revision": 0 if latest is None else latest.revision,
         "latest_decision": None if latest is None else str(latest.pk),
         "kind": None if latest is None else latest.kind,
+        "courier_state": courier_state,
         "approval_current": latest is not None
         and latest.kind == "approve"
         and latest.validation_fingerprint == validation_fingerprint(shift),

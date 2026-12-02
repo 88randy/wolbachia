@@ -62,7 +62,7 @@ def test_other_couriers_release_planning_and_reassignment_preserve_cursor(
         context.actor,
         context.permit.pk,
         {
-            "point_id": context.point.pk,
+            "release_point_id": context.release_point.pk,
             "courier_id": couriers[0].pk,
             "due_date": context.task["due_date"] + timedelta(days=1),
             "expected_revision": 1,
