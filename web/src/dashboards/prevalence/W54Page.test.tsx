@@ -80,7 +80,7 @@ async function openDashboard(
 
 test("W54 shows server Wilson, valid cohort, exclusions and the identical keyboard table", async () => {
   const { api } = await openDashboard({ figure: metric({ partial: true }) });
-  const summary = await screen.findByRole("region", { name: "Valid sample summary" });
+  const summary = await screen.findByRole("list", { name: "Valid sample summary" });
   expect(summary.textContent).toContain("50 %");
   expect(summary.textContent).toContain("23.7–76.3 %");
   expect(summary.textContent).toContain("80 %");
@@ -89,12 +89,16 @@ test("W54 shows server Wilson, valid cohort, exclusions and the identical keyboa
   expect(table.textContent).not.toContain("2026-W45");
   expect(table.textContent).toContain("23.7–76.3 %");
   expect(within(table).getByText("Partial week")).toBeDefined();
-  expect(within(table).getByRole("link", { name: "5" }).getAttribute("href")).toContain(
-    "cohort_status=positive",
-  );
-  expect(within(table).getAllByRole("link", { name: "10" })[0]?.getAttribute("href")).toContain(
-    "date_from=2026-11-02",
-  );
+  expect(
+    within(table)
+      .getByRole("link", { name: /^5: open the list/ })
+      .getAttribute("href"),
+  ).toContain("cohort_status=positive");
+  expect(
+    within(table)
+      .getAllByRole("link", { name: /^10: open the list/ })[0]
+      ?.getAttribute("href"),
+  ).toContain("date_from=2026-11-02");
   expect(screen.getByRole("link", { name: /Invalid.*1/ }).getAttribute("href")).toContain(
     "cohort_status=invalid",
   );
@@ -112,7 +116,7 @@ test("measured zero retains its Wilson interval and stays distinct from no valid
       confidence_interval: { method: "wilson", level: 0.95, lower: 0, upper: 27.8 },
     }),
   });
-  const summary = await screen.findByRole("region", { name: "Valid sample summary" });
+  const summary = await screen.findByRole("list", { name: "Valid sample summary" });
   expect(summary.textContent).toContain("0 %");
   expect(summary.textContent).toContain("0–27.8 %");
   expect(
@@ -131,7 +135,7 @@ test("denominator zero shows an unavailable value with its reason rather than a 
       confidence_interval: { method: "wilson", level: 0.95, lower: null, upper: null },
     }),
   });
-  const summary = await screen.findByRole("region", { name: "Valid sample summary" });
+  const summary = await screen.findByRole("list", { name: "Valid sample summary" });
   expect(summary.textContent).toContain("—");
   expect(
     within(summary).getByText(
@@ -154,14 +158,14 @@ test("an unknown reason code still explains the unavailable value", async () => 
       confidence_interval: { method: "wilson", level: 0.95, lower: null, upper: null },
     }),
   });
-  const summary = await screen.findByRole("region", { name: "Valid sample summary" });
+  const summary = await screen.findByRole("list", { name: "Valid sample summary" });
   expect(within(summary).getByText(/No value available/)).toBeDefined();
   expect(within(summary).queryByText(/No valid tested samples/)).toBeNull();
 });
 
 test("the informational target is plain text, never a link to a cohort", async () => {
   await openDashboard();
-  const summary = await screen.findByRole("region", { name: "Valid sample summary" });
+  const summary = await screen.findByRole("list", { name: "Valid sample summary" });
   expect(within(summary).getByText("80 %")).toBeDefined();
   expect(within(summary).queryByRole("link", { name: "80 %" })).toBeNull();
 });
@@ -187,13 +191,13 @@ test("the week label is localized from the API label and area chips name their d
 
 test("Clear filters appears only when a filter differs from the default", async () => {
   await openDashboard();
-  await screen.findByRole("region", { name: "Valid sample summary" });
+  await screen.findByRole("list", { name: "Valid sample summary" });
   expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
 });
 
 test("Clear filters is offered once a non-default period is chosen", async () => {
   await openDashboard({ path: "/dashboards/prevalence?period=4w" });
-  await screen.findByRole("region", { name: "Valid sample summary" });
+  await screen.findByRole("list", { name: "Valid sample summary" });
   expect(screen.getByRole("button", { name: "Clear filters" })).toBeDefined();
 });
 
@@ -209,7 +213,7 @@ test.each([{ permissions: ["sample.read"] }, { permissions: ["analytics.wolbachi
 test("an unavailable area filter shows the same error without exposing figures", async () => {
   await openDashboard({ status: 404, path: "/dashboards/prevalence?quadrant=foreign" });
   await screen.findByText("We could not load this dashboard.");
-  expect(screen.queryByRole("region", { name: "Valid sample summary" })).toBeNull();
+  expect(screen.queryByRole("list", { name: "Valid sample summary" })).toBeNull();
 });
 
 test("the chart preserves API week labels, Wilson bounds, n and null gaps without sampling", () => {
@@ -242,7 +246,7 @@ test("the chart preserves API week labels, Wilson bounds, n and null gaps withou
 
 test("scope changes clear old prevalence while the new scoped response is held", async () => {
   const { api, app } = await openDashboard();
-  await screen.findByRole("region", { name: "Valid sample summary" });
+  await screen.findByRole("list", { name: "Valid sample summary" });
   let release!: (response: Response) => void;
   const response = new Promise<Response>((resolve) => {
     release = resolve;
@@ -261,7 +265,7 @@ test("scope changes clear old prevalence while the new scoped response is held",
     await app.queryClient.refetchQueries({ queryKey: ["me"] });
   });
   await waitFor(() => {
-    expect(screen.queryByRole("region", { name: "Valid sample summary" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Valid sample summary" })).toBeNull();
   });
   await act(async () => {
     release(

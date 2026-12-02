@@ -17,6 +17,7 @@ export function CountHistory({ scope, draftKey }: { scope: LabScope; draftKey: s
     <>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("lab.history.title")}
         columns={columns}
         getRowId={(count) => count.id}

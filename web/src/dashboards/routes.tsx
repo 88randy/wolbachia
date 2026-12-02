@@ -1,4 +1,4 @@
-import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import type { RouteComponent } from "@tanstack/react-router";
 import type { MessageKey } from "@wolbachia/i18n";
 import "../router/crumb";
@@ -115,7 +115,17 @@ export const dashboardsRoutes = [
     "analytics.dashboards.prevalence.title",
   ),
   prevalenceRoute("/dashboards/prevalence", W54Page, "analytics.dashboards.prevalence.title"),
-  prevalenceRoute("/samples", W54SamplesPage, "analytics.w54.samplesTitle"),
+  prevalenceRoute("/dashboards/prevalence/samples", W54SamplesPage, "analytics.w54.samplesTitle"),
+  // Old bookmarks: the sample cohort moved under its dashboard; the query string is kept.
+  createRoute({
+    getParentRoute: () => authenticatedRoute,
+    path: "/samples",
+    validateSearch: tableSearchSchema,
+    beforeLoad: ({ search }) => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- router redirects are thrown by design.
+      throw redirect({ to: "/dashboards/prevalence/samples", search, replace: true });
+    },
+  }),
   createRoute({
     getParentRoute: () => authenticatedRoute,
     path: "/dashboards/comparison",

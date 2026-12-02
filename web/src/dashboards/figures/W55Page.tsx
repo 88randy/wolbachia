@@ -1,41 +1,35 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { DashboardMeta } from "@/components/kit/DashboardMeta";
+import { DashboardPage } from "@/components/kit/DashboardPage";
 import { useApiClient } from "../../api/ApiClientProvider";
-import { PageFrame } from "../../components/templates/PageFrame";
-import { PageHeader } from "../../components/templates/PageHeader";
-import { useFormatDateTime } from "../../format/use-format-date-time";
 import { useSessionIdentity } from "../../session/use-session-identity";
-import { useDocumentTitle } from "../../shell/use-document-title";
 import { W54FilterBar } from "../prevalence/W54FilterBar";
 import { operationsOptions } from "./figure-query";
 import { FIGURE_FILTER_OPTIONS, useFigureFilters } from "./use-figure-filters";
+import { W55Missing } from "./W55Missing";
 import { W55Results } from "./W55Results";
 
-/** W55: operations figures with their denominators, reasons and source lists. */
+/** W55: operations figures with their denominators, reasons and source lists (no series yet). */
 export function W55Page() {
   const { t } = useTranslation();
   const client = useApiClient();
   const identity = useSessionIdentity();
-  const format = useFormatDateTime();
   const { filters, change, today } = useFigureFilters("/dashboards/operations");
   const query = useQuery(operationsOptions(client, identity, { filters, today }));
-  const title = t("analytics.dashboards.operations.title");
-  useDocumentTitle(title);
+  const partial = Object.values(query.data?.figures ?? {}).some((figure) => figure.partial);
   return (
-    <PageFrame>
-      <PageHeader
-        title={title}
-        description={t("analytics.dashboards.operations.description")}
-        actions={
-          query.data ? (
-            <span className="text-xs text-ink-2">
-              {t("analytics.cutoff", { date: format(query.data.cutoff) })}
-            </span>
-          ) : undefined
-        }
-      />
-      <W54FilterBar filters={filters} change={change} options={FIGURE_FILTER_OPTIONS} />
+    <DashboardPage
+      title={t("analytics.dashboards.operations.title")}
+      description={t("analytics.dashboards.operations.description")}
+      meta={
+        <DashboardMeta cutoff={query.data?.cutoff} note={partial && t("figures.state.partial")}>
+          <W55Missing figures={query.data?.figures} />
+        </DashboardMeta>
+      }
+      filters={<W54FilterBar filters={filters} change={change} options={FIGURE_FILTER_OPTIONS} />}
+    >
       <W55Results query={query} />
-    </PageFrame>
+    </DashboardPage>
   );
 }

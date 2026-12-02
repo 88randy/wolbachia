@@ -11,18 +11,16 @@ type SourceFilters = Omit<Schemas["PrevalenceLinks"], "cohort_status"> & {
 export function W54FigureLink({
   filters,
   children,
+  className = "text-action underline underline-offset-2 hover:text-action-strong",
 }: {
   /** `null`: nothing to list behind it (an unavailable value), so it stays plain text. */
   filters: SourceFilters | null;
   children: ReactNode;
+  className?: string;
 }) {
   if (filters === null) return children;
   return (
-    <Link
-      to="/samples"
-      search={{ ...filters }}
-      className="text-action underline underline-offset-2 hover:text-action-strong"
-    >
+    <Link to="/dashboards/prevalence/samples" search={{ ...filters }} className={className}>
       {children}
     </Link>
   );

@@ -25,6 +25,8 @@ export interface FilterBarProps {
   quickCounts?: Readonly<Record<string, number>>;
   /** Screen-owned pickers (lookups with their own data) shown inside "Filtros". */
   extraFilters?: ReactNode;
+  /** Controls that lead the row, before the search (a scan field, view tabs owned by the screen). */
+  start?: ReactNode;
 }
 
 /** More tabs than this do not fit beside the search: they take their own row under it. */
@@ -60,6 +62,7 @@ export function FilterBar(props: FilterBarProps) {
     <section className="flex min-w-0 flex-col gap-2" aria-label={t(labelKey)}>
       <IgnoredNotice names={controller.ignored} onDismiss={controller.dropIgnored} />
       <div className="flex min-w-0 flex-wrap items-center gap-3">
+        {props.start}
         {layout.search && (
           <FilterSearch
             filter={layout.search}

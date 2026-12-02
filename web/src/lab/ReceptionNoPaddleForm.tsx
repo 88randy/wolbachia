@@ -3,13 +3,12 @@ import { TextField } from "../forms/TextField";
 import { Button } from "../ui/Button";
 import type { ReceptionActions } from "./use-reception-command";
 import { useNoPaddleReception } from "./use-no-paddle-reception";
-import styles from "./reception.module.css";
 
 export function ReceptionNoPaddleForm({ actions }: { actions: ReceptionActions }) {
   const { t } = useTranslation();
   const form = useNoPaddleReception(actions);
   return (
-    <form className={styles.scanForm} onSubmit={form.submit}>
+    <form className="flex flex-col gap-3" onSubmit={form.submit}>
       <TextField
         id="no-paddle-reading"
         label={t("labReception.scan.readingId")}
@@ -21,6 +20,7 @@ export function ReceptionNoPaddleForm({ actions }: { actions: ReceptionActions }
       />
       <Button
         type="submit"
+        className="self-end"
         loading={actions.isBusy}
         aria-disabled={!form.isValid || actions.isReviewRequired}
       >

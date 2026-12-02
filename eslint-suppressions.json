@@ -533,16 +533,6 @@
       "count": 1
     }
   },
-  "web/src/dashboards/ChartDataTable.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "web/src/dashboards/comparison/ComparisonPage.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "web/src/data-table/DataTableRow.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -808,25 +798,6 @@
       "count": 1
     }
   },
-  "web/src/lab/pcr/LabDialog.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/lab/pcr/PcrDetailPage.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 8
-    },
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "web/src/lab/pcr/PcrDialogs.tsx": {
     "max-lines": {
       "count": 1
@@ -836,49 +807,6 @@
     },
     "no-restricted-syntax": {
       "count": 3
-    }
-  },
-  "web/src/lab/pcr/PcrFields.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/lab/pcr/PcrLabsPage.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/lab/pcr/PcrListPage.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "web/src/lab/pcr/PcrNewPage.tsx": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "web/src/lab/pcr/PcrResultsPage.tsx": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 6
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "web/src/lab/pcr/use-pcr-command.ts": {

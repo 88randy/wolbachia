@@ -1,11 +1,21 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { renderWithI18n } from "../test/render-with-i18n";
-import { PortalWeekTable } from "./PortalWeekTable";
-import { PortalZoneTable } from "./PortalZoneTable";
+import { ChartDataTable } from "@/components/kit/ChartDataTable";
+import type { WeekRow, Zone } from "./portal-data";
+import { usePortalWeekTable, usePortalZoneTable } from "./use-portal-tables";
 import { readHome, readMap, readTrends } from "./portal-data";
 import { levelOf } from "./zone-levels";
 import { weeksCsv } from "./weeks-csv";
+
+function Tables({ weeks, zones }: { weeks: readonly WeekRow[]; zones: readonly Zone[] }) {
+  return (
+    <>
+      <ChartDataTable title="weeks" defaultOpen {...usePortalWeekTable(weeks)} />
+      <ChartDataTable title="zones" defaultOpen {...usePortalZoneTable(zones)} />
+    </>
+  );
+}
 
 const geometry = {
   type: "Polygon",
@@ -62,12 +72,7 @@ describe("public figures preserve disclosure suppression", () => {
     const { zones } = readMap({
       areas: [{ area_code: "Q1", releases: null, suppressed: true, geometry }],
     });
-    await renderWithI18n(
-      <>
-        <PortalWeekTable weeks={weeks} />
-        <PortalZoneTable zones={zones} />
-      </>,
-    );
+    await renderWithI18n(<Tables weeks={weeks} zones={zones} />);
     expect(screen.getAllByText("Dato protegido").length).toBeGreaterThanOrEqual(3);
     expect(screen.queryByText("0")).toBeNull();
   });

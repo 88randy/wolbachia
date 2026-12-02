@@ -1,4 +1,6 @@
+import { NumberCell } from "@/components/kit/NumberCell";
 import { StatusBadge } from "@/components/kit/StatusBadge";
+import { INCLUDE_VOIDED_PARAM } from "../data-table/table-state";
 import styles from "./lab.module.css";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { useLanguage } from "../i18n/use-language";
@@ -39,14 +41,28 @@ function whoWhenColumns(format: ReturnType<typeof useFormatDateTime>): DataTable
       headerKey: "lab.history.time",
       cell: (count) => <time dateTime={count.created_at}>{format(count.created_at)}</time>,
     },
-    {
-      id: "ordinal",
-      headerKey: "lab.history.attempt",
-      align: "end",
-      cell: (count) => count.ordinal,
-    },
+    ORDINAL_COLUMN,
   ];
 }
+/** The attempt number opens every attempt of the same bag, voided ones included. */
+const ORDINAL_COLUMN: DataTableColumn<Count> = {
+  id: "ordinal",
+  headerKey: "lab.history.attempt",
+  align: "end",
+  cell: (count) =>
+    count.bag_code ? (
+      <NumberCell
+        value={count.ordinal}
+        link={{
+          to: "/lab/count-history",
+          search: { code: count.bag_code, [INCLUDE_VOIDED_PARAM]: "true" },
+        }}
+        filter={count.bag_code}
+      />
+    ) : (
+      count.ordinal
+    ),
+};
 export function useHistoryColumns(scope: LabScope, draftKey: string): DataTableColumn<Count>[] {
   const format = useFormatDateTime();
   const { language } = useLanguage();

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../src/i18n/use-language";
-import { KpiCell } from "../src/analytics/KpiCell";
+import { FigureRow } from "../src/components/kit/FigureRow";
+import { FigureTile } from "../src/components/kit/FigureTile";
 import styles from "./PreviewDashboard.module.css";
 interface PreviewWidgetMetricsProps {
   kind: "lab" | "field";
@@ -24,13 +25,15 @@ export function PreviewWidgetMetrics({ kind }: PreviewWidgetMetricsProps) {
   return (
     <>
       <div className={styles.innerMetric}>
-        <KpiCell
-          label={t(isLab ? "refresh.preview.received" : "refresh.preview.teams")}
-          value={number.format(isLab ? 697 : 16)}
-          delta={isLab ? 16 : 2}
-          deltaUnit=""
-          href={isLab ? "/lab" : "/operations"}
-        />
+        <FigureRow label={t(isLab ? "refresh.preview.received" : "refresh.preview.teams")}>
+          <FigureTile
+            label={t(isLab ? "refresh.preview.received" : "refresh.preview.teams")}
+            value={number.format(isLab ? 697 : 16)}
+            delta={
+              <span className="font-mono text-caption text-ink-2">{isLab ? "+16" : "+2"}</span>
+            }
+          />
+        </FigureRow>
       </div>
       <dl className={styles.metricList}>
         {stats.map(([label, value]) => (
