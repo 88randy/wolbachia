@@ -51,7 +51,7 @@ test("20 keyboard scans normalize framing, retain focus and never show a field e
     review: vi.fn(),
   };
   await renderWithI18n(<ReceptionScanner actions={actions} />, "en");
-  const scan = await screen.findByRole("textbox", { name: "Scan or type a bag code" });
+  const scan = await screen.findByRole("textbox", { name: "Scan or type a code" });
   for (let index = 1; index <= 20; index++) {
     fireEvent.change(scan, { target: { value: `  B-${String(index)}\t` } });
     const form = scan.closest("form");
@@ -97,7 +97,7 @@ test("an unadmitted scan keeps its code and command UUID until the live gate acc
     review: vi.fn(),
   };
   await renderWithI18n(<ReceptionScanner actions={actions} />, "en");
-  const scan = screen.getByRole("textbox", { name: "Scan or type a bag code" });
+  const scan = screen.getByRole("textbox", { name: "Scan or type a code" });
   fireEvent.change(scan, { target: { value: "B-030" } });
   const form = scan.closest("form");
   if (!form) throw new Error("Scanner form missing");
@@ -132,7 +132,7 @@ test("duplicate scans, unknown codes and no-reading incidents stay keyboard usab
   api.setRoute(`GET /api/v1/incidents/${ID}/`, () => Response.json(incident()));
   await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
   const user = userEvent.setup();
-  const scan = await screen.findByRole("textbox", { name: "Scan or type a bag code" });
+  const scan = await screen.findByRole("textbox", { name: "Scan or type a code" });
   await user.type(scan, "B-030{Enter}");
   await screen.findByText(/No additional receipt was created/);
   await user.type(scan, "FOREIGN{Enter}");
@@ -165,7 +165,7 @@ test("Enter-delimited scans remain serialized and pause on uncertainty until exp
   );
   await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
   const user = userEvent.setup();
-  const scan = await screen.findByRole("textbox", { name: "Scan or type a bag code" });
+  const scan = await screen.findByRole("textbox", { name: "Scan or type a code" });
   await user.type(scan, "B-030{Enter}");
   await user.type(scan, "B-031{Enter}");
   await user.type(scan, "B-032{Enter}draft");
@@ -216,7 +216,7 @@ test("an old-session response cannot overwrite a queued scan resumed after expli
   const app = await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
   await waitForReceptionReads();
   const user = userEvent.setup();
-  const scan = await screen.findByRole("textbox", { name: "Scan or type a bag code" });
+  const scan = await screen.findByRole("textbox", { name: "Scan or type a code" });
   await user.type(scan, "B-030{Enter}");
   await user.type(scan, "B-031{Enter}");
   const readsBefore = api.requests.filter((request) => request.method === "GET").length;
@@ -335,7 +335,7 @@ test("partial read errors leave scanning available and retry only the failed lis
   );
   await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
   await screen.findByRole("button", { name: "Try again" });
-  expect(screen.getByRole("textbox", { name: "Scan or type a bag code" })).toBeDefined();
+  expect(screen.getByRole("textbox", { name: "Scan or type a code" })).toBeDefined();
   api.setRoute("GET /api/v1/lab-receptions/", () => page([]));
   await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
   await screen.findByText("There are no records here yet");
@@ -345,7 +345,7 @@ test("partial read errors leave scanning available and retry only the failed lis
 test("deep links without bag.receive are denied before reception API reads", async () => {
   const api = receptionApi([]);
   await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
-  expect(screen.queryByRole("textbox", { name: "Scan or type a bag code" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "Scan or type a code" })).toBeNull();
   expect(api.requests.map((request) => request.path)).toEqual(["/api/v1/me/"]);
 });
 

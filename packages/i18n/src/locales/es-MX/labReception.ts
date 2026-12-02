@@ -6,7 +6,7 @@ export const labReception = {
   "labReception.page.subtitle": "Escanea cada bolsa y confirma su recepción en el laboratorio.",
   "labReception.page.scope":
     "Recepción de toda la organización. Usa el punto de muestreo y la semana epidemiológica para acotar las listas; el centro seleccionado no filtra esta vista.",
-  "labReception.scan.label": "Escanear o escribir código de bolsa",
+  "labReception.scan.label": "Escanear o escribir código",
   "labReception.scan.readingId": "Lectura",
   "labReception.scan.noPaddleHint":
     "Usa el identificador de una lectura que registró ausencia de papeleta. No puede entrar a la cola de conteo.",
