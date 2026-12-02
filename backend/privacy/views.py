@@ -195,6 +195,7 @@ class ExportViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
                 data["date_to"],
                 data.get("recipient_institution", ""),
                 include_voided=data["include_voided"],
+                purpose=data["purpose"],
             ),
         )
         name = f"{data['dataset']}_{data['date_from']}_{data['date_to']}"

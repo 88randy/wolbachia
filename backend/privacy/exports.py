@@ -1,7 +1,7 @@
 """Official exports (W57): CSV/XLSX of releases, readings and lab results.
 
 The personal-data column (`operator_rfc`) is filled only when a live, unrevoked data-transfer
-authorization covers the recipient and the row context; otherwise it is empty and the `note`
+authorization covers the recipient, purpose and exact row context; otherwise it is empty and the `note`
 column says so. Every export leaves one access-log entry.
 """
 
@@ -54,6 +54,7 @@ class ExportRequest:
     date_to: date
     recipient_institution: str = ""
     include_voided: bool = False
+    purpose: str = ""
 
 
 @dataclass(frozen=True)
@@ -216,9 +217,10 @@ def _membership(actor: UploadActor) -> Any:  # noqa: ANN401
 class _RfcResolver:
     """Prime outside locks; release cached values only after current grant/person revalidation."""
 
-    def __init__(self, actor: UploadActor, recipient: str) -> None:
+    def __init__(self, actor: UploadActor, recipient: str, purpose: str) -> None:
         self._actor = actor
         self._recipient = recipient.strip()
+        self._purpose = purpose
         self._grants: set[tuple[UUID, UUID | None]] = set()
         self._rfc: dict[UUID, tuple[UUID, str, str]] = {}
         self._identities: dict[UUID, tuple[UUID, str]] = {}
@@ -230,18 +232,19 @@ class _RfcResolver:
                 DataTransferAuthorization.objects.filter(
                     organization=self._actor.organization,
                     recipient_institution=self._recipient,
+                    purpose=self._purpose,
                     fields=["rfc"],
                     valid_from__lte=now,
                     valid_until__gt=now,
                     revocation__isnull=True,
                 ).values_list("center_id", "quadrant_id")
             )
-            if self._recipient
+            if self._recipient and self._purpose
             else set()
         )
 
     def _authorized(self, center: Any, quadrant: Any) -> bool:  # noqa: ANN401
-        return (center, None) in self._grants or (center, quadrant) in self._grants
+        return (center, quadrant) in self._grants
 
     def prime(self, rows: list[dict[str, Any]]) -> None:
         """Batch personnel reads and keep external KMS I/O outside the final SQL boundary."""
@@ -309,7 +312,7 @@ def build_export(
     raw = spec.rows(actor, request, None)
     if len(raw) > EXPORT_MAX_ROWS:
         raise FieldValidationError("date_to", "too_many_rows", {"max_rows": EXPORT_MAX_ROWS})
-    resolver = _RfcResolver(actor, request.recipient_institution)
+    resolver = _RfcResolver(actor, request.recipient_institution, request.purpose)
     resolver.prime(raw)
     identifiers = {row["id"] for row in raw}
     columns = (

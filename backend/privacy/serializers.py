@@ -139,6 +139,12 @@ class ExportQuerySerializer(serializers.Serializer[Any]):
     date_to = serializers.DateField()
     recipient_institution = serializers.CharField(max_length=200, required=False, allow_blank=True)
     include_voided = serializers.BooleanField(default=False)
+    purpose = serializers.ChoiceField(
+        choices=DataTransferAuthorization._meta.get_field("purpose").flatchoices,
+        required=False,
+        allow_blank=True,
+        default="",
+    )
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if attrs["date_to"] < attrs["date_from"]:

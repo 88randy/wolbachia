@@ -39,6 +39,13 @@ existing independent-QA disclosure receipts; permission, scope, visibility and
 current transfer eligibility are rechecked before delivery, without KMS under
 SQL locks. See [selection, file and disclosure details](official-exports.md).
 
+The #120 checklist adds optional `purpose` to the same GET query, from actual
+`DataTransferAuthorization.purpose` choices (currently `uieb_shipment`). Omitted
+or blank purpose leaves `operator_rfc` empty with `note=rfc_not_authorized`.
+Every prepared and delivered RFC requires a live exact recipient/purpose/field
+and center/quadrant authorization; null quadrant grants are not wildcards.
+Unregistered HTTP purposes return coded 400; internal mismatches fail closed.
+
 ## Operations and comparison figures (B-26, #122 partial delivery)
 
 `GET /api/v1/dashboards/operations/` requires `analytics.operations.read`.

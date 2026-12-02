@@ -218,7 +218,10 @@ def test_export_rechecks_changes_during_kms_without_decrypting_under_sql_locks(
     monkeypatch.setattr(kms, "decrypt", change_during_decrypt)
     client = export_client(exporter)
     response = client.get(
-        "/api/v1/export/", export_query("lab_results", recipient_institution="Synthetic recipient")
+        "/api/v1/export/",
+        export_query(
+            "lab_results", recipient_institution="Synthetic recipient", purpose="uieb_shipment"
+        ),
     )
     _header, rows = decoded_export(response)
 
@@ -255,5 +258,7 @@ def test_reading_void_during_kms_is_rechecked_before_export_publication(monkeypa
         return result
 
     monkeypatch.setattr(kms, "decrypt", void_during_decrypt)
-    query = export_query("readings", recipient_institution="Synthetic recipient")
+    query = export_query(
+        "readings", recipient_institution="Synthetic recipient", purpose="uieb_shipment"
+    )
     assert decoded_export(export_client(context.actor).get("/api/v1/export/", query))[1] == []

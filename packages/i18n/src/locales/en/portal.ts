@@ -10,7 +10,7 @@ export const portal: Record<keyof typeof esPortal, string> = {
     "This portal only shows totals. It never shows data about people or exact locations.",
   "portal.footer.source": "Data from {organization}.",
   "portal.cutoff": "Data as of {date}",
-  "portal.noCutoff": "No data published yet",
+  "portal.noCutoff": "Cutoff date unavailable",
   "portal.home.title": "How mosquito control is going in {organization}",
   "portal.home.lead":
     "We release Wolbachia mosquitoes to reduce dengue. Here is the progress in simple numbers.",

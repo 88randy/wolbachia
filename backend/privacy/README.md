@@ -44,6 +44,13 @@ are recorded as `LabNumericDisclosure(surface="result")` in the same transaction
 as `ExportLog`, so later recount permission cannot erase prior exposure. Only
 nonempty delivered RFC cells contribute to `rfc_rows_released`.
 
+The optional export `purpose` is drawn from the authorization model's choices
+(currently `uieb_shipment`). An omitted/blank or mismatched purpose leaves RFC
+empty with `rfc_not_authorized`; a matching purpose still requires the exact
+recipient, fields, live interval, no revocation and exact center/quadrant pair.
+A null grant quadrant is not a wildcard. Both preparation and final delivery
+recheck these facts. Unknown HTTP choice values return coded validation errors.
+
 Contract, two-phase boundary and criterion-to-test map:
 [`docs/official-exports.md`](../../docs/official-exports.md).
 

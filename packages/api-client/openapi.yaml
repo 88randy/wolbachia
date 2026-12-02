@@ -5867,6 +5867,20 @@ paths:
           * `csv` - csv
           * `xlsx` - xlsx
       - in: query
+        name: include_voided
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: purpose
+        schema:
+          enum:
+          - uieb_shipment
+          - ''
+          type: string
+          default: ''
+        description: '* `uieb_shipment` - uieb_shipment'
+      - in: query
         name: recipient_institution
         schema:
           type: string
@@ -7851,6 +7865,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedIncidentContextOptionList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/institution/{indicator}/:
+    get:
+      operationId: institution_retrieve
+      parameters:
+      - in: path
+        name: indicator
+        schema:
+          type: string
+          enum:
+          - coverage
+          - egg_positivity
+          - quadrants_covered
+          - readings_total
+          - releases_by_week
+          - releases_total
+        required: true
+      tags:
+      - institution
+      security:
+      - institutionBearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstitutionAggregate'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -14866,8 +14913,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: {}
+                $ref: '#/components/schemas/PortalHome'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -14895,8 +14941,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: {}
+                $ref: '#/components/schemas/PortalCoverage'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -14953,8 +14998,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: {}
+                $ref: '#/components/schemas/PortalReleases'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -29519,6 +29563,11 @@ components:
       - id
       - reason
       - reviewer
+    InstitutionAggregate:
+      oneOf:
+      - $ref: '#/components/schemas/PortalIndicators'
+      - $ref: '#/components/schemas/PortalReleases'
+      - $ref: '#/components/schemas/PortalCoverage'
     Intervention:
       type: object
       properties:
@@ -38589,6 +38638,137 @@ components:
       required:
       - point
       - spacing_warnings
+    PortalArea:
+      type: object
+      properties:
+        area_code:
+          type: string
+        geometry: {}
+        releases:
+          type: integer
+          nullable: true
+        suppressed:
+          type: boolean
+      required:
+      - area_code
+      - geometry
+      - releases
+      - suppressed
+    PortalCoverage:
+      type: object
+      properties:
+        cutoff:
+          type: string
+          format: date-time
+          nullable: true
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalArea'
+        suppression_policy_version:
+          type: string
+      required:
+      - areas
+      - cutoff
+      - suppression_policy_version
+    PortalHome:
+      type: object
+      properties:
+        organization:
+          $ref: '#/components/schemas/PortalOrganization'
+        enabled_indicators:
+          type: array
+          items:
+            type: string
+        indicators:
+          $ref: '#/components/schemas/PortalIndicators'
+        suppression_policy_version:
+          type: string
+      required:
+      - enabled_indicators
+      - indicators
+      - organization
+      - suppression_policy_version
+    PortalIndicators:
+      type: object
+      properties:
+        cutoff:
+          type: string
+          format: date-time
+          nullable: true
+        values:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+            nullable: true
+        suppressed:
+          type: object
+          additionalProperties:
+            type: boolean
+        suppression_policy_version:
+          type: string
+      required:
+      - cutoff
+      - suppressed
+      - suppression_policy_version
+      - values
+    PortalOrganization:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        logo_url:
+          type: string
+          nullable: true
+      required:
+      - logo_url
+      - name
+      - slug
+    PortalReleaseRow:
+      type: object
+      properties:
+        week_start:
+          type: string
+          format: date
+        area_code:
+          type: string
+        releases:
+          type: integer
+          nullable: true
+        quantity:
+          type: integer
+          nullable: true
+        suppressed:
+          type: boolean
+      required:
+      - area_code
+      - quantity
+      - releases
+      - suppressed
+      - week_start
+    PortalReleases:
+      type: object
+      properties:
+        cutoff:
+          type: string
+          format: date-time
+          nullable: true
+        unit:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalReleaseRow'
+        suppression_policy_version:
+          type: string
+      required:
+      - cutoff
+      - rows
+      - suppression_policy_version
+      - unit
     PortalSettings:
       type: object
       properties:
@@ -47980,3 +48160,8 @@ components:
       type: apiKey
       in: cookie
       name: sessionid
+    institutionBearerAuth:
+      type: http
+      scheme: bearer
+      description: 'W66 institution key: cq_live_<prefix>.<secret>. Never use a session
+        cookie.'

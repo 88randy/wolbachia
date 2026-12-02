@@ -12,7 +12,7 @@ export const portal = {
     "Este portal solo muestra totales. Nunca muestra datos de personas ni ubicaciones exactas.",
   "portal.footer.source": "Datos de {organization}.",
   "portal.cutoff": "Datos al {date}",
-  "portal.noCutoff": "Aún no hay datos publicados",
+  "portal.noCutoff": "Fecha de corte no disponible",
   "portal.home.title": "Así va el control del mosco en {organization}",
   "portal.home.lead":
     "Liberamos mosquitos con Wolbachia para reducir el dengue. Aquí ves el avance con cifras simples.",

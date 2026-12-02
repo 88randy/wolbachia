@@ -14,6 +14,7 @@ Query parameters:
 | `file_format` | `csv` (default) or `xlsx` |
 | `date_from`, `date_to` | Required inclusive organization-local dates |
 | `recipient_institution` | Optional exact transfer recipient; omitted/blank leaves RFC cells empty |
+| `purpose` | Optional authorization purpose (currently `uieb_shipment`); omitted/blank leaves RFC cells empty |
 | `include_voided` | Boolean, default false; affects readings and laboratory results |
 
 The existing 20,000-row ceiling applies after authorization, effective-source and
@@ -57,6 +58,13 @@ again. A revoked grant, changed protected value or value that was not prepared
 produces an empty RFC cell and `note=rfc_not_authorized`. Finalization never calls
 KMS. `rfc_rows_released` counts actual nonempty delivered RFC cells.
 
+RFC preparation and delivery require a grant for the same recipient, purpose,
+`rfc` field and exact center/quadrant pair, within its live unrevoked interval.
+A null quadrant authorizes only a null-quadrant context. A missing or internally
+mismatched purpose gives the existing blank cell and `rfc_not_authorized` note.
+The HTTP choice field derives from the authorization model, so an unregistered
+purpose is a coded 400 validation error; no additional purpose is invented.
+
 Exactly the returned laboratory count IDs are published through
 `publish_numeric_access_batch` with `NumericPublication("export.run", "result")`.
 Their durable `LabNumericDisclosure` facts and `ExportLog` commit together. Adding
@@ -79,3 +87,8 @@ Private RFC values and file bytes are never stored in either receipt.
 
 The fixture RFC is synthetic and protected with the existing `FakeKms`; no real
 personal data, network KMS, private artifacts or additional dependency is used.
+
+`backend/tests/test_official_export_purpose_120.py` protects optional/default
+purpose wiring, exact matching, omission/mismatch, revocation/expiry, absent
+protected values and null-versus-exact quadrant scope. The #121 KMS regressions
+also prove current grant revalidation at delivery with the explicit purpose.
