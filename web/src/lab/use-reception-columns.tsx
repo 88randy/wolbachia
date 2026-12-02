@@ -16,6 +16,23 @@ const BAG_COLUMN: DataTableColumn<ReceptionRow> = {
   headerKey: "labReception.table.bag",
   cell: (row) => <ReceptionBagCode row={row} />,
 };
+// Only these views have row actions (report missing, open the incident): no empty column.
+function actionsColumn({
+  view,
+  actions,
+  isReady,
+}: ReceptionColumns): DataTableColumn<ReceptionRow>[] {
+  if (view !== "expected" && view !== "discrepancies") return [];
+  return [
+    {
+      id: "actions",
+      headerKey: "labReception.table.actions",
+      cell: (row) => (
+        <ReceptionRowActions row={row} view={view} actions={actions} isReady={isReady} />
+      ),
+    },
+  ];
+}
 export function useReceptionColumns({
   view,
   actions,
@@ -34,12 +51,6 @@ export function useReceptionColumns({
       headerKey: "labReception.table.status",
       cell: (row) => <ReceptionRowStatus row={row} />,
     },
-    {
-      id: "actions",
-      headerKey: "labReception.table.actions",
-      cell: (row) => (
-        <ReceptionRowActions row={row} view={view} actions={actions} isReady={isReady} />
-      ),
-    },
+    ...actionsColumn({ view, actions, isReady }),
   ];
 }

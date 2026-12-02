@@ -1,3 +1,4 @@
+import { unitLabel } from "../unit-label";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import { FormSection } from "../../components/kit/FormSection";
@@ -46,8 +47,7 @@ function useChoices(lots: readonly Schemas["Lot"][]): LineChoice[] {
   return lots.map((lot) => ({
     value: lot.id,
     label: `${lot.supply_version.label} · ${lot.code}`,
-    unitText:
-      lot.supply_version.unit === "piece" ? t("transfers.new.unit.piece") : lot.supply_version.unit,
+    unitText: unitLabel(t, lot.supply_version.unit),
   }));
 }
 

@@ -48,6 +48,10 @@ const WRITE_OFF = {
 
 test("piece assignment sends one selected piece and retains it after a coded 409", async () => {
   const user = userEvent.setup();
+  let posted: () => void = () => undefined;
+  const wasPosted = new Promise<void>((resolve) => {
+    posted = resolve;
+  });
   const { api } = await openInventory({
     path: "/inventory/assignments/new?date=2026-11-03",
     me: allocationMe(["inventory.allocate"]),
@@ -67,7 +71,10 @@ test("piece assignment sends one selected piece and retains it after a coded 409
           { lot: LOT.id, piece_id: PIECE, quantity: "1", unit: "piece", unit_version_id: RECON_ID },
         ]),
       ),
-      "POST /api/v1/courier-assignments/": apiError(409, "inventory_state_conflict"),
+      "POST /api/v1/courier-assignments/": () => {
+        posted();
+        return apiError(409, "inventory_state_conflict");
+      },
     },
   });
   document.cookie = "csrftoken=test-csrf; path=/";
@@ -82,6 +89,7 @@ test("piece assignment sends one selected piece and retains it after a coded 409
   );
   await user.selectOptions(await screen.findByRole("combobox", { name: "Pieza" }), PIECE);
   await user.click(screen.getByRole("button", { name: "Guardar entrega" }));
+  await wasPosted;
   await screen.findByText(/Se actualizó la lectura/);
   expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(PIECE);
   expect(api.requests.find((request) => request.method === "POST")?.body).toMatchObject({
@@ -108,6 +116,11 @@ test.each([
       quantity: "1",
     };
     let saved = { ...initial, origin_id: INVENTORY_LOCATION, lines: [line] };
+    // Resolves once the server has applied the competing edit, so the refetch below never races it.
+    let remoteSaved: () => void = () => undefined;
+    const remoteWasSaved = new Promise<void>((resolve) => {
+      remoteSaved = resolve;
+    });
     const { api, app } = await openInventory({
       path: "/inventory/assignments/new?date=2026-11-03",
       me: allocationMe(["inventory.allocate"]),
@@ -135,6 +148,7 @@ test.each([
         ),
         [`PATCH /api/v1/courier-assignments/${RECON_ID}/`]: () => {
           saved = { ...saved, revision: 2, lines: [{ ...line, piece_id: remotePiece }] };
+          remoteSaved();
           return apiError(409, "inventory_state_conflict");
         },
       },
@@ -143,6 +157,7 @@ test.each([
     await user.selectOptions(await screen.findByRole("combobox", { name: "Repartidor" }), "Luis");
     await user.selectOptions(await screen.findByRole("combobox", { name: "Pieza" }), editedPiece);
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await remoteWasSaved;
     await act(async () => {
       await app.queryClient.refetchQueries({
         predicate: (query) => query.queryKey.includes("assignment"),

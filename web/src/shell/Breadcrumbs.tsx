@@ -1,4 +1,5 @@
 import { BreadcrumbItem } from "./BreadcrumbItem";
+import { useRememberSearch } from "./use-remember-search";
 import { useCompactViewport } from "../ui/use-compact-viewport";
 import { useMe } from "../session/use-me";
 import { AREAS } from "../router/areas";
@@ -14,6 +15,7 @@ export function Breadcrumbs() {
   const { t } = useTranslation();
   const isCompact = useCompactViewport();
   const pathname = useLocation().pathname;
+  useRememberSearch();
   const me = useMe();
   const area = AREAS.find((entry) => entry.path === `/${pathname.split("/")[1] ?? ""}`);
   const router = useRouter();

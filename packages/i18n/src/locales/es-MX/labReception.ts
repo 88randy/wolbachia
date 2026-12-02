@@ -6,7 +6,7 @@ export const labReception = {
   "labReception.page.subtitle": "Escanea cada bolsa y confirma su recepción en el laboratorio.",
   "labReception.page.scope":
     "Recepción de toda la organización. Usa el punto de muestreo y la semana epidemiológica para acotar las listas; el centro seleccionado no filtra esta vista.",
-  "labReception.scan.label": "Código de bolsa",
+  "labReception.scan.label": "Escanear o escribir código de bolsa",
   "labReception.scan.readingId": "Lectura",
   "labReception.scan.noPaddleHint":
     "Usa el identificador de una lectura que registró ausencia de papeleta. No puede entrar a la cola de conteo.",
@@ -56,7 +56,7 @@ export const labReception = {
     "Los totales son consultas independientes con los filtros indicados. No representan un cierre de entrega.",
   "labReception.filters.week": "Semana epidemiológica",
   "labReception.filters.point": "Punto de muestreo",
-  "labReception.filters.code": "Código exacto de bolsa",
+  "labReception.filters.code": "Buscar bolsa recibida",
   "labReception.filters.status": "Estado de laboratorio",
   "labReception.filters.kind": "Tipo de recepción",
   "labReception.action.markMissing": "Marcar faltante",
