@@ -5,7 +5,7 @@ import type { TrainingScope } from "./training-query";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { ErrorState } from "../../ui/ErrorState";
 import { InlineNotice } from "../../ui/InlineNotice";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { useMe } from "../../session/use-me";
 import { canPublishTraining } from "./training-input";
 import { TrainingPublish } from "./TrainingPublish";
@@ -28,7 +28,7 @@ export function TrainingCourse({ scope, code }: { scope: TrainingScope; code: st
   if (!course)
     return <InlineNotice tone="warning">{t("trainings.course.unavailable")}</InlineNotice>;
   return (
-    <Card title={course.name}>
+    <Section title={course.name}>
       <TrainingVersions scope={scope} course={course} />
       {canPublishTraining(me) && (
         <TrainingPublish
@@ -37,6 +37,6 @@ export function TrainingCourse({ scope, code }: { scope: TrainingScope; code: st
           isFresh={!query.isFetching && !query.isPlaceholderData}
         />
       )}
-    </Card>
+    </Section>
   );
 }

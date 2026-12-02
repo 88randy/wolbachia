@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { RubricVersions } from "./RubricVersions";
 import { RubricLookupForm } from "./RubricLookupForm";
 import { RubricLookupStatus } from "./RubricLookupStatus";
@@ -14,7 +14,7 @@ export function RubricLookup({ scope, onSelect }: Props) {
   const model = useRubricLookup(scope);
   const rubric = model.rubric;
   return (
-    <Card title={t("evaluations.rubric.title")}>
+    <Section title={t("evaluations.rubric.title")}>
       <RubricLookupForm scope={scope} model={model} />
       <RubricLookupStatus model={model} />
       {rubric && (
@@ -33,6 +33,6 @@ export function RubricLookup({ scope, onSelect }: Props) {
           />
         </>
       )}
-    </Card>
+    </Section>
   );
 }

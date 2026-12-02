@@ -125,4 +125,5 @@ export const users: Record<keyof typeof source, string> = {
   "users.error.sharedAccount":
     "This person also signs in to another organization or platform, so their password cannot be reset here.",
   "users.error.inactive": "The user is deactivated. Reactivate them first.",
+  "users.record.kind": "Person",
 };

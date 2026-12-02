@@ -69,7 +69,7 @@ describe("rule parameters list (W62)", () => {
     expect(await screen.findByText("new_rule_from_backend")).toBeDefined();
   });
 
-  test("the name and the value link to the page of the parameter by its key", async () => {
+  test("the name and the value link to the parameter by its key; the row opens its quick view", async () => {
     await open();
 
     const row = await screen.findByRole("row", { name: /Velocidad que bloquea la captura/ });
@@ -78,6 +78,8 @@ describe("rule parameters list (W62)", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/settings/rule-parameters/speed_lock_kmh",
       "/settings/rule-parameters/speed_lock_kmh",
+      // The row's quick view keeps the list address and adds `?peek=<key>`.
+      expect.stringContaining("peek=speed_lock_kmh"),
     ]);
   });
 

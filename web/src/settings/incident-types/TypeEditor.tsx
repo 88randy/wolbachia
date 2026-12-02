@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { useOnlineStatus } from "../../shell/use-online-status";
 import { useTypeForm } from "./use-type-form";
 import { TypeEditorForm } from "./TypeEditorForm";
@@ -21,7 +21,7 @@ export function TypeEditor(props: TypeEditorProps) {
     !isOwnerBlocked &&
     !controller.writer.needsReview;
   return (
-    <Card title={props.item?.label ?? t("incidentTypes.page.create")}>
+    <Section title={props.item?.label ?? t("incidentTypes.page.create")}>
       <TypeEditorForm
         {...props}
         controller={controller}
@@ -29,6 +29,6 @@ export function TypeEditor(props: TypeEditorProps) {
         isOwnerBlocked={isOwnerBlocked}
         isOnline={isOnline}
       />
-    </Card>
+    </Section>
   );
 }

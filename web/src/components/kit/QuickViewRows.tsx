@@ -8,6 +8,8 @@ const SKELETON_ROWS = 5;
 
 /** What the quick view shows for one row of the page. */
 export interface RowPeek {
+  /** The panel title when the `?peek=` value is not a human code (e.g. a user id). */
+  title?: ReactNode;
   status?: ReactNode;
   description?: ReactNode;
   /** Facts (`FactList`) and the latest activity. */
@@ -61,6 +63,7 @@ export function QuickViewRows<Row>({
         const peek = children(row);
         return (
           <QuickViewPanel
+            title={peek.title}
             status={peek.status}
             description={peek.description}
             actions={peek.actions}

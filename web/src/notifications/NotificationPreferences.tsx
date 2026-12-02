@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Card } from "../ui/Card";
+import { Section } from "../components/kit/Section";
 import { preferenceOptions, visibleNotificationAnswer } from "./notification-query";
 import { NotificationPreferenceContent } from "./NotificationPreferenceContent";
 import { NotificationFeedback } from "./NotificationFeedback";
@@ -19,13 +19,13 @@ export function NotificationPreferences({
     void query.refetch();
   };
   return (
-    <Card title={t("notifications.preferences.title")}>
+    <Section title={t("notifications.preferences.title")}>
       <NotificationFeedback command={command} retry={command.retry} />
       <NotificationPreferenceContent
         {...{ command, canUpdate, refetch }}
         answer={visibleNotificationAnswer(query)}
         error={query.error}
       />
-    </Card>
+    </Section>
   );
 }

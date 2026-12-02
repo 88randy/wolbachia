@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { SideSheet } from "../ui/SideSheet";
+import { FormSheet } from "../components/kit/FormSheet";
 import { NotificationTrigger } from "./NotificationTrigger";
 import { NotificationPanel } from "./NotificationPanel";
 import type { useNotificationBell } from "./use-notification-bell";
+/** The bell: unread count, and the inbox in a side panel (the kit sheet). */
 export function NotificationOverlay({ model }: { model: ReturnType<typeof useNotificationBell> }) {
   const { t } = useTranslation();
   const { scope, query, owner, open, onOpenChange, close } = model;
@@ -16,13 +17,13 @@ export function NotificationOverlay({ model }: { model: ReturnType<typeof useNot
     void query.refetch();
   };
   return (
-    <SideSheet {...sheet} trigger={<NotificationTrigger count={query.data?.unread_total} />}>
+    <FormSheet {...sheet} trigger={<NotificationTrigger count={query.data?.unread_total} />}>
       <NotificationPanel
         key={owner}
         {...{ scope, refetch, close }}
         answer={query.data}
         error={query.error}
       />
-    </SideSheet>
+    </FormSheet>
   );
 }

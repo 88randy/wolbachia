@@ -4,7 +4,7 @@ import { DataTable } from "../../data-table/DataTable";
 import { pageTableData } from "../../data-table/table-data";
 import { useTableUrlState } from "../../data-table/use-table-url-state";
 import type { TableQueryConfig } from "../../data-table/table-types";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { unconfiguredNameColumn } from "./type-column-values";
 import { TYPE_PAGE_SIZE, unconfiguredOptions } from "./incident-types-query";
 import type { TypeScope, UnconfiguredType } from "./incident-types-query";
@@ -38,8 +38,8 @@ export function UnconfiguredTypes({
     data: pageTableData(visibleTypeQuery(query), controller.state.page, TYPE_PAGE_SIZE),
   };
   return (
-    <Card title={t("incidentTypes.page.unconfigured")}>
+    <Section title={t("incidentTypes.page.unconfigured")}>
       <DataTable {...table} />
-    </Card>
+    </Section>
   );
 }
