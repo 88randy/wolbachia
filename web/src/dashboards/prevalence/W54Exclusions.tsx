@@ -18,7 +18,7 @@ export function W54Exclusions({ metric }: { metric: PrevalenceMetric }) {
   const format = useW54Format();
   return (
     <Section title={t("analytics.w54.exclusions")} description={t("analytics.w54.exclusionHint")}>
-      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3 p-0 text-label">
+      <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-label">
         {EXCLUSIONS.map(([cohort, key]) => (
           <li key={cohort}>
             <W54FigureLink filters={{ ...metric.link_filters, cohort_status: cohort }}>

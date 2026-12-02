@@ -24,7 +24,7 @@ export function W53KpiDelta({
         ? "text-success-fg"
         : "text-critical-fg";
   return (
-    <span className={`font-mono text-xs tabular-nums ${tone}`}>
+    <span className={`text-caption tabular-nums ${tone}`}>
       {t("analytics.w53.deltaPrevious", { value: delta === null ? "—" : format.format(delta) })}
     </span>
   );

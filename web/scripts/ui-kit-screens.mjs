@@ -1,7 +1,8 @@
 // Screenshots of the UI kit golden screens against a running `vite preview` and a local API.
 // Usage (repo root): UI_KIT_USER=demo-supervisor UI_KIT_PASSWORD=... \
 //   node web/scripts/ui-kit-screens.mjs http://127.0.0.1:5190 docs/ui-kit/screens [name=/path ...]
-// A name ending in "-full" uses a tall window; one ending in "-palette" opens Ctrl+K.
+// A name ending in "-full" uses a tall window; one ending in "-palette" opens Ctrl+K; one ending
+// in "-en" is shot in English (the rest in es-MX).
 // The password only comes from the environment; it is never written or logged.
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
@@ -24,6 +25,8 @@ async function signIn(page) {
 
 async function shoot(context, { name, path, width, theme }) {
   const page = await context.newPage();
+  if (name.endsWith("-en"))
+    await page.addInitScript(() => window.localStorage.setItem("wolbachia.language", "en"));
   await page.setViewportSize({ width, height: name.endsWith("-full") ? TALL_HEIGHT : HEIGHT });
   await page.goto(`${base}${path}`);
   await page.waitForLoadState("networkidle").catch(() => undefined);

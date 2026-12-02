@@ -24,6 +24,7 @@ export function ComparisonChart({ rows, unit, ariaLabel, formatLabel }: Comparis
       bars={bars}
       ariaLabel={ariaLabel}
       max={unit === "percent" ? 100 : "auto"}
+      integer={unit === "count"}
       formatValue={(value) =>
         formatLabel?.(value) ?? `${format(value)}${unit === "percent" ? " %" : ""}`
       }

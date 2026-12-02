@@ -14,6 +14,8 @@ interface HorizontalBarChartProps {
   ariaLabel: string;
   /** Upper end of the value axis; `auto` follows the data. */
   max?: number | "auto";
+  /** Counts: whole-number ticks only. */
+  integer?: boolean;
   /** Axis ticks and the label at the end of each bar. */
   formatValue: (value: number) => string;
 }
@@ -32,6 +34,7 @@ export function HorizontalBarChart({
   bars,
   ariaLabel,
   max = "auto",
+  integer = false,
   formatValue,
 }: HorizontalBarChartProps) {
   const label = (value: unknown) => (typeof value === "number" ? formatValue(value) : "");
@@ -54,6 +57,7 @@ export function HorizontalBarChart({
           tickLine={false}
           axisLine={{ stroke: "var(--web-chart-grid)" }}
           tickFormatter={formatValue}
+          allowDecimals={!integer}
         />
         <YAxis
           type="category"

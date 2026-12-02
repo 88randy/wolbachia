@@ -11,7 +11,7 @@ interface W53ChoiceFieldProps {
 
 export function W53ChoiceField({ id, label, value, options, onChange }: W53ChoiceFieldProps) {
   return (
-    <div className="flex w-44 flex-none flex-col gap-1">
+    <div className="flex w-52 flex-none flex-col gap-1">
       <label htmlFor={id} className="text-caption font-semibold text-ink-2">
         {label}
       </label>

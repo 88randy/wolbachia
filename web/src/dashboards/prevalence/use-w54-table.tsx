@@ -25,7 +25,7 @@ export function useW54Table(
   const rows = series.map(({ metric, ...period }) => {
     const cells: Record<string, ReactNode> = {
       period: (
-        <span className="font-mono">
+        <span>
           {format.epiWeek({ metric, ...period }, true)}
           {metric.partial && <span className={NOTE}>{partial}</span>}
         </span>

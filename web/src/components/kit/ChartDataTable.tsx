@@ -43,14 +43,14 @@ function DataRows({ columns, rows }: ChartTableData) {
           <th
             key={column.key}
             scope="row"
-            className="sticky left-0 bg-surface p-2 text-left font-medium whitespace-nowrap"
+            className="sticky left-0 bg-surface p-2 text-left align-top font-medium whitespace-nowrap"
           >
             {row.cells[column.key]}
           </th>
         ) : (
           <TableCell
             key={column.key}
-            className={cn("align-top", column.numeric && "text-right font-mono tabular-nums")}
+            className={cn("align-top", column.numeric && "text-right tabular-nums")}
           >
             {row.cells[column.key]}
           </TableCell>
