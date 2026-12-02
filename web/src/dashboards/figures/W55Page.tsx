@@ -16,11 +16,14 @@ export function W55Page() {
   const identity = useSessionIdentity();
   const { filters, change, today } = useFigureFilters("/dashboards/operations");
   const query = useQuery(operationsOptions(client, identity, { filters, today }));
+  const partial = Object.values(query.data?.figures ?? {}).some((figure) => figure.partial);
   return (
     <DashboardPage
       title={t("analytics.dashboards.operations.title")}
       description={t("analytics.dashboards.operations.description")}
-      meta={<DashboardMeta cutoff={query.data?.cutoff} />}
+      meta={
+        <DashboardMeta cutoff={query.data?.cutoff} note={partial && t("figures.state.partial")} />
+      }
       filters={<W54FilterBar filters={filters} change={change} options={FIGURE_FILTER_OPTIONS} />}
     >
       <W55Results query={query} />

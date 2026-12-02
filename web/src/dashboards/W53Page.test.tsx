@@ -243,7 +243,13 @@ test("each KPI compares the same previous epi week, preserving real zero and sig
   const summary = await screen.findByRole("list", { name: "Laboratory summary" });
   const rows = within(summary).getAllByRole("listitem");
   ["+1", "-1", "-6", "+0", "+1", "-3"].forEach((delta, index) => {
-    expect(rows[index]?.textContent).toContain(`${delta} vs previous epi week`);
+    const row = rows[index];
+    if (row === undefined) throw new Error("A KPI was not rendered");
+    // Compact on the tile, the full comparison is the delta's accessible name and tooltip.
+    expect(row.textContent).toContain(`${delta} vs W45`);
+    expect(
+      within(row).getByRole("button", { name: `${delta} vs previous epi week` }),
+    ).toBeDefined();
   });
   for (const label of ["Excluded readings", "Without lab count"]) {
     const card = within(summary).getByText(label).closest("li");

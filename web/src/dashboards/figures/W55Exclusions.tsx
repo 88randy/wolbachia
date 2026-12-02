@@ -21,21 +21,18 @@ export function W55Exclusions({ figure }: { figure: Figure }) {
   });
   if (entries.length === 0) return null;
   return (
-    <div className="mt-3">
-      <p className="m-0 text-caption text-ink-2">{t("figures.exclusions.title")}</p>
-      <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-label">
-        {entries.map(({ cohort, count, label }) => (
-          <li key={cohort}>
-            <FigureLink
-              target={figureTarget(figure.source_endpoint, { ...figure.link_filters, cohort })}
-            >
-              {t(label)}
-              {" · "}
-              <span className="font-mono tabular-nums">{format.number(count)}</span>
-            </FigureLink>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <p className="m-0 flex flex-wrap gap-x-2">
+      <span>{t("figures.exclusions.title")}</span>
+      {entries.map(({ cohort, count, label }) => (
+        <FigureLink
+          key={cohort}
+          target={figureTarget(figure.source_endpoint, { ...figure.link_filters, cohort })}
+        >
+          {t(label)}
+          {" · "}
+          <span className="font-mono tabular-nums">{format.number(count)}</span>
+        </FigureLink>
+      ))}
+    </p>
   );
 }

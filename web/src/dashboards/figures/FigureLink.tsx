@@ -8,17 +8,19 @@ const LINK = "text-action underline underline-offset-2 hover:text-action-strong"
 export function FigureLink({
   target,
   children,
+  className = LINK,
 }: {
   target: FigureTarget | null;
   children: ReactNode;
+  className?: string;
 }) {
   if (target === null) return children;
   return target.kind === "samples" ? (
-    <Link to="/dashboards/prevalence/samples" search={target.filters} className={LINK}>
+    <Link to="/dashboards/prevalence/samples" search={target.filters} className={className}>
       {children}
     </Link>
   ) : (
-    <Link to="/dashboards/operations/sources" search={target.search} className={LINK}>
+    <Link to="/dashboards/operations/sources" search={target.search} className={className}>
       {children}
     </Link>
   );

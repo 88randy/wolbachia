@@ -1,4 +1,3 @@
-/* eslint-disable max-lines-per-function -- declarative table columns and cells; splitting them would hurt readability. */
 import type { TFunction } from "i18next";
 import { ArrowDown, ArrowUp, Equal } from "lucide-react";
 import type { ReactNode } from "react";
@@ -37,19 +36,8 @@ function changeCell(
   );
 }
 
-/** The laboratory chart as a table: counts, result and the change from the previous period. */
-export function useComparisonTable(comparison: Comparison, indicator: Indicator): ChartTableData {
-  const { t } = useTranslation();
-  const format = useFormatNumber();
-  const isPercent = comparison.unit === "percent";
-  const byQuadrant = comparison.group_by === "quadrant";
-  const value = (row: ComparisonRow) =>
-    row.value === null
-      ? t("comparison.noValue")
-      : t(isPercent ? "comparison.value.percent" : "comparison.value.eggs", {
-          value: format(row.value),
-        });
-  const columns = [
+function columnsOf(t: TFunction, byQuadrant: boolean, indicator: Indicator) {
+  return [
     { key: "name", label: t(byQuadrant ? "comparison.col.quadrant" : "comparison.col.center") },
     ...(byQuadrant ? [{ key: "center", label: t("comparison.col.center") }] : []),
     { key: "den", label: t(`comparison.col.den.${indicator}`), numeric: true },
@@ -57,6 +45,15 @@ export function useComparisonTable(comparison: Comparison, indicator: Indicator)
     { key: "value", label: t("comparison.col.value"), numeric: true },
     { key: "change", label: t("comparison.col.change"), numeric: true },
   ];
+}
+
+/** The laboratory chart as a table: counts, result and the change from the previous period. */
+export function useComparisonTable(comparison: Comparison, indicator: Indicator): ChartTableData {
+  const { t } = useTranslation();
+  const format = useFormatNumber();
+  const isPercent = comparison.unit === "percent";
+  const byQuadrant = comparison.group_by === "quadrant";
+  const valueKey = isPercent ? "comparison.value.percent" : "comparison.value.eggs";
   const rows = comparison.rows.map((row) => ({
     key: row.id,
     cells: {
@@ -64,9 +61,10 @@ export function useComparisonTable(comparison: Comparison, indicator: Indicator)
       center: row.center_name,
       den: format(row.denominator),
       num: format(row.numerator),
-      value: value(row),
+      value:
+        row.value === null ? t("comparison.noValue") : t(valueKey, { value: format(row.value) }),
       change: changeCell(row, isPercent, { t, format }),
     },
   }));
-  return { columns, rows };
+  return { columns: columnsOf(t, byQuadrant, indicator), rows };
 }

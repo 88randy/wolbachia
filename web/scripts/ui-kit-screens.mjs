@@ -4,7 +4,9 @@
 // A name ending in "-full" uses a tall window; one ending in "-palette" opens Ctrl+K; one ending
 // in "-en" is shot in English (the rest in es-MX).
 // The password only comes from the environment; it is never written or logged.
-import { mkdir } from "node:fs/promises";
+// UI_KIT_MOCKS=<file.json> answers GET requests whose path is a key of that file with its value
+// (synthetic data for screens the local database cannot show, e.g. a portal that is turned off).
+import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
 const [base = "http://127.0.0.1:5190", outDir = "docs/ui-kit/screens", ...pairs] =
@@ -45,6 +47,18 @@ const screens = pairs.map((pair) => {
   const cut = pair.indexOf("=");
   return { name: pair.slice(0, cut), path: pair.slice(cut + 1) };
 });
+const mocks = process.env.UI_KIT_MOCKS
+  ? JSON.parse(await readFile(process.env.UI_KIT_MOCKS, "utf8"))
+  : {};
+
+async function mockApi(context) {
+  await context.route("**/api/v1/**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    const body = route.request().method() === "GET" ? mocks[pathname] : undefined;
+    return body === undefined ? route.fallback() : route.fulfill({ json: body });
+  });
+}
+
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch();
 for (const theme of THEMES) {
@@ -53,6 +67,7 @@ for (const theme of THEMES) {
     window.localStorage.setItem("wolbachia.theme", value);
     window.localStorage.setItem("wolbachia.language", "es-MX");
   }, theme);
+  await mockApi(context);
   const page = await context.newPage();
   await signIn(page);
   await page.close();

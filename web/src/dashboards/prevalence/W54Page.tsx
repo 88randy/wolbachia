@@ -13,7 +13,12 @@ export function W54Page() {
     <DashboardPage
       title={t("analytics.dashboards.prevalence.title")}
       description={t("analytics.w54.description")}
-      meta={<DashboardMeta cutoff={page.query.data?.cutoff} />}
+      meta={
+        <DashboardMeta
+          cutoff={page.query.data?.cutoff}
+          note={page.query.data?.metric.partial === true && t("analytics.w54.partialPeriod")}
+        />
+      }
       filters={<W54FilterBar filters={page.filters} change={page.change} />}
     >
       <W54Results {...page} />

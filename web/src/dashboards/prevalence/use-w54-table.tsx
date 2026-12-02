@@ -1,4 +1,3 @@
-/* eslint-disable max-lines-per-function -- presentational JSX of a dashboard; splitting it into one-use fragments would hurt readability. */
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChartTableData } from "@/components/kit/ChartDataTable";
@@ -10,44 +9,49 @@ import { W54FigureLink } from "./W54FigureLink";
 import { w54ReasonKey } from "./w54-reason";
 
 const COLUMNS = ["period", "positive", "valid", "n", "value", "interval"] as const;
-const NOTE = "mt-1 block max-w-52 text-caption whitespace-normal text-ink-2";
+const NOTE = "block max-w-72 text-caption font-normal whitespace-normal text-ink-2";
 
-/** The chart's periods as table rows: the same API values, links and partial marks. */
+/** The period name, with its partial or null-value note as a muted second line. */
+function PeriodCell({ name, notes }: { name: string; notes: readonly (string | false)[] }) {
+  return (
+    <>
+      {name}
+      {notes.map(
+        (note) =>
+          note !== false && (
+            <span key={note} className={NOTE}>
+              {note}
+            </span>
+          ),
+      )}
+    </>
+  );
+}
+
+/** The chart's periods as table rows: the same API values and links; numbers on one line. */
 export function useW54Table(
   series: readonly PrevalencePeriod[],
   granularity: Granularity,
 ): ChartTableData {
   const { t } = useTranslation();
   const format = useW54Format();
-  const partial = t(
-    granularity === "week" ? "analytics.w54.partialWeek" : "analytics.w54.partialPeriod",
-  );
-  const rows = series.map(({ metric, ...period }) => {
+  const partialKey =
+    granularity === "week" ? "analytics.w54.partialWeek" : "analytics.w54.partialPeriod";
+  const rows = series.map((period) => {
+    const { metric } = period;
+    const reason = metric.reason ? t(w54ReasonKey(metric.reason)) : false;
+    const notes = [metric.partial && t(partialKey), reason];
     const cells: Record<string, ReactNode> = {
-      period: (
-        <span>
-          {format.epiWeek({ metric, ...period }, true)}
-          {metric.partial && <span className={NOTE}>{partial}</span>}
-        </span>
-      ),
+      period: <PeriodCell name={format.epiWeek(period, true)} notes={notes} />,
     };
     for (const figure of prevalenceFigures(metric, format))
-      cells[figure.key] = (
-        <>
-          <W54FigureLink filters={figure.filters}>{figure.text}</W54FigureLink>
-          {figure.key === "value" && metric.reason && (
-            <span className={NOTE}>{t(w54ReasonKey(metric.reason))}</span>
-          )}
-        </>
-      );
+      cells[figure.key] = <W54FigureLink filters={figure.filters}>{figure.text}</W54FigureLink>;
     return { key: period.period, cells };
   });
-  return {
-    columns: COLUMNS.map((key, index) => ({
-      key,
-      label: t(`analytics.w54.${key}`),
-      numeric: index > 0,
-    })),
-    rows,
-  };
+  const columns = COLUMNS.map((key, i) => ({
+    key,
+    label: t(`analytics.w54.${key}`),
+    numeric: i > 0,
+  }));
+  return { columns, rows };
 }

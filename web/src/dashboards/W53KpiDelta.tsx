@@ -1,14 +1,20 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { FigureDelta } from "@/components/kit/FigureDelta";
 import { useLanguage } from "../i18n/use-language";
 
-/** Absolute changes preserve measured zero; unavailable comparisons stay unavailable. */
+const WEEK = /W(\d{2})$/;
+
+/** Absolute change against the previous epi week ("+1 vs. S48"); unavailable stays "—". */
 export function W53KpiDelta({
   current,
   previous,
+  previousWeek,
 }: {
   current: number | null;
   previous: number | null;
+  /** `YYYY-Www` of the comparison week. */
+  previousWeek: string | undefined;
 }) {
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -17,15 +23,15 @@ export function W53KpiDelta({
     [language],
   );
   const delta = current === null || previous === null ? null : current - previous;
-  const tone =
-    delta === null || delta === 0
-      ? "text-ink-2"
-      : delta > 0
-        ? "text-success-fg"
-        : "text-critical-fg";
+  const value = delta === null ? "—" : format.format(delta);
+  const weekNumber = WEEK.exec(previousWeek ?? "")?.[1];
+  const week = weekNumber ? t("analytics.epiWeek", { week: Number(weekNumber) }) : "";
+  const tone = delta === null || delta === 0 ? "flat" : delta > 0 ? "up" : "down";
   return (
-    <span className={`text-caption tabular-nums ${tone}`}>
-      {t("analytics.w53.deltaPrevious", { value: delta === null ? "—" : format.format(delta) })}
-    </span>
+    <FigureDelta
+      short={t("analytics.w53.deltaShort", { value, week })}
+      full={t("analytics.w53.deltaPrevious", { value })}
+      tone={tone}
+    />
   );
 }

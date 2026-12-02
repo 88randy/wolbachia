@@ -1,4 +1,3 @@
-/* eslint-disable max-lines-per-function -- declarative Recharts JSX; splitting it into one-use fragments would hurt readability. */
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
 
@@ -6,7 +5,7 @@ export interface HorizontalBar {
   name: string;
   value: number;
   /** A chart token (`var(--web-chart-n)`); the name is always written next to the bar. */
-  fill?: string;
+  fill?: string | undefined;
 }
 
 interface HorizontalBarChartProps {
@@ -22,21 +21,29 @@ interface HorizontalBarChartProps {
 
 const ROW_HEIGHT = 40;
 const AXIS_HEIGHT = 36;
-const NAME_WIDTH = 200;
-const MAX_BAR = 26;
-const RADIUS: [number, number, number, number] = [0, 4, 4, 0];
+const MARGIN = { top: 4, right: 56, bottom: 0, left: 0 };
+const CATEGORY_AXIS = {
+  type: "category",
+  dataKey: "name",
+  width: 200,
+  tickLine: false,
+  axisLine: { stroke: "var(--web-chart-axis)" },
+  interval: 0,
+} as const;
+const BAR = {
+  dataKey: "value",
+  fill: "var(--web-chart-1)",
+  maxBarSize: 26,
+  radius: [0, 4, 4, 0] as [number, number, number, number],
+  isAnimationActive: false,
+};
 
 /**
  * Ranked categories as horizontal bars with direct value labels (Recharts). Rows without a value
  * stay out of the drawing; the equivalent table lists them.
  */
-export function HorizontalBarChart({
-  bars,
-  ariaLabel,
-  max = "auto",
-  integer = false,
-  formatValue,
-}: HorizontalBarChartProps) {
+export function HorizontalBarChart(props: HorizontalBarChartProps) {
+  const { bars, ariaLabel, max = "auto", integer = false, formatValue } = props;
   const label = (value: unknown) => (typeof value === "number" ? formatValue(value) : "");
   return (
     <ChartContainer
@@ -45,35 +52,17 @@ export function HorizontalBarChart({
       role="img"
       aria-label={ariaLabel}
     >
-      <BarChart
-        data={[...bars]}
-        layout="vertical"
-        margin={{ top: 4, right: 56, bottom: 0, left: 0 }}
-      >
+      <BarChart data={[...bars]} layout="vertical" margin={MARGIN}>
         <CartesianGrid horizontal={false} stroke="var(--web-chart-grid)" />
         <XAxis
           type="number"
           domain={[0, max]}
           tickLine={false}
-          axisLine={{ stroke: "var(--web-chart-grid)" }}
           tickFormatter={formatValue}
           allowDecimals={!integer}
         />
-        <YAxis
-          type="category"
-          dataKey="name"
-          width={NAME_WIDTH}
-          tickLine={false}
-          axisLine={{ stroke: "var(--web-chart-axis)" }}
-          interval={0}
-        />
-        <Bar
-          dataKey="value"
-          fill="var(--web-chart-1)"
-          maxBarSize={MAX_BAR}
-          radius={RADIUS}
-          isAnimationActive={false}
-        >
+        <YAxis {...CATEGORY_AXIS} />
+        <Bar {...BAR}>
           <LabelList dataKey="value" position="right" formatter={label} className="fill-ink" />
         </Bar>
       </BarChart>

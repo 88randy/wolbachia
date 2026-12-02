@@ -18,7 +18,7 @@ export function PreviewMetrics() {
   const { language } = useLanguage();
   const number = new Intl.NumberFormat(language);
   return (
-    <FigureRow label={t("analytics.kpi.label")}>
+    <FigureRow label={t("analytics.dashboards.operations.title")}>
       {FIGURES.map((figure) => (
         <FigureTile
           key={figure.key}

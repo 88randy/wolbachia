@@ -1,10 +1,8 @@
-/* eslint-disable max-lines-per-function -- presentational JSX of a dashboard; splitting it into one-use fragments would hurt readability. */
 import { useTranslation } from "react-i18next";
 import { ChartSection } from "@/components/kit/ChartSection";
-import { HorizontalBarChart } from "@/components/kit/HorizontalBarChart";
-import { useLanguage } from "../i18n/use-language";
 import { EmptyState } from "../ui/EmptyState";
 import { W53BlockPager } from "./W53BlockPager";
+import { W53BlocksChart } from "./W53BlocksChart";
 import type { W53Dashboard } from "./w53-query";
 import { useW53BlockTable } from "./use-w53-block-table";
 import { useW53TableDisclosure } from "./use-w53-table-disclosure";
@@ -15,42 +13,22 @@ interface W53BlocksCardProps {
   onPage: (page: number) => void;
 }
 
-/** Eggs per counted paddle by block (this server page), with its linked table and pager. */
+/** The block chart (this server page) with its linked table, pager and exclusion rule. */
 export function W53BlocksCard({ blocks, page, onPage }: W53BlocksCardProps) {
   const { t } = useTranslation();
-  const { language } = useLanguage();
   const table = useW53BlockTable(blocks.results);
-  const disclosure = useW53TableDisclosure();
-  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
-  const bars = blocks.results.flatMap((block) =>
-    block.eggs_per_counted.value === null
-      ? []
-      : [{ name: block.block_code ?? "—", value: block.eggs_per_counted.value }],
-  );
+  const { isOpen, toggle } = useW53TableDisclosure();
+  const empty = blocks.count === 0 ? "analytics.w53.emptyWeek" : "analytics.w53.emptyPage";
   return (
     <ChartSection
       id="entomology-blocks"
       title={t("analytics.w53.blocksTitle")}
-      description={t("analytics.w53.average")}
-      chart={
-        bars.length > 0 && (
-          <HorizontalBarChart
-            bars={bars}
-            ariaLabel={t("analytics.w53.chartLabel")}
-            formatValue={(value) => format.format(value)}
-          />
-        )
-      }
-      table={{ ...table, open: disclosure.isOpen, onOpenChange: disclosure.toggle }}
+      description={t("analytics.w53.exclusionNote")}
+      chart={<W53BlocksChart blocks={blocks.results} />}
+      table={{ ...table, open: isOpen, onOpenChange: toggle }}
     >
-      {blocks.results.length === 0 && (
-        <EmptyState
-          kind="noResults"
-          message={t(blocks.count === 0 ? "analytics.w53.emptyWeek" : "analytics.w53.emptyPage")}
-        />
-      )}
+      {blocks.results.length === 0 && <EmptyState kind="noResults" message={t(empty)} />}
       <W53BlockPager blocks={blocks} page={page} onPage={onPage} />
-      <p className="m-0 text-caption text-ink-2">{t("analytics.w53.exclusionNote")}</p>
     </ChartSection>
   );
 }

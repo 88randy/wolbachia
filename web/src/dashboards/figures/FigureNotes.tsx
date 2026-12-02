@@ -3,7 +3,7 @@ import type { Figure } from "./figure-query";
 import { figureReasonKey } from "./figure-reason";
 import { useFigureFormat } from "./use-figure-format";
 
-/** Why there is no value, the Wilson interval when the API sends one, and the open-period mark. */
+/** Why there is no value and the Wilson interval when the API sends one (partial: page level). */
 export function FigureNotes({ figure }: { figure: Figure }) {
   const { t } = useTranslation();
   const format = useFigureFormat();
@@ -21,9 +21,6 @@ export function FigureNotes({ figure }: { figure: Figure }) {
           {t("figures.value.interval")}: {format.number(bounds.lower, 1)}–
           {format.number(bounds.upper, 1)} %
         </span>
-      )}
-      {figure.partial && (
-        <span className="text-caption text-ink-2">{t("figures.state.partial")}</span>
       )}
     </>
   );

@@ -50,7 +50,10 @@ function DataRows({ columns, rows }: ChartTableData) {
         ) : (
           <TableCell
             key={column.key}
-            className={cn("align-top", column.numeric && "text-right tabular-nums")}
+            className={cn(
+              "align-top",
+              column.numeric && "text-right whitespace-nowrap tabular-nums",
+            )}
           >
             {row.cells[column.key]}
           </TableCell>
@@ -62,10 +65,7 @@ function DataRows({ columns, rows }: ChartTableData) {
 
 function TableView({ title, columns, rows }: ChartTableData & { title: string }) {
   return (
-    <ScrollRegion
-      label={title}
-      className="mt-2 max-h-96 overflow-auto rounded-xl border border-line"
-    >
+    <ScrollRegion label={title} className="mt-2 overflow-x-auto rounded-xl border border-line">
       <table aria-label={title} className="w-full border-separate border-spacing-0 text-label">
         <TableHeader className="sticky top-0 z-10 bg-surface-muted">
           <TableRow>

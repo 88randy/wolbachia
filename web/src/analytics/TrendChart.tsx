@@ -1,4 +1,3 @@
-/* eslint-disable max-lines-per-function -- declarative Recharts JSX; splitting it into one-use fragments would hurt readability. */
 import { useId } from "react";
 import { CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { useTranslation } from "react-i18next";
@@ -9,32 +8,31 @@ import { useLanguage } from "../i18n/use-language";
 import type { ChartProps } from "./chart-types";
 import { useTrendTable } from "./use-trend-table";
 
-const Y_WIDTH = 48;
+const MARGIN = { top: 8, right: 12, bottom: 0, left: 0 };
 
-function TrendLines(props: ChartProps) {
+function TrendLines({ labels, series, valueSuffix = "", title }: ChartProps) {
   const { language } = useLanguage();
-  const format = (value: number) => `${value.toLocaleString(language)}${props.valueSuffix ?? ""}`;
-  const rows = props.labels.map((label, index) => ({
+  const format = (value: number) => `${value.toLocaleString(language)}${valueSuffix}`;
+  const rows = labels.map((label, index) => ({
     label,
-    ...Object.fromEntries(props.series.map((series) => [series.id, series.values[index]])),
+    ...Object.fromEntries(series.map((item) => [item.id, item.values[index]])),
   }));
   return (
-    <ChartContainer config={{}} height={240} role="img" aria-label={props.title}>
-      <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+    <ChartContainer config={{}} height={240} role="img" aria-label={title}>
+      <LineChart data={rows} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke="var(--web-chart-grid)" />
         <XAxis dataKey="label" tickLine={false} tickMargin={8} minTickGap={16} />
-        <YAxis width={Y_WIDTH} tickLine={false} axisLine={false} tickFormatter={format} />
+        <YAxis width={48} tickLine={false} axisLine={false} tickFormatter={format} />
         <Tooltip formatter={(value) => (typeof value === "number" ? format(value) : value)} />
         <Legend iconType="plainline" />
-        {props.series.map((series, index) => (
+        {series.map((item, index) => (
           <Line
-            key={series.id}
-            dataKey={series.id}
-            name={series.label}
-            stroke={seriesColor((series.tone ?? index + 1) - 1)}
-            strokeWidth={2}
+            key={item.id}
+            dataKey={item.id}
+            name={item.label}
+            stroke={seriesColor((item.tone ?? index + 1) - 1)}
             strokeDasharray={seriesDash(index)}
-            dot={{ r: 3 }}
+            strokeWidth={2}
             isAnimationActive={false}
           />
         ))}

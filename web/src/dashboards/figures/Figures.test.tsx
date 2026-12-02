@@ -92,11 +92,14 @@ test("W55 keeps a measured zero apart from unavailable figures and states why", 
   expect(planned.textContent).not.toContain("—");
   const fleet = await card("Couriers in the field");
   expect(fleet.textContent).toContain("—");
-  expect(fleet.textContent).toContain("Not applicable by quadrant");
+  expect(within(fleet).getByRole("button", { name: /Not applicable by quadrant/ })).toBeDefined();
   const closed = await card("Closed incidents");
-  expect(closed.textContent).toContain("you do not have permission");
+  expect(within(closed).getByRole("button", { name: /you do not have permission/ })).toBeDefined();
   expect(closed.querySelector("a")).toBeNull();
-  expect((await card("Supplies")).textContent).toContain("there is no data source yet");
+  const supplies = await card("Supplies");
+  expect(
+    within(supplies).getByRole("button", { name: /there is no data source yet/ }),
+  ).toBeDefined();
 });
 
 test("W55 links every number to its source list with the exact API filters and marks partial periods", async () => {
@@ -107,7 +110,9 @@ test("W55 links every number to its source list with the exact API filters and m
   await renderApp({ path: "/dashboards/operations", fetch: api.fetch, language: "en" });
   const coverage = await card("Coverage");
   expect(coverage.textContent).toContain("87.5 %");
-  expect(coverage.textContent).toContain("Partial period");
+  // The open period is said once for the page, not on every tile.
+  expect(coverage.textContent).not.toContain("Partial period");
+  expect(screen.getAllByText("Partial period; the figures may change.")).toHaveLength(1);
   const done = within(coverage).getByRole("link", { name: "7" });
   expect(done.getAttribute("href")).toContain("/dashboards/operations/sources");
   expect(done.getAttribute("href")).toContain("cohort=done");

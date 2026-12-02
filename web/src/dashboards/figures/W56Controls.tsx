@@ -1,4 +1,3 @@
-/* eslint-disable max-lines-per-function -- presentational JSX of a dashboard; splitting it into one-use fragments would hurt readability. */
 import { useTranslation } from "react-i18next";
 import { W53ChoiceField } from "../W53ChoiceField";
 import { METRIC_LABELS } from "./figure-metrics";
@@ -11,9 +10,13 @@ interface W56ControlsProps {
   go: (patch: Record<string, string | undefined>) => void;
 }
 
+const GROUPS = ["quadrant", "center"] as const;
+
 /** What is compared (one metric) and across what (centers or quadrants). */
 export function W56Controls({ metrics, metric, group, go }: W56ControlsProps) {
   const { t } = useTranslation();
+  const metricOptions = metrics.map((value) => ({ value, label: t(METRIC_LABELS[value]) }));
+  const groupOptions = GROUPS.map((value) => ({ value, label: t(`comparison.group.${value}`) }));
   return (
     <div
       role="group"
@@ -24,7 +27,7 @@ export function W56Controls({ metrics, metric, group, go }: W56ControlsProps) {
         id="w56-metric"
         label={t("figures.w56.metric")}
         value={metric ?? ""}
-        options={metrics.map((value) => ({ value, label: t(METRIC_LABELS[value]) }))}
+        options={metricOptions}
         onChange={(value) => {
           go({ metric: value, page: undefined });
         }}
@@ -33,10 +36,7 @@ export function W56Controls({ metrics, metric, group, go }: W56ControlsProps) {
         id="w56-group"
         label={t("comparison.filter.groupBy")}
         value={group}
-        options={(["quadrant", "center"] as const).map((value) => ({
-          value,
-          label: t(`comparison.group.${value}`),
-        }))}
+        options={groupOptions}
         onChange={(value) => {
           go({ group_by: value, page: undefined });
         }}
