@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
 import { useTranslation } from "react-i18next";
 import { ChartContainer } from "@/components/ui/chart";
 import type { WeekRow } from "./portal-data";
@@ -38,7 +39,7 @@ export function PortalTrendsChart({ weeks }: { weeks: readonly WeekRow[] }) {
   const { t } = useTranslation();
   const format = usePortalFormat();
   const config = { releases: { label: t("portal.trends.releases"), color: "var(--web-chart-1)" } };
-  const tip = ({ active, label, payload }: TooltipContentProps<number, string>) =>
+  const tip = ({ active, label, payload }: TooltipContentProps<ValueType, NameType>) =>
     active && typeof label === "string" ? (
       <TipBody weeks={weeks} label={label} value={payload[0]?.value} />
     ) : null;

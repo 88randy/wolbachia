@@ -40,7 +40,7 @@ export function useW54Table(
   const rows = series.map((period) => {
     const { metric } = period;
     const reason = metric.reason ? t(w54ReasonKey(metric.reason)) : false;
-    const notes = [metric.partial && t(partialKey), reason];
+    const notes: (string | false)[] = [metric.partial ? t(partialKey) : false, reason];
     const cells: Record<string, ReactNode> = {
       period: <PeriodCell name={format.epiWeek(period, true)} notes={notes} />,
     };
