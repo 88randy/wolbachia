@@ -27,6 +27,26 @@ on existing sync event registration, original ingest status or source clocks.
 eligibility, permission loss and management relation/reason validation. Database
 tests and SQL guards require PostgreSQL; collection alone does not qualify them.
 
+## Official exports (W57, #121)
+
+`GET /api/v1/export/` uses current paired `export.run` authority. Readings require
+an effective source; counts also require the exporting actor's blind-QA visibility.
+Voided readings/counts are excluded unless `include_voided=true`, which adds an
+explicit boolean `voided` column. That option never admits unapplied review facts
+or blind-hidden counts. CSV and XLSX use the same bounded selection.
+
+RFC decryption runs outside SQL locks. Finalization reselects only the original
+candidate IDs under the current actor/Organization boundary and rechecks transfer
+grants and the protected person's identity/fingerprint before using the ephemeral
+RFC cache. Changed scope, voids or blind eligibility can remove candidate rows;
+changed grants or protected values leave the RFC blank. Returned numeric counts
+are recorded as `LabNumericDisclosure(surface="result")` in the same transaction
+as `ExportLog`, so later recount permission cannot erase prior exposure. Only
+nonempty delivered RFC cells contribute to `rfc_rows_released`.
+
+Contract, two-phase boundary and criterion-to-test map:
+[`docs/official-exports.md`](../../docs/official-exports.md).
+
 ## Public disclosure policy (#439)
 
 W69-W71 share organization-wide masks before any institutional center/quadrant

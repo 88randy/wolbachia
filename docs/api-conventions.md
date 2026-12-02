@@ -28,6 +28,17 @@ all responses are private and no-store. Refusals use machine codes:
 organization or disabled portal returns 401 `portal_disabled` without spending
 quota. See [W71 request/response examples and audit semantics](institution-api.md).
 
+## W57 scientific export visibility (#121 checklist)
+
+`GET /api/v1/export/` accepts explicit `include_voided` (default false).
+Readings require an applied source; default output excludes source voids and
+lab output excludes voided counts. Requested void inclusion adds a `voided`
+column for readings/lab results, while unapplied sources and actor-hidden blind
+counts remain excluded in both CSV and XLSX. Numeric deliveries append the
+existing independent-QA disclosure receipts; permission, scope, visibility and
+current transfer eligibility are rechecked before delivery, without KMS under
+SQL locks. See [selection, file and disclosure details](official-exports.md).
+
 ## Operations and comparison figures (B-26, #122 partial delivery)
 
 `GET /api/v1/dashboards/operations/` requires `analytics.operations.read`.
