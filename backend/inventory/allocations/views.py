@@ -51,7 +51,7 @@ from inventory.allocations.selectors import (
     assignment_projection,
     assignment_rows,
     get_write_off,
-    reconciliation_projection,
+    reconciliation_read,
     reconciliation_rows,
     write_off_projection,
     write_off_rows,
@@ -67,6 +67,7 @@ from inventory.allocations.serializers import (
     MaterialMappingSerializer,
     PreparedIntentOutcomeSerializer,
     PrepareInventoryIntentSerializer,
+    ReconciliationQuerySerializer,
     ReleaseOutcomeSerializer,
     ReturnAcceptanceOutcomeSerializer,
     ReviseAssignmentSerializer,
@@ -75,7 +76,7 @@ from inventory.allocations.serializers import (
     SupplyDiscrepancyQuerySerializer,
     SupplyDiscrepancyReadSerializer,
     SupplyQuerySerializer,
-    SupplyReconciliationSerializer,
+    SupplyReconciliationReadSerializer,
     SupplySuggestionQuerySerializer,
     SupplySuggestionSerializer,
     TransitPolicySerializer,
@@ -229,7 +230,8 @@ class SupplyAssignmentViewSet(SupplyViewSet):
 
 class SupplyReconciliationViewSet(SupplyViewSet):
     queryset = Reconciliation.objects.none()
-    serializer_class = SupplyReconciliationSerializer
+    serializer_class = SupplyReconciliationReadSerializer
+    query_serializer = ReconciliationQuerySerializer
     supply_actions = {
         "list": (RECONCILE, RECONCILE_OWN),
         "retrieve": (RECONCILE, RECONCILE_OWN),
@@ -238,12 +240,13 @@ class SupplyReconciliationViewSet(SupplyViewSet):
     }
 
     @extend_schema(
-        parameters=[SupplyQuerySerializer], responses=SupplyReconciliationSerializer(many=True)
+        parameters=[ReconciliationQuerySerializer],
+        responses=SupplyReconciliationReadSerializer(many=True),
     )
     def list(self, request: Request) -> Response:
         return self._list_rows(
             reconciliation_rows(actor_from_request(request), self._query()),
-            reconciliation_projection,
+            reconciliation_read,
         )
 
     def retrieve(self, request: Request, pk: str | None = None) -> Response:
@@ -252,7 +255,7 @@ class SupplyReconciliationViewSet(SupplyViewSet):
         row = reconciliation_rows(actor_from_request(request), {}).filter(pk=pk).first()
         if row is None:
             raise Http404
-        return Response(reconciliation_projection(row))
+        return Response(reconciliation_read(row))
 
     @extend_schema(
         request=ExecuteInventoryIntentSerializer, responses={201: ReturnAcceptanceOutcomeSerializer}
