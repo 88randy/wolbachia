@@ -4,37 +4,33 @@ import { ListPage } from "../components/kit/ListPage";
 import { useCan } from "../session/use-can";
 import { Button } from "../ui/Button";
 import { useToast } from "../ui/toast-context";
-import { CreateMotorcycleDialog } from "./CreateMotorcycleDialog";
+import { FormSheet } from "../components/kit/FormSheet";
+import { CreateMotorcycleForm } from "./CreateMotorcycleForm";
 import { FleetTable } from "./FleetTable";
 import { MOTORCYCLE_MANAGE } from "./permissions";
 
-/** "Nueva moto" and its dialog; the create draft exists only while the dialog is open. */
+/** "Alta de moto" and its side panel; the draft exists only while the panel is open. */
 function CreateAction() {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const [isAdding, setAdding] = useState(false);
-  const close = () => {
-    setAdding(false);
-  };
+  const [isOpen, setOpen] = useState(false);
+  const title = t("fleet.create.title");
   return (
-    <>
-      <Button
-        onClick={() => {
-          setAdding(true);
-        }}
-      >
-        {t("fleet.create.title")}
-      </Button>
-      {isAdding && (
-        <CreateMotorcycleDialog
-          onClose={close}
+    <FormSheet
+      title={title}
+      trigger={<Button>{title}</Button>}
+      open={isOpen}
+      onOpenChange={setOpen}
+    >
+      {isOpen && (
+        <CreateMotorcycleForm
           onCreated={() => {
-            close();
+            setOpen(false);
             showToast({ message: t("fleet.action.saved"), tone: "success" });
           }}
         />
       )}
-    </>
+    </FormSheet>
   );
 }
 

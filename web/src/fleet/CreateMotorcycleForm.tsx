@@ -1,29 +1,54 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { FieldGrid } from "../components/kit/FieldGrid";
+import { FormFooter } from "../components/kit/FormFooter";
+import { FormLayout } from "../components/kit/FormLayout";
+import { FormSection } from "../components/kit/FormSection";
 import { FormAlert } from "../forms/FormAlert";
-import styles from "./fleet.module.css";
-import { MotorcycleCreateFields } from "./MotorcycleCreateFields";
-import { MotorcycleCreateActions } from "./MotorcycleCreateActions";
-import type { useCreateMotorcycle } from "./use-create-motorcycle";
-interface Props {
-  controller: ReturnType<typeof useCreateMotorcycle>;
-  onClose: () => void;
+import { SubmitButton } from "../forms/SubmitButton";
+import { MotorcycleCreateField } from "./MotorcycleCreateField";
+import { useCreateMotorcycle } from "./use-create-motorcycle";
+
+function CreateFooter({ isBusy }: { isBusy: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <FormFooter>
+      <SubmitButton
+        label={t("common.actions.save")}
+        busyLabel={t("fleet.create.busy")}
+        isBusy={isBusy}
+      />
+    </FormFooter>
+  );
 }
-export function CreateMotorcycleForm({ controller, onClose }: Props) {
+
+/** W20 create form, in the list's side panel: code and plate; the list refreshes on save. */
+export function CreateMotorcycleForm({ onCreated }: { onCreated: () => void }) {
   const { t } = useTranslation();
   const id = useId();
+  const controller = useCreateMotorcycle(onCreated);
+  const alert = controller.failure !== undefined && (
+    <FormAlert
+      id={id}
+      ref={controller.alertRef}
+      title={t("fleet.create.failure")}
+      text={t(controller.failure)}
+    />
+  );
   return (
-    <form className={styles.content} onSubmit={controller.submit} noValidate>
-      <MotorcycleCreateFields form={controller.form} />
-      {controller.failure !== undefined && (
-        <FormAlert
-          id={id}
-          ref={controller.alertRef}
-          title={t("fleet.create.failure")}
-          text={t(controller.failure)}
-        />
-      )}
-      <MotorcycleCreateActions isBusy={controller.form.formState.isSubmitting} onClose={onClose} />
-    </form>
+    <FormLayout
+      label={t("fleet.create.title")}
+      surface="plain"
+      onSubmit={controller.submit}
+      notices={alert}
+      footer={<CreateFooter isBusy={controller.form.formState.isSubmitting} />}
+    >
+      <FormSection title={t("fleet.summary.identity")}>
+        <FieldGrid>
+          <MotorcycleCreateField form={controller.form} name="code" />
+          <MotorcycleCreateField form={controller.form} name="plate" />
+        </FieldGrid>
+      </FormSection>
+    </FormLayout>
   );
 }

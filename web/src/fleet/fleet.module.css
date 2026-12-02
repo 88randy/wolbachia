@@ -90,9 +90,6 @@
   cursor: not-allowed;
 }
 
-.feedbackSlot {
-  min-height: var(--web-control-sm);
-}
 .formFields {
   display: grid;
   gap: var(--space-2);

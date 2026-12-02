@@ -1,191 +1,145 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, unwrap } from "@wolbachia/api-client";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useApiClient } from "../api/ApiClientProvider";
-import { FormActions, FormField, FormGrid } from "../components/templates/FormGrid";
-import { DateField } from "../ui/DateField";
-import { FormSection } from "../components/templates/FormSection";
+import { FieldGrid } from "../components/kit/FieldGrid";
+import { FormFooter } from "../components/kit/FormFooter";
+import { FormLayout } from "../components/kit/FormLayout";
+import { FormSection } from "../components/kit/FormSection";
 import { TextField } from "../forms/TextField";
-import { invalidateOrgScoped } from "../session/org-scoped-query";
-import { useSessionIdentity } from "../session/use-session-identity";
 import { Button } from "../ui/Button";
+import { DateField } from "../ui/DateField";
 import { InlineNotice } from "../ui/InlineNotice";
 import { SelectMenu } from "../ui/SelectMenu";
-import { useToast } from "../ui/toast-context";
 import { BlockPicker } from "./BlockPicker";
-import { interventionTypesOptions } from "./scheduling-queries";
-import { failureKey } from "./use-scheduling-writes";
+import { interventionFailure, useInterventionForm } from "./use-intervention-form";
+import type { InterventionForm as Form, InterventionValues } from "./use-intervention-form";
 
-/** The form of a third-party intervention. Nothing is deleted later: wrong ones are corrected by a new record. */
-export function InterventionForm({ onDone }: { onDone: () => void }) {
+type TextKey = "other" | "product" | "source";
+
+function useMissing(form: Form) {
   const { t } = useTranslation();
-  const client = useApiClient();
-  const identity = useSessionIdentity();
-  const queryClient = useQueryClient();
-  const { showToast } = useToast();
-  const types = useQuery(interventionTypesOptions(client, identity)).data ?? [];
-  const [type, setType] = useState("");
-  const [other, setOther] = useState("");
-  const [product, setProduct] = useState("");
-  const [source, setSource] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [blocks, setBlocks] = useState<string[]>([]);
-  const [isTried, setIsTried] = useState(false);
-  const isOther = types.find((item) => item.id === type)?.is_other === true;
-  const create = useMutation({
-    mutationFn: async () =>
-      unwrap(
-        await client.POST("/api/v1/third-party-interventions/", {
-          body: {
-            type,
-            product: product.trim(),
-            source: source.trim(),
-            blocks,
-            date_from: from,
-            date_to: to,
-            other_text: isOther ? other.trim() : "",
-          },
-        }),
-      ),
-    onSuccess: async () => {
-      await invalidateOrgScoped(queryClient, "interventions");
-      showToast({ message: t("scheduling.intervention.saved"), tone: "success" });
-      onDone();
+  return (field: keyof InterventionValues) =>
+    form.isTried && form.values[field].trim() === ""
+      ? t("scheduling.intervention.required")
+      : undefined;
+}
+
+function TextInput({ form, field, label }: { form: Form; field: TextKey; label: string }) {
+  const missing = useMissing(form);
+  return (
+    <TextField
+      id={`intervention-${field}`}
+      label={label}
+      value={form.values[field]}
+      maxLength={200}
+      error={missing(field)}
+      onChange={(event) => {
+        form.set(field, event.target.value);
+      }}
+    />
+  );
+}
+
+function TypeSelect({ form }: { form: Form }) {
+  const { t } = useTranslation();
+  const error = useMissing(form)("type");
+  return (
+    <div className="col-span-full flex flex-col gap-1.5">
+      <label htmlFor="intervention-type" className="text-label font-semibold text-ink">
+        {t("scheduling.intervention.type")}
+      </label>
+      <SelectMenu
+        id="intervention-type"
+        value={form.values.type}
+        onValueChange={(value) => {
+          form.set("type", value);
+        }}
+        placeholder={t("scheduling.intervention.typePlaceholder")}
+        invalid={error !== undefined}
+        options={form.types.map((item) => ({ value: item.id, label: item.label_es }))}
+      />
+      {error && <p className="m-0 text-caption text-critical-fg">{error}</p>}
+    </div>
+  );
+}
+
+function WhatSection({ form }: { form: Form }) {
+  const { t } = useTranslation();
+  return (
+    <FormSection title={t("scheduling.intervention.sectionWhat")}>
+      <FieldGrid>
+        <TypeSelect form={form} />
+        {form.isOther && (
+          <TextInput form={form} field="other" label={t("scheduling.intervention.other")} />
+        )}
+        <TextInput form={form} field="product" label={t("scheduling.intervention.product")} />
+      </FieldGrid>
+    </FormSection>
+  );
+}
+
+function WhoSection({ form }: { form: Form }) {
+  const { t } = useTranslation();
+  const missing = useMissing(form);
+  const rangeError = form.isBadRange ? t("scheduling.intervention.badRange") : undefined;
+  const date = (field: "from" | "to") => ({
+    id: `intervention-${field}`,
+    label: t(`scheduling.intervention.${field}`),
+    value: form.values[field],
+    onChange: (value: string) => {
+      form.set(field, value);
     },
   });
-  const required = t("scheduling.intervention.required");
-  const rangeError =
-    from !== "" && to !== "" && to < from ? t("scheduling.intervention.badRange") : undefined;
-  const missing = (value: string) => (isTried && value.trim() === "" ? required : undefined);
-  const isValid =
-    type !== "" &&
-    product.trim() !== "" &&
-    source.trim() !== "" &&
-    from !== "" &&
-    to !== "" &&
-    blocks.length > 0 &&
-    (!isOther || other.trim() !== "") &&
-    rangeError === undefined;
-  const serverError = create.error instanceof ApiError ? create.error : undefined;
   return (
-    <form
-      className="flex flex-col gap-5"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        setIsTried(true);
-        if (isValid) create.mutate();
-      }}
+    <FormSection title={t("scheduling.intervention.sectionWho")}>
+      <FieldGrid>
+        <div className="col-span-full">
+          <TextInput form={form} field="source" label={t("scheduling.intervention.institution")} />
+        </div>
+        <DateField {...date("from")} error={missing("from")} />
+        <DateField {...date("to")} error={missing("to") ?? rangeError} />
+      </FieldGrid>
+    </FormSection>
+  );
+}
+
+function WhereSection({ form }: { form: Form }) {
+  const { t } = useTranslation();
+  const needBlocks = form.isTried && form.blocks.length === 0;
+  return (
+    <FormSection title={t("scheduling.intervention.sectionWhere")}>
+      <BlockPicker
+        selected={form.blocks}
+        onChange={form.setBlocks}
+        {...(needBlocks ? { error: t("scheduling.intervention.needBlocks") } : {})}
+      />
+    </FormSection>
+  );
+}
+
+/** The W32 create form (in the list's side panel). Wrong records are corrected by a new one. */
+export function InterventionForm({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
+  const form = useInterventionForm(onDone);
+  const failure = form.create.isError && (
+    <InlineNotice tone="critical">{t(interventionFailure(form.create.error))}</InlineNotice>
+  );
+  const footer = (
+    <FormFooter>
+      <Button type="submit" loading={form.create.isPending}>
+        {t("common.actions.save")}
+      </Button>
+    </FormFooter>
+  );
+  return (
+    <FormLayout
+      label={t("scheduling.intervention.new")}
+      surface="plain"
+      onSubmit={form.submit}
+      notices={failure}
+      footer={footer}
     >
-      <FormSection title={t("scheduling.intervention.sectionWhat")}>
-        <FormGrid>
-          <FormField width="full">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="intervention-type" className="text-[13px] font-semibold text-ink">
-                {t("scheduling.intervention.type")}
-              </label>
-              <SelectMenu
-                id="intervention-type"
-                value={type}
-                onValueChange={setType}
-                placeholder={t("scheduling.intervention.typePlaceholder")}
-                invalid={isTried && type === ""}
-                options={types.map((item) => ({ value: item.id, label: item.label_es }))}
-              />
-              {isTried && type === "" && <p className="m-0 text-xs text-critical-fg">{required}</p>}
-            </div>
-          </FormField>
-          {isOther && (
-            <FormField width="full">
-              <TextField
-                id="intervention-other"
-                label={t("scheduling.intervention.other")}
-                value={other}
-                error={missing(other)}
-                onChange={(event) => {
-                  setOther(event.target.value);
-                }}
-              />
-            </FormField>
-          )}
-          <FormField width="full">
-            <TextField
-              id="intervention-product"
-              label={t("scheduling.intervention.product")}
-              value={product}
-              maxLength={200}
-              error={missing(product)}
-              onChange={(event) => {
-                setProduct(event.target.value);
-              }}
-            />
-          </FormField>
-        </FormGrid>
-      </FormSection>
-      <FormSection title={t("scheduling.intervention.sectionWho")}>
-        <FormGrid>
-          <FormField width="full">
-            <TextField
-              id="intervention-source"
-              label={t("scheduling.intervention.institution")}
-              value={source}
-              maxLength={200}
-              error={missing(source)}
-              onChange={(event) => {
-                setSource(event.target.value);
-              }}
-            />
-          </FormField>
-          <FormField width="short">
-            <DateField
-              id="intervention-from"
-              label={t("scheduling.intervention.from")}
-              value={from}
-              onChange={setFrom}
-              error={missing(from)}
-            />
-          </FormField>
-          <FormField width="short">
-            <DateField
-              id="intervention-to"
-              label={t("scheduling.intervention.to")}
-              value={to}
-              onChange={setTo}
-              error={missing(to) ?? rangeError}
-            />
-          </FormField>
-        </FormGrid>
-      </FormSection>
-      <FormSection title={t("scheduling.intervention.sectionWhere")}>
-        <BlockPicker
-          selected={blocks}
-          onChange={setBlocks}
-          {...(isTried && blocks.length === 0
-            ? { error: t("scheduling.intervention.needBlocks") }
-            : {})}
-        />
-      </FormSection>
-      {create.isError && (
-        <InlineNotice tone="critical">
-          <p>
-            {t(
-              serverError?.status === 400
-                ? "scheduling.intervention.invalid"
-                : failureKey(create.error),
-            )}
-          </p>
-        </InlineNotice>
-      )}
-      <FormActions>
-        <Button variant="tertiary" onClick={onDone}>
-          {t("common.actions.cancel")}
-        </Button>
-        <Button type="submit" loading={create.isPending}>
-          {t("common.actions.save")}
-        </Button>
-      </FormActions>
-    </form>
+      <WhatSection form={form} />
+      <WhoSection form={form} />
+      <WhereSection form={form} />
+    </FormLayout>
   );
 }

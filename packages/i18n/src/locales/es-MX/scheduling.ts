@@ -99,6 +99,7 @@ export const scheduling = {
   "scheduling.plan.courier": "Repartidor",
   "scheduling.plan.previousWeek": "Semana anterior",
   "scheduling.plan.thisWeek": "Esta semana",
+  "scheduling.plan.dayTabs": "Día de la semana",
   "scheduling.plan.nextWeek": "Semana siguiente",
   "scheduling.plan.noTasks": "Todavía no hay puntos programados esta semana.",
   "scheduling.plan.noTasksHelp":

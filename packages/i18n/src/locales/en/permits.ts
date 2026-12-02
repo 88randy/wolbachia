@@ -20,6 +20,7 @@ export const permits: Record<keyof typeof source, string> = {
   "permits.types.requirement": "Maximum GPS accuracy: {meters} m",
   "permits.types.requirementUnknown": "No readable requirement",
   "permits.typeForm.title": "New permit type",
+  "permits.typeForm.section": "Type details",
   "permits.typeForm.code": "Code",
   "permits.typeForm.name": "Name",
   "permits.typeForm.gps": "Maximum GPS accuracy (meters)",
