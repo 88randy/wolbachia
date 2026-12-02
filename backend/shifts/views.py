@@ -1,7 +1,7 @@
 from typing import Any
 from uuid import UUID
 
-from django.db.models import QuerySet
+from django.db.models import Prefetch, QuerySet
 from django.http import Http404
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
@@ -17,7 +17,7 @@ from analytics.operations_sources import (
 )
 from core.views import OrgScopedViewSetMixin
 from reviews.serializers import ShiftDecisionRequestSerializer, ShiftDecisionSerializer
-from shifts.models import Shift, ShiftStatus
+from shifts.models import Shift, ShiftMotorcycleUse, ShiftStatus
 from shifts.permissions import SHIFT_READ, SHIFT_VALIDATE
 from shifts.selectors import list_shifts
 from shifts.serializers import ShiftDetailSerializer, ShiftFilterSerializer, ShiftSerializer
@@ -81,7 +81,13 @@ class ShiftViewSet(
         if self.action == "retrieve":
             return scoped.select_related(
                 "motorcycle", "organization", "courier", "opened_event", "closed_event"
-            ).prefetch_related("checks__item")
+            ).prefetch_related(
+                "checks__item",
+                Prefetch(
+                    "motorcycle_uses",
+                    queryset=ShiftMotorcycleUse.objects.select_related("motorcycle"),
+                ),
+            )
         return scoped
 
     @extend_schema(parameters=[ShiftFilterSerializer, OperationsSourceQuerySerializer])

@@ -623,6 +623,8 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         rule_codes.RULE_PARAMETER_VERSION_READ,
         rule_codes.RULE_PARAMETER_VERSION_CREATE,
         rule_codes.RULE_PARAMETER_VERSION_VOID,
+        rule_codes.ENTOMOLOGY_BAND_VERSION_READ,
+        rule_codes.ENTOMOLOGY_BAND_VERSION_CREATE,
         *ADMIN_AUTH_PERMISSION_CODES,
         REVIEW_ITEM_READ,
         REVIEW_ITEM_DECIDE,

@@ -11,13 +11,15 @@ merged W53 PR #409 (#38), #411, #414 and the consumer contract in #169.
 | Prevalence | Valid positive/negative attempts and Wilson percentages in legacy charts | This delivery adds a typed figure, uncertainty, exclusions, partial periods and reproducible source filters. |
 | Operations | SQL aggregates of tasks, incidents, shifts and fuel | Typed figures share exact paged source cohorts, intersect source authority, distinguish unavailable supply/sync, and reject quadrant claims for fleet facts. |
 | Comparison | Legacy center/quadrant comparisons | Added paged current/previous prevalence and operations figures. Legacy laboratory comparison now uses W53 blind publication and consistent exclusions. Release/intervention context remains. |
-| Bands | W53 explicitly returns no bands; no persisted storage | Keep neutral empty bands. #411 owns the single versioned storage; do not introduce a parallel model. |
+| Bands | #411 adds organization-scoped immutable BandVersion history in rules, W62 administration and dated W53 legends | No default values (OP07); unconfigured bands remain neutral. Keep the single versioned store. ICP/IRP/Breteau figures require B-23; never classify egg counts with larval bands. |
 | Larval / pupal | No B-23 survey source | Unavailable. No ICP/IRP/Breteau from ovitraps; no pending pupae/IPP/ICPP formulas. |
-| Historical / frozen reports | Immutable domain source facts | Current aggregates are not frozen reports. MetricSnapshot, historical bands and frozen report separation remain. |
-| Acceptance tests | W53/prevalence have numeric, calendar, blind-QA and query-growth coverage | Added operations/comparison worked sources, scope pairs, list round trips, unavailable dimensions, blind publication and query budgets. |
+| Historical / frozen reports | Immutable domain source facts; #411 retains dated band history | Current aggregates are not frozen reports. MetricSnapshot and frozen report separation remain. |
+| Acceptance tests | W53/prevalence have numeric, calendar, blind-QA and query-growth coverage | Added prevalence fixtures, Wilson references, operations/comparison worked sources, scope pairs, list round trips, unavailable dimensions, blind publication and query budgets. |
 
-This is a coherent partial delivery, **Refs #122**. It does not complete B-26 or
-unblock every W54-W56 requirement of #169. No web screens or schema migrations.
+The initial #122 delivery remains partial B-26 and does not unblock every W54-W56
+requirement of #169. #411 subsequently adds one BandVersion table and the small
+W62/W53 configuration surfaces. Current aggregates remain distinct from frozen
+reports. #425 projects source void provenance into sample list/detail reads.
 
 ## Prevalence contract
 
@@ -62,6 +64,8 @@ sources cannot represent quadrant-filtered work.
 Still outside this slice: MetricSnapshot/frozen reports, historical bands and
 policy (#411), larval/pupal survey metrics, W53 trends/full design (#414), W53
 uniform figure metadata/exact exclusion links, and release/intervention context.
+The integrated #411 delivery supplies the dated band history separately; it does
+not add historical metric snapshots or frozen reports.
 
 The operations wire and the explicit `dashboard_sources` mode of the existing
 lists are in [API conventions](api-conventions.md). Count semantics are marked

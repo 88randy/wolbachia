@@ -162,4 +162,5 @@ export const fleet = {
   "fleet.menu.voided": "the motorcycle is voided",
   "fleet.menu.notBlocked": "the motorcycle is not blocked",
   "fleet.menu.reason": "{action} ({reason})",
+  "fleet.tab.uses": "Use in shifts",
 } satisfies Record<keyof typeof Spanish, string>;

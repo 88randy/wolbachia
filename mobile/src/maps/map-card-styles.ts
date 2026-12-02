@@ -23,6 +23,7 @@ const layout = StyleSheet.create({
   },
   quickActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing[1] },
   quickAction: { flex: 1, minWidth: spacing[6] * 2 },
+  controlsColumn: { alignItems: "flex-end", gap: spacing[1] },
   floatingControls: { flexDirection: "row", alignItems: "center", gap: spacing[1] },
   floatingButton: {
     borderRadius: radius.full,

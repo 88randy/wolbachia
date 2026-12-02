@@ -7,7 +7,13 @@ from rest_framework import viewsets
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from analytics.entomology_selectors import block_projection, parse_w53_filters, weekly_entomology
+from analytics.entomology_selectors import (
+    _previous_filters,
+    block_projection,
+    parse_w53_filters,
+    weekly_bands,
+    weekly_entomology,
+)
 from analytics.entomology_serializers import W53DashboardSerializer, W53QuerySerializer
 from analytics.permissions import ENTOMOLOGY_READ
 from core.pagination import StandardPagination
@@ -44,7 +50,8 @@ class W53DashboardViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
                     "cutoff": now,
                     "week": filters.week,
                     "partial_week": filters.partial_week,
-                    "bands": [],
+                    "bands": weekly_bands(member, filters, now),
+                    "previous_bands": weekly_bands(member, _previous_filters(filters), now),
                     "totals": dashboard.totals,
                     "previous_totals": dashboard.previous_totals,
                     "blocks": blocks,

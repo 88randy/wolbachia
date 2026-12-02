@@ -38,6 +38,7 @@ export function shiftDetail(
     created_at: "2026-11-03T14:13:00Z",
     validation: EMPTY_VALIDATION,
     validation_timeline: [],
+    motorcycle_uses: [],
     ...overrides,
   };
 }

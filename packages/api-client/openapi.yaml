@@ -4985,6 +4985,154 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/entomology-band-versions/:
+    get:
+      operationId: entomology_band_versions_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: metric
+        schema:
+          enum:
+          - icp
+          - irp
+          - breteau
+          type: string
+          minLength: 1
+        description: |-
+          * `icp` - Icp
+          * `irp` - Irp
+          * `breteau` - Breteau
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - entomology-band-versions
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEntomologyBandVersionList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: entomology_band_versions_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - entomology-band-versions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntomologyBandVersionCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntomologyBandVersion'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/entomology-band-versions/{id}/:
+    get:
+      operationId: entomology_band_versions_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this band version.
+        required: true
+      tags:
+      - entomology-band-versions
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntomologyBandVersion'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/evaluation-notice-policy/:
     get:
       operationId: evaluation_notice_policy_list
@@ -11892,6 +12040,71 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Motorcycle'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/motorcycles/{id}/uses/:
+    get:
+      operationId: motorcycles_uses_list
+      description: |-
+        Segments of shifts this motorcycle was used in, newest first (paged). The motorcycle is
+        resolved like the fleet detail; only segments of shifts the caller may read (`shift.read`
+        and its scope) are returned.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: code
+        required: false
+        in: query
+        description: Exact human code of the resource (for example `OV-010`); returns
+          0 or 1 results. Blank values are rejected.
+        schema:
+          type: string
+          maxLength: 50
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this motorcycle.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - motorcycles
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMotorcycleUseHistoryList'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -26647,6 +26860,150 @@ components:
       - training_eligibility
       type: string
       description: '* `training_eligibility` - training_eligibility'
+    EntomologyBandBound:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/EntomologyBandBoundCodeEnum'
+        lower:
+          type: number
+          format: double
+          minimum: 0
+        upper:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+      required:
+      - code
+      - lower
+      - upper
+    EntomologyBandBoundCodeEnum:
+      enum:
+      - low
+      - moderate
+      - high
+      type: string
+      description: |-
+        * `low` - low
+        * `moderate` - moderate
+        * `high` - high
+    EntomologyBandBoundRequest:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/EntomologyBandBoundCodeEnum'
+        lower:
+          type: number
+          format: double
+          minimum: 0
+        upper:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+      required:
+      - code
+      - lower
+      - upper
+    EntomologyBandVersion:
+      type: object
+      description: |-
+        Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+
+        Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+        never link a record to another organization's data. Relations to models that are not
+        org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+        build with `ImproperlyConfigured`.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        metric:
+          allOf:
+          - $ref: '#/components/schemas/EntomologyMetricEnum'
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+        protocol:
+          type: string
+          readOnly: true
+        bounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntomologyBandBound'
+          readOnly: true
+        effective_from:
+          type: string
+          format: date-time
+          readOnly: true
+        effective_date:
+          type: string
+          format: date
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - bounds
+      - created_at
+      - created_by
+      - effective_date
+      - effective_from
+      - id
+      - metric
+      - protocol
+      - revision
+    EntomologyBandVersionCreateRequest:
+      type: object
+      description: |-
+        Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+
+        Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+        never link a record to another organization's data. Relations to models that are not
+        org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+        build with `ImproperlyConfigured`.
+      properties:
+        metric:
+          $ref: '#/components/schemas/EntomologyMetricEnum'
+        protocol:
+          type: string
+          minLength: 1
+          maxLength: 200
+        bounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntomologyBandBoundRequest'
+        effective_from:
+          type: string
+          format: date
+      required:
+      - bounds
+      - effective_from
+      - metric
+      - protocol
+    EntomologyMetricEnum:
+      enum:
+      - icp
+      - irp
+      - breteau
+      type: string
+      description: |-
+        * `icp` - Icp
+        * `irp` - Irp
+        * `breteau` - Breteau
     EpiWeekEnum:
       enum:
       - iso
@@ -32284,6 +32641,63 @@ components:
       - latest_odometer
       - next_service_due_date
       - next_service_due_km
+    MotorcycleUseHistory:
+      type: object
+      description: 'A segment in a motorcycle''s history: which shift it belonged
+        to.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sequence:
+          type: integer
+          readOnly: true
+        motorcycle:
+          type: string
+          format: uuid
+          readOnly: true
+        motorcycle_code:
+          type: string
+          readOnly: true
+        started_at_device:
+          type: string
+          format: date-time
+          readOnly: true
+        ended_at_device:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        start_km:
+          type: integer
+          readOnly: true
+        end_km:
+          type: integer
+          readOnly: true
+          nullable: true
+        reason_code:
+          type: string
+          readOnly: true
+        shift:
+          type: string
+          format: uuid
+          readOnly: true
+        shift_code:
+          type: string
+          readOnly: true
+      required:
+      - end_km
+      - ended_at_device
+      - id
+      - motorcycle
+      - motorcycle_code
+      - reason_code
+      - sequence
+      - shift
+      - shift_code
+      - start_km
+      - started_at_device
     MotorcycleWriteRequest:
       type: object
       description: |-
@@ -34272,6 +34686,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EggAnnotation'
+    PaginatedEntomologyBandVersionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntomologyBandVersion'
     PaginatedEvaluationAttemptReadList:
       type: object
       required:
@@ -34882,6 +35319,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Motorcycle'
+    PaginatedMotorcycleUseHistoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MotorcycleUseHistory'
     PaginatedMovementList:
       type: object
       required:
@@ -43152,6 +43612,23 @@ components:
           format: date-time
         voided:
           type: boolean
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+        void_reason_code:
+          type: string
+          readOnly: true
+          nullable: true
+        void_reason:
+          type: string
+          readOnly: true
+          nullable: true
         receipt:
           allOf:
           - $ref: '#/components/schemas/SampleReceipt'
@@ -43196,7 +43673,10 @@ components:
       - selected_valid_result
       - server_received_at
       - source_provenance
+      - void_reason
+      - void_reason_code
       - voided
+      - voided_at
     SamplingPoint:
       type: object
       description: |-
@@ -43874,6 +44354,11 @@ components:
           items:
             $ref: '#/components/schemas/ShiftDecision'
           readOnly: true
+        motorcycle_uses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftMotorcycleUse'
+          readOnly: true
       required:
       - checks
       - close_note
@@ -43886,6 +44371,7 @@ components:
       - id
       - motorcycle
       - motorcycle_code
+      - motorcycle_uses
       - odometer_close_km
       - odometer_open_km
       - open_note
@@ -43894,6 +44380,60 @@ components:
       - status
       - validation
       - validation_timeline
+    ShiftMotorcycleUse:
+      type: object
+      description: A segment inside the shift detail, with the incidents reported
+        about its motorcycle.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sequence:
+          type: integer
+          readOnly: true
+        motorcycle:
+          type: string
+          format: uuid
+          readOnly: true
+        motorcycle_code:
+          type: string
+          readOnly: true
+        started_at_device:
+          type: string
+          format: date-time
+          readOnly: true
+        ended_at_device:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        start_km:
+          type: integer
+          readOnly: true
+        end_km:
+          type: integer
+          readOnly: true
+          nullable: true
+        reason_code:
+          type: string
+          readOnly: true
+        incident_codes:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - end_km
+      - ended_at_device
+      - id
+      - incident_codes
+      - motorcycle
+      - motorcycle_code
+      - reason_code
+      - sequence
+      - start_km
+      - started_at_device
     ShiftStatusEnum:
       enum:
       - open
@@ -47231,8 +47771,11 @@ components:
         bands:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/EntomologyBandVersion'
+        previous_bands:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntomologyBandVersion'
         totals:
           $ref: '#/components/schemas/W53Counts'
         previous_totals:
@@ -47246,6 +47789,7 @@ components:
       - blocks
       - cutoff
       - partial_week
+      - previous_bands
       - previous_totals
       - totals
       - week

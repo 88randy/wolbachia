@@ -1,9 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui/Button";
-import type { W53Dashboard } from "./w53-query";
-
 interface W53BlockPagerProps {
-  blocks: W53Dashboard["blocks"];
+  blocks: { next: string | null; previous: string | null };
   page: number;
   onPage: (page: number) => void;
 }

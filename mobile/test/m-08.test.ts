@@ -768,7 +768,6 @@ async function authorizedShift(h: Awaited<ReturnType<typeof harness>>) {
     now: () => FIXED_NOW,
     uuid: () => `77777777-7777-4777-8777-${String(++sequence).padStart(12, "0")}`,
     maps: { prepare: () => Promise.resolve(UNAVAILABLE_MAP) },
-    photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
   });
   await shift.start();
   await shift.update({ motorcycle_code: "M-TEST" });
@@ -982,7 +981,6 @@ void test("regression: an authorized replacement shift supersedes the old draft 
       now: () => FIXED_NOW,
       uuid: () => assert.fail("Restart must retain the authorized shift"),
       maps: { prepare: () => Promise.resolve(UNAVAILABLE_MAP) },
-      photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
     });
     const restored = await harness(storesFor(phone.executor), {
       shiftId: async () => captureShiftId(await restoredShift.read()),

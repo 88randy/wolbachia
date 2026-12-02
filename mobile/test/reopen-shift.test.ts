@@ -32,7 +32,6 @@ async function shiftHarness() {
         return READY;
       },
     },
-    photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
   });
   return { ...local, service };
 }

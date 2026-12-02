@@ -6,6 +6,7 @@ import { EmptyValue } from "../ui/EmptyValue";
 import { LabFacts } from "./LabFacts";
 import type { LabFact } from "./LabFacts";
 import { LabName } from "./LabName";
+import { SampleVoidDetails } from "./SampleVoidDetails";
 import { BagCodeLink } from "./trace/BagCodeLink";
 import { SampleOrigin } from "./trace/SampleOrigin";
 import { otherOriginKey } from "./trace/sample-origin";
@@ -129,6 +130,7 @@ export function useSampleDetail(): (row: SampleRow) => LabDetail {
     status: <ResultState status={row.result_status} />,
     content: (
       <>
+        {row.voided && <SampleVoidDetails sample={row} />}
         <LabFacts items={sampleFacts(t, format, row, showCenter)} />
         <AttemptList sample={row} />
       </>

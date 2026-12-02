@@ -68,6 +68,54 @@ export class ShiftOpenStore {
       },
     ]);
   }
+  /** One transaction archives the sent opening, then yields its slot; the guard pins the facts that were read. */
+  async supersedeOpening(
+    guard: SqlStatement,
+    change: {
+      readonly eventId: string;
+      readonly draft: OpenShiftDraft;
+      readonly serverShiftId: string;
+      readonly next: OpenShiftDraft;
+      readonly at: string;
+    },
+  ): Promise<void> {
+    const { eventId, draft, serverShiftId, at } = change;
+    await this.#db.runAtomically([
+      {
+        sql: `INSERT INTO shift_superseded SELECT ?, ?, ?, ? WHERE EXISTS(${guard.sql})`,
+        params: [eventId, JSON.stringify(draft), serverShiftId, at, ...(guard.params ?? [])],
+      },
+      {
+        sql: `UPDATE shift_open_state SET draft = ?, opening_event_id = NULL
+          WHERE slot = 1 AND opening_event_id = ?
+          AND EXISTS (SELECT 1 FROM shift_superseded WHERE opening_event_id = ?)`,
+        params: [JSON.stringify(change.next), eventId, eventId],
+      },
+    ]);
+  }
+  /** The slot still holds this unopened draft for this motorcycle: the only context a photo may join. */
+  photoContext(draft: OpenShiftDraft): SqlStatement {
+    return {
+      sql: `SELECT 1 FROM shift_open_state WHERE slot = 1 AND opening_event_id IS NULL
+        AND json_extract(draft, '$.openingEventId') = ? AND json_extract(draft, '$.motorcycle_code') = ?`,
+      params: [draft.openingEventId, draft.motorcycle_code],
+    };
+  }
+  /** Appends the adopted file to the CURRENT draft JSON, never overwriting concurrent edits. */
+  async addPhoto(draft: OpenShiftDraft, id: string, authority: SqlStatement): Promise<void> {
+    const context = this.photoContext(draft);
+    await this.#db.runAtomically([
+      {
+        sql: `UPDATE shift_open_state SET draft = json_insert(draft, '$.photoRefs[#]', ?)
+          WHERE slot = 1 AND opening_event_id IS NULL AND EXISTS(${context.sql}) AND EXISTS(${authority.sql})`,
+        params: [id, ...(context.params ?? []), ...(authority.params ?? [])],
+      },
+    ]);
+  }
+  async hasDraftContext(draft: OpenShiftDraft): Promise<boolean> {
+    const { sql, params } = this.photoContext(draft);
+    return (await this.#db.query(sql, params)).length > 0;
+  }
   async saveDraft(draft: OpenShiftDraft): Promise<void> {
     await this.#db.runAtomically([
       {

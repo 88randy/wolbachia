@@ -72,6 +72,8 @@ from releases.permissions import PERMIT_MANAGE, PERMIT_SUSPEND, RELEASE_READ
 from reporting.permissions import ADMIN_CODES as LABEL_ADMIN_CODES
 from reviews.permissions import REVIEW_ITEM_DECIDE, REVIEW_ITEM_READ
 from rules.permissions import (
+    ENTOMOLOGY_BAND_VERSION_CREATE,
+    ENTOMOLOGY_BAND_VERSION_READ,
     RULE_PARAMETER_READ,
     RULE_PARAMETER_VERSION_CREATE,
     RULE_PARAMETER_VERSION_READ,
@@ -99,6 +101,8 @@ READ_ONLY_CODES = (
     *NOTIFICATION_CODES,
 )
 ADMIN_CODES = (
+    ENTOMOLOGY_BAND_VERSION_READ,
+    ENTOMOLOGY_BAND_VERSION_CREATE,
     *LABEL_ADMIN_CODES,
     HOME_READ,
     # An admin delegates every profile: the narrow lookups must be held to be handed out.

@@ -28,6 +28,7 @@ function dashboard(overrides: Record<string, unknown> = {}) {
     week: "2026-W46",
     partial_week: true,
     bands: [],
+    previous_bands: [],
     totals,
     previous_totals: null,
     blocks: {
@@ -168,7 +169,10 @@ test.each([false, true])(
   "missing thresholds expose W62 only to authorized readers: %s",
   async (canRead) => {
     await openDashboard({
-      permissions: ["analytics.entomology.read", ...(canRead ? ["rule_parameter.read"] : [])],
+      permissions: [
+        "analytics.entomology.read",
+        ...(canRead ? ["rule_parameter_version.read"] : []),
+      ],
     });
     expect(await screen.findByText("No thresholds configured")).toBeDefined();
     expect(Boolean(screen.queryByRole("link", { name: "Review rule parameters" }))).toBe(canRead);

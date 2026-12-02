@@ -1,8 +1,9 @@
 """Weekly laboratory observations inside one exact analytics grant and blind-QA boundary."""
 
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from django.db.models import Count, F, OuterRef, Q, QuerySet, Subquery, Sum
 
@@ -16,6 +17,8 @@ from lab.models import EggCountAttempt, LabResultRevision
 from organizations.models import Membership, Organization
 from organizations.services import effective_scope
 from reviews.effect_receipts import effective_effects
+from rules.band_selectors import band_versions_in_force
+from rules.models import BandVersion
 from uploads.access import UploadActor
 
 DAYS_PER_WEEK = 7
@@ -134,6 +137,15 @@ class W53ReadModel:
     previous_totals: dict[str, Any] | None
     blocks: QuerySet[Any]
     counts: QuerySet[EggCountAttempt]
+
+
+def weekly_bands(member: Membership, filters: W53Filters, cutoff: datetime) -> list[BandVersion]:
+    """Use the figure's local closing instant, never a future or retroactive policy."""
+    period_end = datetime.combine(
+        filters.area.date_to, time.max, tzinfo=ZoneInfo(member.organization.timezone)
+    )
+    versions = band_versions_in_force(member.organization, min(cutoff, period_end))
+    return [version for version in versions if version.bounds]
 
 
 def weekly_entomology(member: Membership, filters: W53Filters) -> W53ReadModel:

@@ -2,10 +2,9 @@
 
 W54 uses the complete prevalence slice from #420; see
 [prevalence](prevalence/README.md) for `/dashboards/prevalence`, `/samples` and tests.
-W55/W56 retain existing legacy aggregate contracts and identify missing details
-without fabricated source links. Their complete B-26 metadata, fleet/supply/sync,
-prevalence comparison and context remain #122. See the
-[W54–W56 audit](../../../docs/dashboards-169.md). This delivery refs #169.
+W55 (`/dashboards/operations`) and W56 (`/dashboards/comparison`) consume the uniform figure
+contract of `/api/v1/dashboards/operations/` and `/dashboards/compare/`; see
+[figures](figures/README.md). Closes #169.
 W53 uses `/api/v1/dashboards/entomology/` for the missing weekly block projection.
 All reads use the generated client and organization/session query ownership.
 

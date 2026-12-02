@@ -152,6 +152,10 @@ const SAMPLE: Schemas["SampleSnapshot"] = {
   collector_id: SAMPLE_ID,
   created_at: "2026-11-04T12:05:00Z",
   voided: false,
+  voided_at: null,
+  voided_by_name: null,
+  void_reason_code: null,
+  void_reason: null,
   receipt: {
     id: SAMPLE_ID,
     command_id: SAMPLE_ID,

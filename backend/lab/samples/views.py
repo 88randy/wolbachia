@@ -17,7 +17,7 @@ from field_sync.models import FieldEvent
 from lab.samples.models import WolbachiaSample
 from lab.samples.payloads import SampleCommandSerializer, SampleResultSerializer
 from lab.samples.prevalence import prevalence_samples
-from lab.samples.selectors import filter_samples, sample_snapshot, scoped_samples
+from lab.samples.selectors import filter_samples, sample_snapshots, scoped_samples
 from lab.samples.serializers import (
     SampleCommandOutcomeSerializer,
     SampleQuerySerializer,
@@ -80,12 +80,14 @@ class SampleViewSet(
     def list(self, request: Request) -> Response:
         rows = self.filter_queryset(self.get_queryset())
         page = self.paginate_queryset(rows)
+        snapshots = sample_snapshots(actor_from_request(request), rows if page is None else page)
         if page is None:
-            return Response([sample_snapshot(row) for row in rows])
-        return self.get_paginated_response([sample_snapshot(row) for row in page])
+            return Response(snapshots)
+        return self.get_paginated_response(snapshots)
 
     def retrieve(self, request: Request, pk: str | None = None) -> Response:
-        return Response(sample_snapshot(self.get_object()))
+        snapshots = sample_snapshots(actor_from_request(request), [self.get_object()])
+        return Response(snapshots[0])
 
     @extend_schema(request=SampleCommandSerializer, responses=SampleCommandOutcomeSerializer)
     @action(detail=True, methods=["post"], filter_backends=[])

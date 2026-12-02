@@ -2,7 +2,14 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { MessageKey } from "@wolbachia/i18n";
 import { HISTORY_PREFIX } from "./fleet-history-table";
 import { applyPatch } from "../data-table/table-state";
-export const FLEET_TABS = ["summary", "services", "responsibility", "fuel", "incidents"] as const;
+export const FLEET_TABS = [
+  "summary",
+  "services",
+  "responsibility",
+  "fuel",
+  "incidents",
+  "uses",
+] as const;
 export type FleetTab = (typeof FLEET_TABS)[number];
 export const TAB_KEYS: Record<FleetTab, MessageKey> = {
   summary: "fleet.tab.summary",
@@ -10,6 +17,7 @@ export const TAB_KEYS: Record<FleetTab, MessageKey> = {
   responsibility: "fleet.tab.responsibility",
   fuel: "fleet.tab.fuel",
   incidents: "fleet.tab.incidents",
+  uses: "fleet.tab.uses",
 };
 function isTab(value: unknown): value is FleetTab {
   return FLEET_TABS.some((tab) => tab === value);

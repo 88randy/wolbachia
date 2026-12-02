@@ -110,7 +110,6 @@ function stack(journal: Journal) {
     now,
     uuid,
     maps: { prepare: () => Promise.resolve(UNAVAILABLE_MAP) },
-    photos: { capture: () => Promise.resolve({ status: "unavailable" }) },
   });
   const remote = {
     readTypes: () => Promise.resolve([INCIDENT_TYPE]),

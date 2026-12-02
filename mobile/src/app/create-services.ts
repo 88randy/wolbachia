@@ -36,6 +36,7 @@ import { createScopedSyncTransport } from "../sync/scoped-sync-transport.ts";
 import { createAttachments } from "../attachments/create-attachments.ts";
 import { attachmentSyncHooks } from "../attachments/sync-hooks.ts";
 import type { Attachments } from "../attachments/create-attachments.ts";
+import type { EvidencePort } from "../features/ovitrap-check/types.ts";
 import { createNativePhotoAcquisition } from "../attachments/native-photo-acquisition.ts";
 import { acceptedEvidenceOwner } from "../attachments/accepted-owner.ts";
 import { createSupplyReceipt } from "../features/supply-receipt/create-supply-receipt.ts";
@@ -119,8 +120,8 @@ export async function createServices(): Promise<AppServices> {
   const shared = { kv, outbox, server, deviceId, tokens, requests, auth, attachments };
   const engine = createEngine(shared, bundle);
   const day = createDay(db, bundle);
-  const { track, shiftOpen } = createShift({ ...shared, db, engine }, bundle);
   const evidence = createNativePhotoAcquisition(() => auth.getSnapshot().phase === "unlocked");
+  const { track, shiftOpen } = createShift({ ...shared, db, engine, evidence }, bundle);
   const captureDeps = { db, engine, requests, tokens, shiftOpen, attachments, evidence, auth };
   const captures = createCaptures(captureDeps, bundle, day);
   const forms = createLocalForms({ ...captureDeps, day, bundle, deviceId, track });
@@ -130,8 +131,9 @@ export async function createServices(): Promise<AppServices> {
 }
 /** The opening starts the courier track; the track's reconcile owns every later start or stop. */
 function createShift(
-  deps: Pick<AppServices, "engine" | "tokens" | "auth" | "deviceId"> & {
+  deps: Pick<AppServices, "engine" | "tokens" | "auth" | "deviceId" | "attachments"> & {
     readonly db: SqlExecutor;
+    readonly evidence: EvidencePort;
     readonly requests: SessionRequests;
     readonly tokens: CredentialStore;
   },

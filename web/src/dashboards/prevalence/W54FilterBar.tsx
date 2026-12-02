@@ -2,15 +2,19 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../ui/Button";
 import type { useW54Page } from "./use-w54-page";
 import { useW54FilterFields } from "./use-w54-filter-fields";
+import type { FilterFieldsOptions } from "./use-w54-filter-fields";
 import { W54FilterChips } from "./W54FilterChips";
 import { W54FilterFields } from "./W54FilterFields";
 
 export function W54FilterBar({
   filters,
   change,
-}: Pick<ReturnType<typeof useW54Page>, "filters" | "change">) {
+  options,
+}: Pick<ReturnType<typeof useW54Page>, "filters" | "change"> & {
+  options?: FilterFieldsOptions;
+}) {
   const { t } = useTranslation();
-  const state = useW54FilterFields(filters, change);
+  const state = useW54FilterFields(filters, change, options);
   return (
     <section
       aria-label={t("analytics.filters.label")}
