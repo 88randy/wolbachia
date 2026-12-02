@@ -176,6 +176,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["field.stale.pending", ["count"]],
   ["field.stale.pendingBlocked", ["count"]],
   ["field.stale.title", ["date", "time"]],
+  ["figures.exclusions.short", ["count"]],
   ["fleet.clear.evidenceItem", ["number"]],
   ["fleet.clear.reasonLimits", ["max", "min"]],
   ["fleet.clear.title", ["record"]],

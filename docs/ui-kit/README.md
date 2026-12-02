@@ -120,11 +120,11 @@ Plus: forms use `FormLayout` (sticky footer).
    from the same rows and units (`{ columns, rows }`; first column is the row header, numbers right-aligned and linked).
    The whole `FigureTile` is the link to the filtered list behind the figure (stretched link: label + value name it,
    underline on hover/focus, focus ring on the tile); secondary links (parts, exclusions) stay clickable above it. A
-   figure without a matching list stays plain text; one without a value is a compact muted `FigureUnavailable`, grouped in a `FigureUnavailableRow` under the figures ("—" and
+   figure without a matching list stays plain text; one without a value is a compact muted `FigureUnavailable`, grouped in a `FigureUnavailableRow` at the end of the `DashboardMeta` line ("—" and
    the reason in a tooltip). Density: a note that applies to every figure (partial period) is said once in
    `DashboardMeta`; a time basis or definition is an (i) tooltip (`hint`); a delta is compact ("+1 vs. S48",
    `FigureDelta`) with the full sentence as its tooltip and accessible name; notices go in one `InlineNotice`, one
-   line each. Table rows: numbers on one line, notes as a muted second line under the row header. Charts are Recharts with `--web-chart-1…4`, thin marks and direct labels; color is never the
+   line each. Tiles of a row share one height: secondary facts stay on one line each (parts inline, exclusions as "Excluidos: N" with a popover). Table rows: numbers on one line, notes as a muted second line under the row header. Charts are Recharts with `--web-chart-1…4`, thin marks and direct labels; color is never the
    only cue (dash pattern, written names, map patterns). First load: `DashboardLoadState` (figure + chart skeletons, or
    error with retry); no data: `EmptyState` naming the period. Drill-down pages (W53 blocks/counts, W55 sources) use
    `DashboardPage` without figures. The public portal (W70) keeps its own layout and title block but uses `ChartSection`.
