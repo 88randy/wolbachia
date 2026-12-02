@@ -160,9 +160,6 @@ describe("W21 motorcycle record", () => {
         page: "2",
       });
     });
-    expect(screen.getByRole("link", { name: "Volver a motos" }).getAttribute("href")).toBe(
-      `${LIST}?is_blocked=true&page=2`,
-    );
     await waitFor(() => {
       expect(
         reads

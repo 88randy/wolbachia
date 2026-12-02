@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { FormActions } from "../../components/templates/FormGrid";
+import { Cluster } from "../../components/kit/Cluster";
 import { useMe } from "../../session/use-me";
 import { displayNameOf } from "../../shell/user-display";
 import { Button } from "../../ui/Button";
@@ -29,7 +29,7 @@ export function TransferReceiptSignature({ scope, model, isBlocked, canSubmit }:
         isBlocked={isBlocked}
         onVerified={model.verifySignature}
       />
-      <FormActions>
+      <Cluster justify="end">
         {!canSubmit && (
           <p id={reasonId} className="m-0 mr-auto text-[13px] text-ink-2">
             {t(
@@ -49,7 +49,7 @@ export function TransferReceiptSignature({ scope, model, isBlocked, canSubmit }:
         >
           {t("transfers.action.receive")}
         </Button>
-      </FormActions>
+      </Cluster>
     </>
   );
 }

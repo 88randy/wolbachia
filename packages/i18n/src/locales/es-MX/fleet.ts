@@ -108,7 +108,6 @@ export const fleet = {
   "fleet.reason.outOfService": "Fuera de servicio",
   "fleet.reason.unknown":
     "Motivo no disponible. Consulta a una persona autorizada para desbloquear motos.",
-  "fleet.record.back": "Volver a motos",
   "fleet.record.loading": "Cargando la moto…",
   "fleet.record.refreshRequired":
     "No se ha confirmado el estado actual. Actualiza la ficha antes de realizar otra acción.",
@@ -156,7 +155,6 @@ export const fleet = {
   "fleet.fuel.receiptAttached": "Comprobante adjunto",
   "fleet.clear.evidenceItem": "Evidencia {number}",
   "fleet.clear.reviewedBy": "Revisó",
-  "fleet.row.open": "Ver ficha",
   "fleet.summary.identity": "Datos de la moto",
   "fleet.menu.needsRefresh": "actualiza la ficha primero",
   "fleet.menu.voided": "la moto está anulada",

@@ -171,7 +171,6 @@ export const scheduling: Record<keyof typeof source, string> = {
     "Upload the week's list so points are sorted from most to least urgent.",
   "scheduling.risk.emptyReadOnly":
     "Once someone loads the week's list, you will see each block's risk here.",
-  "scheduling.risk.nextStep": "Next step: share the quadrants",
   "scheduling.risk.goAssign": "Share quadrants",
 
   "scheduling.import.title": "Load the week's risk",
@@ -187,7 +186,6 @@ export const scheduling: Record<keyof typeof source, string> = {
   "scheduling.import.stepName1": "Source",
   "scheduling.import.stepName2": "File",
   "scheduling.import.stepName3": "Review",
-  "scheduling.import.stepsLabel": "Steps to load the risk",
   "scheduling.import.source": "Source of the list",
   "scheduling.import.sourceHelp":
     "Official list: the one sent by the health authority. Company rule: the one your team defines.",

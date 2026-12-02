@@ -128,11 +128,9 @@ describe("W43 permit types", () => {
     await open("/releases/permit-types", { [`GET ${TYPES}`]: page([type()]) }, me);
     expect(await screen.findByText("Convenio estatal")).toBeDefined();
     expect(screen.getByText("Precisión GPS máxima: 25 m")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Nuevo tipo de permiso" })).toHaveProperty(
-      "disabled",
-      true,
-    );
-    expect(screen.getByText(/alcance sobre toda la organización/)).toBeDefined();
+    const create = screen.getByRole("button", { name: "Nuevo tipo de permiso" });
+    expect(create.getAttribute("aria-disabled")).toBe("true");
+    expect(create.getAttribute("aria-description")).toMatch(/alcance sobre toda la organización/);
   });
 });
 
@@ -176,9 +174,8 @@ describe("W44 permits and W45 record", () => {
     ).toBeDefined();
     expect(screen.getByText("La autoridad pidió pausar el permiso")).toBeDefined();
     const suspend = screen.getByRole("button", { name: "Suspender ahora" });
-    expect(suspend).toHaveProperty("disabled", true);
-    expect(suspend.getAttribute("aria-describedby")).toBeTruthy();
-    expect(screen.getByText("El permiso ya está suspendido.")).toBeDefined();
+    expect(suspend.getAttribute("aria-disabled")).toBe("true");
+    expect(suspend.getAttribute("aria-description")).toBe("El permiso ya está suspendido.");
   });
 
   test("suspending needs a reason, sends the revision and keeps the reason on a 409", async () => {

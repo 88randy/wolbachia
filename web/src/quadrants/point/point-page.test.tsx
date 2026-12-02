@@ -78,7 +78,7 @@ beforeEach(() => {
 describe("Sampling point page", () => {
   test("shows the point, its coordinates, the current ovitrap, the history and the bags", async () => {
     await openPoint();
-    await screen.findByRole("heading", { name: "Point OV-010" });
+    await screen.findByRole("heading", { level: 1, name: "OV-010" });
     const data = screen.getByRole("region", { name: "Point details" });
     expect(within(data).getByText("C-07")).toBeDefined();
     expect(within(data).getAllByText("3.000000")).toBeDefined();
@@ -104,7 +104,7 @@ describe("Sampling point page", () => {
 
   test("without ovitrap and reading permissions the page hides the history and asks for neither", async () => {
     const { api } = await openPoint(ALLOWED);
-    await screen.findByRole("heading", { name: "Point OV-010" });
+    await screen.findByRole("heading", { level: 1, name: "OV-010" });
     expect(screen.queryByRole("region", { name: "What has happened at this point" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Bags collected here" })).toBeNull();
     expect(api.requests.some(({ path }) => path.startsWith("/api/v1/readings/"))).toBe(false);

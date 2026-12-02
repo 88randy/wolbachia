@@ -1,11 +1,11 @@
 import { Link, useSearch } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../ui/Button";
+import { buttonVariants } from "../../ui/button-variants";
 import type { InventoryReadContext } from "../inventory-read-context";
 import { conditionReturnSearch } from "./condition-return-search";
 
-/** Back to the lot and refresh: the page actions of the conditions detail. */
+/** Open the lot and refresh: the page actions of the conditions record (W18). */
 export function ConditionsActions({
   code,
   context,
@@ -23,9 +23,8 @@ export function ConditionsActions({
         to="/inventory/lots/$code"
         params={{ code }}
         search={search}
-        className="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-action"
+        className={buttonVariants({ variant: "secondary" })}
       >
-        <ArrowLeft aria-hidden="true" className="size-4" />
         {t("conditions.action.lot")}
       </Link>
       <Button variant="secondary" onClick={onReview}>

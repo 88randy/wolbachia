@@ -106,6 +106,22 @@ function useDiscrepancies(scope: Scope, enabled: boolean) {
   });
 }
 
+/** Courier returns the warehouse still has to accept (issue 445), oldest first. */
+function useReturns(scope: Scope, enabled: boolean) {
+  return useOldestRows<Schemas["SupplyReconciliationRead"]>(scope, {
+    key: "returns",
+    enabled,
+    read: (client) =>
+      client
+        .GET("/api/v1/reconciliations/", {
+          params: {
+            query: { pending_returns: true, ordering: "created_at", page_size: INBOX_ROWS },
+          },
+        })
+        .then(unwrap),
+  });
+}
+
 /** Read models of the inventory home: stage totals and the oldest pending rows, all scoped. */
 export function useInventoryHome() {
   const scope = useInventoryContext();
@@ -117,6 +133,7 @@ export function useInventoryHome() {
     toReceive: useTransfers(scope, "dispatched", transfers),
     toDispatch: useTransfers(scope, "prepared", transfers),
     discrepancies: useDiscrepancies(scope, can("discrepancy.read")),
+    returns: useReturns(scope, can("inventory.reconcile")),
   };
 }
 export type InventoryHomeData = ReturnType<typeof useInventoryHome>;

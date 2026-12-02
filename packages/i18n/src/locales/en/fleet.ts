@@ -107,7 +107,6 @@ export const fleet = {
   "fleet.reason.serviceOverdue": "Service overdue",
   "fleet.reason.outOfService": "Out of service",
   "fleet.reason.unknown": "Reason unavailable. Contact someone authorized to unblock motorcycles.",
-  "fleet.record.back": "Back to motorcycles",
   "fleet.record.loading": "Loading motorcycle…",
   "fleet.record.refreshRequired":
     "The current state has not been confirmed. Refresh the record before another action.",
@@ -155,7 +154,6 @@ export const fleet = {
   "fleet.fuel.receiptAttached": "Receipt attached",
   "fleet.clear.evidenceItem": "Evidence {number}",
   "fleet.clear.reviewedBy": "Reviewed by",
-  "fleet.row.open": "View record",
   "fleet.summary.identity": "Motorcycle details",
   "fleet.menu.needsRefresh": "refresh the record first",
   "fleet.menu.voided": "the motorcycle is voided",

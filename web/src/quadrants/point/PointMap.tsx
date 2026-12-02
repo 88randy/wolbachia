@@ -14,15 +14,19 @@ export function PointMap({ place }: { place: MapPlace }) {
   const { t } = useTranslation();
   const display = useMapDisplay();
   if (display.hasFailed || !display.source)
-    return <InlineNotice tone="warning">{t("labTrace.map.unavailable")}</InlineNotice>;
+    return (
+      <div className="p-5">
+        <InlineNotice tone="warning">{t("labTrace.map.unavailable")}</InlineNotice>
+      </div>
+    );
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 flex-col">
       <MapBoundary>
         <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
           <TraceMapView place={place} source={display.source} onFailure={display.fail} />
         </Suspense>
       </MapBoundary>
-      <p className="m-0 flex items-center gap-1.5 text-xs text-ink-2">
+      <p className="m-0 flex items-center gap-1.5 border-t border-line px-5 py-2 text-caption text-ink-2">
         <MapPin aria-hidden="true" className="size-4 text-action" />
         {t("labTrace.map.legendPoint")}
       </p>

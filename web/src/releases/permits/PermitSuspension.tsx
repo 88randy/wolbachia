@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
+import { FactList } from "../../components/kit/FactList";
+import { Section } from "../../components/kit/Section";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { PermitNoticeTable } from "./PermitNoticeTable";
 import type { Permit } from "./permits-query";
-import styles from "./permits.module.css";
 
 interface Props {
   suspension: NonNullable<Permit["suspension"]>;
@@ -15,23 +16,27 @@ interface Props {
 export function PermitSuspension({ suspension }: Props) {
   const { t } = useTranslation();
   const formatDateTime = useFormatDateTime();
+  const facts = [
+    {
+      id: "since",
+      label: t("permits.suspension.since"),
+      value: formatDateTime(suspension.effective_from),
+    },
+    { id: "reason", label: t("permits.suspension.reason"), value: suspension.reason },
+  ];
   return (
-    <section aria-labelledby="permit-suspension" className={styles.panel}>
-      <h2 id="permit-suspension" className={styles.panelTitle}>
-        {t("permits.suspension.title")}
-      </h2>
-      <dl className={styles.facts}>
-        <dt>{t("permits.suspension.since")}</dt>
-        <dd>{formatDateTime(suspension.effective_from)}</dd>
-        <dt>{t("permits.suspension.reason")}</dt>
-        <dd>{suspension.reason}</dd>
-      </dl>
-      <h3 className={styles.panelTitle}>{t("permits.notice.title")}</h3>
+    <Section title={t("permits.suspension.title")} inset="flush">
+      <div className="px-5 py-4">
+        <FactList facts={facts} />
+      </div>
+      <h3 className="m-0 border-t border-line px-5 pt-3 pb-2 text-label font-semibold text-ink">
+        {t("permits.notice.title")}
+      </h3>
       {suspension.notices.length === 0 ? (
-        <p>{t("permits.notice.none")}</p>
+        <p className="m-0 px-5 pb-4 text-label text-ink-2">{t("permits.notice.none")}</p>
       ) : (
         <PermitNoticeTable notices={suspension.notices} />
       )}
-    </section>
+    </Section>
   );
 }

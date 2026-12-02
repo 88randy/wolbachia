@@ -3,6 +3,7 @@ import type { kit as source } from "../es-MX/kit.ts";
 
 export const kit: Record<keyof typeof source, string> = {
   "kit.quickView.open": "Quick view",
+  "kit.record.summary": "Summary",
   "kit.quickView.openRecord": "Open record",
   "kit.quickView.notOnPage":
     "This record is not on the current page of the list. Open it to see all of its data.",

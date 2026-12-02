@@ -50,11 +50,9 @@ export const inventory = {
   "inventory.action.save": "Save changes",
   "inventory.action.draft": "Save draft",
   "inventory.action.create": "Create record",
-  "inventory.action.back": "Back to list",
   "inventory.action.review": "Review current version and keep input",
   "inventory.action.deactivate": "Deactivate supply",
   "inventory.action.refresh": "Refresh status",
-  "inventory.action.requirements": "View dispatch requirements",
   "inventory.action.adopt": "Adopt current supply configuration",
   "inventory.action.reconcile": "Check the saved record",
   "inventory.state.saved": "Saved",
@@ -256,4 +254,7 @@ export const inventory = {
   "inventory.blocker.alreadyReleased":
     "This delivery was already handed out and signed. It is not signed twice.",
   "inventory.section.supplyData": "Supply details",
+  "inventory.page.suppliesPurpose": "Supply catalog with its unit and protocol.",
+  "inventory.page.lotsPurpose": "Received lots: expiry, quantity and whether they can leave.",
+  "inventory.page.locationsPurpose": "Warehouses, biofactories and centers that hold material.",
 } satisfies Record<keyof typeof Spanish, string>;

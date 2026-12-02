@@ -27,4 +27,4 @@ creates one remove task per active ovitrap for a chosen courier and day; each un
 shows its scheduled day or that none exists. An unrecovered removal offers "Resolve" with
 `removal.resolve` (outcome and reason, `POST /ovitrap-removals/{id}/resolve/`); the blocker clears
 on the next readiness read, never locally. Blockers link by their typed `target`: W30
-(`?item=<review item>`), W31 (`?code=<proposal>`), the point page, or the incident.
+(`?peek=<review item id>`), W31 (`?code=<proposal>`), the point page, or the incident.

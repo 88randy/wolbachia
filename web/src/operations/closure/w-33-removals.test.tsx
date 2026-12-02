@@ -122,7 +122,7 @@ describe("W33 scheduled removal and blocker links", () => {
     const blockers = await screen.findByRole("region", { name: "Bloqueos pendientes" });
     expect(
       within(blockers).getByRole("link", { name: "Abrir revisión" }).getAttribute("href"),
-    ).toBe("/operations/reviews?item=item-1");
+    ).toBe("/operations/reviews?peek=item-1");
     expect(
       within(blockers).getByRole("link", { name: "Abrir reubicación" }).getAttribute("href"),
     ).toBe("/operations/relocations?code=proposal-1");

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { SubmitButton } from "../forms/SubmitButton";
 import { Button } from "../ui/Button";
-import { FormActions } from "../components/templates/FormGrid";
+import { DialogActions } from "../components/kit/DialogActions";
 export function MotorcycleCreateActions({
   isBusy,
   onClose,
@@ -11,7 +11,7 @@ export function MotorcycleCreateActions({
 }) {
   const { t } = useTranslation();
   return (
-    <FormActions>
+    <DialogActions>
       <Button
         variant="secondary"
         aria-disabled={isBusy}
@@ -26,6 +26,6 @@ export function MotorcycleCreateActions({
         busyLabel={t("fleet.create.busy")}
         isBusy={isBusy}
       />
-    </FormActions>
+    </DialogActions>
   );
 }

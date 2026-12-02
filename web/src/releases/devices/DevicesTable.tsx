@@ -1,43 +1,49 @@
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useApiClient } from "../../api/ApiClientProvider";
+import { usePeek } from "../../components/kit/use-peek";
 import { DataTable } from "../../data-table/DataTable";
 import { FilterBar } from "../../data-table/FilterBar";
 import { pageTableData } from "../../data-table/table-data";
-import { useTableUrlState } from "../../data-table/use-table-url-state";
-import { useCan } from "../../session/use-can";
-import { useSessionIdentity } from "../../session/use-session-identity";
-import { PERMIT_MANAGE } from "../permits/permissions";
-import { DeviceRowAction } from "./DeviceRowAction";
-import { DEVICES_PAGE_SIZE, DEVICES_TABLE, devicesOptions } from "./devices-query";
+import type { TableController } from "../../data-table/table-types";
+import { DEVICES_PAGE_SIZE } from "./devices-query";
 import type { ReleaseDevice } from "./devices-query";
+import type { useDevicesQuery } from "./use-devices-query";
 import { useDeviceColumns } from "./use-device-columns";
 
 const getDeviceId = (row: ReleaseDevice): string => row.id;
 
-/** Filter bar and server-paged table of release devices, with the row action to change status. */
-export function DevicesTable({ onChange }: { onChange: (device: ReleaseDevice) => void }) {
+interface Props {
+  controller: TableController;
+  query: ReturnType<typeof useDevicesQuery>["query"];
+  /** "Cambiar estado" in the row menu; absent without `permit.manage` (hidden, not disabled). */
+  onChange?: ((device: ReleaseDevice) => void) | undefined;
+}
+
+/** Filter bar and server-paged table of release devices; a row opens its quick view. */
+export function DevicesTable({ controller, query, onChange }: Props) {
   const { t } = useTranslation();
-  const canManage = useCan()(PERMIT_MANAGE);
-  const controller = useTableUrlState(DEVICES_TABLE);
-  const query = useQuery(devicesOptions(useApiClient(), useSessionIdentity(), controller.state));
+  const peek = usePeek();
   return (
     <>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("releases.devices.caption")}
         columns={useDeviceColumns()}
         getRowId={getDeviceId}
         controller={controller}
         data={pageTableData(query, controller.state.page, DEVICES_PAGE_SIZE)}
-        rowActions={(row) => (
-          <DeviceRowAction
-            canManage={canManage}
-            onChange={() => {
-              onChange(row);
-            }}
-          />
-        )}
+        rowLink={(row) => peek.linkFor(row.code)}
+        {...(onChange && {
+          rowMenu: (row: ReleaseDevice) => [
+            {
+              id: "status",
+              label: t("releases.devices.changeStatus"),
+              onSelect: () => {
+                onChange(row);
+              },
+            },
+          ],
+        })}
       />
     </>
   );

@@ -316,6 +316,10 @@ class SupplyQuerySerializer(SupplyDateRangeQuerySerializer):
     assignment = serializers.UUIDField(required=False)
 
 
+class ReconciliationQuerySerializer(SupplyQuerySerializer):
+    pending_returns = serializers.BooleanField(required=False, allow_null=True, default=None)
+
+
 class AssignmentQuerySerializer(SupplyQuerySerializer):
     status = serializers.ChoiceField(
         choices=["planned", "released", "cancelled", "received"], required=False
@@ -450,6 +454,22 @@ class SupplyReconciliationSerializer(serializers.Serializer[Any]):
     discrepancy_id = serializers.UUIDField(allow_null=True)
     discrepancy_code = serializers.CharField(allow_null=True, required=False)
     justification_ids = serializers.ListField(child=serializers.UUIDField())
+
+
+class PendingReturnSerializer(serializers.Serializer[Any]):
+    declaration_id = serializers.UUIDField()
+    destination_id = serializers.UUIDField()
+    lot_id = serializers.UUIDField()
+    piece_id = serializers.UUIDField(allow_null=True)
+    declared = serializers.CharField()
+    remaining = serializers.CharField()
+    declared_at = serializers.DateTimeField()
+
+
+class SupplyReconciliationReadSerializer(SupplyReconciliationSerializer):
+    """The web list/detail: the shared projection plus the courier returns still to accept."""
+
+    pending_returns = PendingReturnSerializer(many=True)
 
 
 class SupplyIntentSerializer(serializers.Serializer[Any]):

@@ -4,7 +4,7 @@ import { Bike, Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { cn } from "@/lib/utils";
-import { StatusPill } from "../../ui/StatusPill";
+import { StatusBadge } from "../../components/kit/StatusBadge";
 import { PositionAge } from "./PositionAge";
 import type { LivePosition } from "./use-live-tracking";
 import { useCan } from "../../session/use-can";
@@ -25,14 +25,9 @@ export function LiveShiftItem({ shift, name, places, isChosen, position }: Props
   const format = useFormatDateTime();
   const can = useCan();
   return (
-    <li
-      className={cn(
-        "flex flex-col gap-2 rounded-xl border border-line p-3",
-        isChosen && "border-action bg-tint",
-      )}
-    >
+    <li className={cn("flex flex-col gap-1.5 px-5 py-3", isChosen && "bg-tint")}>
       <ShiftHeading name={name} />
-      <p className="m-0 flex items-center gap-2 text-[13px] text-ink-2">
+      <p className="m-0 flex items-center gap-2 text-label text-ink-2">
         <Clock aria-hidden="true" className="size-3.5" />
         {t("live.since", { time: format(shift.opened_at_device) })}
         {" · "}
@@ -40,7 +35,7 @@ export function LiveShiftItem({ shift, name, places, isChosen, position }: Props
       </p>
       {position !== null && <PositionAge position={position} />}
       {places.length > 0 && (
-        <p className="m-0 text-[13px] text-ink-2">
+        <p className="m-0 text-label text-ink-2">
           {t("live.quadrants", { list: places.join(", ") })}
         </p>
       )}
@@ -51,14 +46,13 @@ export function LiveShiftItem({ shift, name, places, isChosen, position }: Props
 }
 
 function ShiftHeading({ name }: { name: string }) {
-  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="flex items-center gap-2 font-semibold text-ink">
+      <span className="flex items-center gap-2 text-sm font-semibold text-ink">
         <Bike aria-hidden="true" className="size-4 text-action" />
         {name}
       </span>
-      <StatusPill tone="success">{t("live.working")}</StatusPill>
+      <StatusBadge domain="shift" state="open" />
     </div>
   );
 }
@@ -67,7 +61,7 @@ function LiveShiftActions({ shift, isChosen }: Pick<Props, "shift" | "isChosen">
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
-    <div className="flex flex-wrap gap-3 text-[13px] font-semibold">
+    <div className="flex flex-wrap gap-3 text-label font-semibold">
       <button
         type="button"
         className="min-h-8 cursor-pointer rounded-lg border-0 bg-transparent px-1 text-action-strong underline"

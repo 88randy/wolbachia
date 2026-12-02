@@ -23,5 +23,12 @@ export function useReconciliationView(scope: AllocationScope) {
     controller.state.page,
     ALLOCATION_PAGE_SIZE,
   );
-  return { controller, data, lots: lots.data, couriers: couriers.data };
+  return {
+    controller,
+    data,
+    reconciliations: query.data?.results ?? [],
+    isLoading: query.isLoading,
+    lots: lots.data,
+    couriers: couriers.data,
+  };
 }

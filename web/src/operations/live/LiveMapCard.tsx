@@ -3,7 +3,7 @@ import { Map as MapIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LazyGeographyMap } from "../../quadrants/geography/LazyGeographyMap";
 import type { MapCourier } from "../../quadrants/geography/map-types";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { CourierDot } from "../../quadrants/geography/CourierDot";
 import { EmptyState } from "../../ui/EmptyState";
 import { InlineNotice } from "../../ui/InlineNotice";
@@ -18,33 +18,41 @@ interface Props {
   errors: readonly ("live.position.error" | "live.track.error")[];
 }
 
+function MapErrors({ errors }: Pick<Props, "errors">) {
+  const { t } = useTranslation();
+  return errors.map((key) => (
+    <div key={key} className="px-5 pt-3">
+      <InlineNotice tone="warning">{t(key)}</InlineNotice>
+    </div>
+  ));
+}
+
 /** W28 map: work areas, couriers' last positions and the focused courier's track. */
 export function LiveMapCard({ quadrants, couriers, track, errors }: Props) {
   const { t } = useTranslation();
   const hasContent = quadrants.length > 0 || couriers.length > 0 || track.length > 0;
   return (
-    <Card
+    <Section
       title={
         <span className="inline-flex items-center gap-2">
           <MapIcon aria-hidden="true" className="size-4" />
           {t("live.mapTitle")}
         </span>
       }
+      inset="flush"
     >
-      <div className="flex flex-col gap-3">
-        {errors.map((key) => (
-          <InlineNotice key={key} tone="warning">
-            {t(key)}
-          </InlineNotice>
-        ))}
+      <div className="flex flex-col">
+        <MapErrors errors={errors} />
         {hasContent ? (
           <LazyGeographyMap quadrants={quadrants} couriers={couriers} track={track} />
         ) : (
-          <EmptyState kind="noData" message={t("live.noMap")} />
+          <div className="p-5">
+            <EmptyState kind="noData" message={t("live.noMap")} />
+          </div>
         )}
         {couriers.length > 0 && <PositionLegend />}
       </div>
-    </Card>
+    </Section>
   );
 }
 
@@ -52,7 +60,7 @@ function PositionLegend() {
   const { t } = useTranslation();
   const minutes = STALE_AFTER_MINUTES;
   return (
-    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-ink-2">
+    <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 border-t border-line px-5 py-3 text-label text-ink-2">
       <li className="flex items-center gap-2">
         <span aria-hidden="true">
           <CourierDot label="" isStale={false} />

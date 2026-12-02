@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { DetailPage } from "../components/templates/DetailPage";
+import { GuardedButton } from "../components/kit/GuardedButton";
+import { RecordPage } from "../components/kit/RecordPage";
+import { StatusBadge } from "../components/kit/StatusBadge";
+import { OverflowMenu } from "../components/templates/OverflowMenu";
 import { PrintLabelLink } from "../labels/PrintLabelLink";
-import { Button } from "../ui/Button";
 import type { MotorcycleDetail } from "./fleet-query";
 import type { FleetRecordScope } from "./use-fleet-scope";
 import { FleetTabs } from "./FleetTabs";
@@ -10,10 +12,10 @@ import { MotorcycleUses } from "./MotorcycleUses";
 import { canFleetAction } from "./use-fleet-scope";
 import type { useFleetOperations } from "./use-fleet-operations";
 import { FleetRecordOperations } from "./FleetRecordOperations";
-import { MotorcycleSummary } from "./MotorcycleSummary";
+import { MotorcycleIdentity, MotorcycleSummary } from "./MotorcycleSummary";
 import { MotorcycleNotices } from "./MotorcycleRecordHeader";
 import { MotorcycleActionDialogs } from "./MotorcycleActions";
-import { MotorcycleStatusBadge } from "./MotorcycleStatusBadge";
+import { motorcycleStatus } from "./motorcycle-status";
 import { useFleetTabs } from "./use-fleet-tabs";
 import type { FleetTab } from "./use-fleet-tabs";
 import { useMotorcycleActions } from "./use-motorcycle-actions";
@@ -51,58 +53,53 @@ function MotorcycleBody({ screen, tab }: { screen: Props; tab: FleetTab }) {
     />
   );
 }
-/** The one primary action of the header; blocked, it says why on hover and to screen readers. */
-function ServiceAction({ operations }: Pick<Props, "operations">) {
+/** Header actions: print the label (not for voided ones), the "⋯" menu, then the service (primary). */
+function HeaderActions({
+  screen,
+  menu,
+}: {
+  screen: Props;
+  menu: ReturnType<typeof useMotorcycleMenu>;
+}) {
   const { t } = useTranslation();
-  return (
-    <Button
-      aria-disabled={operations.isUnverified}
-      title={operations.isUnverified ? t("fleet.action.blocked") : undefined}
-      onClick={operations.openService}
-    >
-      {t("fleet.action.service")}
-    </Button>
-  );
-}
-function useBackLink(search: Record<string, string>) {
-  const { t } = useTranslation();
-  return { label: t("fleet.record.back"), link: { to: "/fleet/motorcycles", search } } as const;
-}
-/** Header actions: a link to print the label (not for voided ones) and, with permission, a service. */
-function HeaderActions({ screen }: { screen: Props }) {
   const { motorcycle, scope, operations } = screen;
   return (
     <>
       {motorcycle.voided_at === null && <PrintLabelLink kind="motorcycle" code={motorcycle.code} />}
+      <OverflowMenu actions={menu} />
       {canFleetAction(scope, motorcycle.center, "motorcycle.manage") && (
-        <ServiceAction operations={operations} />
+        <GuardedButton
+          blockedReason={operations.isUnverified ? t("fleet.action.blocked") : null}
+          onClick={operations.openService}
+        >
+          {t("fleet.action.service")}
+        </GuardedButton>
       )}
     </>
   );
 }
-/** W21: the motorcycle detail page. Tabs live in the URL; every history tab is a server table. */
+/** W21 on the record template: tabs (summary, histories, uses) in the main column, identity on the rail. */
 export function MotorcycleScreen(props: Props) {
+  const { t } = useTranslation();
   const tabs = useFleetTabs();
-  const back = useBackLink(tabs.listSearch);
   const { motorcycle, error, isRefreshing, operations, scope } = props;
   const actions = useMotorcycleActions(motorcycle, error !== null || isRefreshing);
   const menu = useMotorcycleMenu(actions, props.onRetry);
   const isVerified = error === null && !isRefreshing;
+  const status = motorcycleStatus(motorcycle);
   return (
-    <DetailPage
-      code={motorcycle.plate || undefined}
-      centerId={motorcycle.center}
-      title={motorcycle.code}
-      back={back}
-      status={isVerified ? <MotorcycleStatusBadge motorcycle={motorcycle} compact /> : undefined}
-      actions={<HeaderActions screen={props} />}
-      moreActions={menu}
+    <RecordPage
+      code={motorcycle.code}
+      kind={t("discovery.typeOne.motorcycle")}
+      status={isVerified ? <StatusBadge domain="motorcycle" state={status} /> : undefined}
+      actions={<HeaderActions screen={props} menu={menu} />}
       notices={<MotorcycleNotices {...props} />}
+      rail={<MotorcycleIdentity motorcycle={motorcycle} />}
     >
       <FleetTabs code={motorcycle.code} />
       <MotorcycleBody screen={props} tab={tabs.tab} />
       <MotorcycleActionDialogs motorcycle={motorcycle} actions={actions} />
       <FleetRecordOperations scope={scope} operations={operations} />
-    </DetailPage>
+    </RecordPage>
   );
 }

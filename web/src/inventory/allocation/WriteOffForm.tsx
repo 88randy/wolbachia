@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { FormActions } from "../../components/templates/FormGrid";
+import { FormFooter } from "../../components/kit/FormFooter";
+import { FormLayout } from "../../components/kit/FormLayout";
 import { DateField } from "../../ui/DateField";
 import { Button } from "../../ui/Button";
 import { CommandFeedback } from "./CommandFeedback";
@@ -9,34 +10,26 @@ import { RpbiEvidence } from "./RpbiEvidence";
 import { WriteOffTargetFields } from "./WriteOffTargetFields";
 import type { WriteOffForm as Form } from "./use-write-off-form";
 import type { AllocationScope } from "./allocation-query";
-import styles from "../inventory.module.css";
 
-function SubmitRow({ form, onClose }: { form: Form; onClose: () => void }) {
+/** Sticky footer: what blocks the submit (or nothing) on the left, Close and Register right. */
+function Footer({ form, onClose }: { form: Form; onClose: () => void }) {
   const { t } = useTranslation();
+  const blocker = form.blockers[0];
   const id = useId();
-  const isBlocked = form.blockers.length > 0;
   return (
-    <div className="flex flex-col gap-2">
-      {isBlocked && (
-        <p id={id} className="m-0 text-[13px] text-ink-2">
-          {t(form.blockers[0] ?? "allocation.writeOff.fieldCode")}
-        </p>
-      )}
-      <FormActions>
-        <Button variant="tertiary" className="whitespace-nowrap" onClick={onClose}>
-          {t("allocation.command.close")}
-        </Button>
-        <Button
-          type="submit"
-          className="whitespace-nowrap"
-          loading={form.command.isBusy}
-          aria-disabled={isBlocked || undefined}
-          aria-describedby={isBlocked ? id : undefined}
-        >
-          {t("allocation.writeOff.submit")}
-        </Button>
-      </FormActions>
-    </div>
+    <FormFooter status={blocker && <span id={id}>{t(blocker)}</span>}>
+      <Button variant="tertiary" onClick={onClose}>
+        {t("allocation.command.close")}
+      </Button>
+      <Button
+        type="submit"
+        loading={form.command.isBusy}
+        aria-disabled={blocker !== undefined || undefined}
+        aria-describedby={blocker ? id : undefined}
+      >
+        {t("allocation.writeOff.submit")}
+      </Button>
+    </FormFooter>
   );
 }
 
@@ -62,26 +55,28 @@ export function WriteOffForm(props: { scope: AllocationScope; form: Form; onClos
   const { t } = useTranslation();
   const { scope, form } = props;
   return (
-    <form
-      className={styles.form}
-      aria-label={t("allocation.writeOff.formTitle")}
+    <FormLayout
+      surface="plain"
+      label={t("allocation.writeOff.formTitle")}
       onSubmit={(event) => {
         event.preventDefault();
         form.submit();
       }}
+      footer={<Footer form={form} onClose={props.onClose} />}
     >
-      <WriteOffTargetFields form={form} />
-      <ReasonFields fields={form.reason} />
-      <DateInput form={form} />
-      {form.isBiological && (
-        <RpbiEvidence
-          scope={scope}
-          rpbiUploadId={form.rpbiUploadId}
-          onVerified={form.setRpbiUploadId}
-        />
-      )}
-      <SubmitRow form={form} onClose={props.onClose} />
-      <CommandFeedback command={form.command} successKey="allocation.writeOff.recorded" />
-    </form>
+      <div className="flex flex-col gap-5 px-6 py-5">
+        <WriteOffTargetFields form={form} />
+        <ReasonFields fields={form.reason} />
+        <DateInput form={form} />
+        {form.isBiological && (
+          <RpbiEvidence
+            scope={scope}
+            rpbiUploadId={form.rpbiUploadId}
+            onVerified={form.setRpbiUploadId}
+          />
+        )}
+        <CommandFeedback command={form.command} successKey="allocation.writeOff.recorded" />
+      </div>
+    </FormLayout>
   );
 }

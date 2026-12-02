@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { CardTable } from "../../components/kit/CardTable";
+import { RecordPage } from "../../components/kit/RecordPage";
+import { Section } from "../../components/kit/Section";
 import { buttonVariants } from "../../ui/button-variants";
-import { DetailPage } from "../../components/templates/DetailPage";
-import { DetailSection } from "../../components/templates/DetailSection";
 import { useCan } from "../../session/use-can";
 import { useLanguage } from "../../i18n/use-language";
 import { formatInventoryQuantity } from "../format-inventory-quantity";
@@ -15,66 +15,73 @@ import { TransferReception } from "./TransferReception";
 import { TransferSteps } from "./TransferSteps";
 import type { Transfer, TransferScope } from "./transfer-query";
 import type { TransferMemory } from "./use-transfer-write";
+
 export interface TransferRecordProps {
   scope: TransferScope;
   transfer: Transfer;
   memory: TransferMemory;
 }
+
+/** The work surface follows the state: dispatch a prepared shipment, receive a dispatched one (W13). */
 function TransferAction(props: TransferRecordProps & { action: "dispatch" | "receive" | null }) {
   const { t } = useTranslation();
-  if (props.action === "dispatch")
-    return (
-      <Card title={t("transfers.action.dispatch")}>
+  if (props.action === null) return null;
+  return (
+    <Section title={t(`transfers.action.${props.action}`)}>
+      {props.action === "dispatch" ? (
         <TransferDispatch {...props} />
-      </Card>
-    );
-  if (props.action === "receive")
-    return (
-      <Card title={t("transfers.action.receive")}>
+      ) : (
         <TransferReception {...props} />
-      </Card>
-    );
-  return null;
+      )}
+    </Section>
+  );
 }
+
+type Line = Transfer["lines"][number];
+
 function TransferItems({ transfer }: { transfer: Transfer }) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   return (
-    <DetailSection title={t("transfers.record.items")}>
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="text-left text-xs font-semibold text-ink-2">
-            <th className="py-2 pr-4">{t("transfers.record.lot")}</th>
-            <th className="py-2 text-right">{t("transfers.record.quantity")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {transfer.lines.map((line) => (
-            <tr key={line.id} className="border-t border-line">
-              <td className="py-2 pr-4">{manifestLineLabel(line, t)}</td>
-              <td className="py-2 text-right tabular-nums">
-                {formatInventoryQuantity(line.quantity, language)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </DetailSection>
+    <Section title={t("transfers.record.items")} inset="flush">
+      <CardTable<Line>
+        label={t("transfers.record.items")}
+        rows={transfer.lines}
+        rowKey={(line) => line.id}
+        columns={[
+          {
+            id: "lot",
+            header: t("transfers.record.lot"),
+            cell: (line) => manifestLineLabel(line, t),
+          },
+          {
+            id: "quantity",
+            header: t("transfers.record.quantity"),
+            align: "end",
+            cell: (line) => formatInventoryQuantity(line.quantity, language),
+          },
+        ]}
+      />
+    </Section>
   );
 }
+
 /** The shipment's differences: the list filtered to this shipment, never the whole list. */
-function DifferenceLink({ transferId }: { transferId: string }) {
+function DifferenceLink({ transfer }: { transfer: Transfer }) {
   const { t } = useTranslation();
+  const canRead = useCan()("discrepancy.read");
+  if (transfer.state !== "discrepancy" || !canRead) return null;
   return (
     <Link
       to="/inventory/discrepancies"
-      search={{ transfer: transferId }}
+      search={{ transfer: transfer.id }}
       className={buttonVariants({ variant: "primary" })}
     >
       {t("transfers.record.seeDifference")}
     </Link>
   );
 }
+
 /** The step to show follows the shipment's state; a stale command never keeps an old step open. */
 function stepOf(
   state: Transfer["state"],
@@ -83,6 +90,8 @@ function stepOf(
   const step = state === "prepared" ? "dispatch" : state === "dispatched" ? "receive" : null;
   return step !== null && can(`transfer.${step}`) ? step : null;
 }
+
+/** W12 transfer record on the kit record template; the W13 reception is its work surface. */
 export function TransferRecord(props: TransferRecordProps) {
   const can = useCan();
   const { transfer } = props;
@@ -90,26 +99,24 @@ export function TransferRecord(props: TransferRecordProps) {
   const unknown = t("inventory.state.unconfigured");
   const action = transfer.lifecycle === "active" ? stepOf(transfer.state, can) : null;
   return (
-    <DetailPage
-      title={transfer.code}
+    <RecordPage
+      kind={t("discovery.typeOne.transfer")}
+      code={transfer.code}
       status={<TransferStates state={transfer.state} lifecycle={transfer.lifecycle} />}
       subtitle={t("transfers.record.route", {
         origin: transferLocation(transfer, "origin") ?? unknown,
         destination: transferLocation(transfer, "destination") ?? unknown,
       })}
-      back={{ label: t("inventory.action.back"), link: { to: "/inventory/transfers" } }}
-      actions={
-        transfer.state === "discrepancy" && can("discrepancy.read") ? (
-          <DifferenceLink transferId={transfer.id} />
-        ) : undefined
+      actions={<DifferenceLink transfer={transfer} />}
+      history={
+        <Section title={t("transfers.history.title")}>
+          <TransferHistory transfer={transfer} />
+        </Section>
       }
     >
       <TransferSteps state={transfer.state} />
       <TransferAction {...props} action={action} />
       <TransferItems transfer={transfer} />
-      <Card title={t("transfers.history.title")}>
-        <TransferHistory transfer={transfer} />
-      </Card>
-    </DetailPage>
+    </RecordPage>
   );
 }

@@ -1,6 +1,6 @@
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { useCan } from "../../session/use-can";
 import { useOnline } from "../../settings/organization/use-online";
 import { ConditionCaptureForm } from "./ConditionCaptureForm";
@@ -16,8 +16,8 @@ export function ConditionCapture(props: Props) {
   const online = useOnline();
   if (!can("condition.create") || !props.status.can_create_condition) return null;
   return (
-    <Card title={t("conditions.action.capture")}>
+    <Section title={t("conditions.action.capture")}>
       <ConditionCaptureForm {...props} online={online} />
-    </Card>
+    </Section>
   );
 }
