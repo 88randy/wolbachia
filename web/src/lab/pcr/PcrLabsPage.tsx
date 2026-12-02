@@ -82,6 +82,7 @@ export function PcrLabsPage() {
       actions={<NewLab />}
     >
       <DataTable
+        density="compact"
         caption={t("pcr.labs.title")}
         columns={COLUMNS}
         getRowId={(row) => row.id}

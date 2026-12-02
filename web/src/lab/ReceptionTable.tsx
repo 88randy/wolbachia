@@ -28,6 +28,7 @@ export function ReceptionTable({
   const columns = useReceptionColumns({ view, actions, isReady });
   return (
     <DataTable
+      density="compact"
       caption={t(`labReception.table.${view}`)}
       columns={columns}
       controller={controller}

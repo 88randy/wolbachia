@@ -65,7 +65,7 @@ function FileChoice({ batch, csv }: { batch: PcrDetail; csv: CsvResults }) {
 
 function CsvStatus({ csv }: { csv: CsvResults }) {
   const { t } = useTranslation();
-  if (!csv.preview) return null;
+  if (!csv.preview) return <>{t("pcr.results.nothing")}</>;
   if (csv.hasErrors) return <>{t("pcr.results.fixFirst")}</>;
   const { valid_count: valid, error_count: errors } = csv.preview;
   return <span aria-live="polite">{t("pcr.results.previewSummary", { valid, errors })}</span>;

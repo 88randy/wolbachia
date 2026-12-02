@@ -55,8 +55,8 @@ function LabChoice({ wizard }: { wizard: PcrWizard }) {
   const { t } = useTranslation();
   const labs = useQuery(labsOptions(useLabScope(), 1, true));
   return (
-    <div className="flex min-w-0 items-end gap-2">
-      <div className="min-w-0 flex-1">
+    <div className="col-span-full flex min-w-0 flex-wrap items-end gap-2">
+      <div className="max-w-md min-w-0 flex-1 basis-64">
         <LabeledSelect
           label={t("pcr.wizard.lab")}
           value={wizard.draft.labId}

@@ -55,6 +55,7 @@ export function PcrListPage() {
     >
       <FilterBar controller={controller} quickCounts={counts && quickCountsOf(counts)} />
       <DataTable
+        density="compact"
         caption={t("pcr.list.title")}
         columns={usePcrColumns()}
         getRowId={(row) => row.id}

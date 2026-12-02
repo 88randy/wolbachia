@@ -19,6 +19,7 @@ export function AnnotationExportHistory({ scope }: { scope: LabScope }) {
   const columns = useAnnotationExportColumns(scope);
   return (
     <DataTable
+      density="compact"
       caption={t("annotationExport.list.title")}
       columns={columns}
       getRowId={(row) => row.id}

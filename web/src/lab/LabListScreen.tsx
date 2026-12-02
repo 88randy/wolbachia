@@ -103,6 +103,7 @@ function LabTable<Row extends RowData>(props: LabTableProps<Row>) {
   const { detail, controller } = props;
   return (
     <DataTable<Row>
+      density="compact"
       caption={t(props.titleKey)}
       columns={withPeekLink(props.columns, detail)}
       getRowId={props.getRowId}
