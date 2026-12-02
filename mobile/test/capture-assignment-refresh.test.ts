@@ -67,7 +67,10 @@ const bundle = {
   ],
 };
 
-async function fixture() {
+async function fixture(
+  assignments: readonly unknown[] = bundle.assignments,
+  samplingPoints = bundle.sampling_points,
+) {
   const stores = await createStores();
   const day = new DayStore(stores.db);
   const bundles = new DayBundleService({
@@ -75,7 +78,7 @@ async function fixture() {
     now: () => FIXED_NOW,
     transport: () => Promise.reject(new Error("offline")),
   });
-  await day.replace(bundle, FIXED_NOW);
+  await day.replace({ ...bundle, assignments, sampling_points: samplingPoints }, FIXED_NOW);
   const auth = {
     getSnapshot: () => ({
       profile: { organization: { id: "org", timezone: "America/Merida", epi_week: "iso" } },
@@ -103,6 +106,43 @@ void test("capture assignment: publishing builds the assignment from the route's
     assignment.points.map((point) => point.id),
     [POINT_ID],
   );
+  assert.deepEqual(assignment.placePointIds, [POINT_ID]);
+});
+
+void test("capture assignment: release points never authorize ovitrap work alongside place and remove tasks", async () => {
+  const release = {
+    ...bundle.assignments[1],
+    id: "66666666-6666-4666-8666-666666666666",
+    code: "RP-1:release:2026-11-10",
+    action: "release",
+    point: null,
+    release_point_id: "77777777-7777-4777-8777-777777777777",
+    release_point_code: "RP-1",
+    location: [-89.61, 20.98],
+  };
+  const removal = {
+    ...bundle.assignments[1],
+    id: "88888888-8888-4888-8888-888888888888",
+    action: "remove",
+    code: "Q-MER-01-B1-P2:remove:2026-11-10",
+    point: "99999999-9999-4999-8999-999999999999",
+  };
+  const [samplingPoint] = bundle.sampling_points;
+  assert.ok(samplingPoint);
+  const { store, real, build, stores } = await fixture(
+    [...bundle.assignments, release, removal],
+    [...bundle.sampling_points, { ...samplingPoint, id: removal.point }],
+  );
+  const route = await new DayStore(stores.db).read();
+  assert.deepEqual(route.tasks.map(({ task }) => task.action).sort(), [
+    "place",
+    "release",
+    "remove",
+  ]);
+  await refreshOffline(build(real));
+  const { assignment } = await store.snapshots();
+  assert.ok(assignment);
+  assert.deepEqual(assignment.points.map(({ id }) => id).sort(), [POINT_ID, removal.point]);
   assert.deepEqual(assignment.placePointIds, [POINT_ID]);
 });
 

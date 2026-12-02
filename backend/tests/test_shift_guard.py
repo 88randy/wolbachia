@@ -140,6 +140,7 @@ def test_only_documented_shift_independent_events_opt_out_of_the_shift_check() -
         "shift.open",
         "shift.close",
         "shift.motorcycle_change",
+        "shift.observation_reply",
         "record.void",
         "transfer.dispatch",
         "transfer.receive",
