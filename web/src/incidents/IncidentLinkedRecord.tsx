@@ -6,7 +6,7 @@ export function IncidentLinkedRecord({ record }: { record: Schemas["IncidentLink
   const { t } = useTranslation();
   const can = useCan();
   if (!record.available || !record.code) return <span>{t("incidents.workspace.unavailable")}</span>;
-  const label = `${record.code}${record.is_voided ? ` · ${t("incidents.state.voided")}` : ""}`;
+  const label = `${record.code}${record.is_voided ? ` · ${t("status.label.voided")}` : ""}`;
   if (record.kind === "motorcycle")
     return (
       <Link to="/fleet/motorcycles/$code" params={{ code: record.code }}>

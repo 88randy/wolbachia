@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { SelectMenu } from "../../ui/SelectMenu";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/ui/Skeleton";
 import { ErrorState } from "../../ui/ErrorState";
 import { MapBoundary } from "../geography/MapBoundary";
 import { useMapDisplay } from "../geography/use-map-display";

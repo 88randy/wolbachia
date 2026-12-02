@@ -407,7 +407,7 @@ describe("fleet action boundaries", () => {
       await instant().click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Anular" }),
       );
-      await screen.findByText("Anulada");
+      await screen.findByText("Anulado");
       if (isConcurrent) {
         expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe(REASON);
         expect(within(screen.getByRole("dialog")).getByRole("alert").textContent).toContain(

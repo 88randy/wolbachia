@@ -158,7 +158,6 @@ export const rules = {
   "rules.status.scheduled": "Programada",
   "rules.status.inForce": "Vigente",
   "rules.status.superseded": "Anterior",
-  "rules.status.voided": "Anulada",
   "rules.param.maxGpsAccuracyM": "Precisión GPS máxima",
   "rules.param.deliverySignatureMode": "Dónde firma el repartidor la entrega",
   "rules.param.dailyTaskTarget": "Meta diaria de tareas",

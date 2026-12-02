@@ -13,7 +13,7 @@ import { useFormatDate, useFormatNumber } from "../format/use-formatters";
 import { buttonVariants } from "../ui/button-variants";
 import { PLATFORM_PAGE_SIZE, PLATFORM_TABLE, platformListOptions } from "./platform-queries";
 import type { PlatformOrganization } from "./platform-queries";
-import { OrganizationStatus } from "./OrganizationStatus";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { usePlatformScope } from "./use-platform";
 
 /** Organizations of the platform: search, status tabs, sortable columns, row opens the detail. */
@@ -47,7 +47,9 @@ export function OrganizationsPage() {
     {
       id: "is_active",
       headerKey: "platform.col.status",
-      cell: (row) => <OrganizationStatus isActive={row.is_active} />,
+      cell: (row) => (
+        <StatusBadge domain="organization" state={row.is_active ? "active" : "suspended"} />
+      ),
     },
     {
       id: "users_count",

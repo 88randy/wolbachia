@@ -1,4 +1,5 @@
 import { incidentEventKey } from "./incident-labels";
+import { incidentStateKey } from "./incident-state";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import { Card } from "../ui/Card";
@@ -25,7 +26,7 @@ export function IncidentThread({ events }: { events: readonly Schemas["IncidentE
               {t("incidents.workspace.eventStateNamed", {
                 owner: nameOrDash(event.owner_display),
                 severity: t(`incidents.severity.${event.severity}`),
-                state: t(`incidents.state.${event.state}`),
+                state: t(incidentStateKey(event.state)),
               })}
             </p>
           </li>

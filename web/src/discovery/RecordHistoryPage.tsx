@@ -1,4 +1,5 @@
 /* eslint-disable max-lines-per-function, complexity -- page composition: one query and its states. */
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { ApiError } from "@wolbachia/api-client";
@@ -14,7 +15,6 @@ import { Card } from "../ui/Card";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { ErrorState } from "../ui/ErrorState";
 import { StateFrame } from "../ui/StateFrame";
-import { StatusPill } from "../ui/StatusPill";
 import { historyOptions, isRecordType } from "./discovery-query";
 import { HistoryEntryItem } from "./HistoryEntryItem";
 import { ownScreen } from "./record-links";
@@ -42,11 +42,7 @@ export function RecordHistoryPage() {
       <PageHeader
         eyebrow={type === undefined ? undefined : t(`discovery.typeOne.${type}`)}
         title={code ?? ""}
-        status={
-          record?.is_voided ? (
-            <StatusPill tone="neutral">{t("discovery.search.voided")}</StatusPill>
-          ) : undefined
-        }
+        status={record?.is_voided ? <StatusBadge domain="record" state="voided" /> : undefined}
         actions={
           own ? (
             <Link

@@ -5,7 +5,7 @@ import { useCenterColumns } from "../data-table/center-column";
 import type { DataTableColumn } from "../data-table/table-types";
 import { useFormatCalendarDate } from "../format/use-formatters";
 import { useLanguage } from "../i18n/use-language";
-import { ActivityStatusPill } from "./ActivityStatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { typeLabel } from "./activity-labels";
 import type { CommunityActivity } from "./community-query";
 
@@ -57,7 +57,9 @@ export function useActivityColumns(): readonly DataTableColumn<CommunityActivity
       {
         id: "status",
         headerKey: "community.column.status",
-        cell: (r) => <ActivityStatusPill isVoided={r.is_voided} />,
+        cell: (r) => (
+          <StatusBadge domain="communityActivity" state={r.is_voided ? "voided" : "active"} />
+        ),
       },
     ],
     [i18n.language, language, formatCalendarDate],

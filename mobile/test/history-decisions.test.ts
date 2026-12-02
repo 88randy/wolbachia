@@ -76,7 +76,7 @@ void test("P33 a voided in-review replace is one struck-through 'Anulado' row", 
   assert.equal(item.status, "voided");
   const nodes = rowOf(item);
   assert.equal(nodes.find((node) => node.type === "Text")?.props.className, "line-through");
-  assert.ok(texts(nodes).includes(m["mobile.history.voided"]));
+  assert.ok(texts(nodes).includes(m["status.label.voided"]));
   assert.equal(nodes.filter((node) => node.type === "Pressable").length, 0);
 });
 

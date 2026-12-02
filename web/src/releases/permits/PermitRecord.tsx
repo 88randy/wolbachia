@@ -5,7 +5,7 @@ import { PermitActions } from "./PermitActions";
 import { PermitBlockedBanner } from "./PermitBlockedBanner";
 import { PermitFacts } from "./PermitFacts";
 import { permitStatus } from "./permit-status";
-import { PermitStatusBadge } from "./PermitStatusBadge";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { PermitSuspension } from "./PermitSuspension";
 import { PermitZone } from "./PermitZone";
 import type { Permit } from "./permits-query";
@@ -19,7 +19,7 @@ export function PermitRecord({ permit }: { permit: Permit }) {
     <DetailPage
       title={permit.code}
       centerId={permit.center}
-      status={<PermitStatusBadge status={status} />}
+      status={<StatusBadge domain="permit" state={status} />}
       actions={<PermitActions permit={permit} />}
       notices={<PermitBlockedBanner blockers={permit.blocked_by} />}
     >

@@ -205,11 +205,3 @@ export const ROW_KEYS: Readonly<
     action: "centersAdmin.closeRow.peopleOnlyHereAction",
   },
 };
-
-export const RESULT_KEYS: Readonly<Record<MoveResult["status"], MessageKey>> = {
-  moved: "centersAdmin.result.moved",
-  prepared: "centersAdmin.result.prepared",
-  already_prepared: "centersAdmin.result.alreadyPrepared",
-  skipped: "centersAdmin.result.skipped",
-  failed: "centersAdmin.result.failed",
-};

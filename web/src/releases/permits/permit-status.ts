@@ -1,5 +1,6 @@
 import type { MessageKey } from "@wolbachia/i18n";
-import type { Tone } from "../../ui/tone";
+import { STATUS_REGISTRY } from "@wolbachia/i18n";
+import type { StatusTone } from "@wolbachia/i18n";
 
 export type PermitStatus = "valid" | "suspended" | "expired" | "unavailable";
 
@@ -21,12 +22,10 @@ export function isBlocked(status: PermitStatus): boolean {
   return status !== "valid";
 }
 
-export const STATUS_TONE: Record<PermitStatus, Tone> = {
-  valid: "success",
-  suspended: "critical",
-  expired: "warning",
-  unavailable: "neutral",
-};
+/** Tone of a permit status, from the shared registry (map outlines use the same tone). */
+export function permitTone(status: PermitStatus): StatusTone {
+  return STATUS_REGISTRY.permit[status].tone;
+}
 
 const BLOCKER_KEYS: Record<string, MessageKey> = {
   permit_suspended: "permits.blocker.permitSuspended",

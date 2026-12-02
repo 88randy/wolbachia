@@ -5,7 +5,7 @@ import { DetailSection } from "../../../components/templates/DetailSection";
 import { useFormatDateTime } from "../../../format/use-format-date-time";
 import { EmptyValue } from "../../../ui/EmptyValue";
 import type { CenterRow } from "./centers-api";
-import { CenterStatusPill } from "./CenterStatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 
 /** When, who and why, for an inactive center; nothing for an active one. */
 function useDeactivationItems(center: CenterRow): DescriptionItem[] {
@@ -36,7 +36,7 @@ export function CenterFacts({ center }: { center: CenterRow }) {
     { label: t("centersAdmin.form.code"), value: center.code },
     {
       label: t("centersAdmin.col.status"),
-      value: <CenterStatusPill isActive={center.is_active} />,
+      value: <StatusBadge domain="center" state={center.is_active ? "active" : "inactive"} />,
     },
     { label: t("centersAdmin.detail.created"), value: formatDateTime(center.created_at) },
     { label: t("centersAdmin.col.updated"), value: formatDateTime(center.updated_at) },

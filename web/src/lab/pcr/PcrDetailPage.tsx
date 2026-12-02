@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { ApiError } from "@wolbachia/api-client";
@@ -33,20 +34,11 @@ import { SampleOrigin } from "../trace/SampleOrigin";
 import { pcrOriginLabel } from "../trace/sample-origin";
 import { ErrorState } from "../../ui/ErrorState";
 import { InlineNotice } from "../../ui/InlineNotice";
-import { StatusPill } from "../../ui/StatusPill";
 import { useLabScope } from "../use-lab-scope";
 import { FilePicker, ReasonDialog, ReceiveDialog, ShipDialog } from "./PcrDialogs";
 import { PCR_MANAGE, pcrDetailOptions } from "./pcr-api";
 import type { PcrDetail } from "./pcr-api";
-import {
-  FLOW,
-  NEXT_ACTION,
-  STATUS_TONE,
-  outcomeKey,
-  outcomeTone,
-  statusKey,
-  targetKey,
-} from "./pcr-status";
+import { FLOW, NEXT_ACTION, outcomeKey, statusKey, targetKey } from "./pcr-status";
 import { usePcrCommand, usePcrDownload, usePcrUpload } from "./use-pcr-command";
 
 /** One PCR test by its human code. */
@@ -145,9 +137,7 @@ function PcrRecord({ batch }: { batch: PcrDetail }) {
     <DetailPage
       code={t("pcr.list.title")}
       title={batch.code}
-      status={
-        <StatusPill tone={STATUS_TONE[batch.status]}>{t(statusKey(batch.status))}</StatusPill>
-      }
+      status={<StatusBadge domain="pcrBatch" state={batch.status} />}
       subtitle={`${batch.external_lab.name} · ${targets}`}
       back={{ label: t("pcr.list.title"), link: { to: "/lab/pcr" } }}
       actions={
@@ -337,9 +327,7 @@ function SamplesCard({
                   return (
                     <td key={target} className="px-3 py-2">
                       <span className="flex flex-wrap items-center gap-2">
-                        <StatusPill tone={outcomeTone(target, result.outcome)}>
-                          {t(outcomeKey(result.outcome))}
-                        </StatusPill>
+                        <StatusBadge domain={`${target}Outcome`} state={result.outcome} />
                         {result.serotype && (
                           <span className="text-xs font-semibold">{result.serotype}</span>
                         )}
@@ -377,7 +365,7 @@ function SamplesCard({
               <span className="line-through">
                 {row.sample_code} · {t(targetKey(row.target))} · {t(outcomeKey(row.outcome))}
               </span>{" "}
-              <strong>{t(row.voided ? "pcr.detail.voidedResult" : "pcr.detail.replaced")}</strong> ·{" "}
+              <strong>{t(row.voided ? "status.label.voided" : "pcr.detail.replaced")}</strong> ·{" "}
               {row.author_name} · {formatDateTime(row.created_at)}
               {row.void_reason && (
                 <> · {t("pcr.detail.reasonLabel", { reason: row.void_reason })}</>

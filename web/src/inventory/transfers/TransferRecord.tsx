@@ -8,7 +8,7 @@ import { useCan } from "../../session/use-can";
 import { useLanguage } from "../../i18n/use-language";
 import { formatInventoryQuantity } from "../format-inventory-quantity";
 import { transferLocation, manifestLineLabel } from "./transfer-identities";
-import { TransferStatus } from "./TransferStatus";
+import { TransferStates } from "./TransferStates";
 import { TransferHistory } from "./TransferHistory";
 import { TransferDispatch } from "./TransferDispatch";
 import { TransferReception } from "./TransferReception";
@@ -92,7 +92,7 @@ export function TransferRecord(props: TransferRecordProps) {
   return (
     <DetailPage
       title={transfer.code}
-      status={<TransferStatus state={transfer.state} lifecycle={transfer.lifecycle} />}
+      status={<TransferStates state={transfer.state} lifecycle={transfer.lifecycle} />}
       subtitle={t("transfers.record.route", {
         origin: transferLocation(transfer, "origin") ?? unknown,
         destination: transferLocation(transfer, "destination") ?? unknown,

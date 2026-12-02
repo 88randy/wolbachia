@@ -33,7 +33,6 @@ const KNOWN_LITERALS: readonly string[] = [
   "ui/SignaturePad.tsx: inline style prop",
   "components/ui/chart.tsx: inline style prop",
   "components/ui/progress.tsx: inline style prop",
-  "components/ui/sonner.tsx: inline style prop",
   "components/ui/toggle-group.tsx: inline style prop",
   "quadrants/editor/EditorMap.tsx: inline style prop",
   "quadrants/geography/AreaLabels.tsx: inline style prop",

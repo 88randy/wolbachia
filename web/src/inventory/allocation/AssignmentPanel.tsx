@@ -7,7 +7,7 @@ import { AssignmentActions } from "./AssignmentActions";
 import { AssignmentDelivery } from "./AssignmentDelivery";
 import { AssignmentRevisionNotice } from "./AssignmentRevisionNotice";
 import { CommandFeedback } from "./CommandFeedback";
-import { DeliveryStatusPill } from "./DeliveryStatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { DeliveryTable } from "./DeliveryTable";
 import { DeliveryTimeline } from "./DeliveryTimeline";
 import { SignatureStatus } from "./SignatureStatus";
@@ -125,7 +125,7 @@ export function AssignmentPanel(props: {
       <Card
         title={title}
         headingLevel={2}
-        actions={panel.status ? <DeliveryStatusPill status={panel.status} /> : undefined}
+        actions={panel.status ? <StatusBadge domain="delivery" state={panel.status} /> : undefined}
       >
         <div className="flex min-w-0 flex-col gap-4">
           <FormBody

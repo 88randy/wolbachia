@@ -1,10 +1,10 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useState } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import { Card } from "../../ui/Card";
 import { Button } from "../../ui/Button";
-import { StatusPill } from "../../ui/StatusPill";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { formatCalendarDate } from "../../format/format-date";
 import { useLanguage } from "../../i18n/use-language";
@@ -75,9 +75,7 @@ export function LotSafetySummary({ lot }: { lot: Lot }) {
       <div className={styles.notes}>
         <CustodyFacts />
         <div className={styles.safetyStatus}>
-          <StatusPill tone={lot.status === "available" ? "success" : "warning"}>
-            {t(`inventory.status.${lot.status}`)}
-          </StatusPill>
+          <StatusBadge domain="lot" state={lot.status} />
         </div>
         <p>
           {t("inventory.field.expiry")}:{" "}

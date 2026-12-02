@@ -1,4 +1,5 @@
 /* eslint-disable max-lines-per-function, complexity -- fast mode (demo 2026-11-20): one declarative record page. */
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
@@ -11,7 +12,6 @@ import { NotFoundState } from "../states/NotFoundState";
 import { Card } from "../ui/Card";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { InlineNotice } from "../ui/InlineNotice";
-import { StatusPill } from "../ui/StatusPill";
 import { personQueryOptions } from "./users-query";
 import { usePeopleLookups } from "./use-people-lookups";
 import { RfcField } from "./RfcField";
@@ -38,11 +38,7 @@ export function W49PersonPage({ id }: { id: string }) {
         </Link>
       }
       title={person.display_name}
-      status={
-        <StatusPill tone={person.is_active ? "success" : "neutral"}>
-          {t(person.is_active ? "users.status.active" : "users.status.inactive")}
-        </StatusPill>
-      }
+      status={<StatusBadge domain="user" state={person.is_active ? "active" : "inactive"} />}
       subtitle={profiles}
       centerId={person.center_id}
       actions={

@@ -11,7 +11,7 @@ import type { TransferRow } from "../reg-queries";
 import { useRegList } from "../use-reg-list";
 import { TransferCreateDialog } from "./TransferCreateDialog";
 import { TransferRevokeDialog } from "./TransferRevokeDialog";
-import { TransferStatus } from "./TransferStatus";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 
 /** W59: authorizations for personal data leaving the platform. */
 export function DataTransfersPage() {
@@ -57,7 +57,7 @@ export function DataTransfersPage() {
       headerKey: "regulatory.transfers.col.status",
       cell: (row) => (
         <span className="flex flex-col items-start gap-1">
-          <TransferStatus status={row.status} />
+          <StatusBadge domain="dataTransfer" state={row.status} />
           {row.revocation_reason && (
             <span className="text-xs text-ink-2">
               {t("regulatory.transfers.revokedReason", { reason: row.revocation_reason })}
