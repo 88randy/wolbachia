@@ -51,8 +51,6 @@ export const labReception: Record<keyof typeof source, string> = {
   "labReception.table.yes": "Yes",
   "labReception.table.no": "No",
   "labReception.table.unknown": "Unavailable",
-  "labReception.summary.expected": "Awaiting reception",
-  "labReception.summary.received": "Received",
   "labReception.summary.hint":
     "Totals are independent queries using the stated filters. They do not represent a closed delivery.",
   "labReception.filters.week": "Epi week",

@@ -52,8 +52,6 @@ export const labReception = {
   "labReception.table.yes": "Sí",
   "labReception.table.no": "No",
   "labReception.table.unknown": "No disponible",
-  "labReception.summary.expected": "Por recibir",
-  "labReception.summary.received": "Recibidas",
   "labReception.summary.hint":
     "Los totales son consultas independientes con los filtros indicados. No representan un cierre de entrega.",
   "labReception.filters.week": "Semana epidemiológica",
