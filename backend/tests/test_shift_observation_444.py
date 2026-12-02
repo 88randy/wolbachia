@@ -114,7 +114,9 @@ def test_observe_notifies_the_courier_once_and_the_next_sync_page_carries_it(cou
 
     assert notices(courier.membership, "shift.observed").count() == 1
     page = sync_batch(
-        courier.batch, [], decode_cursor(cursor, courier.batch.organization.pk, courier.batch.user.pk)
+        courier.batch,
+        [],
+        decode_cursor(cursor, courier.batch.organization.pk, courier.batch.user.pk),
     ).changes
     [change] = page.notifications
     assert change["data"]["code"] == "shift.observed"

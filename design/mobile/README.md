@@ -32,3 +32,10 @@ Source of truth for visuals is the Claude Design canvas "Wolbachia · App Repart
 - P14 does not yet include the "Has eggs? Yes/No" step (issue #14). Follow the issue, not the PNG, for that step.
 - Logo: placeholder; real Codequim logo file pending.
 - Font: Inter (to bundle in the app). PNGs were rendered with a fallback font, so spacing can differ slightly.
+
+## Notices and observation reply (#444)
+
+[ASSUMPTION] P28 lists the downloaded notices above the outbox sections (`mobile.notices.*`). Two screens have no
+design PNG yet and reuse the existing kit (header, info notice, text field, primary button): the observation reply
+(`shiftReply`, note only; photo evidence is accepted by the API but not captured on the phone yet) and the read-only
+notice detail (`noticeDetail`). Pending an owner decision on their P-codes.
