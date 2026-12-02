@@ -1,22 +1,13 @@
 /* eslint-disable max-lines-per-function -- declarative table columns and their presentational cells. */
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "../data-table/table-types";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { useFormatNumber } from "../format/use-formatters";
-import { StatusPill } from "../ui/StatusPill";
-import type { Tone } from "../ui/tone";
 import { AnnotationExportDownload } from "./AnnotationExportDownload";
 import { AnnotationExportFilters } from "./AnnotationExportFilters";
 import type { AnnotationExport } from "./annotation-export-query";
 import type { LabScope } from "./lab-query";
-
-const STATUS_TONE = {
-  queued: "neutral",
-  running: "info",
-  ready: "success",
-  failed: "critical",
-  expired: "neutral",
-} as const satisfies Record<AnnotationExport["status"], Tone>;
 
 export function useAnnotationExportColumns(scope: LabScope): DataTableColumn<AnnotationExport>[] {
   const { t } = useTranslation();
@@ -65,9 +56,7 @@ export function useAnnotationExportColumns(scope: LabScope): DataTableColumn<Ann
       headerKey: "annotationExport.list.status",
       cell: (row) => (
         <div className="flex flex-col gap-1">
-          <StatusPill tone={STATUS_TONE[row.status]}>
-            {t(`annotationExport.status.${row.status}`)}
-          </StatusPill>
+          <StatusBadge domain="annotationExport" state={row.status} />
           {row.status === "failed" && (
             <span className="text-xs text-ink-2">{t("annotationExport.error.task")}</span>
           )}

@@ -6,7 +6,7 @@ import type { DataTableColumn } from "../data-table/table-types";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { StatusBadge } from "../components/kit/StatusBadge";
 import type { Incident } from "./incidents-query";
-import { IncidentStatus } from "./IncidentStatus";
+import { incidentState } from "./incident-state";
 import { useCenterColumns } from "../data-table/center-column";
 import { IncidentDeadline } from "./IncidentDeadline";
 type Translate = (key: MessageKey) => string;
@@ -65,7 +65,7 @@ function timeColumns(
     {
       id: "state",
       headerKey: "incidents.workspace.state",
-      cell: (row) => <IncidentStatus incident={row} />,
+      cell: (row) => <StatusBadge domain="incident" state={incidentState(row)} />,
     },
   ];
 }

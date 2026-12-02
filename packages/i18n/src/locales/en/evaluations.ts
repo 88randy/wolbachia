@@ -77,7 +77,6 @@ export const evaluations: Record<keyof typeof source, string> = {
   "evaluations.history.author": "Author",
   "evaluations.history.recorded": "Recorded",
   "evaluations.history.reason": "Correction or void reason",
-  "evaluations.history.voided": "Voided",
   "evaluations.history.rubricVersionBadge": "v{version}",
   "evaluations.history.rubricVersion": "Rubric version {version}",
   "evaluations.history.raw": "Original observations",

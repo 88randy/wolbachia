@@ -1,10 +1,10 @@
 /* eslint-disable max-lines-per-function, complexity -- fast mode (demo 2026-11-20): one declarative screen. */
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DetailPage } from "../../components/templates/DetailPage";
 import { DetailSection } from "../../components/templates/DetailSection";
 import type { MapPlace } from "../../lab/trace/map-place";
-import { StatusPill } from "../../ui/StatusPill";
 import { PointBagsSection } from "./PointBagsSection";
 import { PointDataSection } from "./PointDataSection";
 import { PointHistorySection } from "./PointHistorySection";
@@ -36,11 +36,7 @@ export function PointRecord({ data, quadrantCode }: { data: PointPageData; quadr
     <DetailPage
       title={t("pointPage.title", { code: point.code })}
       subtitle={t("pointPage.subtitle", { block: point.block_code ?? "", quadrant: quadrantCode })}
-      status={
-        <StatusPill tone={isRetired ? "neutral" : "success"}>
-          {t(isRetired ? "geography.status.retired" : "geography.status.active")}
-        </StatusPill>
-      }
+      status={<StatusBadge domain="samplingPoint" state={isRetired ? "retired" : "active"} />}
       back={{
         label: t("pointPage.back", { code: quadrantCode }),
         link: {

@@ -16,7 +16,7 @@ export function VoidedDetail({ info }: { info: VoidInfo }) {
     <div className={styles.voidDetail}>
       <span className={styles.badge}>
         <Ban className={styles.badgeIcon} aria-hidden="true" />
-        {t("table.voided.badge")}
+        {t("status.label.voided")}
       </span>
       <span className={styles.voidReason}>
         <span>{t("table.voided.reason", { reason: info.reason })}</span>

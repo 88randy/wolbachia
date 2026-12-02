@@ -27,7 +27,6 @@ export const figures: Record<keyof typeof esFigures, string> = {
   "figures.part.litres": "Litres",
   "figures.part.km": "Kilometres",
   "figures.exclusions.title": "Records left out of the calculation",
-  "figures.exclusions.voided": "Voided",
   "figures.exclusions.unapplied": "Unapplied",
   "figures.exclusions.provisional": "Provisional",
   "figures.basis.current": "Current state; the dates do not clip this figure.",

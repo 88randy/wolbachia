@@ -29,7 +29,7 @@ function assertHistoryCards(render: Render, locale: Locale) {
     ["sent", "mobile.history.received"],
     // D2/D4 (#373): accepted decisions read "Aceptado" in the shared status table.
     ["reviewed", "mobile.calendar.statusAccepted"],
-    ["voided", "mobile.history.voided"],
+    ["voided", "status.label.voided"],
     ["observed", "mobile.history.observed"],
     ["pending", "mobile.status.pending"],
     ["in_review", "sync.inbox.inReviewTitle"],

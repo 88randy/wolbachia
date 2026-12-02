@@ -9,7 +9,7 @@ const EXCLUSIONS = [
   ["disputed", "disputed"],
   ["unreceived", "unreceived"],
   ["missing_result", "missingResult"],
-  ["voided", "voided"],
+  ["voided", null],
   ["unapplied", "unapplied"],
 ] as const;
 
@@ -22,7 +22,7 @@ export function W54Exclusions({ metric }: { metric: PrevalenceMetric }) {
         {EXCLUSIONS.map(([cohort, key]) => (
           <li key={cohort}>
             <W54FigureLink filters={{ ...metric.link_filters, cohort_status: cohort }}>
-              {t(`analytics.w54.${key}`)}
+              {t(key === null ? "status.label.voided" : `analytics.w54.${key}`)}
               {" · "}
               <span className="font-mono tabular-nums">
                 {format.number(metric.exclusions[cohort])}

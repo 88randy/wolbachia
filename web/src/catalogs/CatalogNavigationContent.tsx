@@ -1,5 +1,5 @@
 import { Pager } from "../data-table/Pager";
-import { TableEmpty } from "../data-table/TableEmpty";
+import { TableEmptyState } from "../data-table/DataTableContent";
 import { TableSkeleton } from "../ui/TableSkeleton";
 import type { TableController, TableData } from "../data-table/table-types";
 import type { Catalog } from "./catalogs-query";
@@ -13,13 +13,7 @@ interface Props {
 export function CatalogNavigationContent({ data, controller, slug }: Props) {
   if (data.error && data.rows.length === 0) return null;
   if (data.isLoading) return <TableSkeleton columns={1} />;
-  if (data.rows.length === 0)
-    return (
-      <TableEmpty
-        hasActiveFilters={controller.hasActiveFilters}
-        onClearFilters={controller.clearFilters}
-      />
-    );
+  if (data.rows.length === 0) return <TableEmptyState controller={controller} />;
   return (
     <>
       <CatalogTabs catalogs={data.rows} slug={slug} />

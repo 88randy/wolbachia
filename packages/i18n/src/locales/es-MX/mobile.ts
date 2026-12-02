@@ -1246,7 +1246,6 @@ export const mobile = {
   "mobile.history.unknownTime": "Fecha no disponible",
   "mobile.history.shift": "Jornada",
   "mobile.history.openShift": "Ver eventos y observaciones",
-  "mobile.history.voided": "Anulado",
   "mobile.history.observed": "Con observaciones",
   "mobile.history.received": "Recibido en la oficina",
   "mobile.history.serverFact": "Observación de la oficina",

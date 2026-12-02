@@ -478,11 +478,6 @@
       "count": 2
     }
   },
-  "web/src/components/ui/badge.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "web/src/components/ui/button.tsx": {
     "no-restricted-syntax": {
       "count": 4

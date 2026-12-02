@@ -196,7 +196,6 @@ export const analytics = {
   "analytics.w54.disputed": "En disputa",
   "analytics.w54.unreceived": "Sin recepción",
   "analytics.w54.missingResult": "Sin resultado",
-  "analytics.w54.voided": "Anuladas",
   "analytics.w54.unapplied": "Sin aplicar",
   "analytics.w54.negative": "Negativas válidas",
   "analytics.w54.samplesTitle": "Muestras de prevalencia",

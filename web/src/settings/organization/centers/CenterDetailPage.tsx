@@ -9,7 +9,7 @@ import { CENTERS_PATH, centerDetailOptions } from "./centers-api";
 import { CenterBelongings } from "./CenterBelongings";
 import { CenterFacts } from "./CenterFacts";
 import { CenterHeaderActions } from "./CenterHeaderActions";
-import { CenterStatusPill } from "./CenterStatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useCentersScope } from "./use-centers-scope";
 
 /** Settings → Organización → Centros → one center: data card and what belongs to it. */
@@ -25,7 +25,7 @@ export function CenterDetailPage({ code }: { code: string }) {
     <DetailPage
       title={center.name}
       code={center.code}
-      status={<CenterStatusPill isActive={center.is_active} />}
+      status={<StatusBadge domain="center" state={center.is_active ? "active" : "inactive"} />}
       back={{ label: t("centersAdmin.detail.back"), link: { to: CENTERS_PATH } }}
       actions={<CenterHeaderActions center={center} />}
     >

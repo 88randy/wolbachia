@@ -10,7 +10,7 @@ export function RecordLabels({ children }: { children: ReactNode }) {
     const fork = i18n.cloneInstance({ forkResourceStore: true, lng: language });
     fork.addResources(language, "translation", {
       "table.filters.all": t("geography.history.default"),
-      "table.voided.badge": t("geography.status.retired"),
+      "status.label.voided": t("geography.status.retired"),
       "table.voided.author":
         messages[i18n.language === "en" ? "en" : "es-MX"]["geography.retire.author"],
     });

@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { useFormatDateTime } from "../../format/use-format-date-time";
-import { ReleaseStatusPill } from "./ReleaseStatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
+import { releaseStatus } from "./release-status";
 import type { Release } from "./releases-query";
 
 const codeColumn: DataTableColumn<Release> = {
@@ -22,7 +23,7 @@ const referenceColumns: readonly DataTableColumn<Release>[] = [
 const statusColumn: DataTableColumn<Release> = {
   id: "status",
   headerKey: "releases.column.status",
-  cell: (row) => <ReleaseStatusPill row={row} />,
+  cell: (row) => <StatusBadge domain="release" state={releaseStatus(row)} />,
 };
 
 function buildReleaseColumns(

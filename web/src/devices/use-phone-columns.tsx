@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "../data-table/table-types";
 import { useFormatDateTime } from "../format/use-format-date-time";
-import { PhoneStatusBadge } from "./PhoneStatusBadge";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Phone } from "./phones-query";
 
 /**
@@ -10,6 +10,8 @@ import type { Phone } from "./phones-query";
  * plus the status the filter acts on. Names the API gives (username, label) are data, shown as
  * they are; the dates are in the organization's time zone.
  */
+const phoneState = (phone: Phone) => (phone.is_revoked ? "revoked" : "active");
+
 export function usePhoneColumns(): readonly DataTableColumn<Phone>[] {
   const { t } = useTranslation();
   const formatDateTime = useFormatDateTime();
@@ -33,7 +35,7 @@ export function usePhoneColumns(): readonly DataTableColumn<Phone>[] {
       {
         id: "status",
         headerKey: "phones.column.status",
-        cell: (phone) => <PhoneStatusBadge isRevoked={phone.is_revoked} />,
+        cell: (phone) => <StatusBadge domain="phone" state={phoneState(phone)} />,
       },
     ],
     [t, formatDateTime],

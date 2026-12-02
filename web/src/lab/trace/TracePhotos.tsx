@@ -4,7 +4,7 @@ import { unwrap } from "@wolbachia/api-client";
 import { ImageOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { orgScopedQueryOptions } from "../../session/org-scoped-query";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/ui/Skeleton";
 import { useLabScope } from "../use-lab-scope";
 import type { BagTrace } from "./trace-query";
 

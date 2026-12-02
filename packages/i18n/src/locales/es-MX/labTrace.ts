@@ -28,7 +28,6 @@ export const labTrace = {
   "labTrace.step.pcr": "PCR {target}: {outcome}",
   "labTrace.step.pending": "Falta",
   "labTrace.step.done": "Hecho",
-  "labTrace.step.voided": "Anulado",
   "labTrace.step.by": "por {name}",
   "labTrace.step.reason": "Motivo: {reason}",
   "labTrace.step.noLab": "No tienes permiso para ver los pasos del laboratorio.",

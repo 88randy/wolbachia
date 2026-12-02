@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unwrap } from "@wolbachia/api-client";
 import { Plus } from "lucide-react";
@@ -11,7 +12,6 @@ import { useTableUrlState } from "../../data-table/use-table-url-state";
 import { useCan } from "../../session/use-can";
 import { Button } from "../../ui/Button";
 import { EmptyValue } from "../../ui/EmptyValue";
-import { StatusPill } from "../../ui/StatusPill";
 import { useToast } from "../../ui/toast-context";
 import { useLabScope } from "../use-lab-scope";
 import { LabDialog } from "./LabDialog";
@@ -57,9 +57,7 @@ export function PcrLabsPage() {
       id: "active",
       headerKey: "pcr.col.status",
       cell: (row) => (
-        <StatusPill tone={row.is_active ? "success" : "neutral"}>
-          {t(row.is_active ? "pcr.labs.active" : "pcr.labs.inactive")}
-        </StatusPill>
+        <StatusBadge domain="externalLab" state={row.is_active ? "active" : "inactive"} />
       ),
     },
   ];

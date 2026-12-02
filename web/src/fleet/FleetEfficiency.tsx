@@ -1,6 +1,6 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
-import { StatusPill } from "../ui/StatusPill";
 import { FleetSourceLink } from "./FleetSourceLink";
 type Load = Schemas["FuelLoad"];
 function isComparable(load: Load) {
@@ -21,9 +21,7 @@ export function FleetEfficiency({ load, code }: { load: Load; code: string }) {
       <FleetSourceLink code={code} target={{ tab: "fuel", id: load.id }}>
         {t("fleet.efficiency.value", { value: Number(load.efficiency_km_l).toFixed(2) })}
       </FleetSourceLink>
-      <StatusPill tone={load.efficiency_status === "review" ? "warning" : "neutral"}>
-        {t(load.efficiency_status === "review" ? "fleet.efficiency.review" : "fleet.efficiency.ok")}
-      </StatusPill>
+      <StatusBadge domain="fuelEfficiency" state={load.efficiency_status} />
       {load.threshold_min !== null && load.threshold_max !== null && (
         <p>
           {t("fleet.efficiency.thresholds", { min: load.threshold_min, max: load.threshold_max })}

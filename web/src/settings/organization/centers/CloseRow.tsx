@@ -1,19 +1,14 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useCan } from "../../../session/use-can";
-import { StatusPill } from "../../../ui/StatusPill";
 import { permissionLabel } from "../permission-labels";
 import { ROW_KEYS } from "./centers-api";
 import type { ReadinessRow } from "./centers-api";
 
 function RowStatus({ row }: { row: ReadinessRow }) {
-  const { t } = useTranslation();
-  if (!row.is_blocking) return <StatusPill tone="info">{t("centersAdmin.close.info")}</StatusPill>;
-  return row.count === 0 ? (
-    <StatusPill tone="success">{t("centersAdmin.close.ready")}</StatusPill>
-  ) : (
-    <StatusPill tone="warning">{t("centersAdmin.close.pending")}</StatusPill>
-  );
+  const state = !row.is_blocking ? "info" : row.count === 0 ? "ready" : "pending";
+  return <StatusBadge domain="centerCloseCheck" state={state} />;
 }
 
 function WhoCan({ permission }: { permission: string }) {

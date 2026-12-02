@@ -1,8 +1,8 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { Card } from "../ui/Card";
-import { StatusPill } from "../ui/StatusPill";
 import { DrillBagLink } from "./DrillBagLink";
 
 interface RecordProps {
@@ -19,9 +19,10 @@ export function DrillReadingRecord({ reading, point, pointCode, week }: RecordPr
       <p>
         <time dateTime={reading.device_time}>{format(reading.device_time)}</time>
       </p>
-      <StatusPill tone={reading.is_index_excluded ? "warning" : "neutral"}>
-        {t(reading.is_index_excluded ? "analytics.w53.excludedReading" : "analytics.w53.includes")}
-      </StatusPill>
+      <StatusBadge
+        domain="readingIndex"
+        state={reading.is_index_excluded ? "excluded" : "included"}
+      />
       <p>
         <DrillBagLink {...{ reading, point, pointCode, week }} />
       </p>

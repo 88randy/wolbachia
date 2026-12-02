@@ -1,15 +1,40 @@
 import { useTranslation } from "react-i18next";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { ErrorState } from "../ui/ErrorState";
-import { AssignmentEmptyState } from "./AssignmentEmptyState";
+import { Link } from "@tanstack/react-router";
+import { useCan } from "../session/use-can";
+import { buttonVariants } from "../ui/button-variants";
+import { EmptyState } from "../ui/EmptyState";
+import type { TableController } from "../data-table/table-types";
 import { CourierColumn } from "./CourierColumn";
 import type { AssignmentBoard } from "./use-assignment-board";
+
+/** No quadrants yet (with the way to them) versus none for these filters. */
+function BoardEmpty({ controller }: { controller: TableController }) {
+  const { t } = useTranslation();
+  const can = useCan();
+  if (controller.hasActiveFilters)
+    return <EmptyState kind="noResults" onAction={controller.clearFilters} />;
+  return (
+    <EmptyState
+      kind="noData"
+      message={`${t("scheduling.assign.empty")} ${t("scheduling.assign.emptyHelp")}`}
+      action={
+        can("quadrant.read") && (
+          <Link to="/quadrants" className={buttonVariants({ variant: "secondary" })}>
+            {t("scheduling.assign.emptyAction")}
+          </Link>
+        )
+      }
+    />
+  );
+}
 
 export function AssignmentBoardContent({ board }: { board: AssignmentBoard }) {
   const { t } = useTranslation();
   if (board.isError) return <ErrorState onRetry={board.refetch} />;
   if (board.isPending) return <CardSkeleton />;
-  if (board.rows.length === 0) return <AssignmentEmptyState controller={board.controller} />;
+  if (board.rows.length === 0) return <BoardEmpty controller={board.controller} />;
   const unassigned = {
     courier: null,
     name: board.nameOf(null),

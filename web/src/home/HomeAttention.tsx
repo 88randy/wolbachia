@@ -1,38 +1,19 @@
-/* eslint-disable max-lines-per-function -- presentational/composition unit; splitting it into one-use fragments would hurt readability. */
-import type { MessageKey } from "@wolbachia/i18n";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { HomeSummary } from "../discovery/discovery-query";
 import { ownScreen } from "../discovery/record-links";
 import { useFormatDateTime } from "../format/use-format-date-time";
-import { StatusPill } from "../ui/StatusPill";
-import type { Tone } from "../ui/tone";
 
 type Item = HomeSummary["critical"][number];
-
-const SEVERITY_KEY: Readonly<Record<string, MessageKey>> = {
-  critical: "incidents.severity.critical",
-  high: "incidents.severity.high",
-  medium: "incidents.severity.medium",
-  low: "incidents.severity.low",
-};
-
-const SEVERITY_TONE: Readonly<Record<string, Tone>> = {
-  critical: "critical",
-  high: "warning",
-  medium: "info",
-  low: "neutral",
-};
 
 function Row({ item }: { item: Item }) {
   const { t } = useTranslation();
   const formatDateTime = useFormatDateTime();
   const target = ownScreen(item.type, item.code);
-  const severityKey = SEVERITY_KEY[item.severity];
-  const label = severityKey === undefined ? "" : t(severityKey);
   const content = (
     <>
-      <StatusPill tone={SEVERITY_TONE[item.severity] ?? "neutral"}>{label}</StatusPill>
+      <StatusBadge domain="incidentSeverity" state={item.severity} />
       <span className="min-w-0 flex-1 font-mono text-sm font-semibold">{item.code}</span>
       <span className="text-xs text-ink-2">
         {item.deadline

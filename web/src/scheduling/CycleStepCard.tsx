@@ -1,19 +1,11 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "../ui/button-variants";
-import { StatusPill } from "../ui/StatusPill";
-import type { Tone } from "../ui/tone";
 import type { StepState } from "./cycle-status";
-
-const TONE: Record<StepState, Tone> = {
-  done: "success",
-  pending: "info",
-  attention: "warning",
-  optional: "neutral",
-};
 
 export interface CycleStepCardProps {
   number: number;
@@ -54,7 +46,7 @@ export function CycleStepCard(props: CycleStepCardProps) {
           <span className="text-xs font-semibold text-ink-3">
             {t("scheduling.home.stepOf", { number })}
           </span>
-          <StatusPill tone={TONE[state]}>{t(`scheduling.home.state.${state}`)}</StatusPill>
+          <StatusBadge domain="scheduleStep" state={state} />
           {isNext && (
             <span className="text-xs font-semibold text-action-strong">
               {t("scheduling.home.nextBadge")}

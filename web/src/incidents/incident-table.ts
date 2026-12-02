@@ -1,3 +1,4 @@
+import { incidentStateKey } from "./incident-state";
 import { incidentOriginKey } from "./incident-labels";
 import type { TableQueryConfig, TableState } from "../data-table/table-types";
 import type { IncidentQuery } from "./incidents-query";
@@ -25,7 +26,7 @@ export const INCIDENT_TABLE: TableQueryConfig = {
       labelKey: "incidents.workspace.state",
       presentation: "segmented",
       defaultValue: "open",
-      options: states.map((value) => ({ value, labelKey: `incidents.state.${value}` as const })),
+      options: states.map((value) => ({ value, labelKey: incidentStateKey(value) })),
     },
     {
       kind: "select",

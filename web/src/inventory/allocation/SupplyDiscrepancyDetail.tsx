@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
@@ -7,7 +8,6 @@ import { useFormatDateTime } from "../../format/use-format-date-time";
 import { useBreadcrumbLabel } from "../../shell/breadcrumb-labels";
 import { Card } from "../../ui/Card";
 import { InlineNotice } from "../../ui/InlineNotice";
-import { StatusPill } from "../../ui/StatusPill";
 
 function reasonKey(value: unknown): MessageKey {
   const reason =
@@ -37,11 +37,7 @@ export function SupplyDiscrepancyDetail({ record }: { record: Schemas["SupplyDis
     <DetailPage
       title={record.code}
       subtitle={t("allocation.discrepancy.subtitle")}
-      status={
-        <StatusPill tone={record.status === "open" ? "warning" : "success"}>
-          {t(`discrepancies.status.${record.status}`)}
-        </StatusPill>
-      }
+      status={<StatusBadge domain="discrepancy" state={record.status} />}
       back={{ label: t("allocation.discrepancy.back"), link: { to: "/inventory/reconciliations" } }}
     >
       <InlineNotice tone="info">{t("allocation.discrepancy.readOnly")}</InlineNotice>
