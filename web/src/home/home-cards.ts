@@ -1,77 +1,56 @@
 import type { MessageKey } from "@wolbachia/i18n";
-import {
-  Bike,
-  ClockAlert,
-  ListChecks,
-  OctagonAlert,
-  TrendingUp,
-  TriangleAlert,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import type { LinkProps } from "@tanstack/react-router";
+import type { Target } from "../area-home/area-def";
 import type { Tone } from "../ui/tone";
 
-export interface HomeCardConfig {
-  title: MessageKey;
-  description: MessageKey;
-  icon: LucideIcon;
-  tone: Tone;
-  link: Pick<LinkProps, "to" | "search">;
-  /** A pending card is work to do and only shows when its count is above zero. */
-  isPending: boolean;
+/** A stage of the W2 strip, read from one card of `GET /home/summary/`. */
+export interface HomeStageConfig {
+  card: string;
+  labelKey: MessageKey;
+  unitKey: MessageKey;
+  link: Target;
+  /** A second card shown as the exception badge of this stage. */
+  badge?: { card: string; tone: Tone; labelKey: MessageKey; link: Target };
 }
 
 /**
- * How each summary card of `GET /home/summary/` looks and where it goes. The filters are the ones
- * the incident list understands; `escalated` has no list filter yet, so it opens the open list.
+ * The W2 strip (issue 450). The filters are the ones the incident list understands; `escalated`
+ * has no list filter yet, so its badge opens the open list.
  */
-export const HOME_CARDS: Readonly<Record<string, HomeCardConfig>> = {
-  incidents_critical: {
-    title: "discovery.card.incidents_critical.title",
-    description: "discovery.card.incidents_critical.description",
-    icon: OctagonAlert,
-    tone: "critical",
-    link: { to: "/incidents", search: { state: "open", severity: "critical" } },
-    isPending: true,
+export const HOME_STAGES: readonly HomeStageConfig[] = [
+  {
+    card: "incidents_open",
+    labelKey: "discovery.card.incidents_open.title",
+    unitKey: "hub.home.unitIncidents",
+    link: { to: "/incidents", search: { state: "open" } },
+    badge: {
+      card: "incidents_critical",
+      tone: "critical",
+      labelKey: "discovery.card.incidents_critical.title",
+      link: { to: "/incidents", search: { state: "open", severity: "critical" } },
+    },
   },
-  incidents_overdue: {
-    title: "discovery.card.incidents_overdue.title",
-    description: "discovery.card.incidents_overdue.description",
-    icon: ClockAlert,
-    tone: "warning",
+  {
+    card: "incidents_overdue",
+    labelKey: "discovery.card.incidents_overdue.title",
+    unitKey: "hub.home.unitIncidents",
     link: { to: "/incidents", search: { overdue: "true" } },
-    isPending: true,
+    badge: {
+      card: "incidents_escalated",
+      tone: "warning",
+      labelKey: "discovery.card.incidents_escalated.title",
+      link: { to: "/incidents", search: { state: "open" } },
+    },
   },
-  incidents_escalated: {
-    title: "discovery.card.incidents_escalated.title",
-    description: "discovery.card.incidents_escalated.description",
-    icon: TrendingUp,
-    tone: "warning",
-    link: { to: "/incidents", search: { state: "open" } },
-    isPending: true,
-  },
-  incidents_open: {
-    title: "discovery.card.incidents_open.title",
-    description: "discovery.card.incidents_open.description",
-    icon: TriangleAlert,
-    tone: "info",
-    link: { to: "/incidents", search: { state: "open" } },
-    isPending: false,
-  },
-  tasks_pending_today: {
-    title: "discovery.card.tasks_pending_today.title",
-    description: "discovery.card.tasks_pending_today.description",
-    icon: ListChecks,
-    tone: "info",
+  {
+    card: "tasks_pending_today",
+    labelKey: "discovery.card.tasks_pending_today.title",
+    unitKey: "hub.home.unitTasks",
     link: { to: "/dashboards/operations" },
-    isPending: true,
   },
-  couriers_in_field: {
-    title: "discovery.card.couriers_in_field.title",
-    description: "discovery.card.couriers_in_field.description",
-    icon: Bike,
-    tone: "neutral",
-    link: { to: "/dashboards/operations" },
-    isPending: false,
+  {
+    card: "couriers_in_field",
+    labelKey: "discovery.card.couriers_in_field.title",
+    unitKey: "hub.home.unitCouriers",
+    link: { to: "/operations/shifts", search: { status: "open" } },
   },
-};
+];

@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { useDocumentTitle } from "../../shell/use-document-title";
+import { AreaIndex } from "./AreaIndex";
+import type { AreaIndexProps } from "./AreaIndex";
 import { PageHeader } from "./PageHeader";
 import { PageShell } from "./PageShell";
 
 export interface AreaHomeProps {
+  variant?: "home";
   title: string;
   description?: ReactNode;
   /** Scan/search and settings of the area: they share the header row with the title. */
@@ -16,15 +19,12 @@ export interface AreaHomeProps {
   aside?: ReactNode;
 }
 
-/**
- * Template 2 of 4, Area home: header, command bar, status strip, pending inbox. Settings and the
- * public portal use the index variant instead (a list of sections with their status, no inbox).
- */
-export function AreaHome(props: AreaHomeProps) {
+export type AreaHomeIndexProps = AreaIndexProps & { variant: "index" };
+
+function AreaHomeBody(props: AreaHomeProps) {
   const { title, description, commandBar, strip, children, aside } = props;
-  useDocumentTitle(title);
   return (
-    <PageShell>
+    <>
       <PageHeader title={title} description={description} actions={commandBar} />
       {strip}
       <div className="@container min-w-0">
@@ -37,6 +37,19 @@ export function AreaHome(props: AreaHomeProps) {
           {aside}
         </div>
       </div>
+    </>
+  );
+}
+
+/**
+ * Template 2 of 4, Area home: header, command bar, status strip, pending inbox. Settings and the
+ * public portal use the index variant instead (a list of sections with their status, no inbox).
+ */
+export function AreaHome(props: AreaHomeProps | AreaHomeIndexProps) {
+  useDocumentTitle(props.title);
+  return (
+    <PageShell>
+      {props.variant === "index" ? <AreaIndex {...props} /> : <AreaHomeBody {...props} />}
     </PageShell>
   );
 }
