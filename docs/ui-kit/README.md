@@ -37,7 +37,7 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `NumberCell`                                                            | A count in a table cell: tabular figures, a link to the filtered list behind it (`link: { to, search }`), an accessible name that states the filter. |
 | `AreaHome`, `StatusStrip`, `Inbox`                                      | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".                                             |
 | `AreaHome variant="index"`, `AreaIndex`                | Index variant (Settings, public portal): header and one list of sections with their status, no strip, no inbox.    |
-| `AreaScan`, `AreaShortcuts`, `ShortcutList`            | Area command bar (scan/type a code, opens it via search); the area's other screens as a compact side list.         |
+| `AreaScan`, `AreaShortcuts`, `ShortcutList`            | Scan icon in the title row (opens the global palette for a code); 40 px link rows, two columns under the inbox.    |
 | `StatusBadge`                                                           | A registry state: tone color + tone icon + translated label.                                                                                         |
 
 **Kept (bespoke, still the kit's choice for that role)**
@@ -173,6 +173,10 @@ filter): one failed read shows a retry on its stage or an inline notice in the i
 scheduling and dashboards build their stages from their existing reads (`/home/summary/`, the week cycle, the dashboard
 figures with each dashboard's default period). Screenshots: [`screens/450/`](screens/450/).
 
+Density rules (owner, 2026-12-02): no second search field (the scan icon opens the Ctrl+K palette); W2 does not
+repeat the sidebar; badges read "<n> <short label>" under the figure, never a bare number beside it; an empty inbox is one
+line.
+
 Data gaps (no figure invented; listed for the backend):
 
 - Releases: permits, devices and releases have no state filter (pending, suspended, expiring), so the stages are totals and
@@ -184,7 +188,7 @@ Data gaps (no figure invented; listed for the backend):
 - Fleet: fuel loads under review (`efficiency_status=review`) have no area-level list to link to; only blocked motorcycles
   feed the inbox.
 - Scheduling: unassigned quadrants come from the full assignment list the week cycle already loads (as before).
-- W2: `incidents_escalated` has no list filter; its badge opens the open-incidents list.
+- W2: `incidents_escalated` has no list filter; it is a line under "Abiertos" (escalated incidents are open ones), not a badge.
 
 ## 6. Lint guards (`eslint.config.mjs`)
 

@@ -34,11 +34,15 @@ function toStage(config: HomeStageConfig, { summary, t, error }: StageTools): St
     link: config.link,
     value: valueOf(config.card),
     error,
+    sub:
+      config.sub &&
+      summary &&
+      `${t(config.sub.labelKey)}: ${String(valueOf(config.sub.card) ?? 0)}`,
     badge:
       config.badge && badge
         ? {
             tone: config.badge.tone,
-            count: badge,
+            count: `${String(badge)} ${t(config.badge.shortKey)}`,
             label: `${t(config.badge.labelKey)}: ${String(badge)}`,
             link: config.badge.link,
           }

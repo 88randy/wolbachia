@@ -1,29 +1,29 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { ScanLine } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ScanField } from "../../scan/ScanField";
+import { useOpenSearchPalette } from "../../shell/command-context";
+import { Tooltip } from "../../ui/Tooltip";
 
 /**
- * The command bar of an area home: scan or type any code and its record opens through the
- * universal search. "+ Nuevo" lives in the global bar, so the area bar adds nothing else.
+ * The scan control of an area home: one icon button in the title row that opens the global
+ * palette ready for a code. A scanner types the printed label there and the palette reads it, so
+ * there is no second search field on the page.
  */
-export function AreaScan({ id, hint }: { id: string; hint?: string }) {
+export function AreaScan() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [code, setCode] = useState("");
+  const openSearch = useOpenSearchPalette();
+  const label = t("kit.area.scan");
   return (
-    <div className="w-80 max-w-full">
-      <ScanField
-        id={id}
-        label={t("kit.area.scan")}
-        placeholder={hint ?? t("kit.area.scanHint")}
-        value={code}
-        onChange={setCode}
-        onScan={(scanned) => {
-          setCode("");
-          void navigate({ to: "/search", search: { q: scanned } });
+    <Tooltip content={label}>
+      <button
+        type="button"
+        aria-label={label}
+        onClick={() => {
+          openSearch("");
         }}
-      />
-    </div>
+        className="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-ink-2 shadow-xs hover:text-ink"
+      >
+        <ScanLine aria-hidden="true" className="size-4" />
+      </button>
+    </Tooltip>
   );
 }

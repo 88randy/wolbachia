@@ -32,7 +32,7 @@ interface WeekStage {
   value: Figure;
   sub?: { labelKey: MessageKey; value: Figure };
   /** The step that needs attention, as a warning badge on its stage. */
-  badge?: { labelKey: MessageKey; value: Figure };
+  badge?: { labelKey: MessageKey; shortKey: MessageKey; value: Figure };
 }
 
 /** The cycle of the epi week, in order: risk, quadrants, schedule (late points), interventions. */
@@ -52,7 +52,11 @@ const WEEK_STAGES: readonly WeekStage[] = [
     unitKey: "hub.schedHome.unitQuadrants",
     to: "/quadrants/assignments",
     value: (facts) => facts.quadrantCount,
-    badge: { labelKey: "hub.schedHome.unassigned", value: (facts) => facts.unassignedCount },
+    badge: {
+      labelKey: "hub.schedHome.unassigned",
+      shortKey: "hub.schedHome.badgeUnassigned",
+      value: (facts) => facts.unassignedCount,
+    },
   },
   {
     id: "review",
@@ -62,7 +66,11 @@ const WEEK_STAGES: readonly WeekStage[] = [
     to: "/quadrants/schedule",
     value: (facts) => facts.taskCount,
     sub: { labelKey: "hub.schedHome.toVisit", value: (facts) => facts.pendingCount },
-    badge: { labelKey: "hub.schedHome.late", value: (facts) => facts.pastPendingCount },
+    badge: {
+      labelKey: "hub.schedHome.late",
+      shortKey: "hub.schedHome.badgeLate",
+      value: (facts) => facts.pastPendingCount,
+    },
   },
   {
     id: "intervention",
@@ -80,11 +88,12 @@ interface Tools {
   formatNumber: (value: number) => string;
 }
 
-function badgeOf(def: WeekStage, { status, t }: Tools): Stage["badge"] {
+function badgeOf(def: WeekStage, { status, t, formatNumber }: Tools): Stage["badge"] {
   const count = def.badge?.value(status.facts) ?? 0;
   if (!def.badge || count === 0) return undefined;
-  const label = `${t(def.badge.labelKey)}: ${String(count)}`;
-  return { tone: "warning", count, label, link: { to: def.to } };
+  const label = `${t(def.badge.labelKey)}: ${formatNumber(count)}`;
+  const text = `${formatNumber(count)} ${t(def.badge.shortKey)}`;
+  return { tone: "warning", count: text, label, link: { to: def.to } };
 }
 
 function toStage(def: WeekStage, tools: Tools): Stage {

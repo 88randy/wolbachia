@@ -29,6 +29,7 @@ export const FLEET_HOME: AreaDef = {
       badge: {
         tone: "critical",
         labelKey: "fleet.status.blocked",
+        shortKey: "hub.fleetHome.badgeBlocked",
         link: { to: "/fleet/motorcycles", search: { is_blocked: "true" } },
         value: total("motorcycles-blocked", (context) => motorcycles(true, context)),
       },

@@ -136,11 +136,30 @@ function InboxKinds({ kinds, value, onChange }: KindsProps) {
   );
 }
 
+/** Nothing pending at all: one line (title, "all clear", "Ver todo") instead of an empty card. */
+function InboxClear({ title, viewAll }: Pick<InboxProps, "title" | "viewAll">) {
+  const { t } = useTranslation();
+  return (
+    <section className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line bg-surface px-5 py-3 text-ink shadow-card">
+      <h2 className="m-0 text-sm leading-6 font-semibold">{title}</h2>
+      <p className="m-0 flex flex-1 items-center gap-2 text-label text-ink-2">
+        <CircleCheck aria-hidden="true" className="size-4 text-success-fg" />
+        {t("kit.inbox.empty")}
+      </p>
+      <Link {...viewAll} className="text-label font-medium text-action-strong">
+        {t("kit.inbox.viewAll")}
+      </Link>
+    </section>
+  );
+}
+
 /** A compact pending list: kind chips, the first rows and "Ver todo". Oldest first per kind. */
 export function Inbox(props: InboxProps) {
   const { title, kinds, items, isLoading, viewAll, limit = 4, error } = props;
   const { t } = useTranslation();
   const [kind, setKind] = useState("all");
+  if (!isLoading && !error && items.length === 0)
+    return <InboxClear title={title} viewAll={viewAll} />;
   const shown = items.filter((item) => kind === "all" || item.kind === kind).slice(0, limit);
   return (
     <Section
