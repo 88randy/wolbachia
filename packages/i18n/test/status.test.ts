@@ -84,7 +84,13 @@ void describe("status registry", () => {
     for (const [domain, state, status] of entries) {
       if (state in expected) assert.equal(status.tone, expected[state], `${domain}.${state}`);
       if (state === "voided") assert.equal(status.labelKey, "status.label.voided", domain);
-      if (state === "received") assert.equal(status.tone, "success", `${domain}.${state}`);
+      // Goods "received" are done (success); an ARCO request "received" is intake (info).
+      if (state === "received")
+        assert.equal(
+          status.tone,
+          domain === "arcoRequest" ? "info" : "success",
+          `${domain}.${state}`,
+        );
       if (status.labelKey.startsWith("incidents.severity."))
         assert.equal(domain, "incidentSeverity", `${domain}.${state}`);
     }

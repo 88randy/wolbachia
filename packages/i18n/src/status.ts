@@ -388,7 +388,8 @@ export const STATUS_REGISTRY = {
   },
   /** `ArcoStatusEnum`. */
   arcoRequest: {
-    received: { tone: "success", labelKey: "regulatory.arco.status.received" },
+    // Intake state, not a completed one: an ARCO request that just arrived still needs work.
+    received: { tone: "info", labelKey: "regulatory.arco.status.received" },
     in_progress: { tone: "warning", labelKey: "regulatory.arco.status.in_progress" },
     resolved: { tone: "success", labelKey: "regulatory.arco.status.resolved" },
     rejected: { tone: "neutral", labelKey: "regulatory.arco.status.rejected" },
