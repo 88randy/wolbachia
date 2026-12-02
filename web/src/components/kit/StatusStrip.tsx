@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useLanguage } from "../../i18n/use-language";
 import { Skeleton } from "../../ui/Skeleton";
 import { StatusPill } from "../../ui/StatusPill";
+import { Tooltip } from "../../ui/Tooltip";
 import type { Tone } from "../../ui/tone";
 
 type Target = Pick<LinkProps, "to" | "search" | "params">;
@@ -14,21 +15,38 @@ export interface Stage {
   label: string;
   /** Undefined while loading (skeleton); the number links to the list behind it. */
   value: number | undefined;
+  /** What the number counts ("lotes", "traslados"): never a quantity it is not. */
+  unit: string;
   link: Target;
   /** One quiet line under the number ("Por despachar: 3"). */
   sub?: ReactNode;
-  /** The exception where it happens: tinted pill linking to the filtered list. */
-  badge?: { tone: Tone; label: string; link: Target };
-  /** A badge the user cannot open yet, with the reason (never an empty slot). */
-  note?: ReactNode;
+  /**
+   * The exception where it happens: a compact pill (a count, or a dash when it cannot be read yet)
+   * whose full text is its tooltip and accessible name; it links to the filtered list when it can.
+   */
+  badge?: { tone: Tone; count: ReactNode; label: string; link?: Target };
+  /** Set when the figure cannot be shown (no source yet, no permission): "—" plus this reason. */
+  unavailable?: string;
 }
 
-function StageValue({ stage }: { stage: Stage }) {
+function StageFigure({ stage }: { stage: Stage }) {
   const { language } = useLanguage();
+  if (stage.unavailable !== undefined)
+    return (
+      <Tooltip content={stage.unavailable}>
+        <button
+          type="button"
+          aria-label={stage.unavailable}
+          className="w-max cursor-help font-mono text-xl leading-7 font-semibold text-ink-3"
+        >
+          —
+        </button>
+      </Tooltip>
+    );
   return (
     <Link
       {...stage.link}
-      className="w-max font-mono text-3xl leading-9 font-semibold text-ink tabular-nums no-underline hover:text-action-strong"
+      className="w-max font-mono text-xl leading-7 font-semibold text-ink tabular-nums no-underline hover:text-action-strong"
     >
       {stage.value === undefined ? (
         <Skeleton shape="value" />
@@ -39,24 +57,39 @@ function StageValue({ stage }: { stage: Stage }) {
   );
 }
 
+function StageBadge({ badge }: { badge: NonNullable<Stage["badge"]> }) {
+  const pill = <StatusPill tone={badge.tone}>{badge.count}</StatusPill>;
+  return (
+    <Tooltip content={badge.label}>
+      {badge.link ? (
+        <Link {...badge.link} aria-label={badge.label} className="no-underline">
+          {pill}
+        </Link>
+      ) : (
+        <button type="button" aria-label={badge.label} className="cursor-help">
+          {pill}
+        </button>
+      )}
+    </Tooltip>
+  );
+}
+
 function StageCard({ stage, isLast }: { stage: Stage; isLast: boolean }) {
   return (
-    <li className="relative flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-5 shadow-card">
-      <span className="text-label font-medium text-ink-2">{stage.label}</span>
-      <StageValue stage={stage} />
-      <div className="flex min-h-6 flex-wrap items-center gap-2 text-caption text-ink-2">
-        {stage.sub}
-        {stage.badge && (
-          <Link {...stage.badge.link} className="no-underline">
-            <StatusPill tone={stage.badge.tone}>{stage.badge.label}</StatusPill>
-          </Link>
-        )}
-        {stage.note}
+    <li className="relative flex min-w-0 flex-col gap-0.5 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
+      <div className="flex min-h-6 items-center justify-between gap-2">
+        <span className="truncate text-caption font-medium text-ink-2">{stage.label}</span>
+        {stage.badge && <StageBadge badge={stage.badge} />}
       </div>
+      <div className="flex items-baseline gap-1.5">
+        <StageFigure stage={stage} />
+        <span className="text-caption text-ink-2">{stage.unit}</span>
+      </div>
+      {stage.sub && <span className="truncate text-caption text-ink-2">{stage.sub}</span>}
       {!isLast && (
         <ChevronRight
           aria-hidden="true"
-          className="absolute top-1/2 -right-4 z-10 hidden size-4 -translate-y-1/2 text-ink-3 @3xl:block"
+          className="absolute top-1/2 -right-4 z-10 hidden size-4 -translate-y-1/2 text-ink-3 @2xl:block"
         />
       )}
     </li>
@@ -64,15 +97,15 @@ function StageCard({ stage, isLast }: { stage: Stage; isLast: boolean }) {
 }
 
 /**
- * Where things are now, stage by stage (built from the shadcn dashboard-01 section cards). Each
- * stage carries its exception badge, so a problem shows on the stage where it happens.
+ * Where things are now, stage by stage, in one compact row (from the shadcn dashboard-01 section
+ * cards). Each stage carries its exception badge, so a problem shows where it happens.
  */
 export function StatusStrip({ label, stages }: { label: string; stages: readonly Stage[] }) {
   return (
     <div className="@container min-w-0">
       <ol
         aria-label={label}
-        className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-6 p-0"
+        className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-3 p-0 @md:grid-cols-2 @2xl:grid-cols-4"
       >
         {stages.map((stage, index) => (
           <StageCard key={stage.id} stage={stage} isLast={index === stages.length - 1} />

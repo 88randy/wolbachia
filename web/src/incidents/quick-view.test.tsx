@@ -1,11 +1,13 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { incident } from "../test/incident-fixtures";
 import { createFakeApi, makeMe } from "../test/fake-api";
 import { renderApp } from "../test/render-app";
 
-const page = (results = [incident()]) =>
+const SECOND = incident({ id: "00000000-0000-4000-8000-000000000034", code: "I-0034" });
+
+const page = (results = [incident(), SECOND]) =>
   Response.json({ count: results.length, next: null, previous: null, results });
 
 async function open(path: string) {
@@ -22,7 +24,7 @@ async function open(path: string) {
   return renderApp({ path, fetch: api.fetch });
 }
 
-test("a row click opens the W6 quick view in the URL and Escape closes it", async () => {
+test("the W6 quick view lives in the URL, follows the selected row and closes with Escape", async () => {
   const app = await open("/incidents");
   const user = userEvent.setup();
   await user.click(await screen.findByRole("link", { name: /Vista rápida I-0033/ }));
@@ -30,12 +32,29 @@ test("a row click opens the W6 quick view in the URL and Escape closes it", asyn
   expect(app.router.state.location.search).toMatchObject({ peek: "I-0033" });
   expect(within(panel).getByText("Tipo")).toBeDefined();
   expect(within(panel).getByRole("link", { name: "Abrir registro" })).toBeDefined();
-  expect(document.activeElement).toBe(panel);
+  // Non-modal: the list stays usable, and another row only changes the panel.
+  await user.click(screen.getByRole("link", { name: /Vista rápida I-0034/ }));
+  expect(await screen.findByRole("dialog", { name: "I-0034" })).toBeDefined();
+  expect(app.router.state.location.search).toMatchObject({ peek: "I-0034" });
   await user.keyboard("{Escape}");
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
   expect(app.router.state.location.search).not.toHaveProperty("peek");
+});
+
+test("the browser Back closes the quick view before leaving the list", async () => {
+  const app = await open("/incidents");
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("link", { name: /Vista rápida I-0033/ }));
+  await screen.findByRole("dialog", { name: "I-0033" });
+  act(() => {
+    app.router.history.back();
+  });
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  expect(app.router.state.location.pathname).toBe("/incidents");
 });
 
 test("a shared quick-view link to a record outside the page says so instead of guessing", async () => {

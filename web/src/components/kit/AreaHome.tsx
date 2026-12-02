@@ -6,7 +6,7 @@ import { PageShell } from "./PageShell";
 export interface AreaHomeProps {
   title: string;
   description?: ReactNode;
-  /** Scan/search, "+ Nuevo" and settings of the area, in one `Toolbar` row. */
+  /** Scan/search and settings of the area: they share the header row with the title. */
   commandBar?: ReactNode;
   /** `StatusStrip`: where things are now, with the exception badges on their stage. */
   strip: ReactNode;
@@ -25,8 +25,7 @@ export function AreaHome(props: AreaHomeProps) {
   useDocumentTitle(title);
   return (
     <PageShell>
-      <PageHeader title={title} description={description} />
-      {commandBar}
+      <PageHeader title={title} description={description} actions={commandBar} />
       {strip}
       <div className="@container min-w-0">
         <div

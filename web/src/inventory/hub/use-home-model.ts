@@ -15,12 +15,14 @@ function warehouseStage(data: InventoryHomeData, t: Translate): Stage {
     id: "warehouse",
     label: t("hub.invHome.warehouse"),
     value: data.available,
+    unit: t("hub.invHome.unitLots"),
     link: { to: "/inventory/lots", search: { status: "available" } },
     sub: t("hub.invHome.warehouseSub", { count: data.drafts ?? 0 }),
     badge:
       holds > 0
         ? {
             tone: "critical",
+            count: holds,
             label: t("hub.invHome.conditionHolds", { count: holds }),
             link: { to: "/inventory/lots", search: { blocked_by: "condition_breach" } },
           }
@@ -34,12 +36,14 @@ function transitStage(data: InventoryHomeData, t: Translate): Stage {
     id: "transit",
     label: t("hub.invHome.transit"),
     value: data.toReceive.data?.count,
+    unit: t("hub.invHome.unitTransfers"),
     link: { to: "/inventory/transfers", search: { state: "dispatched" } },
     sub: t("hub.invHome.transitSub", { count: data.toDispatch.data?.count ?? 0 }),
     badge:
       open > 0
         ? {
             tone: "warning",
+            count: open,
             label: t("hub.invHome.openDiscrepancies", { count: open }),
             link: { to: "/inventory/discrepancies", search: { status: "open" } },
           }
@@ -53,33 +57,43 @@ function outboundStages(data: InventoryHomeData, t: Translate): Stage[] {
       id: "couriers",
       label: t("hub.invHome.couriers"),
       value: data.released,
+      unit: t("hub.invHome.unitDeliveries"),
       link: { to: "/inventory/assignments" },
       sub: t("hub.invHome.couriersSub", { count: data.planned ?? 0 }),
-      note: t("hub.invHome.returnsUnavailable"),
+      // Returns to accept have no read model yet (#445): the badge says so instead of a number.
+      badge: { tone: "neutral", count: "—", label: t("hub.invHome.returnsUnavailable") },
     },
     {
       id: "used",
       label: t("hub.invHome.used"),
       value: data.writeOffs,
+      unit: t("hub.invHome.unitWriteOffs"),
       link: { to: "/inventory/write-offs" },
+      sub: t("hub.invHome.usedSub"),
     },
   ];
 }
 
-/** The four stages of the material, hiding the ones this profile cannot read. */
+const STAGE_PERMISSIONS: Readonly<Record<string, string>> = {
+  warehouse: "lot.read",
+  transit: "transfer.read",
+  couriers: "inventory.allocate",
+  used: "inventory.write_off",
+};
+
+/**
+ * The four stages of the material, always in the same places. A stage this profile cannot read
+ * keeps its slot with "—" and the reason, so the flow reads the same for every profile; no
+ * figure, badge or detail of it is shown or fetched.
+ */
 export function useHomeStages(data: InventoryHomeData): Stage[] {
   const { t } = useTranslation();
   const can = useCan();
-  const visible = new Set(
-    [
-      can("lot.read") && "warehouse",
-      can("transfer.read") && "transit",
-      can("inventory.allocate") && "couriers",
-      can("inventory.write_off") && "used",
-    ].filter(Boolean),
-  );
-  return [warehouseStage(data, t), transitStage(data, t), ...outboundStages(data, t)].filter(
-    (stage) => visible.has(stage.id),
+  const stages = [warehouseStage(data, t), transitStage(data, t), ...outboundStages(data, t)];
+  return stages.map((stage) =>
+    can(STAGE_PERMISSIONS[stage.id] ?? "")
+      ? stage
+      : { ...stage, badge: undefined, sub: undefined, unavailable: t("hub.invHome.noAccess") },
   );
 }
 

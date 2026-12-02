@@ -38,11 +38,14 @@ function QuickViewHeader({ code, kind, status }: Pick<QuickViewProps, "code" | "
 
 /**
  * The side panel of the list template (shadcn `Sheet`, from the dashboard-01 table viewer): the
- * row's facts without leaving the list, so its filters and scroll stay put.
+ * row's facts beside the list, which keeps its filters, scroll and clicks. Esc and Back close it.
  */
 export function QuickView({ open, onClose, children, actions, ...header }: QuickViewProps) {
   return (
+    // Non-modal: no scrim and no focus trap, so the list stays readable and clickable; a click
+    // on another row only changes `?peek=` and the panel follows it.
     <Sheet
+      modal={false}
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose();
@@ -50,8 +53,11 @@ export function QuickView({ open, onClose, children, actions, ...header }: Quick
     >
       <SheetContent
         side="right"
-        className="w-full gap-0 bg-surface outline-none sm:max-w-md"
+        className="w-full gap-0 border-l border-line bg-surface shadow-overlay focus-visible:shadow-overlay! focus-visible:outline-none! sm:max-w-md"
         // Focus the panel itself, not its first tooltip trigger, so Escape closes it at once.
+        onInteractOutside={(event) => {
+          event.preventDefault();
+        }}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();

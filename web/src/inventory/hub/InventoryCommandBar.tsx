@@ -10,7 +10,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Toolbar } from "../../components/kit/Toolbar";
 import { ScanField } from "../../scan/ScanField";
 import { useCan } from "../../session/use-can";
 import { Tooltip } from "../../ui/Tooltip";
@@ -75,25 +74,23 @@ export function InventoryCommandBar() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
-  // "+ Nuevo" lives in the global bar, so the area bar only adds its settings.
+  // "+ Nuevo" lives in the global bar, so the area bar only adds its settings beside the field.
   return (
-    <Toolbar
-      start={
-        <div className="w-full max-w-lg">
-          <ScanField
-            id="inventory-home-scan"
-            label={t("hub.invHome.scan")}
-            placeholder={t("hub.invHome.scanHint")}
-            value={code}
-            onChange={setCode}
-            onScan={(scanned) => {
-              setCode("");
-              void navigate({ to: "/search", search: { q: scanned } });
-            }}
-          />
-        </div>
-      }
-      end={<SettingsMenu />}
-    />
+    <div className="flex min-w-0 flex-1 items-end gap-2">
+      <div className="w-80 max-w-full">
+        <ScanField
+          id="inventory-home-scan"
+          label={t("hub.invHome.scan")}
+          placeholder={t("hub.invHome.scanHint")}
+          value={code}
+          onChange={setCode}
+          onScan={(scanned) => {
+            setCode("");
+            void navigate({ to: "/search", search: { q: scanned } });
+          }}
+        />
+      </div>
+      <SettingsMenu />
+    </div>
   );
 }
