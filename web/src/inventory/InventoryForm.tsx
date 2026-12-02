@@ -14,10 +14,8 @@ import { LotScanFill } from "./lots/LotScanFill";
 import { LotPlacementFields } from "./lots/LotPlacementFields";
 import { LocationFields } from "./locations/LocationFields";
 import { LotProtocolSummary } from "./lots/LotProtocolSummary";
-import { Card } from "../ui/Card";
-import { FormActions } from "../components/templates/FormGrid";
-import { FormSection } from "../components/templates/FormSection";
-import { FormSection as KitSection } from "../components/kit/FormSection";
+import { Section } from "../components/kit/Section";
+import { FormSection } from "../components/kit/FormSection";
 import { FormLayout } from "../components/kit/FormLayout";
 import { FormFooter } from "../components/kit/FormFooter";
 import { InventoryFacts } from "./InventoryFacts";
@@ -43,18 +41,18 @@ function Fields({ kind, fields }: { kind: InventoryKind; fields: InventoryFields
   return (
     <>
       {!fields.previous && <LotScanFill {...fields} />}
-      <KitSection title={t("inventory.section.lotWhat")}>
+      <FormSection title={t("inventory.section.lotWhat")}>
         <LotIdentityFields {...fields} />
-      </KitSection>
-      <KitSection title={t("inventory.section.lotWhere")}>
+      </FormSection>
+      <FormSection title={t("inventory.section.lotWhere")}>
         <LotPlacementFields {...fields} />
-      </KitSection>
-      <KitSection
+      </FormSection>
+      <FormSection
         title={t("inventory.section.lotBiological")}
         description={t("inventory.section.lotBiologicalHint")}
       >
         <LotBiologicalFields {...fields} />
-      </KitSection>
+      </FormSection>
       <LotProtocolSummary {...fields} />
     </>
   );
@@ -63,8 +61,7 @@ export function InventoryForm(props: Props) {
   const form = useInventoryForm(props);
   const busy = form.isBusy || form.isChecking || props.isVerifying === true;
   const fields = fieldsOf(form, busy);
-  if (props.kind === "lots" && !props.onCancel)
-    return <LotPageForm {...props} form={form} busy={busy} fields={fields} />;
+  if (!props.onCancel) return <PageForm {...props} form={form} busy={busy} fields={fields} />;
   return (
     <form
       className={styles.form}
@@ -85,8 +82,8 @@ type PageFormProps = Props & {
   fields: InventoryFieldsProps;
 };
 
-/** W10 on the kit form template: sections with one label column and a sticky footer. */
-function LotPageForm({ form, busy, fields, ...props }: PageFormProps) {
+/** Page forms (W10 lot, supply and location records) on the kit form template, sticky footer. */
+function PageForm({ form, busy, fields, ...props }: PageFormProps) {
   const { t } = useTranslation();
   return (
     <FormLayout
@@ -133,12 +130,12 @@ function FormRecovery({
 function ConflictFacts({ record }: { record: InventoryRecord }) {
   const { t } = useTranslation();
   return (
-    <Card title={t("inventory.section.currentRecord")}>
+    <Section title={t("inventory.section.currentRecord")}>
       <p>
         {t("inventory.field.revision")}: {record.revision}
       </p>
       <InventoryFacts record={record} />
-    </Card>
+    </Section>
   );
 }
 function fieldsOf(form: ReturnType<typeof useInventoryForm>, busy: boolean) {
@@ -158,7 +155,7 @@ function SubmitAction({
 }: Props & { form: ReturnType<typeof useInventoryForm>; busy: boolean }) {
   const { t } = useTranslation();
   const submit = <SubmitButton form={form} busy={busy} record={record} kind={kind} />;
-  if (!onCancel) return <FormActions>{submit}</FormActions>;
+  if (!onCancel) return submit;
   return (
     <DialogFooter>
       <Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>

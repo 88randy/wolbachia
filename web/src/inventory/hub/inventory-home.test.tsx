@@ -46,8 +46,35 @@ test("a stage the profile cannot read is hidden and never fetched", async () => 
   expect(await screen.findByText("Todo al día")).toBeDefined();
 });
 
-test("a readable stage whose source does not exist yet shows a dash with the reason", async () => {
-  await openInventory({
+const RECONCILIATION = {
+  id: "70000000-0000-4000-8000-000000000009",
+  assignment: { date: "2026-11-30" },
+  pending_returns: [{ declaration_id: "d1", declared_at: "2026-11-30T18:00:00Z" }],
+};
+
+test("returns to accept badge the couriers stage and open the W16 quick view (issue 445)", async () => {
+  const { api } = await openInventory({
+    path: "/inventory",
+    routes: {
+      ...routes,
+      "GET /api/v1/courier-assignments/": () => Response.json(inventoryPage([], 5)),
+      "GET /api/v1/reconciliations/": () => Response.json(inventoryPage([RECONCILIATION], 2)),
+    },
+    me: inventoryMe({
+      permissions: [...inventoryPermissions, "inventory.allocate", "inventory.reconcile"],
+    }),
+  });
+  const strip = await screen.findByRole("list", { name: "Dónde está el material" });
+  const badge = await within(strip).findByRole("link", { name: "Devoluciones por aceptar: 2" });
+  expect(badge.getAttribute("href")).toBe("/inventory/reconciliations?pending_returns=true");
+  const accept = await screen.findByRole("link", { name: "Aceptar" });
+  expect(accept.getAttribute("href")).toContain("peek=70000000-0000-4000-8000-000000000009");
+  const read = api.requests.find((request) => request.path.startsWith("/api/v1/reconciliations/"));
+  expect(read?.path).toContain("pending_returns=true");
+});
+
+test("without the reconcile permission the returns are neither read nor badged", async () => {
+  const { api } = await openInventory({
     path: "/inventory",
     routes: {
       ...routes,
@@ -57,8 +84,8 @@ test("a readable stage whose source does not exist yet shows a dash with the rea
   });
   const strip = await screen.findByRole("list", { name: "Dónde está el material" });
   expect(within(strip).getByText("Con repartidores")).toBeDefined();
-  const returns = within(strip).getByRole("button", {
-    name: "Devoluciones por aceptar: todavía no se consultan desde aquí.",
-  });
-  expect(returns.textContent).toBe("—");
+  expect(within(strip).queryByRole("link", { name: /Devoluciones por aceptar/ })).toBeNull();
+  expect(api.requests.some((request) => request.path.startsWith("/api/v1/reconciliations/"))).toBe(
+    false,
+  );
 });

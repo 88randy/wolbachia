@@ -3,14 +3,15 @@ import { hasCenterScope } from "../../centers/center-selection";
 import { useMe } from "../../session/use-me";
 import { can } from "../../session/can";
 import { useDocumentTitle } from "../../shell/use-document-title";
-import { ListPage } from "../../components/templates/ListPage";
+import { PageHeader } from "../../components/kit/PageHeader";
+import { PageShell } from "../../components/kit/PageShell";
 import { InfoHint } from "../../ui/InfoHint";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { useInventoryContext } from "../use-inventory-context";
 import { AssignmentWorkspace } from "./AssignmentWorkspace";
 import { useAssignmentRoute } from "./use-assignment-route";
 
-/** W15 assignment to couriers. A scope or session change remounts the workspace and drops old data. */
+/** W15 new assignment on the kit form template. A scope or session change remounts the workspace. */
 export function W15Page() {
   const { t } = useTranslation();
   const scope = useInventoryContext();
@@ -20,15 +21,16 @@ export function W15Page() {
   if (!hasCenterScope(me.scope))
     return <InlineNotice tone="warning">{t("allocation.page.denied")}</InlineNotice>;
   return (
-    <ListPage
-      title={t("allocation.assignment.title")}
-      description={
-        <>
-          {t("allocation.assignment.description")}
-          <InfoHint text={t("allocation.assignment.hint")} />
-        </>
-      }
-    >
+    <PageShell>
+      <PageHeader
+        title={t("allocation.assignment.title")}
+        description={
+          <>
+            {t("allocation.assignment.description")}
+            <InfoHint text={t("allocation.assignment.hint")} />
+          </>
+        }
+      />
       <AssignmentWorkspace
         key={scope.context}
         scope={scope}
@@ -37,6 +39,6 @@ export function W15Page() {
         courierId={route.courierId}
         canAllocate={can(me, "inventory.allocate")}
       />
-    </ListPage>
+    </PageShell>
   );
 }

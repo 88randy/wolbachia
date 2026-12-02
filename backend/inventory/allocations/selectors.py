@@ -2,20 +2,26 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
 from django.db.models import (
     Case,
     CharField,
+    DecimalField,
     Exists,
+    F,
     OuterRef,
     Prefetch,
     Q,
     QuerySet,
+    Subquery,
+    Sum,
     Value,
     When,
 )
+from django.db.models.functions import Coalesce
 from django.http import Http404
 
 from inventory.allocations.models import (
@@ -25,6 +31,8 @@ from inventory.allocations.models import (
     Reconciliation,
     ReconciliationVersion,
     ReleaseCancellation,
+    ReturnAcceptance,
+    ReturnDeclaration,
     SupplyAssignment,
     SupplyAssignmentLine,
     SupplyAssignmentVersion,
@@ -106,6 +114,11 @@ def reconciliation_rows(actor: UploadActor, values: dict[str, Any]) -> QuerySet[
         "created_at_from": "created_at__gte",
         "created_at_before": "created_at__lt",
     }
+    if values.get("pending_returns") is not None:
+        pending = Exists(
+            _pending_declarations().filter(event__assignment_id=OuterRef("assignment_id"))
+        )
+        rows = rows.filter(pending if values["pending_returns"] else ~pending)
     return (
         rows.filter(**{lookup: values[key] for key, lookup in facets.items() if key in values})
         .order_by(values.get("ordering", "-created_at"), "id")
@@ -115,10 +128,73 @@ def reconciliation_rows(actor: UploadActor, values: dict[str, Any]) -> QuerySet[
                 "assignment",
                 queryset=projection_assignments(
                     SupplyAssignment.objects.filter(organization=actor.organization)
+                ).prefetch_related(
+                    Prefetch(
+                        "events",
+                        queryset=SupplyEvent.objects.filter(kind="reconcile").prefetch_related(
+                            Prefetch("returns", queryset=_pending_declarations())
+                        ),
+                        to_attr="_supply_return_events",
+                    )
                 ),
             )
         )
     )
+
+
+def _pending_declarations() -> QuerySet[ReturnDeclaration]:
+    """Returns declared on a live (not voided) event that the warehouse has not fully accepted."""
+    accepted = (
+        ReturnAcceptance.objects.filter(declaration_id=OuterRef("pk"))
+        .values("declaration_id")
+        .annotate(total=Sum("quantity"))
+        .values("total")
+    )
+    rows: QuerySet[ReturnDeclaration] = (
+        ReturnDeclaration.objects.filter(event__void_audit__isnull=True)
+        .annotate(
+            accepted_quantity=Coalesce(
+                Subquery(accepted), Value(Decimal(0)), output_field=DecimalField()
+            )
+        )
+        .filter(quantity__gt=F("accepted_quantity"))
+        .select_related("receipt_line__release_line__line")
+        .order_by("created_at", "pk")
+    )
+    return rows
+
+
+def pending_returns(reconciliation: Reconciliation) -> list[dict[str, Any]]:
+    """The return declarations still to accept (`POST /reconciliations/{id}/returns/accept/`)."""
+    events = getattr(reconciliation.assignment, "_supply_return_events", None)
+    if events is None:
+        declarations = list(
+            _pending_declarations().filter(event__assignment_id=reconciliation.assignment_id)
+        )
+    else:
+        declarations = [row for event in events for row in event.returns.all()]
+    return [
+        {
+            "declaration_id": str(row.pk),
+            "destination_id": str(row.destination_id),
+            "lot_id": str(row.receipt_line.release_line.line.lot_id),
+            "piece_id": None
+            if row.receipt_line.release_line.line.piece_id is None
+            else str(row.receipt_line.release_line.line.piece_id),
+            "declared": str(row.quantity),
+            "remaining": str(row.quantity - row.accepted_quantity),  # type: ignore[attr-defined]
+            "declared_at": row.created_at.isoformat(),
+        }
+        for row in declarations
+    ]
+
+
+def reconciliation_read(reconciliation: Reconciliation) -> dict[str, Any]:
+    """The web read of a reconciliation: the shared projection plus the returns to accept."""
+    return {
+        **reconciliation_projection(reconciliation),
+        "pending_returns": pending_returns(reconciliation),
+    }
 
 
 def projection_assignments(rows: QuerySet[SupplyAssignment]) -> QuerySet[SupplyAssignment]:

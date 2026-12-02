@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { DetailPage } from "../../components/templates/DetailPage";
+import { RecordPage } from "../../components/kit/RecordPage";
 import { ErrorState } from "../../ui/ErrorState";
 import { ConditionStatusContent } from "./ConditionStatusContent";
 import { ConditionsActions } from "./ConditionsHeader";
@@ -12,9 +12,9 @@ export function ConditionsContent({ model }: { model: ReturnType<typeof useCondi
     void model.review();
   };
   return (
-    <DetailPage
+    <RecordPage
+      kind={t("conditions.page.title")}
       code={code}
-      title={t("conditions.page.title")}
       actions={<ConditionsActions code={code} context={scope.readContext} onReview={review} />}
     >
       {lot.error && (
@@ -30,6 +30,6 @@ export function ConditionsContent({ model }: { model: ReturnType<typeof useCondi
         capture={capture}
         isLotReady={!lot.error && !lot.isFetching && !lot.isPlaceholderData}
       />
-    </DetailPage>
+    </RecordPage>
   );
 }

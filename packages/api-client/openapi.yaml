@@ -15794,6 +15794,11 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: pending_returns
+        schema:
+          type: boolean
+          nullable: true
       tags:
       - reconciliations
       security:
@@ -15804,7 +15809,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedSupplyReconciliationList'
+                $ref: '#/components/schemas/PaginatedSupplyReconciliationReadList'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -15847,7 +15852,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SupplyReconciliation'
+                $ref: '#/components/schemas/SupplyReconciliationRead'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -36753,7 +36758,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Supply'
-    PaginatedSupplyReconciliationList:
+    PaginatedSupplyReconciliationReadList:
       type: object
       required:
       - count
@@ -36775,7 +36780,7 @@ components:
         results:
           type: array
           items:
-            $ref: '#/components/schemas/SupplyReconciliation'
+            $ref: '#/components/schemas/SupplyReconciliationRead'
     PaginatedTrainingReadList:
       type: object
       required:
@@ -37914,6 +37919,37 @@ components:
       description: |-
         * `wolbachia` - wolbachia
         * `dengue` - dengue
+    PendingReturn:
+      type: object
+      properties:
+        declaration_id:
+          type: string
+          format: uuid
+        destination_id:
+          type: string
+          format: uuid
+        lot_id:
+          type: string
+          format: uuid
+        piece_id:
+          type: string
+          format: uuid
+          nullable: true
+        declared:
+          type: string
+        remaining:
+          type: string
+        declared_at:
+          type: string
+          format: date-time
+      required:
+      - declaration_id
+      - declared
+      - declared_at
+      - destination_id
+      - lot_id
+      - piece_id
+      - remaining
     PeopleReceipt:
       type: object
       properties:
@@ -46028,6 +46064,52 @@ components:
       - frame_id
       - id
       - justification_ids
+      - revision
+    SupplyReconciliationRead:
+      type: object
+      description: 'The web list/detail: the shared projection plus the courier returns
+        still to accept.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        assignment:
+          $ref: '#/components/schemas/SupplyAssignmentRead'
+        revision:
+          type: integer
+          minimum: 0
+        frame_id:
+          type: string
+          format: uuid
+          nullable: true
+        frame:
+          allOf:
+          - $ref: '#/components/schemas/SupplyFrame'
+          nullable: true
+        discrepancy_id:
+          type: string
+          format: uuid
+          nullable: true
+        discrepancy_code:
+          type: string
+          nullable: true
+        justification_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        pending_returns:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingReturn'
+      required:
+      - assignment
+      - discrepancy_id
+      - frame
+      - frame_id
+      - id
+      - justification_ids
+      - pending_returns
       - revision
     SupplyRelease:
       type: object

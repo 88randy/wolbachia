@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
-import { FormSection } from "../../components/templates/FormSection";
+import { FormSection } from "../../components/kit/FormSection";
 import { Combobox } from "../../ui/Combobox";
 import { LineItemEditor } from "../line-items/LineItemEditor";
 import type { LineChoice } from "../line-items/LineItemEditor";
@@ -25,7 +25,7 @@ function OriginPicker({
   }));
   return (
     <div className="flex max-w-md min-w-0 flex-col gap-1.5">
-      <label htmlFor="allocation-origin" className="text-xs font-bold text-ink">
+      <label htmlFor="allocation-origin" className="text-label font-medium text-ink">
         {t("allocation.assignment.origin")}
       </label>
       <Combobox
@@ -66,10 +66,10 @@ export function AssignmentDelivery(props: {
   const lots = props.lots ?? [];
   const choices = useChoices(lots);
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <>
       <FormSection title={t("allocation.assignment.sectionOrigin")}>
         {props.isOriginFixed ? (
-          <p className="m-0 text-sm text-ink-2">
+          <p className="m-0 text-label text-ink-2">
             {t("allocation.delivery.originFixed", { name: originName })}
           </p>
         ) : (
@@ -80,37 +80,39 @@ export function AssignmentDelivery(props: {
         title={t("allocation.assignment.sectionLots")}
         description={t("allocation.assignment.sectionLotsHint")}
       >
-        <LotAdder lots={lots} draft={draft} />
-        {draft.lines
-          .filter((line) => line.isPieceTracked)
-          .map((line) => (
-            <AssignmentPieceLine
-              key={line.key}
-              line={line}
-              draft={draft}
-              stockFailure={props.stockFailure}
+        <div className="flex min-w-0 flex-col gap-4">
+          <LotAdder lots={lots} draft={draft} />
+          {draft.lines
+            .filter((line) => line.isPieceTracked)
+            .map((line) => (
+              <AssignmentPieceLine
+                key={line.key}
+                line={line}
+                draft={draft}
+                stockFailure={props.stockFailure}
+              />
+            ))}
+          {draft.lines.some((line) => !line.isPieceTracked) && (
+            <LineItemEditor
+              idPrefix="delivery-line"
+              items={draft.lines.filter((line) => !line.isPieceTracked)}
+              choices={choices}
+              showAvailable={false}
+              isLotFixed
+              rowNote={(item) => {
+                const line = draft.lines.find((line) => line.key === item.key);
+                return line ? (
+                  <AssignmentStockNotice line={line} failure={props.stockFailure} />
+                ) : null;
+              }}
+              onChange={(key, patch) => {
+                if (patch.quantity !== undefined) draft.setQuantity(key, patch.quantity);
+              }}
+              onRemove={draft.removeLine}
             />
-          ))}
-        {draft.lines.some((line) => !line.isPieceTracked) && (
-          <LineItemEditor
-            idPrefix="delivery-line"
-            items={draft.lines.filter((line) => !line.isPieceTracked)}
-            choices={choices}
-            showAvailable={false}
-            isLotFixed
-            rowNote={(item) => {
-              const line = draft.lines.find((line) => line.key === item.key);
-              return line ? (
-                <AssignmentStockNotice line={line} failure={props.stockFailure} />
-              ) : null;
-            }}
-            onChange={(key, patch) => {
-              if (patch.quantity !== undefined) draft.setQuantity(key, patch.quantity);
-            }}
-            onRemove={draft.removeLine}
-          />
-        )}
+          )}
+        </div>
       </FormSection>
-    </div>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { DescriptionGrid } from "../../components/templates/DescriptionGrid";
-import type { DescriptionItem } from "../../components/templates/DescriptionGrid";
+import { FactList } from "../../components/kit/FactList";
+import type { Fact } from "../../components/kit/FactList";
 import { useLanguage } from "../../i18n/use-language";
 import { EntityName } from "../../lookups/EntityName";
 import { BagCodeLink } from "../../lab/trace/BagCodeLink";
@@ -14,22 +14,28 @@ function lotItems(
   form: WriteOffForm,
   t: TFunction,
   locale: "es-MX" | "en",
-): DescriptionItem[] {
+): Fact[] {
   const { lot } = target;
   const place = form.locations.find((location) => location.id === target.locationId);
   const unit = lot.supply_version.unit === "piece" ? "" : ` ${lot.supply_version.unit}`;
   return [
-    { label: t("allocation.writeOff.summary.supply"), value: lot.supply_version.label },
-    { label: t("allocation.writeOff.kindLot"), value: lot.code },
     {
+      id: "supply",
+      label: t("allocation.writeOff.summary.supply"),
+      value: lot.supply_version.label,
+    },
+    { id: "lot", label: t("allocation.writeOff.kindLot"), value: lot.code },
+    {
+      id: "center",
       label: t("allocation.writeOff.summary.center"),
       value: <EntityName kind="center" id={lot.center} />,
     },
-    { label: t("allocation.writeOff.summary.location"), value: place?.name ?? null },
+    { id: "location", label: t("allocation.writeOff.summary.location"), value: place?.name ?? "—" },
     {
+      id: "quantity",
       label: t("allocation.writeOff.summary.lotQuantity"),
       value:
-        lot.quantity === null ? null : `${formatInventoryQuantity(lot.quantity, locale)}${unit}`,
+        lot.quantity === null ? "—" : `${formatInventoryQuantity(lot.quantity, locale)}${unit}`,
     },
   ];
 }
@@ -40,22 +46,24 @@ export function WriteOffTargetSummary({ form }: { form: WriteOffForm }) {
   const { language } = useLanguage();
   const { target } = form;
   if (!target) return null;
-  const items: DescriptionItem[] =
+  const items: Fact[] =
     target.kind === "lot"
       ? lotItems(target, form, t, language)
       : [
           {
+            id: "bag",
             label: t("allocation.writeOff.kindBag"),
             value: <BagCodeLink code={target.bag.code} />,
           },
           {
+            id: "quantity",
             label: t("allocation.writeOff.summary.lotQuantity"),
             value: t("allocation.writeOff.summary.wholeBag"),
           },
         ];
   return (
     <div className="rounded-xl border border-line bg-surface-muted p-4">
-      <DescriptionGrid items={items} columns={3} />
+      <FactList facts={items} />
     </div>
   );
 }

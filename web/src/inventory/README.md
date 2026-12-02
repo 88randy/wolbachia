@@ -28,8 +28,9 @@ facet; no lot, stock or ledger activity/void filter is invented.
 
 All list ordering, filtering, counts and pagination belong to the server. URL
 filters include organization-local expiry calendar boundaries and explicit
-zone-bearing instants as separate controls. A record/back link retains its list
-search. An explicit URL center precedes the shell center. Changing the accepted
+zone-bearing instants as separate controls. A record link retains its list
+search (records have no back link: kit `RecordPage`). Lists are on `kit/ListPage`
+with a `?peek=` quick view (`InventoryListScreen`; `docs/ui-kit/README.md` §5c). An explicit URL center precedes the shell center. Changing the accepted
 session, organization, paired scope or center cancels obsolete observers; an ABA
 transition cannot publish an earlier response.
 
@@ -165,7 +166,7 @@ Browser/contrast/manual qualification is separate from local Node evidence.
 
 | Criterion                                                                                                         | Cheapest owning proof                            |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Null/exact pins, unknown arrays, URL facets/order/page/back links, decimal precision                              | `inventory-query.test.ts`                        |
+| Null/exact pins, unknown arrays, URL facets/order/page/record links, decimal precision                             | `inventory-query.test.ts`                        |
 | Named catalog configuration, no invented nullable defaults, read-only action gate                                 | `supplies/supplies.test.tsx`                     |
 | Draft completion, actual blockers, 409 preservation, explicit adoption, Retry-After                               | `lots/lots.test.tsx`                             |
 | Closed placement/owner payload, whitespace rejection, exact ledger links, lost-response coordinate reconciliation | `locations/locations.test.tsx`                   |

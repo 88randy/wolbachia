@@ -18,7 +18,6 @@ export const discrepancies = {
     "Only this discrepancy's holds are shown. Closing it preserves other records' holds; the server confirms availability.",
   "discrepancies.holds.active": "Pending hold",
   "discrepancies.holds.released": "Hold resolved by this discrepancy",
-  "discrepancies.actions.back": "Back to differences",
   "discrepancies.history.title": "Signed manifests and history",
   "discrepancies.history.hash": "Original manifest hash",
   "discrepancies.history.bulk": "By lot",
@@ -66,4 +65,5 @@ export const discrepancies = {
     "The server checks the same destination, material and available received correction quantity. Linking it creates no additional credit.",
   "discrepancies.history.piece": "Piece",
   "discrepancies.record.subtitle": "From shipment {transfer}",
+  "discrepancies.page.purpose": "Differences between what was sent and received, until resolved.",
 } satisfies Record<keyof typeof Spanish, string>;

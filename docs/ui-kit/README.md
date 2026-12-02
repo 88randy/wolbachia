@@ -100,7 +100,9 @@ relocations.
 **RecordPage slots.** `rail` = facts (`FactList`), `history` = what happened (`Timeline` in a `Section`, fed by
 `GET /records/{type}/{code}/history/` for the discovery types or by the record's own endpoint), `related` = linked
 records (a `CardTable` of codes) after the work surface. W29: facts → `rail`, validation timeline → `history`,
-motorcycles → `related`.
+motorcycles → `related`. For the discovery types, `discovery/RecordHistoryRail` (`<RecordHistoryRail type code />`) is
+the ready-made `history` slot: the latest six events in a `Timeline` and "Ver todo" to the W4 page; it renders nothing
+while the record has no history or the read fails.
 
 **Tables in cards.** Use `CardTable` (never a raw shadcn `Table`) inside a `Section`: text wraps, codes and numbers
 stay on one line, and `priority: "low"` columns (sequence numbers, ranges that another column summarizes) hide
@@ -177,9 +179,10 @@ collapsible requirements.
 
 Known gaps in the golden screens:
 
-- Inventory home: return acceptance is not wired. `POST /reconciliations/{id}/returns/accept/` exists, but no read endpoint
-  exposes the declarations (`declaration_id`) to accept, so the "Con repartidores" stage shows the reason instead of a badge.
-  Stage values are record counts (lots, transfers, assignments, write-offs), not material quantities; quantities need the
+- Inventory home: return acceptance is wired (#445). `GET /reconciliations/?pending_returns=true` lists the courier days
+  with returns to accept, and each reconciliation read carries `pending_returns` (declaration, lot, destination,
+  remaining). The "Con repartidores" stage badges their count; the inbox "Aceptar" row opens the W16 quick view of that
+  day (`?peek=<id>`), where the warehouse accepts the quantity with the courier's signature. Stage values are record counts (lots, transfers, assignments, write-offs), not material quantities; quantities need the
   overview read model proposed in #445. "Bajas" counts the last 7 days, not the organization's epi week.
 - W29: the work summary (points, readings, egg paddle, incidents, distance) waits for #444; the rail has no placeholder text.
 
@@ -234,6 +237,22 @@ values and material quantities (measurements, not record counts) and W72 image/b
 Data gaps (no field invented): egg-count voids carry no reason or author (`LabCount` has `voided` only); PCR rows in the list
 carry no void reason/author; shipment `source_snapshot` entries are untyped and the results list cannot filter by shipment;
 external labs have no human code.
+
+## 5d. Inventory on the kit (#451, #452)
+
+- **Lists** (W8, W9, W11, W12, W14, W15, W16, W17, and W39 through the shared write-off workspace) render `kit/ListPage`.
+  `inventory/InventoryListScreen` composes header, one toolbar row, the server table and `InventoryQuickView`
+  (`inventory/InventoryQuickView`: the row's columns as `FactList`, status badge, "Abrir registro"). Row click opens
+  `?peek=<code>`; the code link opens the record.
+- **Records** (lot W10 read mode, supply W8, location W11, W12 transfer with W13 reception, W14 transfer discrepancy,
+  supply discrepancy, W18 conditions) render `kit/RecordPage`; the lot rail is the safety summary, history comes from
+  `RecordHistoryRail` (lot, supply, location) or the record's own events (transfer, discrepancy).
+- **Forms**: new transfer and W15 delivery on `FormLayout` + sticky `FormFooter`; the W17/W39 write-off form in
+  `kit/FormSheet` (`FormLayout surface="plain"` and its sticky footer). Every inventory `DataTable` is `density="compact"`.
+- **Gaps (no human code in the API)**: deliveries (W15), reconciliations (W16) and write-offs (W17) keep the id inside
+  `?peek` only. The record pages have no back link (kit rule); the shell breadcrumb does not carry the list's query
+  string, so list filters come back through the browser Back or the code links, which keep them.
+- Screenshots: [`screens/inventory/`](screens/inventory/).
 
 ## 6. Lint guards (`eslint.config.mjs`)
 
