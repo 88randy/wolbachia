@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Card } from "../src/ui/Card";
 import { ErrorState } from "../src/ui/ErrorState";
-import { MiniBarChart } from "../src/analytics/MiniBarChart";
+import { TrendChart } from "../src/analytics/TrendChart";
 import { PreviewWidgetMetrics } from "./PreviewWidgetMetrics";
 import { PreviewPeriod } from "./PreviewPeriod";
 interface PreviewFieldWidgetProps {
@@ -22,10 +22,16 @@ export function PreviewFieldWidget({ hasFailure, onRetry }: PreviewFieldWidgetPr
       ) : (
         <>
           <PreviewWidgetMetrics kind="field" />
-          <MiniBarChart
+          <TrendChart
             title={t("refresh.preview.visits")}
             labels={["30", "31", "01", "02", "03", "04", "05"]}
-            values={[152, 179, 141, 196, 182, 209, 225]}
+            series={[
+              {
+                id: "value",
+                label: t("refresh.preview.visits"),
+                values: [152, 179, 141, 196, 182, 209, 225],
+              },
+            ]}
           />
         </>
       )}

@@ -1,4 +1,4 @@
-/* eslint-disable max-lines-per-function -- presentational JSX of a screen; splitting it into one-use fragments would hurt readability. */
+/* eslint-disable max-lines-per-function -- presentational JSX of a dashboard; splitting it into one-use fragments would hurt readability. */
 import { useTranslation } from "react-i18next";
 import { W53ChoiceField } from "../W53ChoiceField";
 import { METRIC_LABELS } from "./figure-metrics";
@@ -15,9 +15,10 @@ interface W56ControlsProps {
 export function W56Controls({ metrics, metric, group, go }: W56ControlsProps) {
   const { t } = useTranslation();
   return (
-    <section
+    <div
+      role="group"
       aria-label={t("figures.w56.controls")}
-      className="flex flex-wrap gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card"
+      className="flex flex-wrap items-end gap-2"
     >
       <W53ChoiceField
         id="w56-metric"
@@ -40,6 +41,6 @@ export function W56Controls({ metrics, metric, group, go }: W56ControlsProps) {
           go({ group_by: value, page: undefined });
         }}
       />
-    </section>
+    </div>
   );
 }

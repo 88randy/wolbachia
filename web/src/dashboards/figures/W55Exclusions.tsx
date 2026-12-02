@@ -22,8 +22,8 @@ export function W55Exclusions({ figure }: { figure: Figure }) {
   if (entries.length === 0) return null;
   return (
     <div className="mt-3">
-      <p className="m-0 text-xs text-ink-2">{t("figures.exclusions.title")}</p>
-      <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
+      <p className="m-0 text-caption text-ink-2">{t("figures.exclusions.title")}</p>
+      <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-label">
         {entries.map(({ cohort, count, label }) => (
           <li key={cohort}>
             <FigureLink

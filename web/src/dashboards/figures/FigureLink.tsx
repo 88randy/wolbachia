@@ -14,7 +14,7 @@ export function FigureLink({
 }) {
   if (target === null) return children;
   return target.kind === "samples" ? (
-    <Link to="/samples" search={target.filters} className={LINK}>
+    <Link to="/dashboards/prevalence/samples" search={target.filters} className={LINK}>
       {children}
     </Link>
   ) : (

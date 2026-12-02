@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { apiError, createFakeApi, makeMe } from "../test/fake-api";
 import { pinToday } from "../test/pin-today";
 import { renderApp } from "../test/render-app";
@@ -250,4 +250,18 @@ test("each KPI compares the same previous epi week, preserving real zero and sig
     expect(card).not.toBeNull();
     if (card) expect(within(card).queryByRole("link")).toBeNull();
   }
+});
+
+test("the block chart draws the same average as its table, from the server rows", async () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 640, 76),
+  );
+  await openDashboard({ path: "/dashboards/entomology?view=table" });
+  const chart = await screen.findByRole("img", { name: "Eggs per counted paddle by block" });
+  const table = screen.getByRole("table", { name: "Laboratory results by block" });
+  const row = within(table).getAllByRole("row")[1];
+  if (row === undefined) throw new Error("The block row was not rendered");
+  expect(row.lastElementChild?.textContent).toBe("12");
+  expect(await within(chart).findAllByText("12")).not.toHaveLength(0);
+  expect(within(chart).getAllByText("M-38")).not.toHaveLength(0);
 });

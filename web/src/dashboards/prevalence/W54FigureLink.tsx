@@ -19,7 +19,7 @@ export function W54FigureLink({
   if (filters === null) return children;
   return (
     <Link
-      to="/samples"
+      to="/dashboards/prevalence/samples"
       search={{ ...filters }}
       className="text-action underline underline-offset-2 hover:text-action-strong"
     >

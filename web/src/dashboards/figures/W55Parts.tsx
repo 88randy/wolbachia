@@ -14,10 +14,10 @@ export function W55Parts({ metric, figure }: { metric: OperationsMetric; figure:
   const labels = PARTS[metric];
   if (!labels || figure.numerator === null) return null;
   return (
-    <dl className="m-0 mt-3 grid grid-cols-2 gap-2 text-sm">
+    <dl className="m-0 mt-3 grid grid-cols-2 gap-2 text-label">
       {(["numerator", "denominator"] as const).map((part, index) => (
         <div key={part}>
-          <dt className="text-xs text-ink-2">{t(labels[index] ?? labels[0])}</dt>
+          <dt className="text-caption text-ink-2">{t(labels[index] ?? labels[0])}</dt>
           <dd className="m-0">
             <FigureValue figure={figure} part={part} />
           </dd>

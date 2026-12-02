@@ -1,3 +1,4 @@
+/* eslint-disable max-lines-per-function -- presentational JSX of a dashboard; splitting it into one-use fragments would hurt readability. */
 import { useTranslation } from "react-i18next";
 import { W53FilterChip } from "../W53FilterChip";
 import type { DashboardFilters } from "../dashboard-filters";
@@ -14,7 +15,11 @@ export function W54FilterChips({
 }) {
   const { t } = useTranslation();
   return (
-    <div role="group" aria-label={t("analytics.filters.active")} className="flex flex-wrap gap-2">
+    <div
+      role="group"
+      aria-label={t("analytics.filters.active")}
+      className="flex flex-wrap items-center gap-2"
+    >
       {(["center", "quadrant"] as const)
         .filter((key) => filters[key])
         .map((key) => (
