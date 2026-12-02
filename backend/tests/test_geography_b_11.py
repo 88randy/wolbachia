@@ -409,6 +409,7 @@ def test_exported_geography_contract_matches_live_schema():
         "/api/v1/quadrants/{id}/",
         "/api/v1/quadrants/{id}/close/",
         "/api/v1/quadrants/{id}/closure/",
+        "/api/v1/quadrants/{id}/closure/plan-removals/",
         "/api/v1/quadrants/{id}/versions/",
         "/api/v1/sampling-points/",
         "/api/v1/sampling-points/{id}/",

@@ -264,13 +264,16 @@ def test_completion_projection_adds_one_rule_read_per_group_task(clock, django_a
 
 
 @pytest.mark.django_db
-def test_a_phone_holding_the_previous_assignments_projection_must_bootstrap_again(monkeypatch):
-    """Rows downloaded under the old exact-date rule would keep is_completed=false for good."""
+@pytest.mark.parametrize("previous_version", [4, 6])
+def test_a_phone_holding_the_previous_assignments_projection_must_bootstrap_again(
+    monkeypatch, previous_version
+):
+    """Old exact-date completion and pre-release-point cursors require the current projection."""
     field = week_field("mmwr")
     owner = second_courier(field)
     current = producers.PRODUCERS["assignments"]
-    assert current.schema_version == 5
-    previous = replace(current, schema_version=current.schema_version - 1)
+    assert current.schema_version == 7
+    previous = replace(current, schema_version=previous_version)
     with monkeypatch.context() as old_server:
         old_server.setitem(producers.PRODUCERS, "assignments", previous)
         cursor = bootstrap_bundle(owner)["cursor"]
