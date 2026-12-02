@@ -1408,7 +1408,7 @@ export const mobile = {
   "mobile.map.noWorkedPoints": "Sin puntos trabajados este día",
   "mobile.map.statusPending": "Pendiente",
   "mobile.map.statusInProgress": "En progreso",
-  "mobile.map.statusDone": "Hecho · guardado en el teléfono",
+  "mobile.map.statusDone": "Guardado en el teléfono",
   "mobile.map.statusSent": "Enviado",
   "mobile.map.statusInReview": "En revisión",
   "mobile.map.statusRejected": "Rechazado · corregir",

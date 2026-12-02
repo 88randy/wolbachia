@@ -1374,7 +1374,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.map.noWorkedPoints": "No worked points this day",
   "mobile.map.statusPending": "Pending",
   "mobile.map.statusInProgress": "In progress",
-  "mobile.map.statusDone": "Done · saved on the phone",
+  "mobile.map.statusDone": "Saved on the phone",
   "mobile.map.statusSent": "Sent",
   "mobile.map.statusInReview": "In review",
   "mobile.map.statusRejected": "Rejected · correct",

@@ -204,3 +204,37 @@ void test("next point centers the target below the top controls, not at the top 
     "the camera center is north, so the target sits lower on screen",
   );
 });
+
+void test("next point centers between the top controls and the sheet it is settling to, not the old inset (#436)", () => {
+  const { render } = componentHarness({
+    locale: "es-MX",
+    scheme: "light",
+    fontScale: 1,
+    stubs: {
+      "@maplibre/maplibre-react-native": { Map: "Map" },
+      "MapCamera.tsx": { MapCamera: "Camera" },
+      "MapLayers.tsx": { MapLayers: "Layers" },
+      "use-map-canvas.ts": { useMapCanvas: () => ({ map: {}, view: {}, zoom: 16 }) },
+    },
+  });
+  const nodes = render("mobile/src/maps/MapCanvas.tsx", "MapCanvas", {
+    points: POINTS,
+    zones: [],
+    lines: [],
+    selectedId: "B",
+    onSelectPoint: () => undefined,
+    focus: { id: "B", nonce: 1 },
+    mapStyle: {},
+    // The sheet still reports its peek inset while it moves to half plus its control row.
+    bottomPadding: 96,
+    focusBottom: 400,
+    topReserve: 120,
+  });
+  const camera = nodes.find(({ type }) => type === "Camera");
+  assert.ok(camera);
+  assert.deepEqual(JSON.parse(JSON.stringify(camera.props.focus)), {
+    center: [-89.6, 21],
+    nonce: 1,
+    shiftDown: 120 + 96 - 400,
+  });
+});

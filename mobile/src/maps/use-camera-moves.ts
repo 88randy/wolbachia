@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { SINGLE_POINT_ZOOM, centerBelowTopControls } from "./map-geo.ts";
 import type { LngLatPair } from "./map-types.ts";
-import { POINT_LABEL_ZOOM } from "./map-zoom.ts";
+import { POINT_FOCUS_MAX_ZOOM, POINT_LABEL_ZOOM } from "./map-zoom.ts";
 
 /** Camera moves the courier asked for are eased, never jumps: long enough to follow, short to feel instant. */
 export const CAMERA_MOVE_MS = 400;
@@ -11,8 +11,8 @@ export const CAMERA_MOVE_MS = 400;
 export interface CameraFocus {
   readonly center: LngLatPair;
   readonly nonce: number;
-  /** Height covered by the floating top controls. */
-  readonly topReserve: number;
+  /** Twice how far below the camera center the point sits (top controls minus sheet change). */
+  readonly shiftDown: number;
 }
 
 type CameraHandle = RefObject<CameraRef | null>;
@@ -42,7 +42,10 @@ export function useLocateMove(camera: CameraHandle, center?: LngLatPair | null) 
   }, [camera, center]);
 }
 
-/** "Next point": eases to it, keeping the current zoom when it already shows street labels. */
+/**
+ * "Next point": eases to it at street zoom, keeping the user's zoom within the range where the
+ * markers stay apart (a closer zoom made their labels pile up).
+ */
 export function useFocusMove(camera: CameraHandle, focus: CameraFocus | null, zoom: number) {
   const latest = useRef({ focus, zoom });
   latest.current = { focus, zoom };
@@ -50,9 +53,9 @@ export function useFocusMove(camera: CameraHandle, focus: CameraFocus | null, zo
   useEffect(() => {
     const target = latest.current.focus;
     if (nonce === undefined || !target) return;
-    const zoom = Math.max(latest.current.zoom, POINT_LABEL_ZOOM);
+    const zoom = Math.min(Math.max(latest.current.zoom, POINT_LABEL_ZOOM), POINT_FOCUS_MAX_ZOOM);
     camera.current?.easeTo({
-      center: [...centerBelowTopControls(target.center, zoom, target.topReserve)],
+      center: [...centerBelowTopControls(target.center, zoom, target.shiftDown)],
       zoom,
       duration: CAMERA_MOVE_MS,
     });

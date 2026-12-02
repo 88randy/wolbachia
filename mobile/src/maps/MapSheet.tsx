@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, PixelRatio, View } from "react-native";
+import { AccessibilityInfo, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useT } from "../i18n/I18nProvider.tsx";
-import { useStyles, useTheme } from "../theme/ThemeProvider.tsx";
+import { useStyles } from "../theme/ThemeProvider.tsx";
 import { MapSheetContent } from "./MapSheetContent.tsx";
 import { MapSheetHandle, SHEET_SNAP_KEYS } from "./MapSheetHandle.tsx";
-import { mapSheetHeights } from "./map-sheet-state.ts";
 import type { CompactSheet, MapSheetSnap } from "./map-sheet-state.ts";
 import { createMapSheetStyles, mapSheetFrameStyle } from "./map-sheet-styles.ts";
+import { useMapSheetHeights } from "./use-map-sheet-heights.ts";
 import { useMapSheetMotion } from "./use-map-sheet-motion.ts";
 
 export interface MapSheetProps {
@@ -35,16 +35,15 @@ export function MapSheet({
   const { styles, heights, motion } = useSheetLayout({ ...options, availableHeight, compact });
   useAnnounceSheetSnap(options.snap);
   return (
-    <Animated.View
-      pointerEvents="box-none"
-      style={[styles.container, mapSheetFrameStyle(heights.full), motion.animatedStyle]}
-    >
+    <Animated.View pointerEvents="box-none" style={[styles.container, motion.animatedStyle]}>
+      {/* Inside the moving frame's bounds: Android sends a touch on a control drawn outside its
+          parent to the map underneath too, so the map tap closed the legend (#436). */}
       {controls ? (
         <View pointerEvents="box-none" style={styles.controls}>
           {controls}
         </View>
       ) : null}
-      <View style={styles.surface}>
+      <View style={[styles.surface, mapSheetFrameStyle(heights.full)]}>
         <MapSheetHandle {...options} panHandlers={motion.panHandlers} />
         <MapSheetContent height={heights[options.snap]} footer={footer}>
           {children}
@@ -60,12 +59,7 @@ function useSheetLayout({
   ...options
 }: Omit<MapSheetProps, "children" | "controls" | "footer">) {
   const styles = useStyles(createMapSheetStyles);
-  const { textScale } = useTheme();
-  const effectiveScale = Math.max(1, PixelRatio.getFontScale()) * textScale;
-  const heights = useMemo(
-    () => mapSheetHeights(availableHeight, effectiveScale, compact),
-    [availableHeight, effectiveScale, compact],
-  );
+  const heights = useMapSheetHeights(availableHeight, compact);
   const motion = useMapSheetMotion({ ...options, heights });
   return { styles, heights, motion };
 }

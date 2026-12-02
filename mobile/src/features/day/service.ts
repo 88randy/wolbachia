@@ -18,6 +18,8 @@ interface Dependencies {
   readonly work: LocalWorkOverlay;
   readonly navigation: NavigationService;
   readonly location: LocationSource & { stopAll?: () => void };
+  /** A tapped "locate me" reads the phone even with no open shift; `location` follows only an open one. */
+  readonly locateSource?: LocationSource;
   readonly maps: MapPreparationSource;
   readonly inspect: MapFileInspector;
   readonly hasOpenShift: () => Promise<boolean>;
@@ -68,6 +70,9 @@ export class DayService {
   }
   get location() {
     return this.#deps.location;
+  }
+  get locateSource(): LocationSource {
+    return this.#deps.locateSource ?? this.#deps.location;
   }
   async read() {
     const [cache, work, navigation, rules, isShiftOpen] = await Promise.all([

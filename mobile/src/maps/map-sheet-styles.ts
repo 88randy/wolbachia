@@ -2,11 +2,13 @@ import { radius, shadow, spacing } from "@wolbachia/tokens";
 import type { Theme } from "@wolbachia/tokens";
 import { StyleSheet } from "react-native";
 
+/** The round controls row riding on the sheet: a 48 dp button and its gap. */
+export const SHEET_CONTROLS_HEIGHT = 48 + spacing[1];
+
 const container = { position: "absolute", bottom: 0, left: 0, right: 0 } as const;
 const controls = {
-  position: "absolute",
-  bottom: "100%",
-  right: spacing[2],
+  alignItems: "flex-end",
+  paddingRight: spacing[2],
   paddingBottom: spacing[1],
 } as const;
 const handle = {
@@ -38,7 +40,6 @@ export const createMapSheetStyles = (theme: Theme) =>
     handle,
     collapse,
     surface: {
-      flex: 1,
       backgroundColor: theme.color.surface,
       borderTopLeftRadius: radius.xl,
       borderTopRightRadius: radius.xl,

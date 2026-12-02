@@ -16,10 +16,13 @@ function locateNotice(model: M06Model, kind: LocateNotice | null) {
     : locationMessage({ state: { kind }, now: model.now, maxAccuracyM });
 }
 
-/** The captures' foreground reader over the shared source, cancelled when the screen goes away. */
+/**
+ * The captures' foreground reader, cancelled when the screen goes away. It reads the ungated
+ * source: `day.location` starts nothing without an open shift, so every tap ended in noFix (#436).
+ */
 function useForegroundGps() {
   const { day } = useServices();
-  const gps = useMemo(() => createForegroundGps(day.location), [day]);
+  const gps = useMemo(() => createForegroundGps(day.locateSource), [day]);
   useEffect(() => gps.cancel, [gps]);
   return gps;
 }
