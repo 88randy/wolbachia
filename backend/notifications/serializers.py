@@ -13,6 +13,15 @@ from notifications.codes import CODE_KINDS
 from notifications.models import Notification, NotificationKind
 from notifications.references import safe_reference
 
+OBJECT_PARAM = {
+    "incident": "incident_id",
+    "review_item": "review_item_id",
+    "shift": "shift_id",
+    "relocation": "proposal_id",
+    "permit": "permit_id",
+    "device": "device_id",
+}
+
 
 class StrictSerializer(serializers.Serializer[Any]):
     def to_internal_value(self, data: Any) -> dict[str, Any]:  # noqa: ANN401 -- DRF boundary
@@ -37,7 +46,17 @@ class NotificationQuerySerializer(StrictSerializer):
 
 
 class NotificationObjectReferenceSerializer(serializers.Serializer[Any]):
-    kind = serializers.ChoiceField(choices=["incident", "motorcycle", "review_item"])
+    kind = serializers.ChoiceField(
+        choices=[
+            "incident",
+            "motorcycle",
+            "review_item",
+            "shift",
+            "relocation",
+            "permit",
+            "device",
+        ]
+    )
     available = serializers.BooleanField()
     id = serializers.UUIDField(allow_null=True)
     code = serializers.CharField(allow_null=True)
@@ -64,10 +83,14 @@ class NotificationSerializer(OrgScopedModelSerializer):
         reference = self.get_object_ref(row)
         if reference is None or not reference["available"]:
             return {}
-        key = {"incident": "incident_id", "review_item": "review_item_id"}.get(row.object_kind)
+        key = OBJECT_PARAM.get(row.object_kind)
         if key is None or row.params.get(key) != str(row.object_id):
             return {}
-        return {key: str(row.object_id)}
+        found = {key: str(row.object_id)}
+        # A shift notice also names its decision: the phone opens the reply screen with it.
+        if row.object_kind == "shift" and isinstance(row.params.get("decision_id"), str):
+            found["decision_id"] = row.params["decision_id"]
+        return found
 
     @extend_schema_field(NotificationObjectReferenceSerializer(allow_null=True))
     def get_object_ref(self, row: Notification) -> dict[str, Any] | None:

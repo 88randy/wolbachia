@@ -7,6 +7,13 @@ const KINDS = {
   system: "notifications.kind.system",
 } as const satisfies Record<Notification["kind"], MessageKey>;
 const CODES: Readonly<Record<string, MessageKey>> = {
+  "shift.observed": "notifications.message.shiftObserved",
+  "shift.approved": "notifications.message.shiftApproved",
+  "shift.reply_received": "notifications.message.shiftReplyReceived",
+  "relocation.pending": "notifications.message.relocationPending",
+  "relocation.decided": "notifications.message.relocationDecided",
+  "permit.suspended": "notifications.message.permitSuspended",
+  "device.not_uploading": "notifications.message.deviceNotUploading",
   "field.event_rejected": "notifications.message.fieldEventRejected",
   "field.event_in_review": "notifications.message.fieldEventInReview",
   "field.critical_event": "notifications.message.fieldCriticalEvent",

@@ -53,6 +53,11 @@ import {
   invalidateOpenShift,
   needsOpenShiftBootstrap,
 } from "../shift-open/recovery-projection.ts";
+import {
+  clearNoticeProjection,
+  noticeBundleStatements,
+  noticeChangeStatements,
+} from "../notifications/projection-state.ts";
 import { LOCATED_ASSIGNMENTS } from "./task-locations.ts";
 import { INVALIDATE_ATTACHMENTS } from "../../attachments/schema.ts";
 import { setStatement, removeStatement, KV_KEYS } from "../../db/kv-store.ts";
@@ -197,6 +202,7 @@ export class DayStore {
       ...sampleBundleStatements(body, handle),
       ...openShiftStatements(body, handle, "bootstrap"),
       ...trainingBundleStatements(body, handle),
+      ...noticeBundleStatements(body),
       ...publishCaptureContext(body, handle, "bootstrap"),
       suppliesBootstrapReadiness(body),
       removeStatement(KV_KEYS.daySamplingPointsBootstrapPending),
@@ -226,6 +232,7 @@ export class DayStore {
       ...sampleChangeStatements(body, handle),
       ...openShiftStatements(body, handle, "changes"),
       ...trainingChangeStatements(body, handle),
+      ...noticeChangeStatements(body),
       ...publishCaptureContext(body, handle, "changes"),
     ];
     statements.push(...changeMetadata(body, tasks.filter((entry) => entry.isUnreadable).length));
@@ -291,6 +298,7 @@ export class DayStore {
       ...clearSampleProjection,
       clearOpenShift,
       ...clearTrainingProjection,
+      clearNoticeProjection,
       removeStatement("history_projection_ready"),
       ...invalidateCaptureContext,
       revokeCaptureScope(),

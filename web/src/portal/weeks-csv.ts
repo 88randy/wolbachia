@@ -7,15 +7,26 @@ interface Headers {
   week: string;
   releases: string;
   quantity: string;
+  suppressed: string;
+  noData: string;
+}
+
+/** Withheld cells remain explicitly withheld in the downloaded table. */
+export function weeksCsv(weeks: readonly WeekRow[], headers: Headers): string {
+  const lines = [
+    [headers.week, headers.releases, headers.quantity],
+    ...weeks.map((week) => [
+      week.weekStart,
+      week.suppressed ? headers.suppressed : String(week.releases ?? headers.noData),
+      week.suppressed ? headers.suppressed : String(week.quantity ?? headers.noData),
+    ]),
+  ].map((cells) => cells.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","));
+  return `${BOM}${lines.join("\r\n")}`;
 }
 
 /** The numbers of the chart as a CSV (with BOM so Excel reads the accents). Aggregates only. */
 export function downloadWeeksCsv(weeks: readonly WeekRow[], headers: Headers): void {
-  const lines = [
-    [headers.week, headers.releases, headers.quantity],
-    ...weeks.map((week) => [week.weekStart, String(week.releases), String(week.quantity)]),
-  ].map((cells) => cells.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","));
-  const blob = new Blob([`${BOM}${lines.join("\r\n")}`], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob([weeksCsv(weeks, headers)], { type: "text/csv;charset=utf-8" });
   const address = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = address;

@@ -71,3 +71,24 @@ class ShiftMotorcycleChangePayloadSerializer(serializers.Serializer[Any]):
                 code="same_motorcycle",
             )
         return attrs
+
+
+class ShiftObservationReplyPayloadSerializer(serializers.Serializer[Any]):
+    """`{decision_id, note?, evidence_ids?[]}`: at least one of note or evidence. The shift is the
+    envelope's `shift_id`."""
+
+    decision_id = serializers.UUIDField()
+    note = serializers.CharField(
+        max_length=NOTE_MAX_LENGTH, required=False, allow_blank=True, default=""
+    )
+    evidence_ids = serializers.ListField(
+        child=serializers.UUIDField(), required=False, max_length=MAX_EVIDENCE, default=list
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        attrs["note"] = attrs["note"].strip()
+        if not attrs["note"] and not attrs["evidence_ids"]:
+            raise serializers.ValidationError(
+                {"note": "A note or evidence is required."}, code="reply_empty"
+            )
+        return attrs

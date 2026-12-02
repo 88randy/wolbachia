@@ -3,7 +3,7 @@ from uuid import UUID
 
 from django.db.models import Prefetch, QuerySet
 from django.http import Http404
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
@@ -15,13 +15,20 @@ from analytics.operations_sources import (
     OperationsSourceQuerySerializer,
     selected_fleet_shifts,
 )
+from core.pagination import StandardPagination
 from core.views import OrgScopedViewSetMixin
 from reviews.serializers import ShiftDecisionRequestSerializer, ShiftDecisionSerializer
 from shifts.models import Shift, ShiftMotorcycleUse, ShiftStatus
 from shifts.permissions import SHIFT_READ, SHIFT_VALIDATE
 from shifts.selectors import list_shifts
-from shifts.serializers import ShiftDetailSerializer, ShiftFilterSerializer, ShiftSerializer
+from shifts.serializers import (
+    ShiftDetailSerializer,
+    ShiftFilterSerializer,
+    ShiftSerializer,
+    WorkSummarySerializer,
+)
 from shifts.validation import ShiftDecisionRequest, decide_shift, readable_shifts
+from shifts.work_summary import describe_items, work_items, work_summary
 from tracks.models import TrackViewKind
 from tracks.permissions import COURIER_TRACK_READ
 from tracks.selectors import last_positions, shift_track
@@ -50,6 +57,7 @@ class ShiftViewSet(
         "observe": SHIFT_VALIDATE,
         "positions": COURIER_TRACK_READ,
         "track": COURIER_TRACK_READ,
+        "work_summary": SHIFT_READ,
     }
     code_lookup_field = "code"
 
@@ -70,7 +78,7 @@ class ShiftViewSet(
             # Narrow by the requested filters first, so the per-row scope check below only
             # runs on the rows that could be returned (same rows, far fewer scope lookups).
             scoped = list_shifts(scoped, query.to_filters())
-        elif self.action in {"retrieve", "track"}:
+        elif self.action in {"retrieve", "track", "work_summary"}:
             try:
                 scoped = scoped.filter(pk=UUID(str(self.kwargs.get("pk"))))
             except ValueError:
@@ -124,6 +132,32 @@ class ShiftViewSet(
         body = ShiftTrackSerializer(shift_track(shift)).data
         record_track_view(actor_from_request(request), TrackViewKind.TRACK, shift)
         return Response(body)
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("page", int, required=False),
+            OpenApiParameter("page_size", int, required=False),
+        ],
+        responses=WorkSummarySerializer,
+    )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="work-summary",
+        pagination_class=None,
+        filter_backends=[],
+    )
+    def work_summary(self, request: Request, pk: str | None = None) -> Response:
+        """What the courier did in a readable shift (W29): counts plus a server-paged list of the
+        shift's effective sources (accepted, not voided; track segments and replies excluded)."""
+        shift = self.get_queryset().select_related("organization").first()
+        if shift is None:
+            raise Http404
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(work_items(shift), request) or []
+        items = paginator.get_paginated_response(describe_items(shift, page)).data
+        summary = work_summary(shift)
+        return Response(WorkSummarySerializer({**summary.__dict__, "items": items}).data)
 
     def _validate_shift(self, request: Request, pk: str | None, kind: str) -> Response:
         try:

@@ -374,3 +374,56 @@ def test_permit_read_exposes_codes_type_name_and_notice_outcome_counts(permits, 
         {"kind": "coordinator", "status": "delivery_unavailable", "count": 1}
     ]
     assert not any("recipient" in key for key in after["suspension"])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_bulk_device_registration_is_all_or_nothing_and_scoped(
+    permits, make_member, api_client, org_b
+):
+    """#442: one lot, many codes; a taken code refuses the whole batch and creates none."""
+    from releases.models import ReleaseDevice
+    from tests.inventory_support import inventory_context
+
+    stock = inventory_context(
+        permits.organization, make_member, biological=True, quadrant=permits.quadrant
+    )
+    api_client.force_authenticate(permits.user)
+    base = {"quadrant": str(permits.quadrant.pk), "source_lot": str(stock.lot.pk)}
+    created = api_client.post(
+        "/api/v1/release-devices/bulk/",
+        {**base, "codes": ["B442-1", "B442-2", "B442-3"]},
+        format="json",
+    )
+    assert created.status_code == 201, created.data
+    assert [row["code"] for row in created.data["devices"]] == ["B442-1", "B442-2", "B442-3"]
+    assert {row["status"] for row in created.data["devices"]} == {"active"}
+    assert {row["source_lot_code"] for row in created.data["devices"]} == {stock.lot.code}
+    taken = api_client.post(
+        "/api/v1/release-devices/bulk/",
+        {**base, "codes": ["B442-4", "B442-2", "B442-5"]},
+        format="json",
+    )
+    assert taken.status_code == 409
+    reason = taken.data["blocked_by"][0]
+    assert reason["reason"] == "release_device_code_conflict"
+    assert reason["params"] == {"codes": "B442-2", "count": 1}
+    assert not ReleaseDevice.objects.filter(code__in=["B442-4", "B442-5"]).exists()
+    repeated = api_client.post(
+        "/api/v1/release-devices/bulk/", {**base, "codes": ["X442", "X442"]}, format="json"
+    )
+    assert repeated.status_code == 400
+    too_many = api_client.post(
+        "/api/v1/release-devices/bulk/",
+        {**base, "codes": [f"M{number}" for number in range(501)]},
+        format="json",
+    )
+    assert too_many.status_code == 400
+    assert not ReleaseDevice.objects.filter(code__startswith="M").exists()
+    # Another organization's user cannot see this lot or quadrant: opaque not found.
+    outsider, _member = make_member(org_b, ("permit.manage",))
+    api_client.force_authenticate(outsider)
+    refused = api_client.post(
+        "/api/v1/release-devices/bulk/", {**base, "codes": ["O442"]}, format="json"
+    )
+    assert refused.status_code in {403, 404}
+    assert not ReleaseDevice.objects.filter(code="O442").exists()

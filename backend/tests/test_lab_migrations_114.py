@@ -183,6 +183,11 @@ WRITE_OFF_ADDITIVE_TRIGGERS = {
     ("inventory_stockmovement", "inventory_writeoffvoid_movement_complete"),
 }
 
+# Explicit #444 reply history restored through its Lab-dependent review migrations.
+OBSERVATION_REPLY_ADDITIVE_TRIGGERS = {
+    ("reviews_shiftobservationreply", "reviews_shiftobservationreply_guard"),
+}
+
 
 def insert_genuine_legacy_lab_observation(apps, context, bag):
     """Construct a real source/pins/command chain in the supplied model state.
@@ -572,6 +577,7 @@ def test_lab_upgrade_preserves_real_legacy_sources_and_reverse_never_deletes_aud
             | SHIPMENT_ADDITIVE_TRIGGERS
             | ANNOTATION_ADDITIVE_TRIGGERS
             | WRITE_OFF_ADDITIVE_TRIGGERS
+            | OBSERVATION_REPLY_ADDITIVE_TRIGGERS
         )
         assert legacy_before == [
             type(row).objects.filter(pk=row.pk).values().get() for row in legacy

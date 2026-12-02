@@ -99,12 +99,12 @@ These apply to every screen. Designed once on the global-states board; they are 
 | W63 | Catalogs | ADM | tabs per catalog; items in use are deactivated, never deleted | implemented in #35 (`/settings/catalogs`); in-use counts and authors need backend follow-up |
 | W64 | Incident types | ADM | icon, default severity, owner, response time, escalation, what it blocks, required evidence; "Other" cannot be deactivated | — |
 | W65 | Roles and permissions matrix | ADM | profiles × actions with scope per cell; external profiles fixed read-only | — |
-| W66 | API keys | ADM | one key per institution with geo scope, endpoints, limit, validity; shown once | built (`/settings/api-keys`, `/api-keys/`); no endpoint consumes a key yet |
+| W66 | API keys | ADM | one key per institution with geo scope, endpoints, limit, validity; shown once | built (`/settings/api-keys`, `/api-keys/`); bearer keys serve scoped, audited `/institution/<indicator>/` aggregates (#440) |
 | W67 | Mobile app versions and phones | ADM | published and minimum version; signed APK upload with notes; phones with version | phones list built in #29 (`/settings/phones`); the rest — |
 | W68 | Organization | ADM | name, country, time zone, epi week, languages, logo, label phone | — |
 | W69 | Portal home | GOB | 3-section top nav; plain-language sentence; data cut-off date per figure; access-log notice | R10 |
 | W70 | Portal map and trends | GOB | aggregated layers only; simplified charts with tables | R10 |
-| W71 | Portal downloads | GOB | reports with cut-off date in PDF/CSV; "API access" docs; key handed out by admin | R10 |
+| W71 | Portal downloads | GOB | reports with cut-off date in PDF/CSV; "API access" docs; key handed out by admin | R10; institution request/response examples: [API access](institution-api.md) (#440); no new download capability |
 | W72 | Annotation training dataset exports | permission `egg_annotation.export` | built at `/lab/annotation-exports`; inclusive date range, optional author, COCO/YOLO, retained points, job status and authenticated ZIP download | no original design asset; shared form/table primitives |
 
 ## Journeys (clickable prototype)

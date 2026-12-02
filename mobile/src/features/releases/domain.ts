@@ -317,7 +317,7 @@ function sameTask(input: {
     current = input.current.task;
   return (
     original.id === current.id &&
-    original.point_id === current.point_id &&
+    original.release_point_id === current.release_point_id &&
     original.courier_id === current.courier_id &&
     original.owner_revision === current.owner_revision &&
     original.due_date === input.day &&

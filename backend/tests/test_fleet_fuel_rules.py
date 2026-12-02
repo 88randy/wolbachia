@@ -1,6 +1,7 @@
 """Fuel threshold/provenance consistency without PostgreSQL or timing dependencies."""
 
 import uuid
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
@@ -9,6 +10,26 @@ from unittest.mock import Mock
 import pytest
 
 from fleet.fuel_services import MAX_KEY, MIN_KEY, _thresholds
+
+
+def test_fuel_scope_refusal_precedes_shift_disclosure(monkeypatch):
+    from field_sync.exceptions import EventRejected
+    from fleet import fuel_services
+
+    context = SimpleNamespace(
+        organization=object(), review_authorization=None, envelope=SimpleNamespace(shift_id=None)
+    )
+    motorcycle = object()
+    motorcycles = Mock()
+    motorcycles.first.return_value = motorcycle
+    monkeypatch.setattr(fuel_services.Motorcycle.objects, "filter", lambda **_filters: motorcycles)
+    monkeypatch.setattr("shifts.services._has_motorcycle_scope", lambda *_args: False)
+    monkeypatch.setattr(fuel_services, "lock_motorcycle", nullcontext)
+
+    with pytest.raises(EventRejected) as denied:
+        fuel_services.apply_fuel_load(context, {"motorcycle_id": "UNAVAILABLE"})
+
+    assert denied.value.code == "motorcycle_unknown"
 
 
 @pytest.mark.parametrize("current_minimum", [Decimal("20.000"), None])

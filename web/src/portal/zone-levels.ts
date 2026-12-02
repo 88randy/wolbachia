@@ -2,14 +2,15 @@
 import { lightTheme } from "@wolbachia/tokens";
 import type { Zone } from "./portal-data";
 
-export const LEVELS = ["none", "low", "medium", "high"] as const;
+export const LEVELS = ["suppressed", "none", "low", "medium", "high"] as const;
 export type Level = (typeof LEVELS)[number];
 
 const LOW_SHARE = 1 / 3;
 const MEDIUM_SHARE = 2 / 3;
 
 /** Level of a zone against the busiest one: three bands, and "none" for zero. */
-export function levelOf(releases: number, max: number): Level {
+export function levelOf(releases: number | null, max: number): Level {
+  if (releases === null) return "suppressed";
   if (releases <= 0 || max <= 0) return "none";
   const share = releases / max;
   if (share <= LOW_SHARE) return "low";
@@ -20,6 +21,7 @@ const colors = lightTheme.color;
 
 /** Fill and line color of each level, from the tokens. Color is never the only signal: see PATTERNS. */
 export const LEVEL_PAINT: Readonly<Record<Level, { fill: string; line: string }>> = {
+  suppressed: { fill: colors.surfaceMuted, line: colors.text.secondary },
   none: { fill: colors.surfaceMuted, line: colors.border.default },
   low: { fill: colors.tint, line: colors.action },
   medium: { fill: colors.tint, line: colors.actionStrong },
@@ -28,6 +30,7 @@ export const LEVEL_PAINT: Readonly<Record<Level, { fill: string; line: string }>
 
 /** CSS twin of each map pattern, for the legend and the table swatches. */
 export const SWATCH_BACKGROUND: Readonly<Record<Level, string>> = {
+  suppressed: `repeating-linear-gradient(90deg, ${LEVEL_PAINT.suppressed.line} 0 1px, transparent 1px 6px), ${LEVEL_PAINT.suppressed.fill}`,
   none: LEVEL_PAINT.none.fill,
   low: `radial-gradient(${LEVEL_PAINT.low.line} 1.5px, transparent 1.6px) 0 0 / 8px 8px, ${LEVEL_PAINT.low.fill}`,
   medium: `repeating-linear-gradient(45deg, ${LEVEL_PAINT.medium.line} 0 2px, transparent 2px 7px), ${LEVEL_PAINT.medium.fill}`,
@@ -49,7 +52,12 @@ export function patternImage(level: Level): ImageData | null {
   context.strokeStyle = level === "high" ? colors.onAction : line;
   context.fillStyle = line;
   context.lineWidth = 2;
-  if (level === "low") {
+  if (level === "suppressed") {
+    context.beginPath();
+    context.moveTo(TILE / 2, 0);
+    context.lineTo(TILE / 2, TILE);
+    context.stroke();
+  } else if (level === "low") {
     context.beginPath();
     context.arc(TILE / 2, TILE / 2, 2, 0, Math.PI * 2);
     context.fill();
@@ -73,5 +81,5 @@ export function patternImage(level: Level): ImageData | null {
 }
 
 export function maxReleases(zones: readonly Zone[]): number {
-  return zones.reduce((max, zone) => Math.max(max, zone.releases), 0);
+  return zones.reduce((max, zone) => Math.max(max, zone.releases ?? 0), 0);
 }

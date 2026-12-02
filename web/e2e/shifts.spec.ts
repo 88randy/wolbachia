@@ -53,6 +53,7 @@ function closedShift(): Shift {
     validation: {
       revision: 0,
       kind: null,
+      courier_state: null,
       latest_decision: null,
       approval_current: false,
       blockers: [],
@@ -78,6 +79,7 @@ function savedDecision(
     reason: body.reason,
     validation_fingerprint: "synthetic-browser-frame",
     subjects: [],
+    replies: [],
     created_by: REVIEWER.user.id,
     created_at: "2026-11-04T15:00:00Z",
   };
@@ -89,6 +91,7 @@ function withDecision(shift: Shift, decision: Decision): Shift {
     validation: {
       revision: decision.revision,
       kind: decision.kind,
+      courier_state: null,
       latest_decision: decision.id,
       approval_current: decision.kind === "approve",
       blockers: [],

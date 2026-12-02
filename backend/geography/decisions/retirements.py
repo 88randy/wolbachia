@@ -15,7 +15,7 @@ def closure_physical(quadrant: Quadrant) -> tuple[list[Ovitrap], list[dict[str, 
             organization=quadrant.organization,
             sampling_point__block__quadrant=quadrant,
             event__voided_at__isnull=True,
-        )
+        ).select_related("sampling_point")
     )
     lineage, removals = retirement_rows(quadrant.organization)
     replacements = list(effective_effects(lineage.filter(old_trap__in=identities), "event"))

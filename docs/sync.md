@@ -213,13 +213,15 @@ A failed request leaves nothing behind (and gives a final upload back).
 | `rejected` | `void_reason_code_unknown` | `{fields: {reason_code: ["void_reason_code_unknown"]}, voids_event_id}` | Code not found in the target organization's `void-reason` catalog (also foreign codes or a missing catalog) |
 | `rejected` | `already_voided` | `{voids_event_id}` | The event to void is already voided |
 | `rejected` | `shift_already_open` | `{shift_id}` | `shift.open` while the courier already has an open shift (the phone shows that one) |
-| `rejected` | `motorcycle_unknown` | `{}` | `shift.open` names an unknown, foreign, voided or out-of-scope motorcycle |
+| `rejected` | `motorcycle_unknown` | `{}` | `shift.open` or `fuel.load` names an unknown, foreign, voided or out-of-scope motorcycle |
 | `rejected` | `motorcycle_blocked` | `{reason}` | The motorcycle is blocked (`severe_check`, `service_overdue` or `out_of_service`) |
 | `rejected` | `motorcycle_in_use` | `{}` | The motorcycle is in another open shift (a motorcycle is in at most one open shift; checked after `motorcycle_blocked`) |
 | `rejected` | `center_inactive` | `{}` | The motorcycle belongs to a deactivated center (checked after `motorcycle_in_use`, under a shared lock on the center row) |
 | `rejected` | `odometer_out_of_range` | `{odometer_km, max_km}` | The odometer is above 999 999 km |
 | `rejected` | `shift_not_open` | `{shift_id}` | `shift.close` of a shift that does not exist, is another courier's or is closed; `track.segment` of a shift that does not exist or is another courier's; or any event naming a shift that does not exist or is another courier's |
 | `rejected` | `shift_event_not_voidable` | `{}` | `record.void` of a `shift.open` or `shift.close` |
+| `rejected` | `shift_not_observed` | `{shift_id, decision_id}` | `shift.observation_reply` for a shift that does not exist, is another courier's or another organization's, or whose named decision is unknown or not an `observe` (one answer for all, nothing leaks) (#444) |
+| `rejected` | `observation_superseded` | `{shift_id, decision_id}` | `shift.observation_reply` to an observation that is no longer the shift's latest decision (a newer observe or an approve exists); the phone shows the current observation (#444) |
 | `rejected` | `track_segment_not_voidable` | `{}` | `record.void` of a `track.segment`: a track is an observation, its author cannot remove it (#370) |
 | `in_review` | `void_reason_code_deactivated` | `{}` | Code exists in the organization but was deactivated after the phone snapshot; target stays intact for supervisor acceptance (#22) |
 | `in_review` | `clock_skew` | `{skew_seconds, threshold_seconds}` | The phone's clock is off (see below) |
@@ -377,6 +379,7 @@ Rules for handlers: keep row locks short: the batch runs under `SET LOCAL lock_t
 | `release.record` | `releases` app (#116); authoritative permit/training/task/stock revalidation |
 | `sample.collect` | Existing `lab.samples` module (#117); immutable source/method/origin collection proof |
 | `track.segment` | `tracks` app (#370); courier track during an open shift, replaces the planned `location.ping` |
+| `shift.observation_reply` | `shifts` app (#444); the courier's answer to a W29 observation of their closed shift |
 
 Count and other families without a real
 registered handler remain unavailable. Their presence in the backlog or a
@@ -483,6 +486,8 @@ close is introduced. #389 motorcycle changes remain outside this contract.
 **One open shift per courier and per motorcycle** are enforced by partial unique indexes (`shift_one_open_per_courier`, `shift_one_open_per_motorcycle`); the handler checks first (the motorcycle row is locked, so two couriers cannot both pass) and a reused shift id that loses a race on the primary key is caught in its own savepoint and answered `invalid_payload`, so none of them is an `IntegrityError` for the batch. Batches of one courier are already serialized (try lock), so two phones of the same courier opening together give one `accepted` and one `429 sync_in_progress` (or, when they run one after the other, `shift_already_open`). `Shift` and `MotorcycleCheck` also have database triggers: no deletes, a checklist line is never updated, a shift is only updated by closing it while open. A shift event cannot be voided by its author (`shift_event_not_voidable`): corrections are a supervisor's (#34).
 
 ### Courier track (#370)
+
+**`shift.observation_reply`** (schema 1, #444): `shift_id` required (the observed shift; missing: `invalid_payload`). Payload `{decision_id: uuid, note?: string, evidence_ids?: [uuid]}`: at least one of a non-blank `note` (trimmed, up to the shift note limit) or up to 10 `evidence_ids` (`reply_empty` in `params.fields.note`, `invalid_payload`). Accepted only for the sender's own shift and only while `decision_id` is an `observe` and the shift's latest decision (`shift_not_observed`, `observation_superseded`); it writes one insert-only `ShiftObservationReply` under the same row lock `decide_shift` takes, notifies the observing supervisor (`shift.reply_received`) and never changes the Shift. Like `track.segment` it opts out of the envelope shift check (the shift is closed when the courier answers), is an observation and not a work source (whole-shift validation ignores it: scope vector, blockers and fingerprint), resolves its subject through the shift's last motorcycle center, has no review adapter and cannot be voided by its author (`shift_event_not_voidable`). Declared `evidence_ids` follow the `shift.open` rule (linked when the upload is ready; readable by `shift.read` over the shift). Idempotent by event id; several replies to one observation are allowed. W29 shows the replies under the observation; the validation projection reports `courier_state`: `awaiting_courier` until a reply exists, then `reply_received`, null when the latest decision is an approval.
 
 **`track.segment`** (schema 1): `shift_id` required (missing: `invalid_payload` with `params.fields.shift_id: ["required"]`); `device_time` is the time of the last position. Payload `{started_at: ISO-8601 device time, positions: [[offset_s, lat, lng, accuracy_m], ...]}`: 1..250 positions (`min_length` / `max_length`); `offset_s` an integer 0..86 400 seconds from `started_at`, non-decreasing (`not_ordered`); `lat` in [-90, 90] and `lng` in [-180, 180] degrees with at most 6 decimals; `accuracy_m` an integer 0..5000; booleans, strings, non-finite numbers and out-of-range integers of any size are refused (`invalid_position`); `started_at` outside 2020..2100 is `out_of_range` in `params.fields.started_at`. Every failure is `rejected` `invalid_payload` with the code in `params.fields.<field>`. At 250 positions a payload is about 10 KB, under `SYNC_MAX_EVENT_PAYLOAD_BYTES`.
 
@@ -609,14 +614,21 @@ HTTP codes and lock matrix: api-conventions.md and ../backend/uploads/README.md.
 Despite the field name, motorcycle_id identifies the immutable motorcycle **code**,
 like shift.open schema 1. Requires the pipeline's field_event.sync permission and
 the courier's open shift on the matching motorcycle, without motorcycle.manage.
-Unknown/foreign motorcycles return motorcycle_unknown without disclosing existence.
+An out-of-scope motorcycle returns motorcycle_unknown without disclosing existence.
+Unknown and foreign codes share a refusal and write no fuel. When the matching
+shift/use preflight fails first, its existing fuel_motorcycle_mismatch takes
+precedence over the handler's motorcycle_unknown.
 Existing shift_not_open, odometer_decreased and invalid_payload codes also apply.
-Center scope/default-deny apply to the admin REST API and, since #201, to
-`shift.open` as documented above. Fuel capture retains its existing open-shift
-ownership rule; #201 does not change `fuel.load` or `shift.close` semantics.
+Fuel capture rechecks the same current paired `field_event.sync` center scope as
+`shift.open`, `shift.close` and `shift.motorcycle_change`, before and under the
+motorcycle lock. Unassigned motorcycles require an explicit all-centers grant.
+Review acceptance uses retained historical scope. The matching courier shift/use
+at `device_time` remains required; having opened it does not preserve a removed
+center grant for a later ordinary capture.
 
 | Code | Status | Meaning |
 | --- | --- | --- |
+| `motorcycle_unknown` | rejected | No visible current motorcycle at the scope check; no fuel row is written. Matching shift/use refusal can take precedence. |
 | `fuel_motorcycle_mismatch` | rejected | Payload motorcycle is not the courier's open-shift motorcycle. |
 | `fuel_efficiency_review` | in_review | Comparable efficiency outside event-time configured inclusive bounds. Params preserve threshold_min/max, rule_provenance (version ids/effective dates), baseline_id and efficiency_km_l. |
 | `fuel_event_not_voidable` | rejected | Fuel correction must preserve dependent intervals; supervisor decision workflow is #22. |
@@ -706,14 +718,20 @@ reuse still returns ovitrap_identity_used; no new sync code is added.
 
 ## Scheduling integration boundary (#109, B-12)
 
-SchedulingConfig.ready registers the assignments v5 producer (#116; v3 introduced by #212, v5 by #374). Bootstrap returns
+SchedulingConfig.ready registers the assignments v7 producer (#116; v3 introduced by #212, v5 by #374, v7 by #441 and #443). Bootstrap returns
 one flat list of kind=quadrant_assignment and kind=task rows, filtered by active
 courier membership, organization and captured permission/paired center/quadrant
 scope. IDs are stable quadrant/task UUIDs. Common fields are id, kind, quadrant_id,
 courier, revision; tasks add code, point, action, date, category, source, protocol
-target and is_completed. Quadrant-assignment rows never carry task fields. Include every owned task due on/after the current organization epi-week
+target and is_completed. A release task (#441) has `point: null` and carries `release_point_id`, `release_point_code` and `location` ([lng, lat], the version pinned at planning); legacy release tasks on sampling points are never published. Quadrant-assignment rows never carry task fields. Include every owned task due on/after the current organization epi-week
 start, with no upper bound, so the bootstrap cursor cannot skip future upserts.
 Risk provenance resolves at each task's own week. No egg counts are published.
+Producer v6 (#443) admits `action=remove`, a quadrant-close removal task planned by
+`POST /quadrants/{id}/closure/plan-removals/` (one per active ovitrap, owned by the chosen
+courier). An effective `ovitrap.remove` at the task's point applied after the task was planned
+completes it (`is_completed=true`, published to the owner in the effect's transaction); a void or an
+`in_review` source leaves it open. Unlike place/check it is not epi-week bucketed. Phones that
+downloaded v5 get `invalid_cursor` and bootstrap again.
 Organization/center metadata is checked before serialization and is not exposed.
 
 change_assignment emits allocation remove/upsert (existing tasks retain ownership);

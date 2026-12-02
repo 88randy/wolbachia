@@ -165,11 +165,14 @@ export const scheduling = {
   "scheduling.action.check": "Revisar {count}",
   "scheduling.action.place": "Colocar {count}",
   "scheduling.action.release": "Liberar {count}",
+  "scheduling.action.remove": "Retirar {count}",
   "scheduling.legend.title": "Qué significa cada acción",
   "scheduling.legend.check": "Revisar: recoger la papeleta de una ovitrampa que ya está puesta.",
   "scheduling.legend.place": "Colocar: poner una ovitrampa nueva en el punto.",
   "scheduling.legend.release":
     "Liberar: soltar mosquitos con Wolbachia en el punto (requiere permiso).",
+  "scheduling.legend.remove":
+    "Retirar: quitar la ovitrampa del punto cuando se cierra su cuadrante.",
   "scheduling.legend.risk": "Urgencia de la manzana:",
 
   "scheduling.risk.high": "Alto",

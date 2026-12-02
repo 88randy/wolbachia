@@ -11,8 +11,20 @@ const EMPTY_VALIDATION: Schemas["ShiftDetail"]["validation"] = {
   revision: 0,
   latest_decision: null,
   kind: null,
+  courier_state: null,
   approval_current: false,
   blockers: [],
+};
+
+export const EMPTY_SUMMARY: Schemas["WorkSummary"] = {
+  points: 0,
+  readings: 0,
+  placements: 0,
+  checks: 0,
+  removals: 0,
+  releases: 0,
+  incidents: [],
+  items: { count: 0, next: null, previous: null, results: [] },
 };
 
 export function shiftDetail(
@@ -54,6 +66,7 @@ export function decision(kind: "approve" | "observe"): Schemas["ShiftDecision"] 
     reason: "Reviewed synthetic shift",
     validation_fingerprint: "synthetic-fingerprint",
     subjects: [],
+    replies: [],
     created_by: ALLOWED.user.id,
     created_by_name: "Ana Supervisora",
     created_at: "2026-11-04T15:00:00Z",
@@ -75,6 +88,7 @@ export async function openShift(
         permissions: options.permissions ?? ALLOWED.permissions,
       }),
     ["GET " + DETAIL]: () => Response.json(options.shift ?? shiftDetail()),
+    ["GET " + DETAIL + "work-summary/"]: () => Response.json(EMPTY_SUMMARY),
     ...options.routes,
   });
   const app = await renderApp({ path: options.path ?? SHIFT_PATH, fetch: api.fetch });

@@ -1,22 +1,33 @@
 import type { LinkProps } from "@tanstack/react-router";
 import type { Notification } from "./notification-query";
 
-const PERMISSIONS = {
+/** Kinds without an entry (relocation, permit, device) have no web destination from the inbox. */
+const PERMISSIONS: Readonly<Record<string, string>> = {
   incident: "incident.read",
   motorcycle: "motorcycle.read",
   review_item: "review_item.read",
-} as const;
+  shift: "shift.read",
+};
+function recordDestination(
+  reference: NonNullable<Notification["object_ref"]>,
+): LinkProps | undefined {
+  if (reference.kind === "review_item")
+    return reference.id ? { to: "/operations/reviews", search: { item: reference.id } } : undefined;
+  if (!reference.code) return undefined;
+  if (reference.kind === "shift")
+    return { to: "/operations/shifts/$code", params: { code: reference.code } };
+  return {
+    to: reference.kind === "incident" ? "/incidents/$code" : "/fleet/motorcycles/$code",
+    params: { code: reference.code },
+  };
+}
+
 /** No destination can be assembled from unavailable or unauthorized object metadata. */
 export function notificationDestination(
   reference: Notification["object_ref"],
   permissions: readonly string[],
 ): LinkProps | undefined {
-  if (!reference?.available || !permissions.includes(PERMISSIONS[reference.kind])) return undefined;
-  if (reference.kind === "review_item")
-    return reference.id ? { to: "/operations/reviews", search: { item: reference.id } } : undefined;
-  if (!reference.code) return undefined;
-  return {
-    to: reference.kind === "incident" ? "/incidents/$code" : "/fleet/motorcycles/$code",
-    params: { code: reference.code },
-  };
+  const permission = reference ? PERMISSIONS[reference.kind] : undefined;
+  if (!reference?.available || !permission || !permissions.includes(permission)) return undefined;
+  return recordDestination(reference);
 }

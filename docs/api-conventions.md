@@ -1,5 +1,51 @@
 # API conventions (mobile + web)
 
+## Public aggregate disclosure (#439)
+
+The existing `/portal/<org_slug>/`, `/releases-by-week/` and `/coverage/`
+routes retain their paths and public activation rules. All responses include
+`suppression_policy_version`; home also includes it inside `indicators`.
+Home `indicators.values` permits numeric or null values with a corresponding
+boolean `indicators.suppressed` map. Weekly rows and coverage areas each include
+`suppressed`; protected numerical cells are null. Empty data and a zero lab
+denominator are distinct from protected data. `egg_positivity` now uses current
+effective, nonvoid, eligible laboratory counts, as W53 does. See
+[the shared policy and configurable assumptions](portal-privacy.md) for the
+canonical matrix, cross-route margins and independent-QA exclusions.
+
+## Institutional aggregate API (#440)
+
+`GET /api/v1/institution/<indicator>/` accepts only W66
+`Authorization: Bearer cq_live_<prefix>.<secret>`. The key determines the
+organization, center and optional quadrant. Its endpoint allowlist and current
+validity/revocation are checked on every request before its daily quota moves.
+There is no session/cookie fallback or caller-selected organization. Responses
+reuse the portal's `values`/`rows`/`areas`, cutoff and suppression-policy version;
+all responses are private and no-store. Refusals use machine codes:
+401 `invalid_key`, `revoked_key`, `key_not_valid_now`; 403
+`endpoint_not_allowed`; 429 `rate_limited` with `Retry-After`.
+`INSTITUTION_ALLOW_DISABLED_PORTAL` defaults to true; when false, an inactive
+organization or disabled portal returns 401 `portal_disabled` without spending
+quota. See [W71 request/response examples and audit semantics](institution-api.md).
+
+## W57 scientific export visibility (#121 checklist)
+
+`GET /api/v1/export/` accepts explicit `include_voided` (default false).
+Readings require an applied source; default output excludes source voids and
+lab output excludes voided counts. Requested void inclusion adds a `voided`
+column for readings/lab results, while unapplied sources and actor-hidden blind
+counts remain excluded in both CSV and XLSX. Numeric deliveries append the
+existing independent-QA disclosure receipts; permission, scope, visibility and
+current transfer eligibility are rechecked before delivery, without KMS under
+SQL locks. See [selection, file and disclosure details](official-exports.md).
+
+The #120 checklist adds optional `purpose` to the same GET query, from actual
+`DataTransferAuthorization.purpose` choices (currently `uieb_shipment`). Omitted
+or blank purpose leaves `operator_rfc` empty with `note=rfc_not_authorized`.
+Every prepared and delivered RFC requires a live exact recipient/purpose/field
+and center/quadrant authorization; null quadrant grants are not wildcards.
+Unregistered HTTP purposes return coded 400; internal mismatches fail closed.
+
 ## Operations and comparison figures (B-26, #122 partial delivery)
 
 `GET /api/v1/dashboards/operations/` requires `analytics.operations.read`.
@@ -607,7 +653,8 @@ field sync retains pinned bearer-device authentication.
 | GET permits/{id}/ | `permit.manage`; identity, revision, current version, suspension and coded blocked_by. |
 | POST permits/{id}/versions/ | `permit.manage` and `field.upload` on the pair. Complete version body without code/quadrant, plus expected_revision. Appends history. |
 | POST permits/{id}/suspend/ | `permit.suspend`; reason and expected_revision. Appends permanent suspension, author and server time for this permit identity. |
-| POST permits/{id}/schedule/ | Current `schedule.manage` and `permit.manage` on the pair; courier needs paired sync and bootstrap grants. Takes point_id, courier_id, due_date, expected_revision. Returns task_id, permit_version_id, due_date and courier_id. |
+| POST permits/{id}/schedule/ | Current `schedule.manage` and `permit.manage` on the pair; courier needs paired sync and bootstrap grants. Takes release_point_id (a release point of the permit quadrant; anything else is 404), courier_id, due_date, expected_revision. 409 release_schedule_blocked outside the permit geometry or validity, release_schedule_conflict for another courier, permit_revision_conflict for a stale revision. Returns task_id, release_point_id, permit_version_id, due_date and courier_id. |
+| POST release-devices/bulk/ | `permit.manage` on the quadrant pair. Takes source_lot, quadrant and codes (1 to 500, unique). Creates one device per code in one transaction with the single-create validation; 201 {devices}. A taken code creates none: 409 release_device_code_conflict with `blocked_by[0].params` {codes, count}. |
 | GET/POST release-devices/ | Read requires `release.read`; create requires paired `permit.manage`. Body: code, quadrant, source_lot. Returns immutable biological source lot/version and initial active status. |
 | GET release-devices/{id}/ | `release.read`; source lineage and coded blocked_by. |
 | POST release-devices/{id}/status/ | Paired `permit.manage`; status=active/inactive/retired, reason, expected_revision. Appends an authored status revision; retirement is terminal. |
@@ -1106,6 +1153,7 @@ in #121; see [audit and remaining criteria](reports-exports-labels.md).
 | Permission codes (#5) | `field_event.sync` (seeded for `courier`), `review_item.read` (seeded for `supervisor` and `admin`). | Accepted |
 | Shifts (#68) | `GET /shifts/` (page-number paging; `?status=open\|closed`, `?courier=<user id>`, `?date_from=` and `?date_to=` as `YYYY-MM-DD`, inclusive, in the organization's time zone, on the phone's opening time; `date_to` before `date_from` is `400 validation_error` with `fields.date_to` `date_range_inverted`) and `GET /shifts/{id}/` need `shift.read`; newest first. Shift: `{id, courier, device, motorcycle, motorcycle_code, status, opened_at_device, opened_event, odometer_open_km, open_note, closed_at_device, closed_event, odometer_close_km, close_note, checks: [{id, item, item_code, result, note}], created_at}`. Read-only: shifts are written by the `shift.open` / `shift.close` sync events (`sync.md`). Shift identity remains the UUID generated by the phone; the server also assigns a human `code` exposed by the open-shift recovery snapshot (#383). Another organization's shift is `404`. | Accepted |
 | Permission codes (#68) | `shift.read` (seeded for `supervisor` and `admin`). | Accepted |
+| Shift work summary and observation loop (#444) | `GET /shifts/{id}/work-summary/?page=&page_size=` needs `shift.read` over the shift (same scope as `GET /shifts/{id}/`; foreign or unreadable id `404`): `{points, readings, placements, checks, removals, releases, incidents: [{id, code}], items: {count, next, previous, results: [{id, type, code, device_time, status, link: {kind, code} or null}]}}`. Counts and `items` come from the shift's effective sources: accepted, not voided, excluding `track.segment` and `shift.observation_reply`; `points` are the distinct sampling points placed or visited, `readings` the stored ovitrap readings, `items` ordered by phone time and paged on the server (constant query count). `GET /shifts/{id}/` adds `validation.courier_state` (`awaiting_courier`, `reply_received` or null) and each `validation_timeline[].replies`: `{id, decision, event, note, evidence_ids, device_time, server_received_at, created_by}`. Operation notices (`docs/notifications.md`): `shift.observed`, `shift.approved`, `shift.reply_received`, `relocation.pending`, `relocation.decided`, `permit.suspended`, `device.not_uploading`; notification `object_ref.kind` also admits `shift`, `relocation`, `permit`, `device`. | Accepted |
 | Courier track (#370) | Permission `courier_track.read` (seeded for `supervisor`, `coordinator` and `admin`; never `courier`), scoped like shifts (`readable_shifts`: motorcycle center plus the subject vector). `GET /shifts/positions/` (not paged, bounded by open shifts): `[{shift_id, shift_code, courier, motorcycle_code, lat, lng, accuracy_m, recorded_at, received_at}]`, the last position of every readable **open** shift that has a stored segment; shifts without one are absent. `recorded_at` is the phone's clock, `received_at` the server receipt of that segment. `GET /shifts/{id}/track/`: `{shift_id, status, segments: [{id, started_at, ended_at, received_at, positions: [[offset_s, lat, lng, accuracy_m]]}], pending_review_count}`, segments ordered by `started_at` (phone clock), offsets in seconds from the segment's `started_at`; segments of voided sources are excluded and `pending_review_count` counts `track.segment` events of the shift stored `in_review`, not voided and without a terminal review decision (never drawn). Unknown, foreign, out-of-scope or non-UUID id: `404`; without the permission: `403`. Each successful read inserts one `TrackViewReceipt` per viewer, kind (`live` / `track`), shift and UTC hour (insert-only, repeats absorbed). Written only by the `track.segment` sync event (`sync.md`); no writes, no exports, no user-facing text. | Accepted |
 | Error codes (#68) | Per event (`results[].code`, see `sync.md`): `shift_already_open`, `motorcycle_unknown`, `motorcycle_blocked`, `motorcycle_in_use`, `odometer_out_of_range`, `shift_not_open`, `shift_event_not_voidable` (`rejected`); `odometer_decreased`, `severe_check`, `captured_after_shift_close` (`in_review`). Translated from `packages/i18n` (`sync.result.*`). | Accepted |
 | Motorcycles (#72) | `GET/POST /motorcycles/`, `GET/PATCH /motorcycles/{id}/`; no `PUT` or `DELETE`. Page-number list ordered by `code`, then `id`; exact `?code=`, `?is_blocked=true\|false`, `?include_voided=true`. Create accepts `code` (50 characters) and optional `plate` (20); PATCH accepts only `plate`. Code is immutable after creation: any `code` key in PATCH (even unchanged) is rejected with `400 validation_error`, `fields.code: [{code: immutable_code, params: {}}]`. Correct a wrong code by voiding the motorcycle and creating a new one with the correct code; the original code remains reserved. This protects schema-1 offline events, which resolve motorcycles by code; there are no aliases. Response: `{id, code, plate, is_blocked, blocked_reason, created_at, created_by, voided_at, voided_by, void_reason}`; audit/block/void fields are read-only. Codes are case-sensitive and unique per organization, including voided motorcycles; duplicate creation is `400 validation_error`, `fields.code: [{code: duplicate_code, params: {}}]`, also under concurrency. Another organization's id is `404`. | Accepted |

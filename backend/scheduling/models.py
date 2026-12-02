@@ -1,12 +1,15 @@
 """Insert-only planning facts; supersession never rewrites an offline assignment."""
 
 from datetime import datetime
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 from uuid import UUID
 
 from django.db import models
 
 from core.models import ImmutableMixin, OrgScopedModel
+
+if TYPE_CHECKING:
+    from geography.models import Quadrant, ReleasePoint, SamplingPoint
 
 
 class PlanningRecord(ImmutableMixin, OrgScopedModel):
@@ -110,16 +113,46 @@ class ScheduledTask(PlanningRecord):
     risk_category: str | None
     is_completed: bool
 
+    # Place/check work happens on a sampling point; release work on a release point (#441).
+    # Legacy release tasks keep their sampling point and stay readable; the service writes no new ones.
     point = models.ForeignKey(
-        "geography.SamplingPoint", on_delete=models.PROTECT, related_name="scheduled_tasks"
+        "geography.SamplingPoint",
+        on_delete=models.PROTECT,
+        related_name="scheduled_tasks",
+        null=True,
+        blank=True,
+    )
+    release_point = models.ForeignKey(
+        "geography.ReleasePoint",
+        on_delete=models.PROTECT,
+        related_name="scheduled_tasks",
+        null=True,
+        blank=True,
+    )
+    # The location version effective at planning; a later move never changes the planned task.
+    release_point_version = models.ForeignKey(
+        "geography.ReleasePointVersion",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
     )
     action = models.CharField(
-        max_length=7, choices=[("place", "place"), ("check", "check"), ("release", "release")]
+        max_length=7,
+        choices=[
+            ("place", "place"),
+            ("check", "check"),
+            ("release", "release"),
+            ("remove", "remove"),
+        ],
     )
     due_date = models.DateField()
     rule_version_ids = models.JSONField(default=dict)
     scope_center_lookup: ClassVar[str] = "point__block__quadrant__center_id"
     scope_quadrant_lookup: ClassVar[str] = "point__block__quadrant_id"
+    scope_alternative_lookups: ClassVar[tuple[tuple[str, str], ...]] = (
+        ("release_point__quadrant__center_id", "release_point__quadrant_id"),
+    )
 
     class Meta(PlanningRecord.Meta):
         constraints = [
@@ -127,15 +160,60 @@ class ScheduledTask(PlanningRecord):
                 fields=["organization", "point", "action", "due_date"],
                 name="scheduling_task_identity",
             ),
+            models.UniqueConstraint(
+                fields=["organization", "release_point", "due_date"],
+                condition=models.Q(release_point__isnull=False),
+                name="scheduling_task_release_identity",
+            ),
             models.CheckConstraint(
-                condition=models.Q(action__in=["place", "check", "release"]),
+                condition=models.Q(action__in=["place", "check", "release", "remove"]),
                 name="scheduling_task_action",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        action="release",
+                        point__isnull=True,
+                        release_point__isnull=False,
+                        release_point_version__isnull=False,
+                    )
+                    | models.Q(
+                        action="release",
+                        point__isnull=False,
+                        release_point__isnull=True,
+                        release_point_version__isnull=True,
+                    )
+                    | models.Q(
+                        action__in=["place", "check", "remove"],
+                        point__isnull=False,
+                        release_point__isnull=True,
+                        release_point_version__isnull=True,
+                    )
+                ),
+                name="scheduling_task_place",
             ),
         ]
 
     @property
+    def place(self) -> "SamplingPoint | ReleasePoint":
+        """The sampling point (place/check, legacy release) or the release point."""
+        if self.release_point_id is not None:
+            return self.release_point  # type: ignore[return-value]
+        return self.point  # type: ignore[return-value]
+
+    @property
+    def place_code(self) -> str:
+        return self.place.code
+
+    @property
+    def quadrant(self) -> "Quadrant":
+        if self.release_point_id is not None:
+            return self.release_point.quadrant  # type: ignore[union-attr]
+        return self.point.block.quadrant  # type: ignore[union-attr]
+
+    @property
     def code(self) -> str:
-        return f"{self.point.code}:{self.action}:{self.due_date.isoformat()}"
+        return f"{self.place_code}:{self.action}:{self.due_date.isoformat()}"
 
 
 class TaskOwnership(PlanningRecord):

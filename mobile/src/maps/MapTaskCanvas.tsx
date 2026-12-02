@@ -10,6 +10,9 @@ import type { MapDisplayProps } from "./map-display-types.ts";
 import type { MapChrome } from "./map-chrome-types.ts";
 import type { MapPoint } from "./map-types.ts";
 import { useCompactSheet } from "./use-compact-sheet.ts";
+import { useMapSheetHeights } from "./use-map-sheet-heights.ts";
+import type { CompactSheet, MapSheetSnap } from "./map-sheet-state.ts";
+import { SHEET_CONTROLS_HEIGHT } from "./map-sheet-styles.ts";
 import type { TaskMapModel } from "./use-task-map.ts";
 
 interface Props {
@@ -26,9 +29,11 @@ interface Props {
 export function MapTaskCanvas({ model, display, chrome, allPoints, ...panel }: Props) {
   const { styles, height, bottomPadding, setPadding, onLayout } = useMapCanvasLayout();
   const compact = useCompactSheet(chrome !== undefined);
+  const focusBottom = useFocusBottom(height, compact, model.sheet.snap);
+  const camera = { bottomPadding, focusBottom, topReserve: compact?.topReserve };
   return (
     <View style={styles.canvas} onLayout={onLayout}>
-      <MapViewport {...display} bottomPadding={bottomPadding} topReserve={compact?.topReserve} />
+      <MapViewport {...display} {...camera} />
       {chrome ? (
         <MapFloatingTop
           chrome={chrome}
@@ -58,4 +63,9 @@ function useMapCanvasLayout() {
     setHeight(event.nativeEvent.layout.height);
   };
   return { styles, height, bottomPadding, setPadding, onLayout };
+}
+
+/** Where the sheet is settling (its detent plus the control row), before it reports its inset. */
+function useFocusBottom(height: number, compact: CompactSheet | undefined, snap: MapSheetSnap) {
+  return useMapSheetHeights(height, compact)[snap] + SHEET_CONTROLS_HEIGHT;
 }

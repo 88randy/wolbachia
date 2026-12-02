@@ -69,3 +69,11 @@ def recover_field_notifications(
         at, source_id = page[99]
         recover_field_notifications.delay(at.isoformat(), str(source_id))
     return min(100, len(page))
+
+
+@shared_task
+def notify_silent_devices() -> int:
+    from core.time import server_now
+    from notifications.operations import notify_silent_devices as scan
+
+    return scan(server_now())

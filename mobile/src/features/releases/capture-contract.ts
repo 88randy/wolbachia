@@ -4,6 +4,7 @@ import {
   choice,
   nullable,
   readBoolean,
+  readCoordinates,
   readDate,
   readInstant,
   readNonempty,
@@ -62,7 +63,9 @@ function task(value: unknown): Schemas["ReleaseCaptureTask"] {
   const row = readRecord(value);
   return {
     id: readUuid(row.id),
-    point_id: readUuid(row.point_id),
+    release_point_id: readUuid(row.release_point_id),
+    release_point_code: readNonempty(row.release_point_code),
+    location: readCoordinates(row.location),
     permit_id: readUuid(row.permit_id),
     permit_version_id: readUuid(row.permit_version_id),
     courier_id: readUuid(row.courier_id),

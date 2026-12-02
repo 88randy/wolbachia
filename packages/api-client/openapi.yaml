@@ -5867,6 +5867,20 @@ paths:
           * `csv` - csv
           * `xlsx` - xlsx
       - in: query
+        name: include_voided
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: purpose
+        schema:
+          enum:
+          - uieb_shipment
+          - ''
+          type: string
+          default: ''
+        description: '* `uieb_shipment` - uieb_shipment'
+      - in: query
         name: recipient_institution
         schema:
           type: string
@@ -7851,6 +7865,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedIncidentContextOptionList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/institution/{indicator}/:
+    get:
+      operationId: institution_retrieve
+      parameters:
+      - in: path
+        name: indicator
+        schema:
+          type: string
+          enum:
+          - coverage
+          - egg_positivity
+          - quadrants_covered
+          - readings_total
+          - releases_by_week
+          - releases_total
+        required: true
+      tags:
+      - institution
+      security:
+      - institutionBearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstitutionAggregate'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -14866,8 +14913,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: {}
+                $ref: '#/components/schemas/PortalHome'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -14895,8 +14941,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: {}
+                $ref: '#/components/schemas/PortalCoverage'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -14953,8 +14998,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: {}
+                $ref: '#/components/schemas/PortalReleases'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -15306,6 +15350,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/QuadrantReadiness'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/quadrants/{id}/closure/plan-removals/:
+    post:
+      operationId: quadrants_closure_plan_removals_create
+      description: List, retrieve, create and update; there is deliberately no destroy.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quadrant.
+        required: true
+      tags:
+      - quadrants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosureRemovalPlanRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosureRemovalPlanResult'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -16626,6 +16712,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReleaseDeviceStatus'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/release-devices/bulk/:
+    post:
+      operationId: release_devices_bulk_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - release-devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseDeviceBulkWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDeviceBulk'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -19056,6 +19185,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ShiftTrack'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/shifts/{id}/work-summary/:
+    get:
+      operationId: shifts_work_summary_retrieve
+      description: |-
+        What the courier did in a readable shift (W29): counts plus a server-paged list of the
+        shift's effective sources (accepted, not voided; track segments and replies excluded).
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this shift.
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      tags:
+      - shifts
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkSummary'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -24913,10 +25088,86 @@ components:
           type: string
         link:
           type: string
+        target:
+          $ref: '#/components/schemas/ClosureTarget'
+        task_id:
+          type: string
+          format: uuid
+        task_due_date:
+          type: string
+          format: date
       required:
       - link
       - permission
       - reason
+    ClosureRemovalPlanRequestRequest:
+      type: object
+      properties:
+        courier_id:
+          type: string
+          format: uuid
+        due_date:
+          type: string
+          format: date
+        expected_revision:
+          type: integer
+          minimum: 1
+      required:
+      - courier_id
+      - due_date
+      - expected_revision
+    ClosureRemovalPlanResult:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClosureRemovalTask'
+      required:
+      - tasks
+    ClosureRemovalTask:
+      type: object
+      properties:
+        task_id:
+          type: string
+          format: uuid
+        ovitrap_code:
+          type: string
+        point_id:
+          type: string
+          format: uuid
+      required:
+      - point_id
+      - task_id
+    ClosureTarget:
+      type: object
+      description: Typed route target of a blocker; the client builds the route, the
+        API sends no URL.
+      properties:
+        kind:
+          $ref: '#/components/schemas/ClosureTargetKindEnum'
+        id:
+          type: string
+        code:
+          type: string
+      required:
+      - code
+      - id
+      - kind
+    ClosureTargetKindEnum:
+      enum:
+      - point
+      - removal
+      - relocation
+      - review_item
+      - incident
+      type: string
+      description: |-
+        * `point` - point
+        * `removal` - removal
+        * `relocation` - relocation
+        * `review_item` - review_item
+        * `incident` - incident
     CodeEnum:
       enum:
       - incident_conflict
@@ -25893,6 +26144,14 @@ components:
       description: |-
         * `review_decision` - review_decision
         * `shift_validation` - shift_validation
+    CourierStateEnum:
+      enum:
+      - awaiting_courier
+      - reply_received
+      type: string
+      description: |-
+        * `awaiting_courier` - awaiting_courier
+        * `reply_received` - reply_received
     CreateAssignmentRequest:
       type: object
       properties:
@@ -29519,6 +29778,11 @@ components:
       - id
       - reason
       - reviewer
+    InstitutionAggregate:
+      oneOf:
+      - $ref: '#/components/schemas/PortalIndicators'
+      - $ref: '#/components/schemas/PortalReleases'
+      - $ref: '#/components/schemas/PortalCoverage'
     Intervention:
       type: object
       properties:
@@ -33193,6 +33457,13 @@ components:
       - training.certification_expired
       - training.third_adverse
       - notification.system
+      - shift.observed
+      - shift.approved
+      - shift.reply_received
+      - relocation.pending
+      - relocation.decided
+      - permit.suspended
+      - device.not_uploading
       type: string
       description: |-
         * `field.event_rejected` - field.event_rejected
@@ -33210,6 +33481,13 @@ components:
         * `training.certification_expired` - training.certification_expired
         * `training.third_adverse` - training.third_adverse
         * `notification.system` - notification.system
+        * `shift.observed` - shift.observed
+        * `shift.approved` - shift.approved
+        * `shift.reply_received` - shift.reply_received
+        * `relocation.pending` - relocation.pending
+        * `relocation.decided` - relocation.decided
+        * `permit.suspended` - permit.suspended
+        * `device.not_uploading` - device.not_uploading
     NotificationKindEnum:
       enum:
       - critical
@@ -33222,21 +33500,11 @@ components:
         * `incident` - Incident
         * `training` - Training
         * `system` - System
-    NotificationObjectKindEnum:
-      enum:
-      - incident
-      - motorcycle
-      - review_item
-      type: string
-      description: |-
-        * `incident` - incident
-        * `motorcycle` - motorcycle
-        * `review_item` - review_item
     NotificationObjectReference:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/NotificationObjectKindEnum'
+          $ref: '#/components/schemas/NotificationObjectReferenceKindEnum'
         available:
           type: boolean
         id:
@@ -33255,6 +33523,24 @@ components:
       - id
       - is_voided
       - kind
+    NotificationObjectReferenceKindEnum:
+      enum:
+      - incident
+      - motorcycle
+      - review_item
+      - shift
+      - relocation
+      - permit
+      - device
+      type: string
+      description: |-
+        * `incident` - incident
+        * `motorcycle` - motorcycle
+        * `review_item` - review_item
+        * `shift` - shift
+        * `relocation` - relocation
+        * `permit` - permit
+        * `device` - device
     NotificationPage:
       type: object
       properties:
@@ -38589,6 +38875,137 @@ components:
       required:
       - point
       - spacing_warnings
+    PortalArea:
+      type: object
+      properties:
+        area_code:
+          type: string
+        geometry: {}
+        releases:
+          type: integer
+          nullable: true
+        suppressed:
+          type: boolean
+      required:
+      - area_code
+      - geometry
+      - releases
+      - suppressed
+    PortalCoverage:
+      type: object
+      properties:
+        cutoff:
+          type: string
+          format: date-time
+          nullable: true
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalArea'
+        suppression_policy_version:
+          type: string
+      required:
+      - areas
+      - cutoff
+      - suppression_policy_version
+    PortalHome:
+      type: object
+      properties:
+        organization:
+          $ref: '#/components/schemas/PortalOrganization'
+        enabled_indicators:
+          type: array
+          items:
+            type: string
+        indicators:
+          $ref: '#/components/schemas/PortalIndicators'
+        suppression_policy_version:
+          type: string
+      required:
+      - enabled_indicators
+      - indicators
+      - organization
+      - suppression_policy_version
+    PortalIndicators:
+      type: object
+      properties:
+        cutoff:
+          type: string
+          format: date-time
+          nullable: true
+        values:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+            nullable: true
+        suppressed:
+          type: object
+          additionalProperties:
+            type: boolean
+        suppression_policy_version:
+          type: string
+      required:
+      - cutoff
+      - suppressed
+      - suppression_policy_version
+      - values
+    PortalOrganization:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        logo_url:
+          type: string
+          nullable: true
+      required:
+      - logo_url
+      - name
+      - slug
+    PortalReleaseRow:
+      type: object
+      properties:
+        week_start:
+          type: string
+          format: date
+        area_code:
+          type: string
+        releases:
+          type: integer
+          nullable: true
+        quantity:
+          type: integer
+          nullable: true
+        suppressed:
+          type: boolean
+      required:
+      - area_code
+      - quantity
+      - releases
+      - suppressed
+      - week_start
+    PortalReleases:
+      type: object
+      properties:
+        cutoff:
+          type: string
+          format: date-time
+          nullable: true
+        unit:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalReleaseRow'
+        suppression_policy_version:
+          type: string
+      required:
+      - cutoff
+      - rows
+      - suppression_policy_version
+      - unit
     PortalSettings:
       type: object
       properties:
@@ -40836,9 +41253,18 @@ components:
         id:
           type: string
           format: uuid
-        point_id:
+        release_point_id:
           type: string
           format: uuid
+        release_point_code:
+          type: string
+        location:
+          type: array
+          items:
+            type: number
+            format: double
+          maxItems: 2
+          minItems: 2
         permit_id:
           type: string
           format: uuid
@@ -40872,11 +41298,13 @@ components:
       - due_date
       - id
       - is_completed
+      - location
       - owner_created_at
       - owner_revision
       - permit_id
       - permit_version_id
-      - point_id
+      - release_point_code
+      - release_point_id
     ReleaseDevice:
       type: object
       description: |-
@@ -40958,6 +41386,36 @@ components:
       - source_lot_code
       - source_lot_version
       - status
+    ReleaseDeviceBulk:
+      type: object
+      properties:
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReleaseDevice'
+      required:
+      - devices
+    ReleaseDeviceBulkWriteRequest:
+      type: object
+      properties:
+        quadrant:
+          type: string
+          format: uuid
+        source_lot:
+          type: string
+          format: uuid
+        codes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+          maxItems: 500
+          minItems: 1
+      required:
+      - codes
+      - quadrant
+      - source_lot
     ReleaseDeviceStatus:
       type: object
       description: |-
@@ -41233,6 +41691,9 @@ components:
         task_id:
           type: string
           format: uuid
+        release_point_id:
+          type: string
+          format: uuid
         permit_version_id:
           type: string
           format: uuid
@@ -41246,6 +41707,7 @@ components:
       - courier_id
       - due_date
       - permit_version_id
+      - release_point_id
       - task_id
     ReleaseScheduleProvenance:
       type: object
@@ -41264,7 +41726,7 @@ components:
     ReleaseScheduleWriteRequest:
       type: object
       properties:
-        point_id:
+        release_point_id:
           type: string
           format: uuid
         courier_id:
@@ -41280,7 +41742,7 @@ components:
       - courier_id
       - due_date
       - expected_revision
-      - point_id
+      - release_point_id
     ReleaseStockProvenance:
       type: object
       properties:
@@ -44234,6 +44696,11 @@ components:
           readOnly: true
         subjects:
           readOnly: true
+        replies:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftObservationReply'
+          readOnly: true
         created_by:
           type: string
           format: uuid
@@ -44255,6 +44722,7 @@ components:
       - id
       - kind
       - reason
+      - replies
       - revision
       - shift
       - subjects
@@ -44434,6 +44902,58 @@ components:
       - sequence
       - start_km
       - started_at_device
+    ShiftObservationReply:
+      type: object
+      description: 'The courier''s answer: a note and/or evidence upload ids (never
+        user-facing text).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        decision:
+          type: string
+          format: uuid
+          readOnly: true
+        event:
+          type: string
+          format: uuid
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          readOnly: true
+        device_time:
+          type: string
+          format: date-time
+          readOnly: true
+        server_received_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - created_by
+      - decision
+      - device_time
+      - event
+      - evidence_ids
+      - id
+      - note
+      - server_received_at
     ShiftStatusEnum:
       enum:
       - open
@@ -44476,6 +44996,11 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ShiftValidationKindEnum'
           - $ref: '#/components/schemas/NullEnum'
+        courier_state:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/CourierStateEnum'
+          - $ref: '#/components/schemas/NullEnum'
         approval_current:
           type: boolean
         blockers:
@@ -44485,6 +45010,7 @@ components:
       required:
       - approval_current
       - blockers
+      - courier_state
       - kind
       - latest_decision
       - revision
@@ -45877,11 +46403,13 @@ components:
       - place
       - check
       - release
+      - remove
       type: string
       description: |-
         * `place` - place
         * `check` - check
         * `release` - release
+        * `remove` - remove
     TemporaryPassword:
       type: object
       properties:
@@ -47892,6 +48420,128 @@ components:
       description: |-
         * `positive` - positive
         * `negative` - negative
+    WorkItem:
+      type: object
+      description: One effective source of the shift. `code` is the human code of
+        the record it concerns.
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        code:
+          type: string
+          nullable: true
+        device_time:
+          type: string
+          format: date-time
+        status:
+          type: string
+        link:
+          allOf:
+          - $ref: '#/components/schemas/WorkItemLink'
+          nullable: true
+      required:
+      - code
+      - device_time
+      - id
+      - link
+      - status
+      - type
+    WorkItemLink:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/WorkItemLinkKindEnum'
+        code:
+          type: string
+      required:
+      - code
+      - kind
+    WorkItemLinkKindEnum:
+      enum:
+      - ovitrap
+      - sampling_point
+      - permit
+      - incident
+      type: string
+      description: |-
+        * `ovitrap` - ovitrap
+        * `sampling_point` - sampling_point
+        * `permit` - permit
+        * `incident` - incident
+    WorkItemPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkItem'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    WorkSummary:
+      type: object
+      description: 'W29: counts of what the courier did in the shift and a server-paged
+        list of it.'
+      properties:
+        points:
+          type: integer
+          minimum: 0
+        readings:
+          type: integer
+          minimum: 0
+        placements:
+          type: integer
+          minimum: 0
+        checks:
+          type: integer
+          minimum: 0
+        removals:
+          type: integer
+          minimum: 0
+        releases:
+          type: integer
+          minimum: 0
+        incidents:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkSummaryIncident'
+        items:
+          $ref: '#/components/schemas/WorkItemPage'
+      required:
+      - checks
+      - incidents
+      - items
+      - placements
+      - points
+      - readings
+      - releases
+      - removals
+    WorkSummaryIncident:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+      required:
+      - code
+      - id
     WriteOffOutcome:
       type: object
       properties:
@@ -47980,3 +48630,8 @@ components:
       type: apiKey
       in: cookie
       name: sessionid
+    institutionBearerAuth:
+      type: http
+      scheme: bearer
+      description: 'W66 institution key: cq_live_<prefix>.<secret>. Never use a session
+        cookie.'

@@ -11,18 +11,20 @@ from notifications.models import Notification
 from organizations.models import Membership
 from organizations.selectors import filter_by_effective_scope
 from reviews.models import ReviewItem
-from shifts.models import Motorcycle
+from shifts.models import Motorcycle, Shift
+
+OPERATION_KINDS = ("shift", "relocation", "permit", "device")
 
 
 def safe_reference(row: Notification, member: Membership) -> dict[str, Any] | None:
     if not row.object_kind:
         return None
+    if row.object_kind in OPERATION_KINDS:
+        return safe_references([row], member)[row.pk]
     return _reference_of(row, _target(row, member))
 
 
-def _reference_of(
-    row: Notification, target: Incident | Motorcycle | ReviewItem | None
-) -> dict[str, Any]:
+def _reference_of(row: Notification, target: Any | None) -> dict[str, Any]:  # noqa: ANN401 -- closed kinds, see safe_references
     return {
         "kind": row.object_kind,
         "available": target is not None,
@@ -43,9 +45,14 @@ def safe_references(
     page = list(rows)
     identifiers = {
         kind: {row.object_id for row in page if row.object_kind == kind and row.object_id}
-        for kind in ("incident", "motorcycle", "review_item")
+        for kind in ("incident", "motorcycle", "review_item", *OPERATION_KINDS)
     }
-    targets: dict[tuple[str, UUID], Incident | Motorcycle | ReviewItem] = {}
+    targets: dict[tuple[str, UUID], Any] = {}
+    for kind in OPERATION_KINDS:
+        if identifiers[kind]:
+            targets.update(
+                ((kind, row.pk), row) for row in _operation_targets(kind, member, identifiers[kind])
+            )
     if identifiers["incident"]:
         targets.update(
             (("incident", row.pk), row)
@@ -74,6 +81,34 @@ def safe_references(
         )
         for row in page
     }
+
+
+def _operation_targets(kind: str, member: Membership, identifiers: set[UUID]) -> list[Any]:
+    """Own objects (the courier's shift or proposal) or the object's real read scope."""
+    from accounts.models import Device
+    from accounts.permissions import DEVICE_READ
+    from ovitraps.lifecycle.models import RelocationProposal
+    from ovitraps.permissions import RELOCATION_READ
+    from releases.models import Permit
+    from releases.permissions import RELEASE_READ
+    from shifts.permissions import SHIFT_READ
+    from shifts.validation import readable_shifts
+    from uploads.access import UploadActor
+
+    scope = {"organization_id": member.organization_id, "pk__in": identifiers}
+    if kind == "shift":
+        rows = list(Shift.objects.filter(**scope))
+        own = [row for row in rows if row.courier_id == member.user_id]
+        others = Shift.objects.filter(pk__in=[row.pk for row in rows if row not in own])
+        actor = UploadActor(member.user, member.organization)
+        return [*own, *readable_shifts(actor, others, SHIFT_READ)]
+    if kind == "relocation":
+        queryset = RelocationProposal.objects.filter(**scope)
+        own = list(queryset.filter(created_by_id=member.user_id))
+        return [*own, *filter_by_effective_scope(queryset, member, RELOCATION_READ)]
+    if kind == "permit":
+        return list(filter_by_effective_scope(Permit.objects.filter(**scope), member, RELEASE_READ))
+    return list(filter_by_effective_scope(Device.objects.filter(**scope), member, DEVICE_READ))
 
 
 def _visible_reviews(member: Membership, identifiers: set[UUID]) -> list[ReviewItem]:

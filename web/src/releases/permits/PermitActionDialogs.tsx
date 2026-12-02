@@ -1,8 +1,9 @@
+import { PlanReleaseDialog } from "../plan/PlanReleaseDialog";
 import { PermitDialog } from "./PermitDialog";
 import type { Permit } from "./permits-query";
 import { SuspendDialog } from "./SuspendDialog";
 
-export type OpenAction = "version" | "suspend" | undefined;
+export type OpenAction = "version" | "suspend" | "plan" | undefined;
 
 interface Props {
   open: OpenAction;
@@ -16,5 +17,6 @@ export function PermitActionDialogs({ open, permit, onClose }: Props) {
     return <PermitDialog permit={permit} onClose={onClose} onSaved={onClose} />;
   if (open === "suspend")
     return <SuspendDialog permit={permit} onClose={onClose} onSuspended={onClose} />;
+  if (open === "plan") return <PlanReleaseDialog permit={permit} onClose={onClose} />;
   return null;
 }

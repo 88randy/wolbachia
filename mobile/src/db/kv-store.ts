@@ -32,6 +32,12 @@ export class KvStore {
     return row === undefined ? null : readText(row, "value");
   }
 
+  /** Values of every key starting with a fixed prefix (a constant, never user input). */
+  async valuesWithPrefix(prefix: string): Promise<readonly string[]> {
+    const rows = await this.#db.query("SELECT value FROM kv WHERE key GLOB ?", [`${prefix}*`]);
+    return rows.map((row) => readText(row, "value"));
+  }
+
   async set(key: string, value: string): Promise<void> {
     await this.#db.runAtomically([setStatement(key, value)]);
   }

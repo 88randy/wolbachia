@@ -15,6 +15,7 @@ from shifts.guard import check_event_shift
 from shifts.models import ShiftMotorcycleUse
 from shifts.selectors import highest_recorded_km, open_shift_snapshot
 from tests.factories import FieldEventFactory, MotorcycleFactory, ShiftFactory
+from tests.fleet_support import grant_fleet_scope
 
 pytestmark = pytest.mark.django_db
 
@@ -24,9 +25,11 @@ CLOSED_AT = CHANGED_AT + timedelta(hours=1)
 
 
 @pytest.fixture
-def changed_shift(org_a):
+def changed_shift(org_a, make_member):
+    courier, _membership = grant_fleet_scope(make_member(org_a, ["field_event.sync"]))
     shift = ShiftFactory(
         organization=org_a,
+        courier=courier,
         opened_at_device=OPENED_AT,
         opened_event__device_time=OPENED_AT,
         odometer_open_km=10_000,

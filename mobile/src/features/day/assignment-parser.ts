@@ -37,11 +37,20 @@ export function isQuadrantAssignment(value: unknown): boolean {
   return isRecord(value) && value.kind === "quadrant_assignment";
 }
 function hasAssignmentFields(value: Record<string, unknown>): boolean {
+  const place = value.action === "release" ? "release_point_id" : "point";
   return (
     value.kind === "task" &&
-    ["id", "code", "point", "quadrant_id", "courier"].every((key) => isText(value[key])) &&
-    (value.action === "place" || value.action === "check" || value.action === "release")
+    ["id", "code", place, "quadrant_id", "courier"].every((key) => isText(value[key])) &&
+    (value.action === "place" ||
+      value.action === "check" ||
+      value.action === "release" ||
+      value.action === "remove")
   );
+}
+/** A release task's own pinned location ([lng, lat]); a sampling point's is joined locally. */
+function releaseLocation(value: Record<string, unknown>) {
+  const [lng, lat] = Array.isArray(value.location) ? (value.location as unknown[]) : [];
+  return value.action === "release" && isCoordinates(lat, lng) ? { lat, lng: Number(lng) } : {};
 }
 /** Optional enrichment never fabricates coordinates or rejects an otherwise valid scheduling task. */
 export function hasCoordinates<T extends { readonly lat?: number; readonly lng?: number }>(
@@ -81,7 +90,7 @@ export function parseAssignment(value: unknown): AssignedTask | null {
   return {
     id: String(value.id),
     point_code: String(value.code),
-    point_id: String(value.point),
+    point_id: String(value.action === "release" ? value.release_point_id : value.point),
     courier: String(value.courier),
     action: value.action as AssignedTask["action"],
     date: value.date,
@@ -90,6 +99,7 @@ export function parseAssignment(value: unknown): AssignedTask | null {
     quadrant_id: String(value.quadrant_id),
     ...(typeof value.is_completed === "boolean" ? { isCompleted: value.is_completed } : {}),
     ...pointDetails(value),
+    ...releaseLocation(value),
   };
 }
 /** Empty version/checksum and zero size are reported unavailable states, not malformed rows. */

@@ -89,16 +89,15 @@ export const SINGLE_POINT_ZOOM = 16;
 const TILE_SIZE = 512;
 
 /**
- * Camera center that puts `target` in the middle of the map area left free by the top controls.
- * The bottom sheet is already handled by the map's content inset, so only the top needs a shift:
- * the target sits half the reserved height below the screen center.
+ * Camera center that puts `target` `shiftDown / 2` dp below the screen center (above it when
+ * negative): half the top controls' height, corrected for a sheet still moving to its detent.
  */
 export function centerBelowTopControls(
   target: LngLatPair,
   zoom: number,
-  topReserve: number,
+  shiftDown: number,
 ): LngLatPair {
   const degreesPerUnit = 360 / (TILE_SIZE * 2 ** zoom);
-  const latitudeShift = (topReserve / 2) * degreesPerUnit * Math.cos((target[1] * Math.PI) / 180);
+  const latitudeShift = (shiftDown / 2) * degreesPerUnit * Math.cos((target[1] * Math.PI) / 180);
   return [target[0], target[1] + latitudeShift];
 }

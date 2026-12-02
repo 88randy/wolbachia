@@ -140,7 +140,7 @@ def test_release_handler_refuses_a_task_outside_its_actual_plan(
             context.actor,
             context.permit.pk,
             {
-                "point_id": context.point.pk,
+                "release_point_id": context.release_point.pk,
                 "courier_id": context.phone.user.pk,
                 "due_date": context.task["due_date"] + timedelta(days=1),
                 "expected_revision": 1,

@@ -38,4 +38,38 @@ export const closure = {
   "closure.blocker.relocationReviewPending": "Reubicación pendiente de revisión",
   "closure.blocker.incidentQuadrantClosure": "Incidente que bloquea el cierre",
   "closure.receipt.recorded": "Cierre registrado.",
+  "closure.blocker.taskPlanned": "Retiro programado para el {date}",
+  "closure.blocker.taskNone": "Aún no hay tarea de retiro programada.",
+  "closure.link.point": "Abrir punto",
+  "closure.link.review": "Abrir revisión",
+  "closure.link.relocation": "Abrir reubicación",
+  "closure.plan.title": "Programar retiros",
+  "closure.plan.description":
+    "Crea una tarea de retiro por cada ovitrampa activa, para el repartidor y el día que elijas. El cuadrante se podrá cerrar cuando todas estén retiradas.",
+  "closure.plan.courier": "Repartidor",
+  "closure.plan.choose": "Elige un repartidor",
+  "closure.plan.date": "Día del retiro",
+  "closure.plan.action": "Programar retiros",
+  "closure.plan.confirmTitle": "Programar el retiro de las ovitrampas",
+  "closure.plan.consequence":
+    "Cada ovitrampa activa del cuadrante recibe una tarea de retiro para el repartidor y el día elegidos. Si ya existen, no se duplican.",
+  "closure.plan.confirm": "Programar",
+  "closure.plan.done": "Retiros programados: {count}",
+  "closure.plan.conflict":
+    "La preparación cambió o otro repartidor ya tiene un retiro. Actualiza y revisa antes de volver a programar.",
+  "closure.plan.failure": "No se pudieron programar los retiros. Actualiza e inténtalo de nuevo.",
+  "closure.resolve.action": "Resolver",
+  "closure.resolve.title": "Resolver ovitrampa no recuperada",
+  "closure.resolve.description":
+    "Registra qué pasó con la ovitrampa. El retiro original no se modifica.",
+  "closure.resolve.outcome": "Resultado",
+  "closure.resolve.choose": "Elige un resultado",
+  "closure.resolve.recoveredLater": "Se recuperó después",
+  "closure.resolve.writtenOff": "Se da por perdida",
+  "closure.resolve.reason": "Motivo",
+  "closure.resolve.reasonHint": "Al menos {min} caracteres.",
+  "closure.resolve.submit": "Registrar resolución",
+  "closure.resolve.conflict":
+    "El retiro cambió. Actualiza la preparación y revisa antes de resolverlo.",
+  "closure.resolve.failure": "No se pudo registrar la resolución. Inténtalo de nuevo.",
 } as const;
