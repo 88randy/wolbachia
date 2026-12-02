@@ -35,6 +35,9 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `RecordPage`, `FactList`, `Timeline`                   | Record template: kind, code, status, actions; main column and right rail (container query).                        |
 | `AreaHome`, `StatusStrip`, `Inbox`                     | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".           |
 | `StatusBadge`                                          | A registry state: tone color + tone icon + translated label.                                                       |
+| `DashboardPage`, `DashboardMeta`, `DashboardLoadState` | Dashboard template (#453): header with cutoff, one filter toolbar row, first-load skeleton/error.                  |
+| `FigureRow`, `FigureTile`                              | Headline figures: label, mono value (linked to its list), unit, signed delta, quiet notes (reason, partial).       |
+| `ChartSection`, `ChartDataTable`, `HorizontalBarChart` | A chart card with its equivalent table under it (disclosure, keyboard-scrollable); ranked bars in Recharts.        |
 
 **Kept (bespoke, still the kit's choice for that role)**
 
@@ -74,7 +77,18 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 4. **Record** (`RecordPage`): kind, code, status, actions (primary last); main column for the work surface, right rail for facts
    and history; related records go in the main column.
 
-Plus: forms use `FormLayout` (sticky footer); dashboards are figures + chart + equivalent table (`dashboards/figures`).
+Plus: forms use `FormLayout` (sticky footer).
+
+5. **Dashboard** (`DashboardPage`, #453): title row with the data cutoff (`DashboardMeta`), filters in one `Toolbar` row
+   (fields, active chips, "Limpiar"; the default filter is visible), notices (partial, exclusions, null reasons), a
+   `FigureRow` of `FigureTile`s, then one `ChartSection` per chart. Every chart has its `ChartDataTable` under it, built
+   from the same rows and units (`{ columns, rows }`; first column is the row header, numbers right-aligned and linked).
+   A figure links to the filtered list behind it (`FigureTile` `link`, or a linked value); a figure without a matching
+   list stays plain text. Charts are Recharts with `--web-chart-1…4`, thin marks and direct labels; color is never the
+   only cue (dash pattern, written names, map patterns). First load: `DashboardLoadState` (figure + chart skeletons, or
+   error with retry); no data: `EmptyState` naming the period. Drill-down pages (W53 blocks/counts, W55 sources) use
+   `DashboardPage` without figures. The public portal (W70) keeps its own layout and title block but uses `ChartSection`.
+   Screens: W53, W54, W55, W56, laboratory comparison, W70 trends and map. Screenshots: `screens/453/`.
 
 **Exceptions** (owner, 2026-12-01): the work tools keep the kit, tokens and global bar but get a task-specific layout:
 W23 quadrant editor, W35 counting and photo annotation, W19 labels, W25 assignment board, W28 live map.
