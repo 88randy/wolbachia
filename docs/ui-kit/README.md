@@ -31,8 +31,10 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `Section`                                              | The one card surface: title, optional description/actions, `inset="flush"` for maps and tables.                    |
 | `Stack`, `Cluster`, `Grid`, `Toolbar`                  | Spacing-scale layout: vertical flow, wrapping row, container-query columns, filter/action row on the control line. |
 | `FormLayout`, `FormSection`, `FieldGrid`, `FormFooter` | Form template: one label column for every section, two field columns, sticky footer with a status line.            |
-| `ListPage`, `QuickView`, `QuickViewButton`, `usePeek`  | List template: header, saved views, one toolbar row, server table, side-panel quick view in `?peek=<code>`.        |
-| `RecordPage`, `FactList`, `Timeline`                   | Record template: kind, code, status, actions; main column and right rail (container query).                        |
+| `ListPage`, `QuickView`, `QuickViewPanel`, `QuickViewButton`, `usePeek` | List template: header, saved views, one toolbar row, server table, side-panel quick view in `?peek=<code>`. |
+| `RecordPage`, `FactList`, `Timeline`                   | Record template: kind, code, status, actions; main column (`children`, then `related`) and right rail (`rail` facts, then `history`). |
+| `CardTable`                                            | Small read-only table inside a flush `Section`: compact cells, wrapping text, `priority: "low"` columns hidden while the card is narrow. |
+| `NumberCell`                                           | A count in a table cell: tabular figures, a link to the filtered list behind it (`link: { to, search }`), an accessible name that states the filter. |
 | `AreaHome`, `StatusStrip`, `Inbox`                     | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".           |
 | `StatusBadge`                                          | A registry state: tone color + tone icon + translated label.                                                       |
 
@@ -73,6 +75,33 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
    `QuickView` in `?peek=`. Row click opens the quick view; the code link opens the record.
 4. **Record** (`RecordPage`): kind, code, status, actions (primary last); main column for the work surface, right rail for facts
    and history; related records go in the main column.
+
+**Record jump (#449).** Ctrl+K searches `GET /search/` by code; `discovery/record-links.ts` maps every
+`RecordType` to its record page (a `Record<RecordType, …>`, so a new API type fails the typecheck until it is
+placed). Types without a page (sampling point, shipment, sample, bag) open the W4 history. The first hit takes
+the highlight when it arrives, so typing or scanning a code and pressing Enter opens it. `+ Nuevo` and the palette
+list every create route by permission (`shell/create-actions.ts`; the new-organization wizard by
+`is_platform_admin`).
+
+**QuickView contract.** `<QuickView kind={…}>{(code) => <QuickViewPanel status actions>…</QuickViewPanel>}</QuickView>`.
+The URL owns it (`?peek=<code>`): a row link or `QuickViewButton` opens it, Esc/Back close it and focus returns to
+the opener (or a link to the same code when the row re-rendered). `QuickViewPanel` takes `title` when the peek value
+is not a human code (W31 proposals are UUIDs: the title is the point code). A code that is not on the page shows
+`kit.quickView.notOnPage`; the list stays usable. Users: W6 incidents, the lab lists (W36–W41, W54 samples) and W31
+relocations.
+
+**RecordPage slots.** `rail` = facts (`FactList`), `history` = what happened (`Timeline` in a `Section`, fed by
+`GET /records/{type}/{code}/history/` for the discovery types or by the record's own endpoint), `related` = linked
+records (a `CardTable` of codes) after the work surface. W29: facts → `rail`, validation timeline → `history`,
+motorcycles → `related`.
+
+**Tables in cards.** Use `CardTable` (never a raw shadcn `Table`) inside a `Section`: text wraps, codes and numbers
+stay on one line, and `priority: "low"` columns (sequence numbers, ranges that another column summarizes) hide
+under the `@2xl` container width. Horizontal scroll inside the card remains the last resort. W29 "Motos de la
+jornada" and the track segments use it.
+
+`DataTable` keeps each column's cell identity across renders (`use-data-table.ts` reads the latest column through a
+ref), so a screen that rebuilds its columns every render no longer remounts every cell (and loses the focused link).
 
 Plus: forms use `FormLayout` (sticky footer); dashboards are figures + chart + equivalent table (`dashboards/figures`).
 
@@ -142,7 +171,9 @@ Known gaps in the golden screens:
 Duplicates to retire, by role:
 
 - **Card**: `ui/Card`, `CardHeader`, `CardMenu`, `CardSkeleton` (81 importers) → `kit/Section`.
-- **Side panel**: `ui/SideSheet`, `lab/LabDetailSheet`, W31 `RelocationWorkspace` panels → `kit/QuickView`.
+- **Side panel**: done for `lab/LabDetailSheet` (deleted) and the W31 panel (#449). `ui/SideSheet` remains for
+  non-record panels: `inventory/allocation/WriteOffSheet` (form), `lab/AnnotationSettings` (settings) and
+  `notifications/NotificationOverlay` (inbox); they move to a shadcn `Sheet` wrapper in #451.
 - **Dialogs**: `ui/Dialog`, `ModalDialog`, `DialogFrame`, `DialogHeader`, `ConfirmDialog` → shadcn `dialog` themed, one wrapper.
 - **Select/Combobox**: `ui/SelectMenu`, `ui/Combobox` → shadcn `select` / `command` combobox.
 - **Tabs**: `ui/FolderTabs` → shadcn `tabs` themed as folder tabs.
@@ -153,4 +184,5 @@ Duplicates to retire, by role:
 - **Unused shadcn**: `components/ui/empty.tsx`, `components/ui/sonner.tsx` (remove with the `sonner` dependency once confirmed).
 - **Status**: the remaining tone ternaries and per-area status maps (expired, received, voided...) → registry entries; then
   point `mobile/src/ui/status-presentation.ts` at `STATUS_REGISTRY`.
-- **Screens**: every other W screen onto its template; list number cells link to their filtered list.
+- **Screens**: every other W screen onto its template; list number cells use `NumberCell` (applied so far: the
+  centers list counts) and small tables in cards use `CardTable`.

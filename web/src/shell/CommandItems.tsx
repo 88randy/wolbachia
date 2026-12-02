@@ -15,16 +15,18 @@ export function CommandItems({
   actions,
   onClose,
   query = "",
+  onHits,
 }: {
   actions: readonly CommandAction[];
   onClose: (isNavigation?: boolean) => void;
   query?: string;
+  onHits: (firstValue: string) => void;
 }) {
   const { t } = useTranslation();
   const me = useMe();
   return (
     <Command.List className={styles.list} label={t("refresh.commands.title")}>
-      <CommandRecordSearch query={query} onClose={onClose} />
+      <CommandRecordSearch query={query} onClose={onClose} onHits={onHits} />
       {/* Record search always offers "search everywhere", so "no matches" would contradict it. */}
       {(query.trim().length < MIN_QUERY_LENGTH || !can(me, "home.read")) && (
         <Command.Empty>{t("refresh.commands.empty")}</Command.Empty>

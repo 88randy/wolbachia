@@ -1010,11 +1010,6 @@
       "count": 1
     }
   },
-  "web/src/operations/track/TrackSegmentsTable.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "web/src/operations/use-pending-counts.ts": {
     "max-lines-per-function": {
       "count": 1

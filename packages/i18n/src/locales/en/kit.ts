@@ -6,6 +6,7 @@ export const kit: Record<keyof typeof source, string> = {
   "kit.quickView.openRecord": "Open record",
   "kit.quickView.notOnPage":
     "This record is not on the current page of the list. Open it to see all of its data.",
+  "kit.numberCell.label": "{count}: open the list filtered by {filter}",
   "kit.newMenu.label": "New",
   "kit.newMenu.empty": "Your profile cannot create records from here.",
   "kit.inbox.all": "All",
