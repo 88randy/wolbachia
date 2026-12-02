@@ -43,7 +43,7 @@ function useTaskActions(model: ReturnType<typeof useM06>) {
 /** P10's map: route points, zones and the courier's own day track. */
 export function P10Map({ model, points, zones, isEmptyDay, notes }: Props) {
   const actions = useTaskActions(model);
-  useClearStaleSelection(model);
+  const selectedId = useClearStaleSelection(model);
   const { locate, openRouteList, markedPoints, lines, emptyMessage, chrome } = useP10Presentation({
     model,
     points,
@@ -62,7 +62,7 @@ export function P10Map({ model, points, zones, isEmptyDay, notes }: Props) {
         isLoading={model.state === null}
         locate={locate}
         emptyMessage={emptyMessage}
-        selectedId={model.selected?.task.id ?? null}
+        selectedId={selectedId}
         onViewList={openRouteList}
         initialFilter="pending"
         chrome={chrome}

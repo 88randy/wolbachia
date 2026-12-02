@@ -54,7 +54,6 @@ function taskPanelContent(model: TaskMapModel, props: Pick<Props, "emptyMessage"
     snap: model.sheet.snap,
     onSelect: model.select,
     onClose: model.close,
-    onLegend: model.legend,
     emptyMessage: props.emptyMessage,
     isLoading: props.isLoading,
     onClearFilter: () => {
@@ -91,6 +90,7 @@ function taskPanelControls(
   return {
     onLocate: locate?.onLocate,
     onLegend: model.legend,
+    isLegendOpen: model.isLegendOpen,
     onNext: model.point || (isCompact && model.points.length > 0) ? model.selectNext : undefined,
   };
 }

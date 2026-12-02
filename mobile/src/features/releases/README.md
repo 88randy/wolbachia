@@ -1,6 +1,6 @@
 # M10 release and blocked release (#139)
 
-Release tasks are planned on release points (#441): assignments6 and the capture task carry
+Release tasks are planned on release points (#441): assignments7 and the capture task carry
 `release_point_id`, `release_point_code` and the `location` pinned at planning, and P18 lists
 each task with its code and coordinates. P18/P19 open from actual assignments release work or the existing M07 QR/manual
 router. Permits2 downloads own-courier device, explicit task/permit-version binding,

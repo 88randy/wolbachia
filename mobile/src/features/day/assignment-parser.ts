@@ -41,7 +41,10 @@ function hasAssignmentFields(value: Record<string, unknown>): boolean {
   return (
     value.kind === "task" &&
     ["id", "code", place, "quadrant_id", "courier"].every((key) => isText(value[key])) &&
-    (value.action === "place" || value.action === "check" || value.action === "release")
+    (value.action === "place" ||
+      value.action === "check" ||
+      value.action === "release" ||
+      value.action === "remove")
   );
 }
 /** A release task's own pinned location ([lng, lat]); a sampling point's is joined locally. */

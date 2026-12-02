@@ -16,12 +16,14 @@ export interface PortalHomeData {
   enabled: readonly string[];
   cutoff: string | null;
   values: Readonly<Record<string, number | null>>;
+  suppressed: Readonly<Record<string, boolean>>;
 }
 
 export interface WeekRow {
   weekStart: string;
-  releases: number;
-  quantity: number;
+  releases: number | null;
+  quantity: number | null;
+  suppressed: boolean;
 }
 
 export interface PortalTrendsData {
@@ -36,7 +38,8 @@ export interface Polygon {
 
 export interface Zone {
   code: string;
-  releases: number;
+  releases: number | null;
+  suppressed: boolean;
   geometry: Polygon;
 }
 
@@ -51,7 +54,7 @@ const asRecord = (value: unknown): Json =>
   typeof value === "object" && value !== null ? (value as Json) : {};
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const asText = (value: unknown): string | null => (typeof value === "string" ? value : null);
-const asNumber = (value: unknown): number => (typeof value === "number" ? value : 0);
+const asNumber = (value: unknown): number | null => (typeof value === "number" ? value : null);
 
 export function readHome(raw: unknown): PortalHomeData {
   const body = asRecord(raw);
@@ -71,10 +74,30 @@ export function readHome(raw: unknown): PortalHomeData {
     values: Object.fromEntries(
       Object.entries(values).map(([key, value]) => [key, typeof value === "number" ? value : null]),
     ),
+    suppressed: Object.fromEntries(
+      Object.entries(asRecord(indicators["suppressed"])).map(([key, value]) => [
+        key,
+        value === true,
+      ]),
+    ),
   };
 }
 
-/** The API groups by week and zone; the public chart adds the zones of each week. */
+function sumCounts(left: number | null, right: unknown): number | null {
+  return left === null || typeof right !== "number" ? null : left + right;
+}
+
+function mergeWeek(current: WeekRow, row: Json): WeekRow {
+  const suppressed = current.suppressed || row["suppressed"] === true;
+  return {
+    weekStart: current.weekStart,
+    releases: suppressed ? null : sumCounts(current.releases, row["releases"]),
+    quantity: suppressed ? null : sumCounts(current.quantity, row["quantity"]),
+    suppressed,
+  };
+}
+
+/** The API groups by week and zone; a hidden child keeps the whole displayed week hidden. */
 export function readTrends(raw: unknown): PortalTrendsData {
   const body = asRecord(raw);
   const byWeek = new Map<string, WeekRow>();
@@ -82,12 +105,13 @@ export function readTrends(raw: unknown): PortalTrendsData {
     const row = asRecord(item);
     const weekStart = asText(row["week_start"]);
     if (weekStart === null) continue;
-    const current = byWeek.get(weekStart) ?? { weekStart, releases: 0, quantity: 0 };
-    byWeek.set(weekStart, {
+    const current = byWeek.get(weekStart) ?? {
       weekStart,
-      releases: current.releases + asNumber(row["releases"]),
-      quantity: current.quantity + asNumber(row["quantity"]),
-    });
+      releases: 0,
+      quantity: 0,
+      suppressed: false,
+    };
+    byWeek.set(weekStart, mergeWeek(current, row));
   }
   return {
     cutoff: asText(body["cutoff"]),
@@ -103,7 +127,12 @@ export function readMap(raw: unknown): PortalMapData {
     const code = asText(area["area_code"]);
     if (code === null || geometry["type"] !== "Polygon") return [];
     return [
-      { code, releases: asNumber(area["releases"]), geometry: geometry as unknown as Polygon },
+      {
+        code,
+        releases: area["suppressed"] === true ? null : asNumber(area["releases"]),
+        suppressed: area["suppressed"] === true,
+        geometry: geometry as unknown as Polygon,
+      },
     ];
   });
   return { cutoff: asText(body["cutoff"]), zones };

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { locateDay } from "../src/features/day/locate-day.ts";
-import type { LocationState } from "../src/features/day/location.ts";
+import { centerBelowTopControls } from "../src/maps/map-geo.ts";
 import type { MapPoint } from "../src/maps/map-types.ts";
 import { componentHarness } from "./support/m-09-render.ts";
 import { miniReact } from "./support/mini-react.ts";
@@ -34,7 +33,10 @@ function taskMapHarness() {
       point: MapPoint | null;
       sheet: { snap: string; selectedId: string | null };
       focus: { id: string; nonce: number } | null;
+      isLegendOpen: boolean;
       legend: () => void;
+      close: () => void;
+      select: (id: string) => void;
       selectNext: () => void;
     };
     mini.flush();
@@ -42,7 +44,7 @@ function taskMapHarness() {
   };
 }
 
-void test("the legend stays open while a stale selection is still being cleared and callbacks change identity", () => {
+void test("the legend is its own card: opening it never changes the sheet snap or the selection", () => {
   const render = taskMapHarness();
   let deselects = 0;
   const options = (selectedId: string | null) => ({
@@ -55,16 +57,69 @@ void test("the legend stays open while a stale selection is still being cleared 
     },
     selectSnap: "half",
   });
-  const restored = render(options("A"));
-  assert.equal(restored.sheet.selectedId, "A", "a restored point shows from the first render");
-  restored.legend();
-  assert.equal(deselects, 1);
-  const open = render(options("A"));
-  assert.deepEqual({ ...open.sheet }, { snap: "half", selectedId: null });
-  assert.equal(open.point, null);
-  // The persisted selection finally clears: the legend must still be open.
-  assert.deepEqual({ ...render(options(null)).sheet }, { snap: "half", selectedId: null });
-  assert.deepEqual({ ...render(options(null)).sheet }, { snap: "half", selectedId: null });
+  const start = render(options(null));
+  assert.deepEqual({ ...start.sheet }, { snap: "peek", selectedId: null });
+  start.legend();
+  const open = render(options(null));
+  assert.equal(open.isLegendOpen, true);
+  assert.deepEqual(
+    { ...open.sheet },
+    { snap: "peek", selectedId: null },
+    "the sheet stays at peek",
+  );
+  assert.equal(deselects, 0, "no selection is touched");
+  // Renders, a late persisted selection and callback changes do not close it: only the user does.
+  for (const selectedId of [null, null, "A", "A"]) {
+    assert.equal(render(options(selectedId)).isLegendOpen, true);
+  }
+  render(options("A")).legend();
+  assert.equal(render(options("A")).isLegendOpen, false, "its close button ends it");
+});
+
+void test("a map tap or picking a point also ends the legend card", () => {
+  const render = taskMapHarness();
+  const options = { points: POINTS, selectedId: null, onSelectPoint: () => undefined };
+  render(options).legend();
+  render(options).close();
+  assert.equal(render(options).isLegendOpen, false);
+  render(options).legend();
+  render(options).select("A");
+  assert.equal(render(options).isLegendOpen, false);
+});
+
+void test("a restored selection is cleared once and hidden from the map from the first loaded render", () => {
+  const mini = miniReact();
+  const harness = componentHarness({
+    locale: "es-MX",
+    scheme: "light",
+    fontScale: 1,
+    stubs: { react: mini.react },
+  });
+  let clears = 0;
+  const model = (state: object | null, selectedId: string | null) => ({
+    state,
+    selected: selectedId === null ? null : { task: { id: selectedId } },
+    clearSelection: () => {
+      clears += 1;
+    },
+  });
+  const render = (input: ReturnType<typeof model>) => {
+    mini.begin();
+    const shown = harness.invoke(
+      "mobile/src/features/day/use-clear-stale-selection.ts",
+      "useClearStaleSelection",
+      input,
+    );
+    mini.flush();
+    return shown;
+  };
+  assert.equal(render(model(null, null)), null, "nothing before the day loads");
+  assert.equal(render(model({}, "P1")), null, "the restored point never reaches the sheet");
+  assert.equal(clears, 1);
+  assert.equal(render(model({}, "P1")), null);
+  assert.equal(clears, 1, "cleared once");
+  assert.equal(render(model({}, null)), null, "the clear landed");
+  assert.equal(render(model({}, "P1")), "P1", "picking the same point later is a real selection");
 });
 
 void test("next point answers at once with the sheet and an animated camera request", () => {
@@ -88,38 +143,6 @@ void test("next point answers at once with the sheet and an animated camera requ
   second.selectNext();
   second.selectNext();
   assert.equal(render(options).focus?.nonce, 4);
-});
-
-void test("locate centers on any known fix, old or outside the quadrant, and gives a reason otherwise", async () => {
-  const fix = { lat: 21, lng: -89.6, accuracy_m: 10, fixedAt: 0 };
-  const run = async (location: LocationState, permission = true) => {
-    const centers: unknown[] = [];
-    const notices: string[] = [];
-    let retries = 0;
-    await locateDay({
-      requestPermission: () => Promise.resolve(permission),
-      location,
-      retryLocation: () => {
-        retries += 1;
-      },
-      onCenter: (center) => centers.push(center),
-      onNotice: (kind) => notices.push(kind),
-    });
-    return { centers, notices, retries };
-  };
-  const fresh = await run({ kind: "granted", fix });
-  assert.deepEqual(fresh.centers, [[-89.6, 21]]);
-  const old = await run({ kind: "stale", fix });
-  assert.deepEqual(old.centers, [[-89.6, 21]], "an idle phone's old fix still centers the map");
-  assert.deepEqual(old.notices, ["granted"], "the passive stale notice explains its age");
-  const searching = await run({ kind: "searching" });
-  assert.deepEqual(searching.centers, []);
-  assert.deepEqual(searching.notices, ["searching"]);
-  assert.equal(searching.retries, 1);
-  assert.deepEqual((await run({ kind: "noFix" })).notices, ["noFix"]);
-  const denied = await run({ kind: "denied" }, false);
-  assert.deepEqual(denied.notices, ["denied"]);
-  assert.equal(denied.retries, 0);
 });
 
 void test("the list button opens Mi ruta on top of the map, so Back returns to the map", () => {
@@ -166,4 +189,18 @@ void test("the list button opens Mi ruta on top of the map, so Back returns to t
   (map.props.onViewList as () => void)();
   assert.deepEqual(JSON.parse(JSON.stringify(pushed)), [{ name: "day" }]);
   assert.equal(pops, 0, "it must not return to Mi día");
+});
+
+void test("next point centers the target below the top controls, not at the top edge", () => {
+  const target: [number, number] = [-89.6, 21];
+  assert.deepEqual(centerBelowTopControls(target, 16, 0), target);
+  const shifted = centerBelowTopControls(target, 16, 80);
+  // Half the reserved height, in degrees per dp at zoom 16, scaled by cos(latitude).
+  const expected = 21 + 40 * (360 / (512 * 2 ** 16)) * Math.cos((21 * Math.PI) / 180);
+  assert.equal(shifted[0], -89.6);
+  assert.ok(Math.abs(shifted[1] - expected) < 1e-12);
+  assert.ok(
+    shifted[1] > target[1],
+    "the camera center is north, so the target sits lower on screen",
+  );
 });

@@ -12,7 +12,7 @@ export const portal = {
     "Este portal solo muestra totales. Nunca muestra datos de personas ni ubicaciones exactas.",
   "portal.footer.source": "Datos de {organization}.",
   "portal.cutoff": "Datos al {date}",
-  "portal.noCutoff": "Aún no hay datos publicados",
+  "portal.noCutoff": "Fecha de corte no disponible",
   "portal.home.title": "Así va el control del mosco en {organization}",
   "portal.home.lead":
     "Liberamos mosquitos con Wolbachia para reducir el dengue. Aquí ves el avance con cifras simples.",
@@ -25,7 +25,8 @@ export const portal = {
   "portal.card.readings_total": "Revisiones de ovitrampas",
   "portal.card.readings_total.hint": "Trampas revisadas para vigilar al mosco.",
   "portal.card.egg_positivity": "Ovitrampas con huevos",
-  "portal.card.egg_positivity.hint": "De cada 100 trampas revisadas, cuántas tenían huevos.",
+  "portal.card.egg_positivity.hint":
+    "De cada 100 papeletas contadas en laboratorio, cuántas tenían huevos.",
   "portal.card.noData": "Sin dato",
   "portal.trends.title": "Liberaciones por semana",
   "portal.trends.lead": "Cada barra suma las liberaciones de una semana en toda la ciudad.",
@@ -54,6 +55,9 @@ export const portal = {
   "portal.map.unavailable": "El mapa no está disponible ahora. La tabla tiene los mismos datos.",
   "portal.map.empty": "Todavía no hay zonas por mostrar.",
   "portal.state.loading": "Cargando datos",
+  "portal.state.suppressed": "Dato protegido",
+  "portal.state.suppressedHint":
+    "Algunas cifras se ocultan para proteger la privacidad. No equivalen a cero.",
   "portal.state.error": "No pudimos cargar los datos. Intenta de nuevo en unos minutos.",
   "portal.state.retry": "Reintentar",
   "portal.state.notFound.title": "Este portal no está disponible",

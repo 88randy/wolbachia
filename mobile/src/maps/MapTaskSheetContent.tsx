@@ -11,7 +11,6 @@ interface Props {
   readonly snap: MapSheetSnap;
   readonly onSelect: (id: string) => void;
   readonly onClose: () => void;
-  readonly onLegend: () => void;
   readonly emptyMessage?: string;
   readonly isLoading?: boolean;
   readonly onClearFilter?: () => void;

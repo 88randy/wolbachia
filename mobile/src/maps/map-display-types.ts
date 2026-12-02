@@ -17,6 +17,8 @@ export interface MapDisplayProps {
   readonly emptyMessage?: string;
   readonly bottomPadding?: number;
   readonly focus?: MapFocus | null;
+  /** Height the floating top controls cover, so a focused point is centered below them. */
+  readonly topReserve?: number;
   readonly onViewList?: () => void;
   readonly locate?: { readonly onLocate: () => void; readonly center: LngLatPair | null };
 }

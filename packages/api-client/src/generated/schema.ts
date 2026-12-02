@@ -2980,6 +2980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/institution/{indicator}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["institution_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory-intents/": {
         parameters: {
             query?: never;
@@ -6010,6 +6026,23 @@ export interface paths {
         get: operations["quadrants_closure_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quadrants/{id}/closure/plan-removals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List, retrieve, create and update; there is deliberately no destroy. */
+        post: operations["quadrants_closure_plan_removals_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9624,7 +9657,44 @@ export interface components {
             id?: string;
             code?: string;
             link: string;
+            target?: components["schemas"]["ClosureTarget"];
+            /** Format: uuid */
+            task_id?: string;
+            /** Format: date */
+            task_due_date?: string;
         };
+        ClosureRemovalPlanRequestRequest: {
+            /** Format: uuid */
+            courier_id: string;
+            /** Format: date */
+            due_date: string;
+            expected_revision: number;
+        };
+        ClosureRemovalPlanResult: {
+            tasks: components["schemas"]["ClosureRemovalTask"][];
+        };
+        ClosureRemovalTask: {
+            /** Format: uuid */
+            task_id: string;
+            ovitrap_code?: string;
+            /** Format: uuid */
+            point_id: string;
+        };
+        /** @description Typed route target of a blocker; the client builds the route, the API sends no URL. */
+        ClosureTarget: {
+            kind: components["schemas"]["ClosureTargetKindEnum"];
+            id: string;
+            code: string;
+        };
+        /**
+         * @description * `point` - point
+         *     * `removal` - removal
+         *     * `relocation` - relocation
+         *     * `review_item` - review_item
+         *     * `incident` - incident
+         * @enum {string}
+         */
+        ClosureTargetKindEnum: "point" | "removal" | "relocation" | "review_item" | "incident";
         /**
          * @description * `incident_conflict` - incident_conflict
          * @enum {string}
@@ -11601,6 +11671,7 @@ export interface components {
             readonly evidence_ids: string[];
             readonly reviewer_name?: string | null;
         };
+        InstitutionAggregate: components["schemas"]["PortalIndicators"] | components["schemas"]["PortalReleases"] | components["schemas"]["PortalCoverage"];
         Intervention: {
             /** Format: uuid */
             readonly id: string;
@@ -15857,6 +15928,55 @@ export interface components {
             point: components["schemas"]["SamplingPoint"];
             spacing_warnings: components["schemas"]["SpacingWarning"][];
         };
+        PortalArea: {
+            area_code: string;
+            geometry: unknown;
+            releases: number | null;
+            suppressed: boolean;
+        };
+        PortalCoverage: {
+            /** Format: date-time */
+            cutoff: string | null;
+            areas: components["schemas"]["PortalArea"][];
+            suppression_policy_version: string;
+        };
+        PortalHome: {
+            organization: components["schemas"]["PortalOrganization"];
+            enabled_indicators: string[];
+            indicators: components["schemas"]["PortalIndicators"];
+            suppression_policy_version: string;
+        };
+        PortalIndicators: {
+            /** Format: date-time */
+            cutoff: string | null;
+            values: {
+                [key: string]: number | null;
+            };
+            suppressed: {
+                [key: string]: boolean;
+            };
+            suppression_policy_version: string;
+        };
+        PortalOrganization: {
+            name: string;
+            slug: string;
+            logo_url: string | null;
+        };
+        PortalReleaseRow: {
+            /** Format: date */
+            week_start: string;
+            area_code: string;
+            releases: number | null;
+            quantity: number | null;
+            suppressed: boolean;
+        };
+        PortalReleases: {
+            /** Format: date-time */
+            cutoff: string | null;
+            unit: string;
+            rows: components["schemas"]["PortalReleaseRow"][];
+            suppression_policy_version: string;
+        };
         PortalSettings: {
             enabled?: boolean;
             indicators: components["schemas"]["IndicatorsEnum"][];
@@ -18870,9 +18990,10 @@ export interface components {
          * @description * `place` - place
          *     * `check` - check
          *     * `release` - release
+         *     * `remove` - remove
          * @enum {string}
          */
-        TaskActionEnum: "place" | "check" | "release";
+        TaskActionEnum: "place" | "check" | "release" | "remove";
         TemporaryPassword: {
             temporary_password: string;
             /** Format: date-time */
@@ -23979,6 +24100,9 @@ export interface operations {
                  *     * `xlsx` - xlsx
                  */
                 file_format?: "csv" | "xlsx";
+                include_voided?: boolean;
+                /** @description * `uieb_shipment` - uieb_shipment */
+                purpose?: "uieb_shipment" | "";
                 recipient_institution?: string;
             };
             header?: {
@@ -25446,6 +25570,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedIncidentContextOptionList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    institution_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                indicator: "coverage" | "egg_positivity" | "quadrants_covered" | "readings_total" | "releases_by_week" | "releases_total";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstitutionAggregate"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30378,9 +30532,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PortalHome"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30410,9 +30562,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PortalCoverage"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30472,9 +30622,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PortalReleases"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30744,6 +30892,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuadrantReadiness"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    quadrants_closure_plan_removals_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this quadrant. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureRemovalPlanRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureRemovalPlanResult"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

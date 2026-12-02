@@ -40,7 +40,13 @@ export function MapCanvas(props: Props) {
 }
 
 /** The camera target of a "next point" request, as coordinates. */
-function focusOf({ focus, points }: Pick<Props, "focus" | "points">) {
+function focusOf({
+  focus,
+  points,
+  topReserve = 0,
+}: Pick<Props, "focus" | "points" | "topReserve">) {
   const point = focus ? points.find((candidate) => candidate.id === focus.id) : undefined;
-  return focus && point ? { center: [point.lng, point.lat] as const, nonce: focus.nonce } : null;
+  return focus && point
+    ? { center: [point.lng, point.lat] as const, nonce: focus.nonce, topReserve }
+    : null;
 }

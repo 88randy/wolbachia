@@ -22,12 +22,16 @@ MAX_KEY = "fuel_efficiency_max_km_l"
 
 def apply_fuel_load(ctx: EventContext, values: dict[str, Any]) -> None:
     """Called in sync's savepoint, after account/courier locks; never prevents shift closure."""
+    from shifts.services import _has_motorcycle_scope
+
     motorcycle = Motorcycle.objects.filter(
         organization=ctx.organization, code=values["motorcycle_id"], voided_at__isnull=True
     ).first()
-    if motorcycle is None:
+    if motorcycle is None or not _has_motorcycle_scope(ctx, motorcycle):
         raise EventRejected(MOTORCYCLE_UNKNOWN)
     with lock_motorcycle(motorcycle) as locked:
+        if not _has_motorcycle_scope(ctx, locked):
+            raise EventRejected(MOTORCYCLE_UNKNOWN)
         if ctx.envelope.shift_id is None:
             raise EventRejected(SHIFT_NOT_OPEN)
         shift = Shift.objects.filter(

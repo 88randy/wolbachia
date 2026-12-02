@@ -20,6 +20,7 @@ from core.exceptions import FieldValidationError
 from core.time import epi_week_label
 from field_sync.exceptions import SyncInProgressError
 from geography.models import Block, ReleasePoint, SamplingPoint
+from geography.permissions import QUADRANT_CLOSE
 from geography.selectors import get_quadrant, point_version_at
 from organizations.models import Membership, Organization
 from organizations.selectors import filter_by_effective_scope
@@ -84,6 +85,14 @@ class AssignmentChange:
 class PendingReassignment:
     task_ids: tuple[UUID, ...]
     courier: UUID
+    expected_revision: int
+
+
+@dataclass(frozen=True)
+class ClosureRemovalPlan:
+    quadrant_id: UUID
+    courier_id: UUID
+    due_date: date
     expected_revision: int
 
 
@@ -522,3 +531,76 @@ def reassign_pending(member: Membership, change: PendingReassignment) -> dict[st
             batches, task_feed_rows(current, tasks, SCHEDULE_MANAGE), previous_owners
         )
         return {"revision": _append_schedule_revision(current, "reassign"), "owners": owners}
+
+
+def plan_closure_removals(member: Membership, plan: ClosureRemovalPlan) -> list[dict[str, Any]]:
+    """One remove task per active ovitrap of the quadrant, owned by the chosen courier.
+
+    Idempotent per point/due date; a task already owned by another courier is a 409 and
+    nothing is written. Same lock order as generation: organization, courier, then points.
+    """
+    from geography.decisions.models import QuadrantClosure
+    from geography.decisions.retirements import closure_physical
+    from geography.decisions.services import current_epoch
+
+    with planning_lock(member, SCHEDULE_MANAGE) as current:
+        quadrant = get_quadrant(current, plan.quadrant_id, SCHEDULE_MANAGE)
+        get_quadrant(current, plan.quadrant_id, QUADRANT_CLOSE)  # both paired grants apply
+        check_courier_scope(courier_member(current, plan.courier_id), quadrant)
+        epoch = current_epoch(quadrant)
+        if epoch.revision != plan.expected_revision:
+            raise SchedulingConflictError("quadrant_revision_conflict")
+        if QuadrantClosure.objects.filter(quadrant_version=epoch).exists():
+            raise SchedulingConflictError("quadrant_closed")
+        traps = {trap.sampling_point_id: trap for trap in closure_physical(quadrant)[0]}
+        existing = {
+            task.point_id: task
+            for task in ScheduledTask.objects.filter(
+                organization=current.organization,
+                action="remove",
+                due_date=plan.due_date,
+                point_id__in=traps,
+            )
+        }
+        owners = {
+            owner.task_id: owner.courier_id
+            for owner in TaskOwnership.objects.filter(task__in=existing.values())
+            .order_by("task_id", "-revision")
+            .distinct("task_id")
+        }
+        if any(owners.get(task.pk) != plan.courier_id for task in existing.values()):
+            raise SchedulingConflictError("removal_task_owner_conflict")
+        batches = lock_couriers(current, (plan.courier_id,))
+        for point_id in sorted(traps):
+            SamplingPoint.objects.select_for_update(no_key=True, nowait=True).get(pk=point_id)
+        assignment = assignment_at(quadrant, timezone.now())
+        created = []
+        for point_id in sorted(traps.keys() - existing.keys()):
+            task = ScheduledTask.objects.create(
+                organization=current.organization,
+                created_by=current.user,
+                point_id=point_id,
+                action="remove",
+                due_date=plan.due_date,
+            )
+            TaskOwnership.objects.create(
+                organization=current.organization,
+                created_by=current.user,
+                task=task,
+                courier_id=plan.courier_id,
+                revision=1,
+                assignment_version=assignment,
+            )
+            created.append(task)
+            existing[point_id] = task
+        append_task_changes(batches, task_feed_rows(current, created, SCHEDULE_MANAGE))
+        if created:
+            _append_schedule_revision(current, "closure_removal_plan")
+        return [
+            {
+                "task_id": str(existing[point_id].pk),
+                "ovitrap_code": traps[point_id].code,
+                "point_id": str(point_id),
+            }
+            for point_id in sorted(traps, key=lambda identifier: traps[identifier].code)
+        ]

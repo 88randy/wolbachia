@@ -20,6 +20,7 @@ interface Options {
 export function useTaskMap(options: Options) {
   const [filter, setFilter] = useState<MapStatusFilter>(options.initialFilter ?? "all");
   const [focus, setFocus] = useState<MapFocus | null>(null);
+  const [isLegendOpen, setLegendOpen] = useState(false);
   const points = useMemo(() => filterMapPoints(options.points, filter), [options.points, filter]);
   const { sheet, dispatch } = useSheetSelection({ ...options, points });
   const point = points.find((candidate) => candidate.id === sheet.selectedId) ?? null;
@@ -29,8 +30,10 @@ export function useTaskMap(options: Options) {
     selectedId: sheet.selectedId,
     dispatch,
     setFocus,
+    setLegendOpen,
   });
-  return { points, point, filter, focus, sheet, dispatch, onFilter: setFilter, ...actions };
+  const onFilter = setFilter;
+  return { points, point, filter, focus, isLegendOpen, sheet, dispatch, onFilter, ...actions };
 }
 
 /** Nothing selected: the next task of the day, as the legend's "next point" card offers. */
@@ -43,12 +46,15 @@ function nextPointOf(points: readonly MapPoint[], selectedId: string | null) {
 interface ActionInput extends Options {
   readonly dispatch: (event: MapSheetEvent) => void;
   readonly setFocus: (update: (previous: MapFocus | null) => MapFocus) => void;
+  readonly setLegendOpen: (update: boolean | ((isOpen: boolean) => boolean)) => void;
 }
 
 function createTaskMapActions(input: ActionInput) {
-  const { points, selectedId, dispatch, setFocus, onSelectPoint, onDeselect, selectSnap } = input;
+  const { points, selectedId, dispatch, setFocus, setLegendOpen } = input;
+  const { onSelectPoint, onDeselect, selectSnap } = input;
   // The sheet answers at once; the caller's (slower, persisted) selection follows.
   const select = (id: string) => {
+    setLegendOpen(false);
     dispatch({ type: "select", id, snap: selectSnap });
     onSelectPoint(id);
   };
@@ -60,13 +66,15 @@ function createTaskMapActions(input: ActionInput) {
       select(next.id);
       setFocus((previous) => ({ id: next.id, nonce: (previous?.nonce ?? 0) + 1 }));
     },
+    // A map tap or the close of the sheet also ends the legend card.
     close: () => {
+      setLegendOpen(false);
       dispatch({ type: "close" });
       onDeselect?.();
     },
+    // The legend is its own card: it never touches the sheet or the selection.
     legend: () => {
-      dispatch({ type: "legend" });
-      onDeselect?.();
+      setLegendOpen((isOpen) => !isOpen);
     },
   };
 }
@@ -79,7 +87,7 @@ type SheetSelection = Pick<Options, "selectedId" | "onDeselect" | "selectSnap"> 
 /**
  * The sheet owns the selection the user sees. The caller's `selectedId` is followed only when it
  * CHANGES: re-syncing on every render (callbacks change identity each render) made a stale
- * selection that was still being cleared collapse the legend the user had just opened.
+ * selection that was still being cleared collapse the sheet the user had just opened.
  */
 function useSheetSelection({ selectedId, points, onDeselect, selectSnap }: SheetSelection) {
   // Starts from the caller's selection, so a restored point is on screen from the first render.

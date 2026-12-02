@@ -119,6 +119,7 @@ def test_portal_is_public_aggregate_and_configurable(
     assert saved.status_code == 200, saved.content
     home = public.get(f"/api/v1/portal/{org_a.slug}/")
     assert home.status_code == 200
+    assert home["Cache-Control"] == "no-store"
     assert home.json()["indicators"]["values"] == {"releases_total": 0}
     assert public.get(f"/api/v1/portal/{org_a.slug}/releases-by-week/").json()["rows"] == []
     assert public.get(f"/api/v1/portal/{org_a.slug}/coverage/").json()["areas"] == []

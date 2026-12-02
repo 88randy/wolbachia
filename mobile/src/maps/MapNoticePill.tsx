@@ -10,29 +10,28 @@ import { useNoticePill } from "./use-notice-pill.ts";
  * Notices never reserve space over the map: a small pill counts them, a tap shows the full text,
  * and "dismiss" hides them until the set of notices changes.
  */
-export function MapNoticePill({ count, signature, tone, reveal, children }: MapChromeNotices) {
+export function MapNoticePill({
+  count,
+  signature,
+  tone,
+  reveal,
+  collapse = 0,
+  children,
+}: MapChromeNotices & { readonly collapse?: number }) {
   const styles = useStyles(createMapNoticeStyles);
-  const { dismissed, setDismissed, isExpanded, setExpanded } = useNoticePill(reveal);
-  if (count === 0 || dismissed === signature) return null;
+  const pill = useNoticePill(reveal, collapse);
+  if (count === 0 || pill.dismissed === signature) return null;
   return (
     <View style={styles.row} accessibilityLiveRegion="polite">
-      {isExpanded ? (
-        <MapNoticeCard
-          onCollapse={() => {
-            setExpanded(false);
-          }}
-        >
-          {children}
-        </MapNoticeCard>
+      {pill.isExpanded ? (
+        <MapNoticeCard onCollapse={pill.fold}>{children}</MapNoticeCard>
       ) : (
         <MapNoticeSummary
           count={count}
           tone={tone}
-          onExpand={() => {
-            setExpanded(true);
-          }}
+          onExpand={pill.unfold}
           onDismiss={() => {
-            setDismissed(signature);
+            pill.dismiss(signature);
           }}
         />
       )}

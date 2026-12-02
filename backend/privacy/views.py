@@ -57,6 +57,9 @@ from privacy.serializers import (
     ArcoUpdateSerializer,
     ExportLogSerializer,
     ExportQuerySerializer,
+    PortalCoverageSerializer,
+    PortalHomeSerializer,
+    PortalReleasesSerializer,
     PortalSettingsSerializer,
     RetentionSerializer,
     TransferAuthorizationCreateSerializer,
@@ -191,6 +194,8 @@ class ExportViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
                 data["date_from"],
                 data["date_to"],
                 data.get("recipient_institution", ""),
+                include_voided=data["include_voided"],
+                purpose=data["purpose"],
             ),
         )
         name = f"{data['dataset']}_{data['date_from']}_{data['date_to']}"
@@ -392,11 +397,12 @@ class PortalView(APIView):
         return organization, list(settings.indicators)
 
     def _respond(self, payload: dict[str, Any]) -> Response:
-        return Response(payload, headers={"Cache-Control": "public, max-age=300"})
+        # A source void or portal withdrawal must be observed on the next server read.
+        return Response(payload, headers={"Cache-Control": "no-store"})
 
 
 class PortalHomeView(PortalView):
-    @extend_schema(responses={200: dict[str, Any]})
+    @extend_schema(responses={200: PortalHomeSerializer})
     def get(self, request: Request, org_slug: str) -> Response:
         organization, enabled = self._context(org_slug)
         summary = [code for code in enabled if code in portal.SUMMARY_INDICATORS]
@@ -412,13 +418,14 @@ class PortalHomeView(PortalView):
                     ),
                 },
                 "enabled_indicators": enabled,
+                "suppression_policy_version": portal.policy_version(),
                 "indicators": portal.indicators(organization, summary),
             }
         )
 
 
 class PortalReleasesByWeekView(PortalView):
-    @extend_schema(responses={200: dict[str, Any]})
+    @extend_schema(responses={200: PortalReleasesSerializer})
     def get(self, request: Request, org_slug: str) -> Response:
         organization, enabled = self._context(org_slug)
         if "releases_by_week" not in enabled:
@@ -427,7 +434,7 @@ class PortalReleasesByWeekView(PortalView):
 
 
 class PortalCoverageView(PortalView):
-    @extend_schema(responses={200: dict[str, Any]})
+    @extend_schema(responses={200: PortalCoverageSerializer})
     def get(self, request: Request, org_slug: str) -> Response:
         organization, enabled = self._context(org_slug)
         if "coverage" not in enabled:

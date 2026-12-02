@@ -171,11 +171,46 @@ class ApiKey(OrgScopedModel):
 
 
 class ApiKeyEvent(ImmutableMixin, OrgScopedModel):
-    """Insert-only audit trail of a key: created or revoked, by whom (never the secret)."""
+    """Insert-only key lifecycle/access audit; anonymous refusals have no invented tenant."""
 
-    key = models.ForeignKey(ApiKey, on_delete=models.PROTECT, related_name="events")
-    kind = models.CharField(max_length=16, choices=[("created", "created"), ("revoked", "revoked")])
+    organization = models.ForeignKey(  # type: ignore[assignment]  # Anonymous refusals have no tenant.
+        "organizations.Organization",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    key = models.ForeignKey(
+        ApiKey, on_delete=models.PROTECT, null=True, blank=True, related_name="events"
+    )
+    kind = models.CharField(
+        max_length=16,
+        choices=[
+            ("created", "created"),
+            ("revoked", "revoked"),
+            ("used", "used"),
+            ("refused", "refused"),
+        ],
+    )
     detail = models.TextField(blank=True, default="")
 
     class Meta(ImmutableMixin.Meta):
         ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(kind__in=["created", "revoked", "used", "refused"]),
+                name="privacy_apikeyevent_kind",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(key__isnull=False, organization__isnull=False)
+                    | models.Q(
+                        kind="refused",
+                        key__isnull=True,
+                        organization__isnull=True,
+                        created_by__isnull=True,
+                    )
+                ),
+                name="privacy_apikeyevent_context",
+            ),
+        ]

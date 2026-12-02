@@ -138,6 +138,13 @@ class ExportQuerySerializer(serializers.Serializer[Any]):
     date_from = serializers.DateField()
     date_to = serializers.DateField()
     recipient_institution = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    include_voided = serializers.BooleanField(default=False)
+    purpose = serializers.ChoiceField(
+        choices=DataTransferAuthorization._meta.get_field("purpose").flatchoices,
+        required=False,
+        allow_blank=True,
+        default="",
+    )
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if attrs["date_to"] < attrs["date_from"]:
@@ -154,6 +161,54 @@ class PortalSettingsSerializer(serializers.ModelSerializer[PortalSettings]):
         model = PortalSettings
         fields = ["enabled", "indicators", "updated_at"]
         read_only_fields = ["updated_at"]
+
+
+class PortalIndicatorsSerializer(serializers.Serializer[Any]):
+    cutoff = serializers.DateTimeField(allow_null=True)
+    values = serializers.DictField(child=serializers.FloatField(allow_null=True))
+    suppressed = serializers.DictField(child=serializers.BooleanField())
+    suppression_policy_version = serializers.CharField()
+
+
+class PortalOrganizationSerializer(serializers.Serializer[Any]):
+    name = serializers.CharField()
+    slug = serializers.CharField()
+    logo_url = serializers.CharField(allow_null=True)
+
+
+class PortalHomeSerializer(serializers.Serializer[Any]):
+    organization = PortalOrganizationSerializer()
+    enabled_indicators = serializers.ListField(child=serializers.CharField())
+    indicators = PortalIndicatorsSerializer()
+    suppression_policy_version = serializers.CharField()
+
+
+class PortalReleaseRowSerializer(serializers.Serializer[Any]):
+    week_start = serializers.DateField()
+    area_code = serializers.CharField()
+    releases = serializers.IntegerField(allow_null=True)
+    quantity = serializers.IntegerField(allow_null=True)
+    suppressed = serializers.BooleanField()
+
+
+class PortalReleasesSerializer(serializers.Serializer[Any]):
+    cutoff = serializers.DateTimeField(allow_null=True)
+    unit = serializers.CharField()
+    rows = PortalReleaseRowSerializer(many=True)
+    suppression_policy_version = serializers.CharField()
+
+
+class PortalAreaSerializer(serializers.Serializer[Any]):
+    area_code = serializers.CharField()
+    geometry = serializers.JSONField()
+    releases = serializers.IntegerField(allow_null=True)
+    suppressed = serializers.BooleanField()
+
+
+class PortalCoverageSerializer(serializers.Serializer[Any]):
+    cutoff = serializers.DateTimeField(allow_null=True)
+    areas = PortalAreaSerializer(many=True)
+    suppression_policy_version = serializers.CharField()
 
 
 class ExportLogSerializer(serializers.ModelSerializer[ExportLog]):

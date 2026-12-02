@@ -213,7 +213,7 @@ A failed request leaves nothing behind (and gives a final upload back).
 | `rejected` | `void_reason_code_unknown` | `{fields: {reason_code: ["void_reason_code_unknown"]}, voids_event_id}` | Code not found in the target organization's `void-reason` catalog (also foreign codes or a missing catalog) |
 | `rejected` | `already_voided` | `{voids_event_id}` | The event to void is already voided |
 | `rejected` | `shift_already_open` | `{shift_id}` | `shift.open` while the courier already has an open shift (the phone shows that one) |
-| `rejected` | `motorcycle_unknown` | `{}` | `shift.open` names an unknown, foreign, voided or out-of-scope motorcycle |
+| `rejected` | `motorcycle_unknown` | `{}` | `shift.open` or `fuel.load` names an unknown, foreign, voided or out-of-scope motorcycle |
 | `rejected` | `motorcycle_blocked` | `{reason}` | The motorcycle is blocked (`severe_check`, `service_overdue` or `out_of_service`) |
 | `rejected` | `motorcycle_in_use` | `{}` | The motorcycle is in another open shift (a motorcycle is in at most one open shift; checked after `motorcycle_blocked`) |
 | `rejected` | `center_inactive` | `{}` | The motorcycle belongs to a deactivated center (checked after `motorcycle_in_use`, under a shared lock on the center row) |
@@ -609,14 +609,21 @@ HTTP codes and lock matrix: api-conventions.md and ../backend/uploads/README.md.
 Despite the field name, motorcycle_id identifies the immutable motorcycle **code**,
 like shift.open schema 1. Requires the pipeline's field_event.sync permission and
 the courier's open shift on the matching motorcycle, without motorcycle.manage.
-Unknown/foreign motorcycles return motorcycle_unknown without disclosing existence.
+An out-of-scope motorcycle returns motorcycle_unknown without disclosing existence.
+Unknown and foreign codes share a refusal and write no fuel. When the matching
+shift/use preflight fails first, its existing fuel_motorcycle_mismatch takes
+precedence over the handler's motorcycle_unknown.
 Existing shift_not_open, odometer_decreased and invalid_payload codes also apply.
-Center scope/default-deny apply to the admin REST API and, since #201, to
-`shift.open` as documented above. Fuel capture retains its existing open-shift
-ownership rule; #201 does not change `fuel.load` or `shift.close` semantics.
+Fuel capture rechecks the same current paired `field_event.sync` center scope as
+`shift.open`, `shift.close` and `shift.motorcycle_change`, before and under the
+motorcycle lock. Unassigned motorcycles require an explicit all-centers grant.
+Review acceptance uses retained historical scope. The matching courier shift/use
+at `device_time` remains required; having opened it does not preserve a removed
+center grant for a later ordinary capture.
 
 | Code | Status | Meaning |
 | --- | --- | --- |
+| `motorcycle_unknown` | rejected | No visible current motorcycle at the scope check; no fuel row is written. Matching shift/use refusal can take precedence. |
 | `fuel_motorcycle_mismatch` | rejected | Payload motorcycle is not the courier's open-shift motorcycle. |
 | `fuel_efficiency_review` | in_review | Comparable efficiency outside event-time configured inclusive bounds. Params preserve threshold_min/max, rule_provenance (version ids/effective dates), baseline_id and efficiency_km_l. |
 | `fuel_event_not_voidable` | rejected | Fuel correction must preserve dependent intervals; supervisor decision workflow is #22. |
@@ -706,7 +713,7 @@ reuse still returns ovitrap_identity_used; no new sync code is added.
 
 ## Scheduling integration boundary (#109, B-12)
 
-SchedulingConfig.ready registers the assignments v6 producer (#116; v3 introduced by #212, v5 by #374, v6 by #441). Bootstrap returns
+SchedulingConfig.ready registers the assignments v7 producer (#116; v3 introduced by #212, v5 by #374, v7 by #441 and #443). Bootstrap returns
 one flat list of kind=quadrant_assignment and kind=task rows, filtered by active
 courier membership, organization and captured permission/paired center/quadrant
 scope. IDs are stable quadrant/task UUIDs. Common fields are id, kind, quadrant_id,
@@ -714,6 +721,12 @@ courier, revision; tasks add code, point, action, date, category, source, protoc
 target and is_completed. A release task (#441) has `point: null` and carries `release_point_id`, `release_point_code` and `location` ([lng, lat], the version pinned at planning); legacy release tasks on sampling points are never published. Quadrant-assignment rows never carry task fields. Include every owned task due on/after the current organization epi-week
 start, with no upper bound, so the bootstrap cursor cannot skip future upserts.
 Risk provenance resolves at each task's own week. No egg counts are published.
+Producer v6 (#443) admits `action=remove`, a quadrant-close removal task planned by
+`POST /quadrants/{id}/closure/plan-removals/` (one per active ovitrap, owned by the chosen
+courier). An effective `ovitrap.remove` at the task's point applied after the task was planned
+completes it (`is_completed=true`, published to the owner in the effect's transaction); a void or an
+`in_review` source leaves it open. Unlike place/check it is not epi-week bucketed. Phones that
+downloaded v5 get `invalid_cursor` and bootstrap again.
 Organization/center metadata is checked before serialization and is not exposed.
 
 change_assignment emits allocation remove/upsert (existing tasks retain ownership);

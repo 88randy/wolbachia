@@ -50,7 +50,7 @@ class Migration(migrations.Migration):
     dependencies = [
         ("geography", "0006_org_id_unique_targets"),
         ("releases", "0007_readable_codes"),
-        ("scheduling", "0004_release_points"),
+        ("scheduling", "0005_release_points"),
     ]
 
     operations = [

@@ -116,6 +116,18 @@ THROTTLE_LABELS_RATE = env("THROTTLE_LABELS_RATE", default="30/min")
 THROTTLE_RFC_WRITE_RATE = env("THROTTLE_RFC_WRITE_RATE", default="10/hour")
 THROTTLE_TEMPORARY_PASSWORD_RATE = env("THROTTLE_TEMPORARY_PASSWORD_RATE", default="20/hour")
 
+# [ASSUMPTION] Engineering disclosure safeguards (#439), not legal anonymization.
+PORTAL_MIN_CELL = env.int("PORTAL_MIN_CELL", default=10)
+if PORTAL_MIN_CELL < 2:
+    raise ImproperlyConfigured("PORTAL_MIN_CELL must be an integer of at least 2.")
+PORTAL_SUPPRESSION_POLICY_VERSION = env(
+    "PORTAL_SUPPRESSION_POLICY_VERSION", default="portal.suppression.v1"
+)
+if not PORTAL_SUPPRESSION_POLICY_VERSION.strip():
+    raise ImproperlyConfigured("PORTAL_SUPPRESSION_POLICY_VERSION must not be blank.")
+PORTAL_EXCLUDE_OPEN_BLIND_COUNTS = env.bool("PORTAL_EXCLUDE_OPEN_BLIND_COUNTS", default=True)
+INSTITUTION_ALLOW_DISABLED_PORTAL = env.bool("INSTITUTION_ALLOW_DISABLED_PORTAL", default=True)
+
 # Authentication (#4). Token lifetimes, grace windows and lockout thresholds are global (the
 # organization is unknown before login), env-configurable defaults [PENDING client].
 AUTH_ACCESS_TOKEN_TTL_SECONDS = env.int("AUTH_ACCESS_TOKEN_TTL_SECONDS", default=900)

@@ -1,6 +1,6 @@
 """Atomic lifecycle writes; every review signal precedes domain and courier effects."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from typing import Any, cast
@@ -18,7 +18,7 @@ from field_sync.models import FieldEvent
 from field_sync.registry import EventContext
 from field_sync.services import (
     RETRYABLE_SQLSTATES,
-    ChangeInput,
+    FanoutPublisher,
     check_deferred_constraints_now,
     fanout_courier_changes,
     rejection_params,
@@ -48,6 +48,7 @@ from ovitraps.services import (
     point_fanout_scope,
 )
 from reviews.effect_receipts import is_effective
+from scheduling.courier_feed import emit_task_completion
 
 REASON_CATALOGS = {
     "replace": "replacement-reason",
@@ -207,11 +208,17 @@ def _append_replacement(
         raise
 
 
-def _emit_lifecycle(
-    ctx: EventContext, payload: dict[str, Any], emit: Callable[[ChangeInput], None]
-) -> None:
+def _emit_lifecycle(ctx: EventContext, payload: dict[str, Any], emit: FanoutPublisher) -> None:
     # The source event is inserted by ingest after this handler. Overlay only the new identity.
     identifiers = [payload["ovitrap_id"]]
+    if ctx.envelope.type == "ovitrap.remove":
+        # The removal completes the point's scheduled remove tasks (quadrant close).
+        point = (
+            Ovitrap.objects.select_related("sampling_point__organization")
+            .get(organization=ctx.organization, client_uuid=payload["ovitrap_id"])
+            .sampling_point
+        )
+        emit_task_completion(point, ctx.envelope, emit)
     if ctx.envelope.type == "ovitrap.replace":
         identifiers.append(payload["replacement_id"])
     for identifier in identifiers:
@@ -281,6 +288,8 @@ def void_lifecycle_event(ctx: EventContext, target: FieldEvent) -> None:
                 sampling_point_id=scoped.sampling_point_id
             ):
                 emit_ovitrap(row, emit)
+            if target.type == "ovitrap.remove":
+                emit_task_completion(scoped.sampling_point, target, emit)
 
 
 def _check_void_dependents(ctx: EventContext, target: FieldEvent, ovitrap: Ovitrap) -> None:

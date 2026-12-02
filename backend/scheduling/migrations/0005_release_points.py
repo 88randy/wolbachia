@@ -21,7 +21,7 @@ CHECK = (
     " AND release_point_version_id IS NOT NULL)"
     " OR (action = 'release' AND point_id IS NOT NULL AND release_point_id IS NULL"
     " AND release_point_version_id IS NULL)"
-    " OR (action IN ('place', 'check') AND point_id IS NOT NULL AND release_point_id IS NULL"
+    " OR (action IN ('place', 'check', 'remove') AND point_id IS NOT NULL AND release_point_id IS NULL"
     " AND release_point_version_id IS NULL)"
 )
 
@@ -82,7 +82,7 @@ class Migration(migrations.Migration):
     dependencies = [
         ("geography", "0006_org_id_unique_targets"),
         ("organizations", "0009_org_id_unique_targets"),
-        ("scheduling", "0003_release_task_action"),
+        ("scheduling", "0004_remove_task_action"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
@@ -153,7 +153,7 @@ class Migration(migrations.Migration):
                                 ("release_point_version__isnull", True),
                             ),
                             models.Q(
-                                ("action__in", ["place", "check"]),
+                                ("action__in", ["place", "check", "remove"]),
                                 ("point__isnull", False),
                                 ("release_point__isnull", True),
                                 ("release_point_version__isnull", True),

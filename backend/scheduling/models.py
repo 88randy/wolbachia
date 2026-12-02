@@ -138,7 +138,13 @@ class ScheduledTask(PlanningRecord):
         blank=True,
     )
     action = models.CharField(
-        max_length=7, choices=[("place", "place"), ("check", "check"), ("release", "release")]
+        max_length=7,
+        choices=[
+            ("place", "place"),
+            ("check", "check"),
+            ("release", "release"),
+            ("remove", "remove"),
+        ],
     )
     due_date = models.DateField()
     rule_version_ids = models.JSONField(default=dict)
@@ -160,7 +166,7 @@ class ScheduledTask(PlanningRecord):
                 name="scheduling_task_release_identity",
             ),
             models.CheckConstraint(
-                condition=models.Q(action__in=["place", "check", "release"]),
+                condition=models.Q(action__in=["place", "check", "release", "remove"]),
                 name="scheduling_task_action",
             ),
             models.CheckConstraint(
@@ -178,7 +184,7 @@ class ScheduledTask(PlanningRecord):
                         release_point_version__isnull=True,
                     )
                     | models.Q(
-                        action__in=["place", "check"],
+                        action__in=["place", "check", "remove"],
                         point__isnull=False,
                         release_point__isnull=True,
                         release_point_version__isnull=True,

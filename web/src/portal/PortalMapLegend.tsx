@@ -23,7 +23,7 @@ export function PortalMapLegend() {
       {LEVELS.map((level) => (
         <li key={level} className="flex items-center gap-2">
           <LevelSwatch level={level} />
-          {t(`portal.map.level.${level}`)}
+          {t(level === "suppressed" ? "portal.state.suppressed" : `portal.map.level.${level}`)}
         </li>
       ))}
     </ul>
