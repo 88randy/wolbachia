@@ -1,5 +1,51 @@
 # API conventions (mobile + web)
 
+## Public aggregate disclosure (#439)
+
+The existing `/portal/<org_slug>/`, `/releases-by-week/` and `/coverage/`
+routes retain their paths and public activation rules. All responses include
+`suppression_policy_version`; home also includes it inside `indicators`.
+Home `indicators.values` permits numeric or null values with a corresponding
+boolean `indicators.suppressed` map. Weekly rows and coverage areas each include
+`suppressed`; protected numerical cells are null. Empty data and a zero lab
+denominator are distinct from protected data. `egg_positivity` now uses current
+effective, nonvoid, eligible laboratory counts, as W53 does. See
+[the shared policy and configurable assumptions](portal-privacy.md) for the
+canonical matrix, cross-route margins and independent-QA exclusions.
+
+## Institutional aggregate API (#440)
+
+`GET /api/v1/institution/<indicator>/` accepts only W66
+`Authorization: Bearer cq_live_<prefix>.<secret>`. The key determines the
+organization, center and optional quadrant. Its endpoint allowlist and current
+validity/revocation are checked on every request before its daily quota moves.
+There is no session/cookie fallback or caller-selected organization. Responses
+reuse the portal's `values`/`rows`/`areas`, cutoff and suppression-policy version;
+all responses are private and no-store. Refusals use machine codes:
+401 `invalid_key`, `revoked_key`, `key_not_valid_now`; 403
+`endpoint_not_allowed`; 429 `rate_limited` with `Retry-After`.
+`INSTITUTION_ALLOW_DISABLED_PORTAL` defaults to true; when false, an inactive
+organization or disabled portal returns 401 `portal_disabled` without spending
+quota. See [W71 request/response examples and audit semantics](institution-api.md).
+
+## W57 scientific export visibility (#121 checklist)
+
+`GET /api/v1/export/` accepts explicit `include_voided` (default false).
+Readings require an applied source; default output excludes source voids and
+lab output excludes voided counts. Requested void inclusion adds a `voided`
+column for readings/lab results, while unapplied sources and actor-hidden blind
+counts remain excluded in both CSV and XLSX. Numeric deliveries append the
+existing independent-QA disclosure receipts; permission, scope, visibility and
+current transfer eligibility are rechecked before delivery, without KMS under
+SQL locks. See [selection, file and disclosure details](official-exports.md).
+
+The #120 checklist adds optional `purpose` to the same GET query, from actual
+`DataTransferAuthorization.purpose` choices (currently `uieb_shipment`). Omitted
+or blank purpose leaves `operator_rfc` empty with `note=rfc_not_authorized`.
+Every prepared and delivered RFC requires a live exact recipient/purpose/field
+and center/quadrant authorization; null quadrant grants are not wildcards.
+Unregistered HTTP purposes return coded 400; internal mismatches fail closed.
+
 ## Operations and comparison figures (B-26, #122 partial delivery)
 
 `GET /api/v1/dashboards/operations/` requires `analytics.operations.read`.

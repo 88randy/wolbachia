@@ -34,10 +34,18 @@ export function PortalWeekTable({ weeks }: { weeks: readonly WeekRow[] }) {
             <TableRow key={week.weekStart}>
               <TableCell>{format.date(week.weekStart)}</TableCell>
               <TableCell className="text-right tabular-nums">
-                {format.number(week.releases)}
+                {week.suppressed
+                  ? t("portal.state.suppressed")
+                  : week.releases === null
+                    ? t("portal.card.noData")
+                    : format.number(week.releases)}
               </TableCell>
               <TableCell className="text-right tabular-nums">
-                {format.number(week.quantity)}
+                {week.suppressed
+                  ? t("portal.state.suppressed")
+                  : week.quantity === null
+                    ? t("portal.card.noData")
+                    : format.number(week.quantity)}
               </TableCell>
             </TableRow>
           ))}

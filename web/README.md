@@ -1,5 +1,10 @@
 # web — Wolbachia back-office and public portal
 
+W69/W70 (#439) preserve the public API's protected figures as null, with
+localized text and a distinct map pattern. Weekly aggregation and CSV never
+replace a protected quadrant with zero or a partial sum. See
+[the disclosure contract](../docs/portal-privacy.md).
+
 Issue #169 connects W54 at `/dashboards/prevalence` to authoritative prevalence
 figures and the exact server-paged `/samples` cohort. W55/W56 consume the uniform figure contract ([figures](src/dashboards/figures/README.md)). See [the audit](../docs/dashboards-169.md)
 and [prevalence workflow](src/dashboards/prevalence/README.md) for criteria,

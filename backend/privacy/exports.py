@@ -1,7 +1,7 @@
 """Official exports (W57): CSV/XLSX of releases, readings and lab results.
 
 The personal-data column (`operator_rfc`) is filled only when a live, unrevoked data-transfer
-authorization covers the recipient and the row context; otherwise it is empty and the `note`
+authorization covers the recipient, purpose and exact row context; otherwise it is empty and the `note`
 column says so. Every export leaves one access-log entry.
 """
 
@@ -21,12 +21,19 @@ from accounts.models import Personnel
 from accounts.rfc_crypto import RfcEnvelope, decrypt_rfc
 from core.exceptions import FieldValidationError
 from core.time import local_day_start, server_now
+from lab.independent_qa.selectors import blind_visible_counts
+from lab.independent_qa.services import (
+    NumericPublication,
+    numeric_read_transaction,
+    publish_numeric_access_batch,
+)
 from lab.models import EggCountAttempt
 from organizations.selectors import filter_by_effective_scope
 from ovitraps.models import Bag, OvitrapReading
 from privacy.models import DataTransferAuthorization, ExportLog
 from privacy.permissions import EXPORT_RUN
 from releases.models import Release
+from reviews.effect_receipts import effective_effects
 from uploads.access import UploadActor
 
 EXPORT_MAX_ROWS = 20_000
@@ -41,9 +48,19 @@ _READING_QUADRANT = "ovitrap__sampling_point__block__quadrant_id"
 
 
 @dataclass(frozen=True)
+class ExportRequest:
+    dataset: str
+    date_from: date
+    date_to: date
+    recipient_institution: str = ""
+    include_voided: bool = False
+    purpose: str = ""
+
+
+@dataclass(frozen=True)
 class Dataset:
     columns: tuple[str, ...]
-    rows: Callable[[UploadActor, date, date], list[dict[str, Any]]]
+    rows: Callable[[UploadActor, ExportRequest, set[str] | None], list[dict[str, Any]]]
 
 
 def _bounds(actor: UploadActor, date_from: date, date_to: date) -> tuple[datetime, datetime]:
@@ -56,11 +73,19 @@ def _span(bounds: tuple[datetime, datetime], field: str) -> dict[str, Any]:
     return {f"{field}__gte": bounds[0], f"{field}__lt": bounds[1]}
 
 
-def _releases(actor: UploadActor, date_from: date, date_to: date) -> list[dict[str, Any]]:
+def _selected_rows(rows: QuerySet[Any], identifiers: set[str] | None) -> QuerySet[Any]:
+    return rows if identifiers is None else rows.filter(pk__in=identifiers)
+
+
+def _releases(
+    actor: UploadActor, request: ExportRequest, identifiers: set[str] | None
+) -> list[dict[str, Any]]:
     rows: QuerySet[Any] = Release.objects.filter(
-        organization=actor.organization, **_span(_bounds(actor, date_from, date_to), "device_time")
+        organization=actor.organization,
+        **_span(_bounds(actor, request.date_from, request.date_to), "device_time"),
     )
     rows = filter_by_effective_scope(rows, _membership(actor), EXPORT_RUN)
+    rows = _selected_rows(rows, identifiers)
     return [
         {
             "id": str(r["id"]),
@@ -83,11 +108,16 @@ def _releases(actor: UploadActor, date_from: date, date_to: date) -> list[dict[s
     ]
 
 
-def _readings(actor: UploadActor, date_from: date, date_to: date) -> list[dict[str, Any]]:
+def _readings(
+    actor: UploadActor, request: ExportRequest, identifiers: set[str] | None
+) -> list[dict[str, Any]]:
     rows: QuerySet[Any] = OvitrapReading.objects.filter(
-        organization=actor.organization, **_span(_bounds(actor, date_from, date_to), "created_at")
+        organization=actor.organization,
+        **_span(_bounds(actor, request.date_from, request.date_to), "created_at"),
     )
     rows = filter_by_effective_scope(rows, _membership(actor), EXPORT_RUN)
+    rows = effective_effects(rows, "event", include_voided=request.include_voided)
+    rows = _selected_rows(rows, identifiers)
     return [
         {
             "id": str(r["id"]),
@@ -96,6 +126,7 @@ def _readings(actor: UploadActor, date_from: date, date_to: date) -> list[dict[s
             "finding_code": r["finding_code"],
             "paddle_present": r["paddle_present"],
             "has_eggs": "" if r["has_eggs"] is None else r["has_eggs"],
+            "voided": r["event__voided_at"] is not None,
             "_user": r["created_by_id"],
             "_center": r[_READING_CENTER],
             "_quadrant": r[_READING_QUADRANT],
@@ -107,6 +138,7 @@ def _readings(actor: UploadActor, date_from: date, date_to: date) -> list[dict[s
             "finding_code",
             "paddle_present",
             "has_eggs",
+            "event__voided_at",
             "created_by_id",
             _READING_CENTER,
             _READING_QUADRANT,
@@ -114,15 +146,22 @@ def _readings(actor: UploadActor, date_from: date, date_to: date) -> list[dict[s
     ]
 
 
-def _lab_results(actor: UploadActor, date_from: date, date_to: date) -> list[dict[str, Any]]:
+def _lab_results(
+    actor: UploadActor, request: ExportRequest, identifiers: set[str] | None
+) -> list[dict[str, Any]]:
     bags = filter_by_effective_scope(
         Bag.objects.filter(organization=actor.organization), _membership(actor), EXPORT_RUN
     )
-    rows = EggCountAttempt.objects.filter(
+    rows: QuerySet[Any] = EggCountAttempt.objects.filter(
         organization=actor.organization,
         bag__in=bags,
-        **_span(_bounds(actor, date_from, date_to), "created_at"),
+        **_span(_bounds(actor, request.date_from, request.date_to), "created_at"),
     )
+    rows = blind_visible_counts(actor, rows)
+    rows = effective_effects(rows, "bag__reading__event", include_voided=request.include_voided)
+    if not request.include_voided:
+        rows = rows.filter(void_fact__isnull=True)
+    rows = _selected_rows(rows, identifiers)
     center = f"bag__{Bag.scope_center_lookup}"
     quadrant = f"bag__{Bag.scope_quadrant_lookup}"
     return [
@@ -134,6 +173,8 @@ def _lab_results(actor: UploadActor, date_from: date, date_to: date) -> list[dic
             "egg_count": r["value"],
             "viable_eggs": "" if r["viable_eggs"] is None else r["viable_eggs"],
             "total_examined": "" if r["total_examined"] is None else r["total_examined"],
+            "voided": r["void_fact__pk"] is not None
+            or r["bag__reading__event__voided_at"] is not None,
             "_user": r["created_by_id"],
             "_center": r[center],
             "_quadrant": r[quadrant],
@@ -146,6 +187,8 @@ def _lab_results(actor: UploadActor, date_from: date, date_to: date) -> list[dic
             "value",
             "viable_eggs",
             "total_examined",
+            "void_fact__pk",
+            "bag__reading__event__voided_at",
             "created_by_id",
             center,
             quadrant,
@@ -172,56 +215,87 @@ def _membership(actor: UploadActor) -> Any:  # noqa: ANN401
 
 
 class _RfcResolver:
-    """Decides per (center, quadrant) whether RFC may leave, and decrypts on demand."""
+    """Prime outside locks; release cached values only after current grant/person revalidation."""
 
-    def __init__(self, actor: UploadActor, recipient: str) -> None:
+    def __init__(self, actor: UploadActor, recipient: str, purpose: str) -> None:
         self._actor = actor
         self._recipient = recipient.strip()
-        self._decisions: dict[tuple[Any, Any], bool] = {}
-        self._rfc: dict[Any, str] = {}
+        self._purpose = purpose
+        self._grants: set[tuple[UUID, UUID | None]] = set()
+        self._rfc: dict[UUID, tuple[UUID, str, str]] = {}
+        self._identities: dict[UUID, tuple[UUID, str]] = {}
+
+    def _load_grants(self) -> None:
+        now = server_now()
+        self._grants = (
+            set(
+                DataTransferAuthorization.objects.filter(
+                    organization=self._actor.organization,
+                    recipient_institution=self._recipient,
+                    purpose=self._purpose,
+                    fields=["rfc"],
+                    valid_from__lte=now,
+                    valid_until__gt=now,
+                    revocation__isnull=True,
+                ).values_list("center_id", "quadrant_id")
+            )
+            if self._recipient and self._purpose
+            else set()
+        )
 
     def _authorized(self, center: Any, quadrant: Any) -> bool:  # noqa: ANN401
-        key = (center, quadrant)
-        if key not in self._decisions:
-            now = server_now()
-            grants = DataTransferAuthorization.objects.filter(
-                organization=self._actor.organization,
-                recipient_institution=self._recipient,
-                fields=["rfc"],
-                valid_from__lte=now,
-                valid_until__gt=now,
-                revocation__isnull=True,
-                center_id=center,
-            )
-            self._decisions[key] = bool(self._recipient) and (
-                grants.filter(quadrant__isnull=True).exists()
-                or grants.filter(quadrant_id=quadrant).exists()
-            )
-        return self._decisions[key]
+        return (center, quadrant) in self._grants
 
-    def resolve(self, user_id: UUID | None, center: Any, quadrant: Any) -> tuple[str, str]:  # noqa: ANN401
-        if user_id is None or not self._authorized(center, quadrant):
-            return "", NOTE_RFC_NOT_AUTHORIZED
-        if user_id not in self._rfc:
-            person = Personnel.objects.filter(
-                organization=self._actor.organization, membership__user_id=user_id
-            ).first()
-            self._rfc[user_id] = (
-                decrypt_rfc(
-                    self._actor.organization.pk,
+    def prime(self, rows: list[dict[str, Any]]) -> None:
+        """Batch personnel reads and keep external KMS I/O outside the final SQL boundary."""
+        self._load_grants()
+        users = {
+            row["_user"]
+            for row in rows
+            if row["_user"] is not None and self._authorized(row["_center"], row["_quadrant"])
+        }
+        people = Personnel.objects.filter(
+            organization=self._actor.organization, membership__user_id__in=users
+        ).select_related("membership")
+        for person in people:
+            if person.rfc_ciphertext:
+                self._rfc[person.membership.user_id] = (
                     person.pk,
-                    RfcEnvelope(
-                        ciphertext=bytes(person.rfc_ciphertext),
-                        nonce=bytes(person.rfc_nonce),
-                        wrapped_key=bytes(person.rfc_wrapped_key),
-                        key_version=person.rfc_key_version,
-                        fingerprint=person.rfc_fingerprint,
+                    person.rfc_fingerprint,
+                    decrypt_rfc(
+                        self._actor.organization.pk,
+                        person.pk,
+                        RfcEnvelope(
+                            ciphertext=bytes(person.rfc_ciphertext),
+                            nonce=bytes(person.rfc_nonce),
+                            wrapped_key=bytes(person.rfc_wrapped_key),
+                            key_version=person.rfc_key_version,
+                            fingerprint=person.rfc_fingerprint,
+                        ),
                     ),
                 )
-                if person is not None and person.rfc_ciphertext
-                else ""
-            )
-        return self._rfc[user_id], ""
+
+    def recheck(self) -> None:
+        """Called under the actor/Organization boundary; never performs external I/O."""
+        self._load_grants()
+        self._identities = {
+            user: (person, fingerprint)
+            for user, person, fingerprint in Personnel.objects.filter(
+                organization=self._actor.organization, membership__user_id__in=self._rfc
+            ).values_list("membership__user_id", "pk", "rfc_fingerprint")
+        }
+
+    def resolve(self, user_id: UUID | None, center: Any, quadrant: Any) -> tuple[str, str]:  # noqa: ANN401
+        if user_id is None:
+            return "", NOTE_RFC_NOT_AUTHORIZED
+        cached = self._rfc.get(user_id)
+        if (
+            cached is None
+            or not self._authorized(center, quadrant)
+            or self._identities.get(user_id) != cached[:2]
+        ):
+            return "", NOTE_RFC_NOT_AUTHORIZED
+        return cached[2], ""
 
 
 def _safe(value: object) -> object:
@@ -231,27 +305,47 @@ def _safe(value: object) -> object:
     return value
 
 
-@dataclass(frozen=True)
-class ExportRequest:
-    dataset: str
-    date_from: date
-    date_to: date
-    recipient_institution: str = ""
-
-
 def build_export(
     actor: UploadActor, request: ExportRequest
 ) -> tuple[tuple[str, ...], list[list[object]]]:
     spec = DATASETS[request.dataset]
-    raw = spec.rows(actor, request.date_from, request.date_to)
+    raw = spec.rows(actor, request, None)
     if len(raw) > EXPORT_MAX_ROWS:
         raise FieldValidationError("date_to", "too_many_rows", {"max_rows": EXPORT_MAX_ROWS})
-    resolver = _RfcResolver(actor, request.recipient_institution)
-    header = (*spec.columns, RFC_COLUMN, "note")
+    resolver = _RfcResolver(actor, request.recipient_institution, request.purpose)
+    resolver.prime(raw)
+    identifiers = {row["id"] for row in raw}
+    columns = (
+        (*spec.columns, "voided")
+        if request.include_voided and request.dataset != "releases"
+        else spec.columns
+    )
+    with numeric_read_transaction(actor):
+        raw = spec.rows(actor, request, identifiers)
+        resolver.recheck()
+        table = _export_table(columns, raw, resolver)
+        if request.dataset == "lab_results":
+            counts = list(
+                EggCountAttempt.objects.filter(
+                    organization=actor.organization, pk__in=[row["id"] for row in raw]
+                )
+            )
+            publish_numeric_access_batch(actor, counts, NumericPublication(EXPORT_RUN, "result"))
+        _record_export(actor, request, table)
+    return (*columns, RFC_COLUMN, "note"), table
+
+
+def _export_table(
+    columns: tuple[str, ...], raw: list[dict[str, Any]], resolver: _RfcResolver
+) -> list[list[object]]:
     table: list[list[object]] = []
     for row in raw:
         rfc, note = resolver.resolve(row["_user"], row["_center"], row["_quadrant"])
-        table.append([_safe(row[c]) for c in spec.columns] + [_safe(rfc), note])
+        table.append([_safe(row[c]) for c in columns] + [_safe(rfc), note])
+    return table
+
+
+def _record_export(actor: UploadActor, request: ExportRequest, table: list[list[object]]) -> None:
     ExportLog.objects.create(
         organization=actor.organization,
         created_by=actor.user,
@@ -260,9 +354,8 @@ def build_export(
         date_to=request.date_to,
         recipient_institution=request.recipient_institution.strip(),
         row_count=len(table),
-        rfc_rows_released=sum(1 for row in table if row[-1] == ""),
+        rfc_rows_released=sum(1 for row in table if row[-2] != ""),
     )
-    return header, table
 
 
 def to_csv(header: Iterable[str], table: list[list[object]]) -> bytes:

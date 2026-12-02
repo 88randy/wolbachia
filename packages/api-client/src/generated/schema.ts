@@ -2980,6 +2980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/institution/{indicator}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["institution_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory-intents/": {
         parameters: {
             query?: never;
@@ -11575,6 +11591,7 @@ export interface components {
             readonly evidence_ids: string[];
             readonly reviewer_name?: string | null;
         };
+        InstitutionAggregate: components["schemas"]["PortalIndicators"] | components["schemas"]["PortalReleases"] | components["schemas"]["PortalCoverage"];
         Intervention: {
             /** Format: uuid */
             readonly id: string;
@@ -15830,6 +15847,55 @@ export interface components {
         PointWrite: {
             point: components["schemas"]["SamplingPoint"];
             spacing_warnings: components["schemas"]["SpacingWarning"][];
+        };
+        PortalArea: {
+            area_code: string;
+            geometry: unknown;
+            releases: number | null;
+            suppressed: boolean;
+        };
+        PortalCoverage: {
+            /** Format: date-time */
+            cutoff: string | null;
+            areas: components["schemas"]["PortalArea"][];
+            suppression_policy_version: string;
+        };
+        PortalHome: {
+            organization: components["schemas"]["PortalOrganization"];
+            enabled_indicators: string[];
+            indicators: components["schemas"]["PortalIndicators"];
+            suppression_policy_version: string;
+        };
+        PortalIndicators: {
+            /** Format: date-time */
+            cutoff: string | null;
+            values: {
+                [key: string]: number | null;
+            };
+            suppressed: {
+                [key: string]: boolean;
+            };
+            suppression_policy_version: string;
+        };
+        PortalOrganization: {
+            name: string;
+            slug: string;
+            logo_url: string | null;
+        };
+        PortalReleaseRow: {
+            /** Format: date */
+            week_start: string;
+            area_code: string;
+            releases: number | null;
+            quantity: number | null;
+            suppressed: boolean;
+        };
+        PortalReleases: {
+            /** Format: date-time */
+            cutoff: string | null;
+            unit: string;
+            rows: components["schemas"]["PortalReleaseRow"][];
+            suppression_policy_version: string;
         };
         PortalSettings: {
             enabled?: boolean;
@@ -23939,6 +24005,9 @@ export interface operations {
                  *     * `xlsx` - xlsx
                  */
                 file_format?: "csv" | "xlsx";
+                include_voided?: boolean;
+                /** @description * `uieb_shipment` - uieb_shipment */
+                purpose?: "uieb_shipment" | "";
                 recipient_institution?: string;
             };
             header?: {
@@ -25406,6 +25475,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedIncidentContextOptionList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    institution_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                indicator: "coverage" | "egg_positivity" | "quadrants_covered" | "readings_total" | "releases_by_week" | "releases_total";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstitutionAggregate"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30338,9 +30437,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PortalHome"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30370,9 +30467,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PortalCoverage"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30432,9 +30527,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PortalReleases"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

@@ -113,13 +113,15 @@ receive service_clear through existing once-only seed bookkeeping; revoked grant
 are never restored. Web uses existing session+CSRF; field sync remains pinned
 bearer only.
 
-[ASSUMPTION] Center scope and default-deny apply to the admin REST API. Field
-capture uses the pipeline's field_event.sync permission: shift.open establishes
-courier ownership and fuel.load requires that courier's open shift on the named
-motorcycle, without motorcycle.manage. A courier restricted to center A can still
-open a center B motorcycle and capture fuel for that shift (pre-existing #68
-behavior). Scoping field capture requires a follow-up issue; shift.open/close
-semantics are unchanged here.
+Field capture checks the motorcycle's current center through the same paired
+`field_event.sync` grant as `shift.open`, `shift.close` and
+`shift.motorcycle_change`. `fuel.load` rechecks before and after acquiring the
+motorcycle lock, in addition to the courier's own matching shift/use at capture
+time. A removed center grant rejects capture as `motorcycle_unknown`, without
+writing fuel or disclosing existence. An unassigned motorcycle needs an explicit
+all-centers grant; unrelated action grants cannot widen it. Review acceptance
+uses the retained historical scope, rather than the courier's current grant.
+No `motorcycle.manage` permission is required for field capture.
 
 ## History and due metrics
 
