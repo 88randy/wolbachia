@@ -39,6 +39,7 @@ export function createDay(db: SqlExecutor, bundle: DayBundleService): DayService
     work: new OutboxWorkOverlay(db),
     navigation: new NavigationService({ kv, launcher: androidNavigation, now: () => new Date() }),
     location: new ShiftLocationSource(sharedAndroidLocation, () => hasOpenShift(db)),
+    locateSource: sharedAndroidLocation,
     maps: { prepare: () => Promise.resolve(UNAVAILABLE_MAP) },
     inspect: inspectMapFile,
     hasOpenShift: () => hasOpenShift(db),

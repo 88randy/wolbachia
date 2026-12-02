@@ -69,14 +69,27 @@ void test("the persistent sheet keeps map space touchable and places floating co
   const movingFrame = nodes.find(({ type }) => type === "AnimatedView");
   assert.ok(movingFrame);
   assert.equal(movingFrame.props.pointerEvents, "box-none");
-  assert.ok(Number(flattenStyle(movingFrame.props.style).height) < 640);
+  // The frame wraps its controls; the surface below them carries the detent height.
+  assert.equal(flattenStyle(movingFrame.props.style).height, undefined);
+  const surface = nodes.find(
+    ({ props }) => Number(flattenStyle(props.style).height) === mapSheetHeights(640, 1.3).full,
+  );
+  assert.ok(surface && surface !== movingFrame);
   const body = nodes.find(({ type }) => type === "ScrollView");
   assert.ok(body);
   assert.ok(Number(flattenStyle(body.props.style).height) > 0);
   assert.ok(Number(flattenStyle(body.props.style).height) + 48 <= mapSheetHeights(640, 1.3).half);
   const controls = nodes.find(({ props }) => props.children === "locate and legend");
   assert.ok(controls);
-  assert.equal(flattenStyle(controls.props.style).bottom, "100%");
+  // #436: drawn outside its parent's bounds (absolute, bottom 100%), a control's touch also
+  // reached the native map below on Android; the delayed map tap closed the legend it opened.
+  const placement = flattenStyle(controls.props.style);
+  assert.notEqual(placement.position, "absolute");
+  assert.equal(placement.bottom, undefined);
+  assert.equal(controls.props.pointerEvents, "box-none");
+  // Depth-first: the controls sit inside the moving frame, in flow above the surface.
+  assert.ok(nodes.indexOf(movingFrame) < nodes.indexOf(controls));
+  assert.ok(nodes.indexOf(controls) < nodes.indexOf(surface));
   assert.ok(!nodes.some(({ type }) => type === "Modal"));
 });
 
