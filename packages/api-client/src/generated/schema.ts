@@ -6503,6 +6503,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/release-devices/bulk/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["release_devices_bulk_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/release-points/": {
         parameters: {
             query?: never;
@@ -16732,7 +16758,9 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
-            point_id: string;
+            release_point_id: string;
+            release_point_code: string;
+            location: number[];
             /** Format: uuid */
             permit_id: string;
             /** Format: uuid */
@@ -16781,6 +16809,16 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly created_by_name?: string | null;
+        };
+        ReleaseDeviceBulk: {
+            devices: components["schemas"]["ReleaseDevice"][];
+        };
+        ReleaseDeviceBulkWriteRequest: {
+            /** Format: uuid */
+            quadrant: string;
+            /** Format: uuid */
+            source_lot: string;
+            codes: string[];
         };
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
@@ -16903,6 +16941,8 @@ export interface components {
             /** Format: uuid */
             task_id: string;
             /** Format: uuid */
+            release_point_id: string;
+            /** Format: uuid */
             permit_version_id: string;
             /** Format: date */
             due_date: string;
@@ -16917,7 +16957,7 @@ export interface components {
         };
         ReleaseScheduleWriteRequest: {
             /** Format: uuid */
-            point_id: string;
+            release_point_id: string;
             /** Format: uuid */
             courier_id: string;
             /** Format: date */
@@ -31565,6 +31605,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleaseDeviceStatus"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    release_devices_bulk_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseDeviceBulkWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDeviceBulk"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

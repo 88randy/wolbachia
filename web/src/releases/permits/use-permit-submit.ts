@@ -10,7 +10,10 @@ type Send = (guard: SessionGuard) => Promise<{ response: Response; error?: unkno
  * One explicit submit at a time. A failed or conflicting write keeps the draft and says why; a
  * duplicate code is reported apart so the form can mark that field. Nothing is replayed.
  */
-export function usePermitSubmit(onSaved: () => void, conflictKey: MessageKey) {
+export function usePermitSubmit(
+  onSaved: () => void,
+  conflictKey: MessageKey | ((reason: string) => MessageKey),
+) {
   const write = usePermitWrite();
   const busy = useRef(false);
   const [isBusy, setBusy] = useState(false);
@@ -23,7 +26,8 @@ export function usePermitSubmit(onSaved: () => void, conflictKey: MessageKey) {
     if (outcome.kind === "saved") onSaved();
     else if (outcome.kind === "duplicate") setDuplicate(true);
     else if (outcome.kind === "failed") setFailure(outcome.key);
-    else if (outcome.kind === "conflict") setFailure(conflictKey);
+    else if (outcome.kind === "conflict")
+      setFailure(typeof conflictKey === "function" ? conflictKey(outcome.reason) : conflictKey);
   };
 
   const run = (send: Send) => {

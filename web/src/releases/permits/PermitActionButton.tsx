@@ -3,17 +3,27 @@ import type { MessageKey } from "@wolbachia/i18n";
 import { can } from "../../session/can";
 import { useMe } from "../../session/use-me";
 import { Button } from "../../ui/Button";
-import { PERMIT_MANAGE, PERMIT_SUSPEND } from "./permissions";
+import { PERMIT_MANAGE, PERMIT_SUSPEND, SCHEDULE_MANAGE } from "./permissions";
 import type { OpenAction } from "./PermitActionDialogs";
 
 type Action = NonNullable<OpenAction>;
 
 const ACTIONS: Record<
   Action,
-  { permission: string; label: MessageKey; variant: "primary" | "secondary" }
+  { permissions: readonly string[]; label: MessageKey; variant: "primary" | "secondary" }
 > = {
-  version: { permission: PERMIT_MANAGE, label: "permits.detail.newVersion", variant: "secondary" },
-  suspend: { permission: PERMIT_SUSPEND, label: "permits.suspend.action", variant: "primary" },
+  version: {
+    permissions: [PERMIT_MANAGE],
+    label: "permits.detail.newVersion",
+    variant: "secondary",
+  },
+  suspend: { permissions: [PERMIT_SUSPEND], label: "permits.suspend.action", variant: "primary" },
+  // The backend needs both codes on the permit pair to plan a release.
+  plan: {
+    permissions: [PERMIT_MANAGE, SCHEDULE_MANAGE],
+    label: "releases.plan.action",
+    variant: "secondary",
+  },
 };
 
 interface Props {
@@ -27,7 +37,8 @@ interface Props {
 export function PermitActionButton({ action, blockedBy, onOpen }: Props) {
   const { t } = useTranslation();
   const spec = ACTIONS[action];
-  if (!can(useMe(), spec.permission)) return null;
+  const me = useMe();
+  if (!spec.permissions.every((permission) => can(me, permission))) return null;
   return (
     <Button
       variant={spec.variant}
