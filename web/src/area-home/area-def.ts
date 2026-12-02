@@ -31,8 +31,18 @@ export interface StageDef {
   unavailableKey?: MessageKey;
   /** One quiet line under the number: "<label>: <n>". */
   sub?: { labelKey: MessageKey; value: ValueRead };
-  /** The exception where it happens; shown only when its figure is above zero. */
-  badge?: { tone: Tone; labelKey: MessageKey; link?: Target; value: ValueRead };
+  /**
+   * The exception where it happens; shown only when its figure is above zero. The pill reads
+   * "<n> <short>" ("2 rechazados") so it never looks like it contradicts the stage number; the
+   * full label is its tooltip.
+   */
+  badge?: {
+    tone: Tone;
+    labelKey: MessageKey;
+    shortKey: MessageKey;
+    link?: Target;
+    value: ValueRead;
+  };
 }
 
 /** One pending row: a human code, its date and the record (or filtered list) it opens. */

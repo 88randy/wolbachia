@@ -36,6 +36,7 @@ export const figures = {
   "figures.basis.received": "Según la fecha de recepción del incidente.",
   "figures.basis.shiftOpened": "Según la fecha de apertura de la jornada.",
   "figures.w55.list": "Indicadores operativos",
+  "figures.w55.unavailable": "Todavía sin dato",
   "figures.w56.controls": "Qué se compara",
   "figures.w56.metric": "Indicador",
   "figures.w56.denominator": "Denominador",

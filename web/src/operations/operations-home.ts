@@ -45,6 +45,7 @@ export const OPERATIONS_HOME: AreaDef = {
       badge: {
         tone: "critical",
         labelKey: "hub.opsHome.rejected",
+        shortKey: "hub.opsHome.badgeRejected",
         link: { to: "/operations/reviews", search: { kind: "rejected" } },
         value: total("reviews-rejected", ({ client, signal }) =>
           client

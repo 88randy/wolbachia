@@ -1,0 +1,202 @@
+{
+  "/api/v1/portal/demo/": {
+    "organization": {
+      "name": "Organización demo (sintética)",
+      "slug": "demo",
+      "logo_url": null
+    },
+    "enabled_indicators": ["releases_total", "quadrants_covered", "releases_by_week", "coverage"],
+    "indicators": {
+      "cutoff": "2026-12-02T12:00:00Z",
+      "values": {
+        "releases_total": 321,
+        "quadrants_covered": 6
+      },
+      "suppressed": {}
+    }
+  },
+  "/api/v1/portal/demo/releases-by-week/": {
+    "cutoff": "2026-12-02T12:00:00Z",
+    "rows": [
+      {
+        "week_start": "2026-09-14",
+        "releases": 12,
+        "quantity": 18000,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-09-21",
+        "releases": 18,
+        "quantity": 27000,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-09-28",
+        "releases": null,
+        "quantity": null,
+        "suppressed": true
+      },
+      {
+        "week_start": "2026-10-05",
+        "releases": 22,
+        "quantity": 33000,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-10-12",
+        "releases": 27,
+        "quantity": 40500,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-10-19",
+        "releases": 31,
+        "quantity": 46500,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-10-26",
+        "releases": 25,
+        "quantity": 37500,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-11-02",
+        "releases": 0,
+        "quantity": 0,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-11-09",
+        "releases": 34,
+        "quantity": 51000,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-11-16",
+        "releases": 40,
+        "quantity": 60000,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-11-23",
+        "releases": 38,
+        "quantity": 57000,
+        "suppressed": false
+      },
+      {
+        "week_start": "2026-11-30",
+        "releases": 29,
+        "quantity": 43500,
+        "suppressed": false
+      }
+    ]
+  },
+  "/api/v1/portal/demo/coverage/": {
+    "cutoff": "2026-12-02T12:00:00Z",
+    "areas": [
+      {
+        "area_code": "Q-01",
+        "releases": 42,
+        "suppressed": false,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-89.62, 20.97],
+              [-89.611, 20.97],
+              [-89.611, 20.979],
+              [-89.62, 20.979],
+              [-89.62, 20.97]
+            ]
+          ]
+        }
+      },
+      {
+        "area_code": "Q-02",
+        "releases": 18,
+        "suppressed": false,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-89.61, 20.97],
+              [-89.601, 20.97],
+              [-89.601, 20.979],
+              [-89.61, 20.979],
+              [-89.61, 20.97]
+            ]
+          ]
+        }
+      },
+      {
+        "area_code": "Q-03",
+        "releases": null,
+        "suppressed": true,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-89.60000000000001, 20.97],
+              [-89.59100000000001, 20.97],
+              [-89.59100000000001, 20.979],
+              [-89.60000000000001, 20.979],
+              [-89.60000000000001, 20.97]
+            ]
+          ]
+        }
+      },
+      {
+        "area_code": "Q-04",
+        "releases": 0,
+        "suppressed": false,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-89.59, 20.97],
+              [-89.581, 20.97],
+              [-89.581, 20.979],
+              [-89.59, 20.979],
+              [-89.59, 20.97]
+            ]
+          ]
+        }
+      },
+      {
+        "area_code": "Q-05",
+        "releases": 7,
+        "suppressed": false,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-89.58, 20.97],
+              [-89.571, 20.97],
+              [-89.571, 20.979],
+              [-89.58, 20.979],
+              [-89.58, 20.97]
+            ]
+          ]
+        }
+      },
+      {
+        "area_code": "Q-06",
+        "releases": 30,
+        "suppressed": false,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-89.57000000000001, 20.97],
+              [-89.561, 20.97],
+              [-89.561, 20.979],
+              [-89.57000000000001, 20.979],
+              [-89.57000000000001, 20.97]
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

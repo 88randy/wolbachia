@@ -2,7 +2,8 @@
 
 `/dashboards/prevalence` consumes the generated `PrevalenceDashboard` from
 `/api/v1/dashboards/prevalence/`. The previous `/dashboards/wolbachia-prevalence`
-address remains compatible. Both it and `/samples` require
+address remains compatible. Both it and `/dashboards/prevalence/samples` (#453; the old
+`/samples` address redirects there with its query string, `replace`) require
 `analytics.wolbachia.read` and `sample.read`; the dashboard home hides the entry
 without either permission. The backend rechecks actual paired area grants.
 
@@ -12,7 +13,7 @@ week label, numerator, denominator, n, Wilson interval, exclusions, partial stat
 cutoff and informational internal target. The browser only formats them.
 Null value/bounds render `—` with a reason; a measured negative remains zero.
 Unconfigured biological bands stay neutral. Missing periods interrupt the line.
-The chart and the permanently available keyboard table use the same server rows.
+The chart and its keyboard table (kit `ChartDataTable`, open by default) use the same server rows.
 
 The API `epi_week` label (`YYYY-Www`) is split and formatted with `analytics.epiWeek`
 (chart axis) and `analytics.epiWeekLong` (table); the week is never derived from dates.
@@ -20,9 +21,9 @@ The 80 % target and unavailable (`—`) values are plain text, not links. A `rea
 mapped by its code (`zero_denominator`); an unknown code gets a generic explanation.
 
 Every figure uses its `link_filters` (or `numerator_link_filters`). Exclusion
-links use the documented exclusion facet on those exact filters. `/samples`
+links use the documented exclusion facet on those exact filters. The samples list
 reuses W40 columns/detail and the shared DataTable. Paging, ordering, date/area
-and cohort remain server-owned. `/samples` requires `date_from` and `date_to` (the API caps the range at 366 days): the
+and cohort remain server-owned. The samples list requires `date_from` and `date_to` (the API caps the range at 366 days): the
 period filters and the hidden `dashboard` marker are `locked` table filters (editable,
 never removable or cleared; no chip for `dashboard`). Without a period nothing is queried
 and a "choose a period" state shows; `range_too_long` renders its own message.

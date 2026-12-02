@@ -1,7 +1,9 @@
 # Dashboards
 
 W54 uses the complete prevalence slice from #420; see
-[prevalence](prevalence/README.md) for `/dashboards/prevalence`, `/samples` and tests.
+[prevalence](prevalence/README.md) for `/dashboards/prevalence`, `/dashboards/prevalence/samples` and tests.
+Every screen here uses the kit dashboard template (#453, `docs/ui-kit/README.md` §3):
+`DashboardPage` + one filter toolbar row + `FigureRow` + `ChartSection` with its `ChartDataTable`.
 W55 (`/dashboards/operations`) and W56 (`/dashboards/comparison`) consume the uniform figure
 contract of `/api/v1/dashboards/operations/` and `/dashboards/compare/`; see
 [figures](figures/README.md). Closes #169.
@@ -23,7 +25,8 @@ weeks are marked partial. Historical cohorts follow the source's retained epi
 week, so changing the organization's convention or time zone cannot disconnect
 a figure from its reading or bag.
 
-The chart and its keyboard table share the same paged block rows. Totals link to
+The Recharts bar chart (eggs per counted paddle) and its keyboard table share the same
+paged block rows; the drill-down links live in the table (`?view=table` opens it). Totals link to
 that block breakdown; using the raw lab count list would lose reading-exclusion
 semantics. A block figure opens
 `/dashboards/entomology/blocks/<human-code>?week=`. The block code resolves
@@ -56,7 +59,7 @@ absent from these ovitrap readings; the lab IPO formula is still pending.
 
 ## Verification
 
-- `W53Page.test.tsx`: weekly filter/history, linked figures, keyboard table,
+- `W53Page.test.tsx`: weekly filter/history, linked figures, keyboard table, chart = table,
   missing thresholds/permissions, empty/partial week and zero denominator.
 - `drilldown-query.test.ts`: server point/week/bag filters and no implicit shell
   center substitution.

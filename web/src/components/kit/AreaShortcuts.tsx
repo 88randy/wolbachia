@@ -4,12 +4,12 @@ import type { AreaShortcut } from "./ShortcutList";
 
 export type { AreaShortcut };
 
-/** A compact list of the area's other screens, for the side column of an area home. */
+/** The area's other screens as a compact two-column link grid under the inbox. */
 export function AreaShortcuts({ title, items }: { title: string; items: readonly AreaShortcut[] }) {
   if (items.length === 0) return null;
   return (
     <Section title={title} inset="flush">
-      <ShortcutList items={items} />
+      <ShortcutList items={items} columns={2} />
     </Section>
   );
 }

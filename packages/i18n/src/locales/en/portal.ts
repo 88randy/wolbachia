@@ -5,7 +5,6 @@ export const portal: Record<keyof typeof esPortal, string> = {
   "portal.nav.home": "Home",
   "portal.nav.trends": "Trends",
   "portal.nav.map": "Map",
-  "portal.nav.summary": "Summary",
   "portal.footer.privacy":
     "This portal only shows totals. It never shows data about people or exact locations.",
   "portal.footer.source": "Data from {organization}.",
@@ -28,8 +27,6 @@ export const portal: Record<keyof typeof esPortal, string> = {
   "portal.trends.lead": "Each bar adds up the releases of one week across the city.",
   "portal.trends.chartLabel": "Chart of releases per week",
   "portal.trends.tableTitle": "Chart data",
-  "portal.trends.showTable": "Show table",
-  "portal.trends.hideTable": "Hide table",
   "portal.trends.week": "Week of",
   "portal.trends.releases": "Releases",
   "portal.trends.quantity": "Mosquitoes released",

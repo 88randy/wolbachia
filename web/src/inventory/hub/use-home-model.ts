@@ -22,7 +22,7 @@ function warehouseStage(data: InventoryHomeData, t: Translate): Stage {
       holds > 0
         ? {
             tone: "critical",
-            count: holds,
+            count: `${String(holds)} ${t("hub.invHome.badgeHolds")}`,
             label: t("hub.invHome.conditionHolds", { count: holds }),
             link: { to: "/inventory/lots", search: { blocked_by: "condition_breach" } },
           }
@@ -43,7 +43,7 @@ function transitStage(data: InventoryHomeData, t: Translate): Stage {
       open > 0
         ? {
             tone: "warning",
-            count: open,
+            count: `${String(open)} ${t("hub.invHome.badgeDiscrepancies")}`,
             label: t("hub.invHome.openDiscrepancies", { count: open }),
             link: { to: "/inventory/discrepancies", search: { status: "open" } },
           }

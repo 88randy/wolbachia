@@ -55,7 +55,8 @@ test("R8: four links reach B-4471 and its laboratory count without a field count
 }) => {
   const origin = `${DASHBOARD_PATH}&center=${CENTER_ID}&quadrant=${QUADRANT_ID}&page=2&view=table`;
   await openDashboard(page, { path: origin });
-  await page.getByRole("link", { name: new RegExp(`${BLOCK_CODE}.*${String(LAB_COUNT)}`) }).click();
+  // The block links live in the chart's table (open through `view=table`), not on the bars.
+  await page.getByRole("table").getByRole("link", { name: BLOCK_CODE, exact: true }).click();
   const point = page.getByRole("link", { name: POINT_CODE, exact: true });
   await expect(point).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText(/field count|conteo de campo/i);
@@ -113,8 +114,9 @@ for (const theme of THEMES) {
       const metric = table
         .getByRole("row")
         .filter({ hasText: BLOCK_CODE })
+        // The block code is the row header (`th`), so data cells start one column later.
         .getByRole("cell")
-        .nth(averageColumn)
+        .nth(averageColumn - 1)
         .getByRole("link", { name: String(LAB_COUNT), exact: true });
       await metric.focus();
       await expect(metric).toBeFocused();

@@ -34,6 +34,7 @@ export const figures: Record<keyof typeof esFigures, string> = {
   "figures.basis.received": "By the date the incident was received.",
   "figures.basis.shiftOpened": "By the date the shift was opened.",
   "figures.w55.list": "Operations indicators",
+  "figures.w55.unavailable": "Not available yet",
   "figures.w56.controls": "What is compared",
   "figures.w56.metric": "Indicator",
   "figures.w56.denominator": "Denominator",
