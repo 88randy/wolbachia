@@ -6,7 +6,7 @@ receives them, and the constant-query work summary.
 """
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -345,6 +345,25 @@ def test_device_not_uploading_is_idempotent_per_window_and_skips_revoked_or_diss
     # A day later the stale phone is in its next window and the 2 h one has crossed the threshold.
     assert notify_silent_devices(now + timedelta(hours=24)) == 2
     assert notices(watcher, "device.not_uploading").count() == 3
+
+
+def test_device_not_uploading_ignores_dissociated_legacy_session(org_a, make_member):
+    watcher_user, watcher = make_member(org_a, ("device.read", "notification.read"))
+    grant_fleet_scope((watcher_user, watcher))
+    now = datetime(2026, 2, 5, 18, tzinfo=UTC)
+    device = silent_device(org_a, now - timedelta(hours=30), live=False)
+    DeviceSessionFactory(
+        organization=org_a,
+        device=device,
+        user=None,
+        end_basis="legacy_empty",
+        end_reason="unknown",
+        retention_anchor=now - timedelta(days=500),
+        dissociated_at=now - timedelta(days=1),
+    )
+
+    assert notify_silent_devices(now) == 0
+    assert not notices(watcher, "device.not_uploading").exists()
 
 
 def closed_work(courier, count):

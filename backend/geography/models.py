@@ -154,7 +154,10 @@ class ReleasePoint(ImmutableMixin, OrgScopedModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["organization", "code"], name="geography_release_point_org_code"
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "id"], name="geography_releasepoint_org_id_uniq"
+            ),
         ]
 
     @property
@@ -172,7 +175,11 @@ class ReleasePointVersion(ImmutableMixin, OrgScopedModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["point", "version"], name="geography_release_point_version"
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "point", "id"],
+                name="geography_releaseversion_org_point_id_uniq",
+            ),
         ]
 
 

@@ -4,7 +4,10 @@ Only the trigger function body changes (`CREATE OR REPLACE`, no table lock, no r
 Either place must belong to the same organization and to the permit's quadrant.
 """
 
+from django.apps.registry import Apps
 from django.db import migrations
+from django.db.backends.base.schema import BaseDatabaseSchemaEditor
+from django.db.migrations.exceptions import IrreversibleError
 
 PREFIX = """
 CREATE OR REPLACE FUNCTION releases_releaseschedule_validate() RETURNS trigger AS $$
@@ -46,6 +49,14 @@ OLD_CHECK = """EXISTS (
           AND p.quadrant_id=block.quadrant_id)"""
 
 
+def protect_reverse(apps: Apps, schema_editor: BaseDatabaseSchemaEditor) -> None:
+    tasks = apps.get_model("scheduling", "ScheduledTask").objects.using(
+        schema_editor.connection.alias
+    )
+    if tasks.filter(point__isnull=True).exists():
+        raise IrreversibleError("Retain release tasks planned on release points.")
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("geography", "0006_org_id_unique_targets"),
@@ -55,4 +66,6 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.RunSQL(PREFIX + NEW_CHECK + SUFFIX, PREFIX + OLD_CHECK + SUFFIX),
+        # This dependency reverses before scheduling can protect its retained release tasks.
+        migrations.RunPython(migrations.RunPython.noop, protect_reverse),
     ]

@@ -4,6 +4,20 @@ B-11 (#108): scoped, versioned quadrants, blocks and sampling points. Read
 ../README.md, ../organizations/README.md (scope, Center and lock order) and
 ../../docs/api-conventions.md first. No web, fleet or deployment work. Courier projection effects from #196 are described below.
 
+## Release-point version integrity (#441)
+
+Composite foreign keys keep each `ReleasePointVersion` in its point's organization
+and each `ScheduledTask` pinned to that exact release point and version. The
+`ReleaseSchedule` binding uses the task's pin, so the assignments bundle cannot
+publish a version belonging to another organization or point.
+
+Migration 0007 builds unique FK targets concurrently, adds foreign keys `NOT VALID`
+and validates them in separate statements without rewriting historical rows.
+Metadata changes and their reverse use a two-second lock timeout. A downgrade
+refuses existing release-point tasks before removing guards or migration records;
+pause scheduling writers before downgrading. Regression cases live in
+`tests/test_release_points_441.py`.
+
 ## Version-history tables (#224)
 
 Authorized quadrant/block histories filter revision, author and effective-time

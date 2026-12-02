@@ -80,6 +80,54 @@ def test_operations_figures_use_exact_task_list_and_unknown_coverage(
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("area", ["center", "quadrant"])
+def test_operations_area_filters_include_release_point_tasks(
+    api_client, org_a, make_member, monkeypatch, area
+):
+    from geography.models import ReleasePoint, ReleasePointVersion
+    from scheduling.models import ScheduledTask
+
+    monkeypatch.setattr("django.utils.timezone.now", lambda: NOW)
+    api_client.force_authenticate(member_with(make_member, org_a, (READ, "schedule.read")))
+    places = []
+    for code in ("RELEASE-A", "RELEASE-B"):
+        center = make_center(org_a, code)
+        quadrant, _point = make_point(org_a, center, f"{code}-P")
+        release_point = ReleasePoint.objects.create(
+            organization=org_a, quadrant=quadrant, code=f"{code}-RP"
+        )
+        version = ReleasePointVersion.objects.create(
+            organization=org_a,
+            point=release_point,
+            location=[-99.0, 19.0],
+            version=1,
+            effective_from=NOW - timedelta(days=2),
+        )
+        task = ScheduledTask.objects.create(
+            organization=org_a,
+            release_point=release_point,
+            release_point_version=version,
+            due_date=date(2026, 2, 4),
+            action="release",
+        )
+        places.append((center, quadrant, task))
+    assert api_client.get(URL, WINDOW).json()["figures"]["tasks_planned"]["numerator"] == 2
+    center, quadrant, task = places[0]
+
+    response = api_client.get(
+        URL, {**WINDOW, area: str(center.pk if area == "center" else quadrant.pk)}
+    )
+
+    assert response.status_code == 200, response.content
+    figure = response.json()["figures"]["tasks_planned"]
+    assert figure["numerator"] == 1
+    source = api_client.get(figure["source_endpoint"], figure["link_filters"])
+    assert source.status_code == 200, source.content
+    assert source.json()["count"] == 1
+    assert [row["id"] for row in source.json()["dashboard_sources"]] == [str(task.pk)]
+
+
+@pytest.mark.django_db
 def test_source_read_permission_is_independent_and_foreign_filters_are_hidden(
     api_client, org_a, org_b, make_member
 ):

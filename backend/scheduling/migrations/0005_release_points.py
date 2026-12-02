@@ -42,13 +42,13 @@ DO $$ BEGIN
 END $$;
 """
 
-VALIDATE_SQL = [
+VALIDATE_SQL = (
     f"ALTER TABLE {TABLE} VALIDATE CONSTRAINT scheduling_task_place;",
     f"ALTER TABLE {TABLE} VALIDATE CONSTRAINT scheduling_task_release_point_fk;",
     f"ALTER TABLE {TABLE} VALIDATE CONSTRAINT scheduling_task_release_version_fk;",
-]
+)
 
-INDEX_SQL = [
+INDEX_SQL = (
     "CREATE INDEX CONCURRENTLY IF NOT EXISTS scheduling_task_release_point_idx"
     f" ON {TABLE} (release_point_id);",
     "CREATE INDEX CONCURRENTLY IF NOT EXISTS scheduling_task_release_version_idx"
@@ -56,7 +56,7 @@ INDEX_SQL = [
     "CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS scheduling_task_release_identity"
     f" ON {TABLE} (organization_id, release_point_id, due_date)"
     " WHERE release_point_id IS NOT NULL;",
-]
+)
 
 REVERSE_SQL = f"""
 DO $$ BEGIN
@@ -72,7 +72,10 @@ END $$;
 
 
 def protect_reverse(apps: Apps, schema_editor: BaseDatabaseSchemaEditor) -> None:
-    if apps.get_model("scheduling", "ScheduledTask").objects.filter(point__isnull=True).exists():
+    tasks = apps.get_model("scheduling", "ScheduledTask").objects.using(
+        schema_editor.connection.alias
+    )
+    if tasks.filter(point__isnull=True).exists():
         raise IrreversibleError("Retain release tasks planned on release points.")
 
 
@@ -87,7 +90,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(migrations.RunPython.noop, protect_reverse),
         migrations.SeparateDatabaseAndState(
             database_operations=[
                 migrations.RunSQL(EXPAND_SQL, REVERSE_SQL),
@@ -165,4 +167,6 @@ class Migration(migrations.Migration):
                 ),
             ],
         ),
+        # Reverse checks retained tasks before dropping their columns or indexes.
+        migrations.RunPython(migrations.RunPython.noop, protect_reverse),
     ]
