@@ -33,6 +33,7 @@ EXPECTED_COHORTS = {
     "migrations-session-audit": {"tests/test_session_audit_migrations_181.py"},
     "migrations-people": {"tests/test_people_migrations_101.py"},
     "migrations-bands": {"tests/test_bands_migration_411.py"},
+    "migrations-milestone-reverses": {"tests/test_milestone_migration_reverses_447.py"},
     "regular-integration": {
         "tests/test_inventory_allocations_b_10.py",
         "tests/test_uploads_b_04.py",
@@ -174,8 +175,8 @@ def test_gate_requires_both_current_complete_exactly_once_fragments(fault):
         session["reports"].pop()
     if fault == "none":
         assert (
-            validate_fragments(bundles, expected) == 49
-        )  # Residual regular, eleven migration owners and thirty-seven complete ordinary modules.
+            validate_fragments(bundles, expected) == 50
+        )  # Residual regular, twelve migration owners and thirty-seven complete ordinary modules.
     else:
         with pytest.raises(ValueError, match="CI evidence"):
             validate_fragments(bundles, expected)

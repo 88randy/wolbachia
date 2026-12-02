@@ -20,6 +20,7 @@ MODULE_PARTITIONS = {
     "migrations-session-audit": frozenset({"tests/test_session_audit_migrations_181.py"}),
     "migrations-people": frozenset({"tests/test_people_migrations_101.py"}),
     "migrations-bands": frozenset({"tests/test_bands_migration_411.py"}),
+    "migrations-milestone-reverses": frozenset({"tests/test_milestone_migration_reverses_447.py"}),
     "regular-integration": frozenset(
         {
             "tests/test_inventory_allocations_b_10.py",

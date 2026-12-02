@@ -1,6 +1,7 @@
 """#441: releases are planned and captured on release points, never on sampling points."""
 
 from datetime import timedelta
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -8,8 +9,8 @@ from django.db import IntegrityError, transaction
 from django.http import Http404
 
 from field_sync.producers import ProducerContext
-from geography.models import ReleasePointVersion
-from organizations.models import all_scope
+from geography.models import Quadrant, ReleasePointVersion
+from organizations.models import Center, all_scope
 from organizations.scope import EffectiveScope
 from organizations.selectors import filter_by_scope
 from releases.capture_projections import prepare_release_capture
@@ -170,6 +171,88 @@ def test_a_task_needs_a_sampling_point_or_a_release_point(context):
     legacy = ScheduledTask.objects.create(**common, action="release", point=context.point)
     assert legacy.code.startswith(context.point.code)
     assert legacy.quadrant.pk == context.quadrant.pk
+
+
+@pytest.fixture
+def foreign_release_point(org_b, make_member):
+    user, _member = make_member(org_b)
+    center = Center.objects.create(organization=org_b, created_by=user, code="F447", name="Foreign")
+    quadrant = Quadrant.objects.create(
+        organization=org_b, created_by=user, center=center, code="FQ447"
+    )
+    return make_release_point(
+        quadrant,
+        SimpleNamespace(organization=org_b, user=user),
+        "R447-F",
+        [-100.25, 20.25],
+    )
+
+
+@pytest.mark.parametrize("foreign_organization", [False, True])
+def test_release_task_rejects_a_version_outside_its_exact_release_point(
+    context, foreign_release_point, foreign_organization
+):
+    other = (
+        foreign_release_point
+        if foreign_organization
+        else make_release_point(context.quadrant, context.actor, "R447-OTHER")
+    )
+    with pytest.raises(IntegrityError), transaction.atomic():
+        ScheduledTask.objects.create(
+            organization=context.organization,
+            created_by=context.actor.user,
+            action="release",
+            release_point=context.release_point,
+            release_point_version=other.versions.get(),
+            due_date=context.task["due_date"] + timedelta(days=2),
+        )
+
+
+def test_release_schedule_cannot_publish_foreign_version_coordinates(
+    context, foreign_release_point
+):
+    invalid_task_id = uuid4()
+    with pytest.raises(IntegrityError), transaction.atomic():  # noqa: PT012 -- deferred FK checks at commit
+        task = ScheduledTask.objects.create(
+            id=invalid_task_id,
+            organization=context.organization,
+            created_by=context.actor.user,
+            action="release",
+            release_point=context.release_point,
+            release_point_version=foreign_release_point.versions.get(),
+            due_date=context.task["due_date"] + timedelta(days=2),
+        )
+        ReleaseSchedule.objects.create(
+            organization=context.organization,
+            created_by=context.actor.user,
+            task=task,
+            permit_version=context.permit_version,
+        )
+        TaskOwnership.objects.create(
+            organization=context.organization,
+            created_by=context.actor.user,
+            task=task,
+            courier=context.phone.user,
+            revision=1,
+        )
+
+    assignments = [
+        row for row in build(producer(context, "field_event.sync")) if row["kind"] == "task"
+    ]
+    assert all(row["id"] != str(invalid_task_id) for row in assignments)
+    assert [row["location"] for row in assignments] == [[-99.0, 19.0]]
+
+
+def test_release_point_version_rejects_a_foreign_point(context, foreign_release_point):
+    with pytest.raises(IntegrityError), transaction.atomic():
+        ReleasePointVersion.objects.create(
+            organization=context.organization,
+            created_by=context.actor.user,
+            point=foreign_release_point,
+            location=[-100.25, 20.25],
+            version=2,
+            effective_from=context.clock["now"],
+        )
 
 
 def test_release_tasks_follow_the_quadrant_scope_of_the_reader(context):

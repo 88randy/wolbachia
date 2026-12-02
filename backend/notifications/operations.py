@@ -223,7 +223,11 @@ def notify_silent_devices(now: datetime) -> int:
         minutes = get_values_in_force(organization, now).get(NOT_UPLOADING_PARAMETER)
         threshold = timedelta(minutes=int(minutes or DEFAULT_NOT_UPLOADING_MINUTES))
         live = DeviceSession.objects.filter(
-            device_id=OuterRef("pk"), revoked_at__isnull=True, ended_at__isnull=True
+            device_id=OuterRef("pk"),
+            user__isnull=False,
+            dissociated_at__isnull=True,
+            revoked_at__isnull=True,
+            ended_at__isnull=True,
         )
         devices = Device.objects.filter(
             organization=organization, is_revoked=False, last_seen_at__lt=now - threshold
