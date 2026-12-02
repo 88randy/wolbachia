@@ -105,8 +105,13 @@ function AttemptList({ sample }: { sample: SampleRow }) {
 type Translate = (key: MessageKey) => string;
 type Format = (iso: string) => string;
 
-// eslint-disable-next-line max-params -- fast mode (demo 2026-11-20)
-function sampleFacts(t: Translate, format: Format, row: SampleRow, showCenter: boolean): LabFact[] {
+interface SampleFactsInput {
+  t: Translate;
+  format: Format;
+  showCenter: boolean;
+}
+
+function sampleFacts(row: SampleRow, { t, format, showCenter }: SampleFactsInput): LabFact[] {
   return [
     ...(showCenter
       ? [{ label: t("lab.col.center"), value: <LabName kind="center" id={row.center_id} /> }]
@@ -143,7 +148,7 @@ export function useSampleDetail(): LabDetailSource<SampleRow> {
       content: (
         <>
           {row.voided && <SampleVoidDetails sample={row} />}
-          <LabFacts items={sampleFacts(t, format, row, showCenter)} />
+          <LabFacts items={sampleFacts(row, { t, format, showCenter })} />
           <AttemptList sample={row} />
         </>
       ),

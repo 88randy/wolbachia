@@ -39,6 +39,8 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `AreaHome variant="index"`, `AreaIndex`                | Index variant (Settings, public portal): header and one list of sections with their status, no strip, no inbox.    |
 | `AreaScan`, `AreaShortcuts`, `ShortcutList`            | Area command bar (scan/type a code, opens it via search); the area's other screens as a compact side list.         |
 | `StatusBadge`                                                           | A registry state: tone color + tone icon + translated label.                                                                                         |
+| `FormSheet`                                                             | In-panel create/edit form of a list (#452): modal right panel with title and description; holds a `FormLayout surface="plain"` whose footer sticks.  |
+| `Steps`, `FormSteps`                                                    | Numbered steps (done = check, current = filled + `aria-current="step"`). `FormSteps` is the wizard header for `FormLayout steps` ("Paso 2 de 3").     |
 
 **Kept (bespoke, still the kit's choice for that role)**
 
@@ -185,6 +187,30 @@ Data gaps (no figure invented; listed for the backend):
   feed the inbox.
 - Scheduling: unassigned quadrants come from the full assignment list the week cycle already loads (as before).
 - W2: `incidents_escalated` has no list filter; its badge opens the open-incidents list.
+
+## 5c. Lab area on the kit (#451, #452)
+
+Lists on `ListPage` (via `lab/LabListScreen`: row click and first cell open `?peek=`): W34, W35 history, W36–W38,
+W40, W41, W72, PCR runs (row → `QuickView`, code → record) and PCR labs (no quick view: labs have no human code;
+edit and activate/deactivate from the row menu). Records and wizards: PCR run on `RecordPage` (progress `Steps`,
+samples `CardTable`, report; facts and history `Timeline` on the rail), PCR new run on `FormLayout` + `FormSteps`,
+PCR results on `PageShell` with one `FormLayout` per tab (CSV, grid). W35 counting keeps its task layout on
+`PageShell` + kit `PageHeader` (owner exception). W39 renders the shared inventory write-off workspace (migrated
+with W17). Screenshots: [`screens/lab/`](screens/lab/).
+
+Generic additions made for it:
+
+- `FilterBar start`: controls that lead the toolbar row (W34 puts the continuous scan field and the view tabs there).
+- `FormLayout steps` (wizard header) and `surface="plain"` (inside a `FormSheet`).
+- `NumberCell link.params`: a count can open the record page that lists its records (PCR samples).
+
+Number cells: PCR samples → record; sample attempts and shipment samples → the row's quick view (the results list has no
+shipment filter); count history attempt → every attempt of the bag (voided included). Not linked, by design: egg count
+values and material quantities (measurements, not record counts) and W72 image/box/point counts (archive contents).
+
+Data gaps (no field invented): egg-count voids carry no reason or author (`LabCount` has `voided` only); PCR rows in the list
+carry no void reason/author; shipment `source_snapshot` entries are untyped and the results list cannot filter by shipment;
+external labs have no human code.
 
 ## 6. Lint guards (`eslint.config.mjs`)
 

@@ -1,97 +1,65 @@
-import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Building2, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../../components/templates/ListPage";
+import { ListPage } from "../../components/kit/ListPage";
+import { QuickViewButton } from "../../components/kit/QuickViewButton";
+import { usePeek } from "../../components/kit/use-peek";
 import { DataTable } from "../../data-table/DataTable";
 import { FilterBar } from "../../data-table/FilterBar";
 import { pageTableData } from "../../data-table/table-data";
-import type { DataTableColumn } from "../../data-table/table-types";
 import { useTableUrlState } from "../../data-table/use-table-url-state";
-import { useFormatDate } from "../../format/use-formatters";
 import { useCan } from "../../session/use-can";
 import { buttonVariants } from "../../ui/button-variants";
-import { EmptyValue } from "../../ui/EmptyValue";
 import { useLabScope } from "../use-lab-scope";
 import { PCR_MANAGE, PCR_TABLE, pcrListOptions } from "./pcr-api";
-import type { PcrRow } from "./pcr-api";
-import { targetKey } from "./pcr-status";
+import { PcrQuickView } from "./PcrQuickView";
+import { usePcrColumns } from "./use-pcr-columns";
 
-function useColumns(): DataTableColumn<PcrRow>[] {
-  const { t } = useTranslation();
-  const formatDate = useFormatDate();
-  return [
-    {
-      id: "code",
-      headerKey: "pcr.col.code",
-      cell: (row) => <span className="font-semibold">{row.code}</span>,
-      link: (row) => ({ to: "/lab/pcr/$code", params: { code: row.code } }),
-    },
-    { id: "lab", headerKey: "pcr.col.lab", cell: (row) => row.external_lab_name },
-    { id: "samples", headerKey: "pcr.col.samples", align: "end", cell: (row) => row.sample_count },
-    {
-      id: "targets",
-      headerKey: "pcr.col.targets",
-      cell: (row) => row.targets.map((target) => t(targetKey(target))).join(" · "),
-    },
-    {
-      id: "status",
-      headerKey: "pcr.col.status",
-      cell: (row) => <StatusBadge domain="pcrBatch" state={row.status} />,
-    },
-    {
-      id: "shipped_at",
-      headerKey: "pcr.col.shippedAt",
-      cell: (row) =>
-        row.shipped_at ? (
-          <time dateTime={row.shipped_at}>{formatDate(row.shipped_at)}</time>
-        ) : (
-          <EmptyValue />
-        ),
-    },
-  ];
+/** Tab counts: every status, and "Todas" without the voided ones (they are behind the toggle). */
+function quickCountsOf(counts: Readonly<Record<string, number>>) {
+  const live = Object.entries(counts).filter(([status]) => status !== "voided");
+  return { ...counts, "": live.reduce((sum, [, value]) => sum + value, 0) };
 }
 
-/** "Pruebas PCR": every batch sent (or to send) to an external laboratory. */
-export function PcrListPage() {
+function PcrActions() {
   const { t } = useTranslation();
-  const can = useCan();
-  const scope = useLabScope();
-  const controller = useTableUrlState(PCR_TABLE);
-  const query = useQuery(pcrListOptions(scope, controller.state));
-  const columns = useColumns();
-  const counts = query.data?.status_counts ?? {};
-  const quickCounts = {
-    ...counts,
-    "": Object.entries(counts)
-      .filter(([status]) => status !== "voided")
-      .reduce((sum, [, value]) => sum + value, 0),
-  };
-  const actions = can(PCR_MANAGE) ? (
-    <div className="flex items-center gap-2">
-      <Link to="/lab/pcr/labs" className={buttonVariants({ variant: "secondary", size: "md" })}>
+  if (!useCan()(PCR_MANAGE)) return null;
+  return (
+    <>
+      <Link to="/lab/pcr/labs" className={buttonVariants({ variant: "secondary" })}>
         <Building2 aria-hidden="true" className="size-4" />
         {t("pcr.list.labs")}
       </Link>
-      <Link to="/lab/pcr/new" className={buttonVariants({ variant: "primary", size: "md" })}>
+      <Link to="/lab/pcr/new" className={buttonVariants({ variant: "primary" })}>
         <Plus aria-hidden="true" className="size-4" />
         {t("pcr.list.new")}
       </Link>
-    </div>
-  ) : undefined;
+    </>
+  );
+}
+
+/** "Pruebas PCR" on the list template: row click opens the quick view, the code the record. */
+export function PcrListPage() {
+  const { t } = useTranslation();
+  const peek = usePeek();
+  const controller = useTableUrlState(PCR_TABLE);
+  const query = useQuery(pcrListOptions(useLabScope(), controller.state));
+  const counts = query.data?.status_counts;
   return (
-    <ListPage title={t("pcr.list.title")} description={t("pcr.list.description")}>
-      <FilterBar
-        controller={controller}
-        actions={actions}
-        quickCounts={query.data ? quickCounts : undefined}
-      />
+    <ListPage
+      title={t("pcr.list.title")}
+      description={t("pcr.list.description")}
+      actions={<PcrActions />}
+      quickView={<PcrQuickView rows={query.data?.results ?? []} isLoading={query.isLoading} />}
+    >
+      <FilterBar controller={controller} quickCounts={counts && quickCountsOf(counts)} />
       <DataTable
         caption={t("pcr.list.title")}
-        columns={columns}
+        columns={usePcrColumns()}
         getRowId={(row) => row.id}
-        rowLink={(row) => ({ to: "/lab/pcr/$code", params: { code: row.code } })}
+        rowLink={(row) => peek.linkFor(row.code)}
+        rowActions={(row) => <QuickViewButton code={row.code} />}
         controller={controller}
         data={pageTableData(query, controller.state.page, PCR_TABLE.pageSize)}
       />

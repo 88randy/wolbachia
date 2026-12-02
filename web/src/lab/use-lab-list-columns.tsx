@@ -1,4 +1,6 @@
+import { NumberCell } from "@/components/kit/NumberCell";
 import { StatusBadge } from "@/components/kit/StatusBadge";
+import { usePeek } from "@/components/kit/use-peek";
 import { useCenterColumns } from "../data-table/center-column";
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
@@ -67,9 +69,10 @@ function useShipmentStatusColumns(): DataTableColumn<ShipmentRow>[] {
   ];
 }
 
+/** The results list cannot filter by shipment: the count opens the shipment's quick view. */
 export function useShipmentColumns(): DataTableColumn<ShipmentRow>[] {
   const format = useFormatDateTime();
-  const { language } = useLanguage();
+  const peek = usePeek();
   return [
     { id: "code", headerKey: "lab.col.code", cell: (row) => row.code },
     { id: "recipient", headerKey: "lab.col.recipient", cell: (row) => row.recipient_institution },
@@ -78,20 +81,30 @@ export function useShipmentColumns(): DataTableColumn<ShipmentRow>[] {
       id: "samples",
       headerKey: "lab.shipments.samples",
       align: "end",
-      cell: (row) => new Intl.NumberFormat(language).format(row.source_snapshot.length),
+      cell: (row) => (
+        <NumberCell
+          value={row.source_snapshot.length}
+          link={peek.linkFor(row.code)}
+          filter={row.code}
+        />
+      ),
     },
     ...useShipmentStatusColumns(),
   ];
 }
 
+/** The attempts behind the count are listed in the sample's quick view. */
 function useSampleTailColumns(): DataTableColumn<SampleRow>[] {
   const format = useFormatDateTime();
+  const peek = usePeek();
   return [
     {
       id: "attempts",
       headerKey: "lab.col.attempts",
       align: "end",
-      cell: (row) => row.attempts.length,
+      cell: (row) => (
+        <NumberCell value={row.attempts.length} link={peek.linkFor(row.code)} filter={row.code} />
+      ),
     },
     { id: "created_at", headerKey: "lab.col.date", cell: (row) => date(format, row.created_at) },
   ];

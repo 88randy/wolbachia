@@ -5,8 +5,11 @@ import { useFormatNumber } from "../../format/use-formatters";
 
 interface NumberCellProps {
   value: number;
-  /** The list behind the number, its filters in the query string (`{ to, search }`). */
-  link: Pick<LinkProps, "to" | "search">;
+  /**
+   * The list behind the number, its filters in the query string (`{ to, search }`), or the record
+   * page that lists them (`{ to, params }`, e.g. the samples of a PCR test).
+   */
+  link: Pick<LinkProps, "to" | "search" | "params">;
   /** What the filter is, for the accessible name ("centro C-01"). */
   filter: string;
 }

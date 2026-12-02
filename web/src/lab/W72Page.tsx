@@ -1,24 +1,21 @@
 import { useTranslation } from "react-i18next";
-import { PageFrame } from "../components/templates/PageFrame";
-import { PageHeader } from "../components/templates/PageHeader";
-import { useDocumentTitle } from "../shell/use-document-title";
+import { ListPage } from "../components/kit/ListPage";
 import { AnnotationExportForm } from "./AnnotationExportForm";
 import { AnnotationExportHistory } from "./AnnotationExportHistory";
 import { useLabScope } from "./use-lab-scope";
 
-/** W72 exports verified manual annotation datasets for detector training. */
+/** W72 on the list template: the export jobs, and "Nueva exportación" in a side panel. */
 export function W72Page() {
   const { t } = useTranslation();
   const scope = useLabScope();
-  useDocumentTitle(t("annotationExport.page.title"));
   return (
-    <PageFrame>
-      <PageHeader
-        title={t("annotationExport.page.title")}
-        description={t("annotationExport.page.description")}
-      />
-      <AnnotationExportForm key={scope.key} scope={scope} />
+    <ListPage
+      title={t("annotationExport.page.title")}
+      description={t("annotationExport.page.description")}
+      actions={<AnnotationExportForm key={scope.key} scope={scope} />}
+      footnote={t("annotationExport.list.hint")}
+    >
       <AnnotationExportHistory scope={scope} />
-    </PageFrame>
+    </ListPage>
   );
 }
