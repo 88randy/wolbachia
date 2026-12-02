@@ -3,14 +3,16 @@ import { useTranslation } from "react-i18next";
 import { useDelayedFlag } from "../ui/use-delayed-flag";
 import styles from "./RefreshIndicator.module.css";
 
+const isNewData = (query: { state: { data: unknown } }) => query.state.data === undefined;
+
 /**
- * A background refetch (a filter, a page, a focus) keeps the current content on screen; this thin
- * bar is the only sign of it, and only when it takes long. Whatever is on screen stays; a first
- * load also has its own skeleton.
+ * A request for something not yet loaded (a first load, a new filter or page) shows this thin bar
+ * once it takes long. A background revalidation of data already in the cache shows nothing: what
+ * is on screen stays and nobody waits for it.
  */
 export function RefreshIndicator() {
   const { t } = useTranslation();
-  const refreshing = useIsFetching();
+  const refreshing = useIsFetching({ predicate: isNewData });
   const isShown = useDelayedFlag(refreshing > 0);
   return (
     <div aria-live="polite" className={styles.region}>
