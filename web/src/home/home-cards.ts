@@ -19,7 +19,7 @@ export interface HomeStageConfig {
 export const HOME_STAGES: readonly HomeStageConfig[] = [
   {
     card: "incidents_open",
-    labelKey: "discovery.card.incidents_open.title",
+    labelKey: "hub.home.stageOpen",
     unitKey: "hub.home.unitIncidents",
     link: { to: "/incidents", search: { state: "open" } },
     badge: {
@@ -31,7 +31,7 @@ export const HOME_STAGES: readonly HomeStageConfig[] = [
   },
   {
     card: "incidents_overdue",
-    labelKey: "discovery.card.incidents_overdue.title",
+    labelKey: "hub.home.stageOverdue",
     unitKey: "hub.home.unitIncidents",
     link: { to: "/incidents", search: { overdue: "true" } },
     badge: {
@@ -43,13 +43,13 @@ export const HOME_STAGES: readonly HomeStageConfig[] = [
   },
   {
     card: "tasks_pending_today",
-    labelKey: "discovery.card.tasks_pending_today.title",
+    labelKey: "hub.home.stageTasks",
     unitKey: "hub.home.unitTasks",
     link: { to: "/dashboards/operations" },
   },
   {
     card: "couriers_in_field",
-    labelKey: "discovery.card.couriers_in_field.title",
+    labelKey: "hub.opsHome.live",
     unitKey: "hub.home.unitCouriers",
     link: { to: "/operations/shifts", search: { status: "open" } },
   },

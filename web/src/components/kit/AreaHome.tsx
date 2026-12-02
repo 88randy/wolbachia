@@ -30,7 +30,9 @@ function AreaHomeBody(props: AreaHomeProps) {
       <div className="@container min-w-0">
         <div
           className={
-            aside ? "grid min-w-0 gap-6 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : "min-w-0"
+            aside
+              ? "grid min-w-0 items-start gap-6 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+              : "min-w-0"
           }
         >
           {children}

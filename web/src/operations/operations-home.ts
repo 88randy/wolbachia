@@ -69,30 +69,11 @@ export const OPERATIONS_HOME: AreaDef = {
       ),
     },
   ],
+  // Review items carry a reason code, not a human record code, so they stay a stage (with its
+  // list link) and only relocations feed the inbox.
   inbox: {
     titleKey: "hub.opsHome.inbox",
     sources: [
-      {
-        kind: "review",
-        key: "reviews",
-        viewAll: { to: "/operations/reviews", search: { kind: "in_review" } },
-        permissions: ["review_item.read"],
-        actionKey: "hub.opsHome.kindReview",
-        titleKey: "hub.opsHome.reviewTitle",
-        tone: "warning",
-        read: async ({ client, signal }) =>
-          unwrap(
-            await client.GET("/api/v1/review-items/", {
-              params: { query: { kind: "in_review", ...OLDEST } },
-              signal,
-            }),
-          ).results.map((row) => ({
-            id: row.id,
-            code: row.code,
-            at: row.created_at,
-            link: { to: "/operations/reviews", search: { kind: "in_review", search: row.code } },
-          })),
-      },
       {
         kind: "relocation",
         key: "relocations",

@@ -80,7 +80,7 @@ const OPERATIONS: readonly (FigureStage & { metric: OperationsMetric })[] = [
 
 const PREVALENCE: FigureStage = {
   id: "prevalence",
-  labelKey: "figures.metric.prevalence",
+  labelKey: "hub.dashHome.prevalence",
   unitKey: "hub.dashHome.unitPercent",
   link: { to: "/dashboards/prevalence" },
 };

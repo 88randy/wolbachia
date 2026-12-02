@@ -115,7 +115,7 @@ export const LAB_HOME: AreaDef = {
         read: async (context) => (await pcrSummary(context)).in_process,
       },
       sub: {
-        labelKey: "pcr.home.pendingResults",
+        labelKey: "hub.labHome.pcrPending",
         value: {
           key: "pcr-pending-results",
           read: async (context) => (await pcrSummary(context)).pending_results,

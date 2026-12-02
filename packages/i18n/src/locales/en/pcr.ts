@@ -43,7 +43,6 @@ export const pcr: Record<keyof typeof source, string> = {
   "pcr.outcome.negative": "Negative",
   "pcr.outcome.invalid": "Invalid",
   "pcr.outcome.pending": "No result",
-  "pcr.home.pendingResults": "Pending results",
   "pcr.home.card": "Sample shipments to external laboratories and their results.",
   "pcr.wizard.title": "New PCR test",
   "pcr.wizard.step1": "Choose the laboratory and what to look for",

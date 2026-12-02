@@ -44,7 +44,6 @@ export const pcr = {
   "pcr.outcome.negative": "Negativo",
   "pcr.outcome.invalid": "Inválido",
   "pcr.outcome.pending": "Sin resultado",
-  "pcr.home.pendingResults": "Resultados pendientes",
   "pcr.home.card": "Envíos de muestras a laboratorios externos y sus resultados.",
   "pcr.wizard.title": "Nueva prueba PCR",
   "pcr.wizard.step1": "Elige el laboratorio y qué se va a buscar",

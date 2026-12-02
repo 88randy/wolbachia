@@ -28,8 +28,7 @@ test("operations: a stage the profile cannot read is hidden and never fetched", 
   const api = await open("/operations", ["review_item.read"], {
     "GET /api/v1/review-items/": (request: { path: string }) => {
       const kind = new URL(request.path, "https://x.invalid").searchParams.get("kind");
-      const rows = [{ id: "r1", code: "EV-0007", created_at: "2026-11-30T10:00:00Z" }];
-      return kind === "rejected" ? page([], 2) : page(rows, 5);
+      return kind === "rejected" ? page([], 2) : page([], 5);
     },
   });
   const strip = await screen.findByRole("list", { name: "Dónde está el trabajo de campo" });
@@ -39,10 +38,9 @@ test("operations: a stage the profile cannot read is hidden and never fetched", 
   );
   const rejected = await within(strip).findByRole("link", { name: "Rechazados: 2" });
   expect(rejected.getAttribute("href")).toBe("/operations/reviews?kind=rejected");
-  expect(await screen.findByText("EV-0007")).toBeDefined();
-  expect(screen.getByRole("link", { name: "Revisar" }).getAttribute("href")).toBe(
-    "/operations/reviews?kind=in_review&search=EV-0007",
-  );
+  // Review items have no human code: no inbox, the area's screens take the main column.
+  expect(screen.queryByText("Ver todo")).toBeNull();
+  expect(await screen.findByText("Pantallas del área")).toBeDefined();
   expect(called(api, "/api/v1/shifts/")).toBe(false);
   expect(called(api, "/api/v1/relocations/")).toBe(false);
 });
