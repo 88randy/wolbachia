@@ -80,8 +80,14 @@ function segmentColumns(t: Translate, format: (at: string) => string): CardTable
       id: "from",
       header: t("shift.uses.from"),
       cell: (use) => <time dateTime={use.started_at_device}>{format(use.started_at_device)}</time>,
+      fit: "nowrap",
     },
-    { id: "to", header: t("shift.uses.to"), cell: (use) => <EndCell at={use.ended_at_device} /> },
+    {
+      id: "to",
+      header: t("shift.uses.to"),
+      cell: (use) => <EndCell at={use.ended_at_device} />,
+      fit: "nowrap",
+    },
   ];
 }
 

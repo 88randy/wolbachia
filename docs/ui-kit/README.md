@@ -24,19 +24,19 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 
 **New (`web/src/components/kit`)**
 
-| Component                                              | Use                                                                                                                |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `PageShell`                                            | The page column: centered, max 80rem, 24 px gutters. The shell breadcrumb uses the same column.                    |
-| `PageHeader`                                           | Title, one-line purpose, actions (primary last).                                                                   |
-| `Section`                                              | The one card surface: title, optional description/actions, `inset="flush"` for maps and tables.                    |
-| `Stack`, `Cluster`, `Grid`, `Toolbar`                  | Spacing-scale layout: vertical flow, wrapping row, container-query columns, filter/action row on the control line. |
-| `FormLayout`, `FormSection`, `FieldGrid`, `FormFooter` | Form template: one label column for every section, two field columns, sticky footer with a status line.            |
-| `ListPage`, `QuickView`, `QuickViewPanel`, `QuickViewButton`, `usePeek` | List template: header, saved views, one toolbar row, server table, side-panel quick view in `?peek=<code>`. |
-| `RecordPage`, `FactList`, `Timeline`                   | Record template: kind, code, status, actions; main column (`children`, then `related`) and right rail (`rail` facts, then `history`). |
-| `CardTable`                                            | Small read-only table inside a flush `Section`: compact cells, wrapping text, `priority: "low"` columns hidden while the card is narrow. |
-| `NumberCell`                                           | A count in a table cell: tabular figures, a link to the filtered list behind it (`link: { to, search }`), an accessible name that states the filter. |
-| `AreaHome`, `StatusStrip`, `Inbox`                     | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".           |
-| `StatusBadge`                                          | A registry state: tone color + tone icon + translated label.                                                       |
+| Component                                                               | Use                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PageShell`                                                             | The page column: centered, max 80rem, 24 px gutters. The shell breadcrumb uses the same column.                                                      |
+| `PageHeader`                                                            | Title, one-line purpose, actions (primary last).                                                                                                     |
+| `Section`                                                               | The one card surface: title, optional description/actions, `inset="flush"` for maps and tables.                                                      |
+| `Stack`, `Cluster`, `Grid`, `Toolbar`                                   | Spacing-scale layout: vertical flow, wrapping row, container-query columns, filter/action row on the control line.                                   |
+| `FormLayout`, `FormSection`, `FieldGrid`, `FormFooter`                  | Form template: one label column for every section, two field columns, sticky footer with a status line.                                              |
+| `ListPage`, `QuickView`, `QuickViewPanel`, `QuickViewButton`, `usePeek` | List template: header, saved views, one toolbar row, server table, side-panel quick view in `?peek=<code>`.                                          |
+| `RecordPage`, `FactList`, `Timeline`                                    | Record template: kind, code, status, actions; main column (`children`, then `related`) and right rail (`rail` facts, then `history`).                |
+| `CardTable`                                                             | Small read-only table inside a flush `Section`: compact cells, wrapping text, `priority: "low"` columns hidden while the card is narrow.             |
+| `NumberCell`                                                            | A count in a table cell: tabular figures, a link to the filtered list behind it (`link: { to, search }`), an accessible name that states the filter. |
+| `AreaHome`, `StatusStrip`, `Inbox`                                      | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".                                             |
+| `StatusBadge`                                                           | A registry state: tone color + tone icon + translated label.                                                                                         |
 
 **Kept (bespoke, still the kit's choice for that role)**
 
@@ -97,11 +97,15 @@ motorcycles → `related`.
 
 **Tables in cards.** Use `CardTable` (never a raw shadcn `Table`) inside a `Section`: text wraps, codes and numbers
 stay on one line, and `priority: "low"` columns (sequence numbers, ranges that another column summarizes) hide
-under the `@2xl` container width. Horizontal scroll inside the card remains the last resort. W29 "Motos de la
+under the `@4xl` container width (896 px). Horizontal scroll inside the card remains the last resort. W29 "Motos de la
 jornada" and the track segments use it.
 
 `DataTable` keeps each column's cell identity across renders (`use-data-table.ts` reads the latest column through a
 ref), so a screen that rebuilds its columns every render no longer remounts every cell (and loses the focused link).
+
+Screenshots of #449 in [`screens/449/`](screens/449/): `palette-mixed-palette` (quadrant + sampling point hits,
+`UI_KIT_PALETTE_QUERY=Q-MER-01`), `w29-record-full` (history + related slots, motorcycles table fitting its card),
+`w40-results-quickview` and `w40-results-peek-not-on-page` (lab list `QuickView`, entomologist).
 
 Plus: forms use `FormLayout` (sticky footer); dashboards are figures + chart + equivalent table (`dashboards/figures`).
 

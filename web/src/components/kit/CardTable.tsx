@@ -34,7 +34,7 @@ function columnClass<Row>(column: CardTableColumn<Row>) {
     "px-3",
     column.align === "end" && "text-right font-mono tabular-nums",
     column.fit === "nowrap" || column.align === "end" ? "whitespace-nowrap" : "whitespace-normal",
-    column.priority === "low" && "hidden @2xl:table-cell",
+    column.priority === "low" && "hidden @4xl:table-cell",
   );
 }
 

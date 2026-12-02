@@ -17,8 +17,14 @@ function useSegmentColumns(): CardTableColumn<Segment>[] {
       id: "start",
       header: t("shift.track.segmentStart"),
       cell: (segment) => time(segment.started_at),
+      fit: "nowrap",
     },
-    { id: "end", header: t("shift.track.segmentEnd"), cell: (segment) => time(segment.ended_at) },
+    {
+      id: "end",
+      header: t("shift.track.segmentEnd"),
+      cell: (segment) => time(segment.ended_at),
+      fit: "nowrap",
+    },
     {
       id: "positions",
       header: t("shift.track.positions"),
