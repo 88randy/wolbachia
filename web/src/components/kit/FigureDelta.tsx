@@ -1,25 +1,18 @@
 import { Tooltip } from "../../ui/Tooltip";
 
-const TONE = { up: "text-success-fg", down: "text-critical-fg", flat: "text-ink-2" } as const;
-
-/** A compact signed change ("+3 vs. S48"); the full sentence is its tooltip and accessible name. */
-export function FigureDelta({
-  short,
-  full,
-  tone = "flat",
-}: {
-  short: string;
-  full: string;
-  tone?: keyof typeof TONE;
-}) {
+/**
+ * A compact signed change ("+3 vs. S48") in a neutral tone: the sign and the words carry the
+ * direction. The full sentence is its tooltip and completes its accessible name.
+ */
+export function FigureDelta({ short, full }: { short: string; full: string }) {
   return (
     <Tooltip content={full}>
       <button
         type="button"
-        aria-label={full}
-        className={`w-max cursor-help rounded text-left text-caption tabular-nums ${TONE[tone]}`}
+        className="w-max cursor-help rounded text-left text-caption text-ink-2 tabular-nums"
       >
         {short}
+        <span className="sr-only"> · {full}</span>
       </button>
     </Tooltip>
   );

@@ -89,12 +89,16 @@ test("W54 shows server Wilson, valid cohort, exclusions and the identical keyboa
   expect(table.textContent).not.toContain("2026-W45");
   expect(table.textContent).toContain("23.7–76.3 %");
   expect(within(table).getByText("Partial week")).toBeDefined();
-  expect(within(table).getByRole("link", { name: "5" }).getAttribute("href")).toContain(
-    "cohort_status=positive",
-  );
-  expect(within(table).getAllByRole("link", { name: "10" })[0]?.getAttribute("href")).toContain(
-    "date_from=2026-11-02",
-  );
+  expect(
+    within(table)
+      .getByRole("link", { name: /^5: open the list/ })
+      .getAttribute("href"),
+  ).toContain("cohort_status=positive");
+  expect(
+    within(table)
+      .getAllByRole("link", { name: /^10: open the list/ })[0]
+      ?.getAttribute("href"),
+  ).toContain("date_from=2026-11-02");
   expect(screen.getByRole("link", { name: /Invalid.*1/ }).getAttribute("href")).toContain(
     "cohort_status=invalid",
   );

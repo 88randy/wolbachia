@@ -17,6 +17,9 @@ export function W56Controls({ metrics, metric, group, go }: W56ControlsProps) {
   const { t } = useTranslation();
   const metricOptions = metrics.map((value) => ({ value, label: t(METRIC_LABELS[value]) }));
   const groupOptions = GROUPS.map((value) => ({ value, label: t(`comparison.group.${value}`) }));
+  const pick = (key: "metric" | "group_by") => (value: string) => {
+    go({ [key]: value, page: undefined });
+  };
   return (
     <div
       role="group"
@@ -28,18 +31,14 @@ export function W56Controls({ metrics, metric, group, go }: W56ControlsProps) {
         label={t("figures.w56.metric")}
         value={metric ?? ""}
         options={metricOptions}
-        onChange={(value) => {
-          go({ metric: value, page: undefined });
-        }}
+        onChange={pick("metric")}
       />
       <W53ChoiceField
         id="w56-group"
         label={t("comparison.filter.groupBy")}
         value={group}
         options={groupOptions}
-        onChange={(value) => {
-          go({ group_by: value, page: undefined });
-        }}
+        onChange={pick("group_by")}
       />
     </div>
   );

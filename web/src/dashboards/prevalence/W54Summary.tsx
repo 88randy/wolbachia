@@ -13,11 +13,13 @@ type Filters = Parameters<typeof W54FigureLink>[0]["filters"];
 /** The tile link to the exact sample cohort; an unavailable value has none. */
 function cohortLink(filters: Filters) {
   if (filters === null) return undefined;
-  return (body: ReactNode, className: string) => (
-    <W54FigureLink filters={filters} className={className}>
-      {body}
-    </W54FigureLink>
-  );
+  return function CohortLink(body: ReactNode, className: string) {
+    return (
+      <W54FigureLink filters={filters} className={className}>
+        {body}
+      </W54FigureLink>
+    );
+  };
 }
 
 /** Headline prevalence figures; each tile opens its exact sample cohort. The target is plain text. */

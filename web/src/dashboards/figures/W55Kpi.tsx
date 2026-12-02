@@ -22,9 +22,7 @@ const BASIS: Readonly<Record<string, MessageKey>> = {
 export function W55Kpi({ metric, figure }: { metric: OperationsMetric; figure: Figure }) {
   const { t } = useTranslation();
   const format = useFigureFormat();
-  const label = (
-    <h3 className="m-0 truncate text-caption font-medium">{t(METRIC_LABELS[metric])}</h3>
-  );
+  const label = <h3 className="m-0 text-caption font-medium">{t(METRIC_LABELS[metric])}</h3>;
   if (figure.value === null)
     return <FigureUnavailable label={label} reason={t(figureReasonKey(figure.reason ?? ""))} />;
   const basis = figure.temporal_basis ? BASIS[figure.temporal_basis] : undefined;

@@ -107,7 +107,10 @@ test("W53 requests the organization's current epi week and exposes real lab tota
   expect(
     screen.getByText(/Partial week · closes Sunday, Nov 15; figures may change\./),
   ).toBeDefined();
-  expect(within(summary).getAllByText("— vs previous epi week")).toHaveLength(6);
+  expect(within(summary).getAllByRole("button", { name: /— vs previous epi week$/ })).toHaveLength(
+    6,
+  );
+  expect(within(summary).getAllByText(/^— vs W45/)).toHaveLength(6);
   expect(screen.queryByText(/field count/i)).toBeNull();
 });
 
@@ -248,7 +251,9 @@ test("each KPI compares the same previous epi week, preserving real zero and sig
     // Compact on the tile, the full comparison is the delta's accessible name and tooltip.
     expect(row.textContent).toContain(`${delta} vs W45`);
     expect(
-      within(row).getByRole("button", { name: `${delta} vs previous epi week` }),
+      within(row).getByRole("button", {
+        name: (name) => name.endsWith(`${delta} vs previous epi week`),
+      }),
     ).toBeDefined();
   });
   for (const label of ["Excluded readings", "Without lab count"]) {

@@ -114,8 +114,9 @@ for (const theme of THEMES) {
       const metric = table
         .getByRole("row")
         .filter({ hasText: BLOCK_CODE })
+        // The block code is the row header (`th`), so data cells start one column later.
         .getByRole("cell")
-        .nth(averageColumn)
+        .nth(averageColumn - 1)
         .getByRole("link", { name: String(LAB_COUNT), exact: true });
       await metric.focus();
       await expect(metric).toBeFocused();

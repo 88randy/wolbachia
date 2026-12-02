@@ -39,7 +39,7 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `AreaHome variant="index"`, `AreaIndex`                | Index variant (Settings, public portal): header and one list of sections with their status, no strip, no inbox.    |
 | `AreaScan`, `AreaShortcuts`, `ShortcutList`            | Area command bar (scan/type a code, opens it via search); the area's other screens as a compact side list.         |
 | `DashboardPage`, `DashboardMeta`, `DashboardLoadState` | Dashboard template (#453): header with cutoff and one page-wide note, one filter toolbar row, first-load skeleton/error. |
-| `FigureRow`, `FigureTile`, `FigureDelta`, `FigureUnavailable` | Headline figures: the whole tile links to its list, compact delta with full text in a tooltip, basis in an (i) tooltip, muted "—" tile with its reason. |
+| `FigureRow`, `FigureTile`, `FigureDelta`, `FigureUnavailable(Row)` | Headline figures: the whole tile links to its list, compact delta with full text in a tooltip, basis in an (i) tooltip, muted "—" tile with its reason. |
 | `ChartSection`, `ChartDataTable`, `HorizontalBarChart` | A chart card with its equivalent table under it (disclosure, every row, single-line numbers); ranked bars in Recharts. |
 | `StatusBadge`                                                           | A registry state: tone color + tone icon + translated label.                                                                                         |
 
@@ -120,7 +120,7 @@ Plus: forms use `FormLayout` (sticky footer).
    from the same rows and units (`{ columns, rows }`; first column is the row header, numbers right-aligned and linked).
    The whole `FigureTile` is the link to the filtered list behind the figure (stretched link: label + value name it,
    underline on hover/focus, focus ring on the tile); secondary links (parts, exclusions) stay clickable above it. A
-   figure without a matching list stays plain text; one without a value is a compact muted `FigureUnavailable` ("—" and
+   figure without a matching list stays plain text; one without a value is a compact muted `FigureUnavailable`, grouped in a `FigureUnavailableRow` under the figures ("—" and
    the reason in a tooltip). Density: a note that applies to every figure (partial period) is said once in
    `DashboardMeta`; a time basis or definition is an (i) tooltip (`hint`); a delta is compact ("+1 vs. S48",
    `FigureDelta`) with the full sentence as its tooltip and accessible name; notices go in one `InlineNotice`, one

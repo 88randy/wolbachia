@@ -26,12 +26,10 @@ export function W53KpiDelta({
   const value = delta === null ? "—" : format.format(delta);
   const weekNumber = WEEK.exec(previousWeek ?? "")?.[1];
   const week = weekNumber ? t("analytics.epiWeek", { week: Number(weekNumber) }) : "";
-  const tone = delta === null || delta === 0 ? "flat" : delta > 0 ? "up" : "down";
   return (
     <FigureDelta
       short={t("analytics.w53.deltaShort", { value, week })}
       full={t("analytics.w53.deltaPrevious", { value })}
-      tone={tone}
     />
   );
 }
