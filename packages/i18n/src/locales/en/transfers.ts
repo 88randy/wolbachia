@@ -134,5 +134,6 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.write.dispatchNeedsSignature": "Sign in the box to be able to send.",
   "transfers.write.receiveNeedsSignature": "Sign in the box to confirm the reception.",
   "transfers.receive.needsPhotos": "Upload the photo of what is missing on each flagged line.",
-  "transfers.page.purpose": "Material leaving one warehouse for another, with signature and evidence.",
+  "transfers.page.purpose":
+    "Material leaving one warehouse for another, with signature and evidence.",
 };

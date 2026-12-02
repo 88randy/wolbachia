@@ -58,7 +58,7 @@ function returnsBadge(data: InventoryHomeData, t: Translate): Stage["badge"] {
   if (count === 0) return undefined;
   return {
     tone: "warning",
-    count,
+    count: `${String(count)} ${t("hub.invHome.badgeReturns")}`,
     label: t("hub.invHome.returnsToAccept", { count }),
     link: { to: "/inventory/reconciliations", search: { pending_returns: "true" } },
   };
@@ -126,13 +126,19 @@ type Reconciliation = Schemas["SupplyReconciliationRead"];
  * A courier's day with returns to accept. Reconciliations have no human code: the row shows the
  * delivery day and opens the W16 quick view of that reconciliation (`?peek=<id>`).
  */
-function returnItem(row: Reconciliation, t: Translate, day: (iso: string) => string): InboxItem {
+function returnItem(
+  row: Reconciliation,
+  t: Translate,
+  format: { day: (iso: string) => string; when: (iso: string) => string },
+): InboxItem {
+  const declared = row.pending_returns[0]?.declared_at;
   return {
     id: `accept-${row.id}`,
     kind: "accept",
     tone: "warning",
-    code: day(row.assignment.date),
+    code: format.day(row.assignment.date),
     title: t("hub.invHome.returnsToAccept", { count: row.pending_returns.length }),
+    meta: declared && format.when(declared),
     action: {
       label: t("hub.invHome.kindAccept"),
       link: {
@@ -150,11 +156,7 @@ export function useHomeInbox(data: InventoryHomeData): InboxItem[] {
   const day = useFormatCalendarDate();
   const withDate = (item: InboxItem, at: string) => ({ ...item, meta: format(at) });
   return [
-    ...(data.returns.data?.results ?? []).map((row) => {
-      const declared = row.pending_returns[0]?.declared_at;
-      const item = returnItem(row, t, day);
-      return declared ? withDate(item, declared) : item;
-    }),
+    ...(data.returns.data?.results ?? []).map((row) => returnItem(row, t, { day, when: format })),
     ...(data.toReceive.data?.results ?? []).map((row) =>
       withDate(transferItem(row, "receive", t), row.created_at),
     ),

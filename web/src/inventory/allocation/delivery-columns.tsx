@@ -40,6 +40,12 @@ export function useCourierName() {
     people?.find((person) => person.id === row.courier_id)?.display_name ?? "—";
 }
 
+const STATUS_COLUMN: DataTableColumn<DeliveryRow> = {
+  id: "status",
+  headerKey: "allocation.delivery.col.status",
+  cell: (row) => <StatusBadge domain="delivery" state={statusOf(row) ?? "planned"} />,
+};
+
 export function useDeliveryColumns(): DataTableColumn<DeliveryRow>[] {
   const { t } = useTranslation();
   const formatDay = useFormatCalendarDate();
@@ -47,7 +53,12 @@ export function useDeliveryColumns(): DataTableColumn<DeliveryRow>[] {
   const nameOfLocation = useLocationNames();
   const courierName = useCourierName();
   return [
-    { id: "courier", headerKey: "allocation.delivery.col.courier", cell: courierName, link: deliveryLink },
+    {
+      id: "courier",
+      headerKey: "allocation.delivery.col.courier",
+      cell: courierName,
+      link: deliveryLink,
+    },
     { id: "date", headerKey: "allocation.delivery.col.date", cell: (row) => formatDay(row.date) },
     {
       id: "origin",
@@ -61,11 +72,7 @@ export function useDeliveryColumns(): DataTableColumn<DeliveryRow>[] {
       cell: (row) => formatNumber(row.lines.length),
       link: deliveryLink,
     },
-    {
-      id: "status",
-      headerKey: "allocation.delivery.col.status",
-      cell: (row) => <StatusBadge domain="delivery" state={statusOf(row) ?? "planned"} />,
-    },
+    STATUS_COLUMN,
     { id: "hint", headerKey: "allocation.delivery.col.next", cell: (row) => t(nextKey(row)) },
   ];
 }

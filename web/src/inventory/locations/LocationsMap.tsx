@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import type { ReactNode } from "react";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { readMapSource } from "../../quadrants/geography/map-source";
@@ -23,11 +23,11 @@ function validPoint(location: Schemas["Location"]) {
 function MapFrame({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <Card title={t("inventory.section.map")}>
+    <Section title={t("inventory.section.map")} inset="flush">
       <LocationMapBoundary fallback={fallback}>
         <Suspense fallback={<CardSkeleton />}>{children}</Suspense>
       </LocationMapBoundary>
-    </Card>
+    </Section>
   );
 }
 /** Receives exactly the accepted DataTable page; never loads a map-wide collection. */

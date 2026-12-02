@@ -12,6 +12,12 @@ function cancelKey(status: ReturnType<typeof statusOf>) {
   return "allocation.delivery.menu.cancelNotYet" as const;
 }
 
+function openKey(status: ReturnType<typeof statusOf>) {
+  return status === "planned" || status === "cancelled"
+    ? ("allocation.delivery.menu.edit" as const)
+    : ("allocation.delivery.menu.open" as const);
+}
+
 /** A row offers only what its state allows: open/edit, and cancel while it is released. */
 export function useDeliveryMenu() {
   const { t } = useTranslation();
@@ -19,11 +25,10 @@ export function useDeliveryMenu() {
   const [voiding, setVoiding] = useState<DeliveryRow | null>(null);
   const rowMenu = (row: DeliveryRow): OverflowAction[] => {
     const status = statusOf(row);
-    const editable = status === "planned" || status === "cancelled";
     return [
       {
         id: "open",
-        label: t(editable ? "allocation.delivery.menu.edit" : "allocation.delivery.menu.open"),
+        label: t(openKey(status)),
         onSelect: () => {
           void navigate(deliveryLink(row));
         },
@@ -39,5 +44,8 @@ export function useDeliveryMenu() {
       },
     ];
   };
-  return { rowMenu, voiding, close: () => setVoiding(null) };
+  const close = () => {
+    setVoiding(null);
+  };
+  return { rowMenu, voiding, close };
 }

@@ -5,7 +5,7 @@ import { InventoryOptionSelect } from "../InventoryOptionSelect";
 import { inventoryFieldProps } from "../inventory-field-props";
 import type { InventoryFieldsProps } from "../inventory-form-types";
 import styles from "../inventory.module.css";
-import { FormSection } from "../../components/templates/FormSection";
+import { FormSection } from "../../components/kit/FormSection";
 import { useCan } from "../../session/use-can";
 import { useQuadrantName, NO_NAME } from "../../lookups/use-reference-names";
 import { QUADRANT_NAME_PERMISSIONS } from "../../lookups/lookup-permissions";

@@ -1,328 +1,154 @@
 import { StatusBadge } from "@/components/kit/StatusBadge";
-import { Link, useSearch } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useContext, useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Schemas } from "@wolbachia/api-client";
-import { ApiError } from "@wolbachia/api-client";
-import { Card } from "../ui/Card";
-import { DetailPage } from "../components/templates/DetailPage";
+import { RecordPage } from "../components/kit/RecordPage";
+import { Section } from "../components/kit/Section";
+import { RecordHistoryRail } from "../discovery/RecordHistoryRail";
 import { InlineNotice } from "../ui/InlineNotice";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { ErrorState } from "../ui/ErrorState";
 import { Button } from "../ui/Button";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { NotFoundState } from "../states/NotFoundState";
-import { useCan } from "../session/use-can";
-import { useDocumentTitle } from "../shell/use-document-title";
-import { useRetryWindow } from "../quadrants/geography/use-retry-window";
-import { inventoryRecordOptions } from "./inventory-query";
+import { PrintLabelLink } from "../labels/PrintLabelLink";
 import { InventoryEditGate } from "./InventoryEditGate";
-import { InventoryFormFeedback } from "./InventoryFormFeedback";
-import { useInventoryContext, useInventoryCode } from "./use-inventory-context";
-import { useInventoryWrite } from "./use-inventory-write";
-import { LotSafetySummary } from "./lots/LotSafetySummary";
-import { LocationStock } from "./locations/LocationStock";
-import type { InventoryKind, InventoryRecord as RecordValue } from "./inventory-links";
-import styles from "./inventory.module.css";
-import { InventoryDraftMemory } from "./use-inventory-draft";
 import { InventoryFacts } from "./InventoryFacts";
 import { InventoryContextNotice } from "./InventoryContextNotice";
-import { PrintLabelLink } from "../labels/PrintLabelLink";
-const updatePermission = {
-  supplies: "supply_type.update",
-  lots: "lot.update",
-  locations: "location.update",
+import { RetireSupply } from "./RetireSupply";
+import { LotSafetySummary } from "./lots/LotSafetySummary";
+import { LocationStock } from "./locations/LocationStock";
+import { useInventoryRecord } from "./use-inventory-record";
+import type { InventoryRecordModel } from "./use-inventory-record";
+import type { InventoryKind, InventoryRecord as RecordValue } from "./inventory-links";
+
+const KIND = {
+  supplies: { type: "supply", label: "discovery.typeOne.supply" },
+  lots: { type: "lot", label: "discovery.typeOne.lot" },
+  locations: { type: "location", label: "discovery.typeOne.location" },
 } as const;
-const lists = {
-  supplies: "/inventory/supplies",
-  lots: "/inventory/lots",
-  locations: "/inventory/locations",
-} as const;
-function useDraftRetirement(options: { kind: InventoryKind; code: string; denied: boolean }) {
-  const memory = useContext(InventoryDraftMemory);
-  const { kind, code, denied } = options;
-  useEffect(() => {
-    if (denied)
-      memory.current = Object.fromEntries(
-        Object.entries(memory.current).filter(
-          ([key, draft]) => !key.startsWith(kind + ":") || draft.reviewed?.code !== code,
-        ),
-      );
-  }, [denied, code, kind, memory]);
+const PRINTABLE = { lots: "lot", locations: "location" } as const;
+
+interface ContentProps {
+  kind: InventoryKind;
+  model: InventoryRecordModel;
+  record: RecordValue;
 }
-function visibleRecord(
-  record: RecordValue | null | undefined,
-  target: { code: string; location?: string },
-) {
-  if (!record || record.code !== target.code) return null;
-  if (
-    target.location &&
-    (!("safety_location_id" in record) || record.safety_location_id !== target.location)
-  )
-    return null;
-  return record;
-}
-function deniedRecord({
-  query,
-  record,
-  editable,
-}: {
-  query: { error: unknown; isSuccess: boolean; isFetching: boolean; isPlaceholderData: boolean };
-  record: RecordValue | null;
-  editable: boolean;
-}) {
-  if (query.error instanceof ApiError && [403, 404].includes(query.error.status)) return true;
-  return query.isSuccess && !query.isFetching && !query.isPlaceholderData && (!record || !editable);
-}
-function useRecord(kind: InventoryKind) {
-  const code = useInventoryCode() ?? "";
-  const scope = useInventoryContext();
-  const query = useQuery(inventoryRecordOptions(scope, kind, code));
-  const custody = kind === "lots" && scope.readContext.mode === "custody";
-  const readonly = scope.readContext.mode !== "admission";
-  const editable = useCan()(updatePermission[kind]) && !readonly;
-  const location =
-    custody && scope.readContext.mode === "custody" ? scope.readContext.location : undefined;
-  const record = visibleRecord(query.data, { code, ...(location ? { location } : {}) });
-  useDraftRetirement({
-    kind,
-    code,
-    denied: !readonly && deniedRecord({ query, record, editable }),
-  });
-  useDocumentTitle(code);
-  return { query, record, editable, custody, readonly };
-}
+
+/** Lot (W10 read mode), supply (W8) and location (W11) records on the kit record template. */
 export function InventoryRecord({ kind }: { kind: InventoryKind }) {
-  const model = useRecord(kind);
+  const model = useInventoryRecord(kind);
+  const retry = () => {
+    void model.query.refetch();
+  };
   if (model.query.isPending || model.query.isPlaceholderData) return <CardSkeleton />;
   if (model.custody && (model.query.isError || !model.record))
-    return (
-      <InventoryContextNotice
-        state="unavailable"
-        onRetry={() => {
-          void model.query.refetch();
-        }}
-      />
-    );
-  if (model.query.isError)
-    return (
-      <ErrorState
-        onRetry={() => {
-          void model.query.refetch();
-        }}
-      />
-    );
+    return <InventoryContextNotice state="unavailable" onRetry={retry} />;
+  if (model.query.isError) return <ErrorState onRetry={retry} />;
   if (!model.record) return <NotFoundState />;
   return <RecordContent kind={kind} model={model} record={model.record} />;
 }
-interface ContentProps {
-  kind: InventoryKind;
-  model: ReturnType<typeof useRecord>;
-  record: RecordValue;
-}
-function RecordBack({ kind }: { kind: InventoryKind }) {
-  const { t } = useTranslation();
-  const search = Object.fromEntries(
-    Object.entries(useSearch({ strict: false })).filter(
-      (entry): entry is [string, string] => typeof entry[1] === "string",
-    ),
-  );
-  return (
-    <Link
-      to={lists[kind]}
-      search={search}
-      className="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-action"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" />
-      {t("inventory.action.back")}
-    </Link>
-  );
-}
-function RecordEditor({ kind, model, record, onSaved }: ContentProps & { onSaved: () => void }) {
-  if (!model.editable) return <InventoryFacts record={record} />;
-  return (
-    <InventoryEditGate
-      kind={kind}
-      record={record}
-      isVerifying={model.query.isFetching}
-      onSaved={onSaved}
-    />
-  );
-}
+
 function recordTitle(record: RecordValue): string {
   if ("label" in record) return record.label;
   if ("name" in record) return record.name;
-  return record.code;
+  return record.supply_version.label;
 }
+
 function RecordStatus({ record }: { record: RecordValue }) {
   if ("status" in record) return <StatusBadge domain="lot" state={record.status} />;
   if ("is_active" in record)
     return <StatusBadge domain="location" state={record.is_active ? "active" : "inactive"} />;
   return null;
 }
-function LocationRecord(props: ContentProps & { refresh: () => void; onSaved: () => void }) {
+
+/** Editable: the form (its own card and sticky footer). Read-only: the record's facts. */
+function RecordMain(props: ContentProps & { onSaved: () => void; refresh: () => void }) {
   const { t } = useTranslation();
+  const { kind, model, record } = props;
   return (
     <>
-      <Card title={t("inventory.section.locationRecord")}>
-        <RecordEditor {...props} />
-      </Card>
-      <Card title={t("inventory.section.stockAndMovements")}>
-        <RecordFacts record={props.record} />
-      </Card>
+      {model.editable ? (
+        <InventoryEditGate
+          kind={kind}
+          record={record}
+          isVerifying={model.query.isFetching}
+          onSaved={props.onSaved}
+        />
+      ) : (
+        <Section title={t("inventory.section.currentRecord")}>
+          <InventoryFacts record={record} />
+        </Section>
+      )}
+      {"geometry" in record && <LocationStockSection record={record} />}
     </>
   );
 }
-function RecordCard(props: ContentProps & { refresh: () => void; onSaved: () => void }) {
+
+function LocationStockSection({ record }: { record: Extract<RecordValue, { geometry: unknown }> }) {
   const { t } = useTranslation();
-  if ("geometry" in props.record) return <LocationRecord {...props} />;
   return (
-    <Card title={t("inventory.section.currentRecord")}>
-      <div className={styles.content}>
-        <RecordFacts record={props.record} />
-        <RecordEditor {...props} />
-        {!props.model.readonly && (
-          <RetireSupply
-            record={props.record}
-            verifying={props.model.query.isFetching}
-            refresh={props.refresh}
-          />
-        )}
-      </div>
-    </Card>
+    <Section title={t("inventory.section.stockAndMovements")}>
+      <LocationStock location={record} />
+    </Section>
   );
 }
+
+function RecordActions({ kind, model, record, refresh }: ContentProps & { refresh: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {!model.readonly && (
+        <RetireSupply record={record} verifying={model.query.isFetching} refresh={refresh} />
+      )}
+      {kind !== "supplies" && <PrintLabelLink kind={PRINTABLE[kind]} code={record.code} />}
+      <Button variant="secondary" onClick={refresh}>
+        {t("inventory.action.refresh")}
+      </Button>
+    </>
+  );
+}
+
+/** Custody reads explain once what the facts mean; a save confirms in place. */
+function RecordNotices({ custody, saved }: { custody: boolean; saved: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {custody && (
+        <InlineNotice tone="info">
+          <p className="m-0 font-medium">{t("inventory.context.readonly")}</p>
+          <p className="m-0">{t("inventory.context.safety")}</p>
+          <p className="m-0">{t("inventory.context.balance")}</p>
+        </InlineNotice>
+      )}
+      {saved && <InlineNotice tone="success">{t("inventory.state.saved")}</InlineNotice>}
+    </>
+  );
+}
+
 function RecordContent(props: ContentProps) {
   const { t } = useTranslation();
   const [saved, setSaved] = useState(false);
+  const { kind, model, record } = props;
   const refresh = () => {
-    void props.model.query.refetch();
-  };
-  const accepted = () => {
-    setSaved(true);
+    void model.query.refetch();
   };
   return (
-    <DetailPage
-      code={props.record.code}
-      title={recordTitle(props.record)}
-      status={<RecordStatus record={props.record} />}
-      actions={
-        <>
-          <RecordBack kind={props.kind} />
-          <PrintAction kind={props.kind} code={props.record.code} />
-          <RefreshAction refresh={refresh} />
-        </>
-      }
-      notices={
-        saved ? <InlineNotice tone="success">{t("inventory.state.saved")}</InlineNotice> : null
-      }
+    <RecordPage
+      kind={t(KIND[kind].label)}
+      code={record.code}
+      status={<RecordStatus record={record} />}
+      subtitle={recordTitle(record)}
+      actions={<RecordActions {...props} refresh={refresh} />}
+      notices={<RecordNotices custody={model.custody} saved={saved} />}
+      rail={"supply_version" in record && <LotSafetySummary lot={record} />}
+      history={<RecordHistoryRail type={KIND[kind].type} code={record.code} />}
     >
-      <RecordCard {...props} refresh={refresh} onSaved={accepted} />
-    </DetailPage>
-  );
-}
-const PRINTABLE = { lots: "lot", locations: "location" } as const;
-/** Deep link to the label tool (W19) with this record ticked; supplies have no label. */
-function PrintAction({ kind, code }: { kind: InventoryKind; code: string }) {
-  if (kind === "supplies") return null;
-  return <PrintLabelLink kind={PRINTABLE[kind]} code={code} />;
-}
-function RefreshAction({ refresh }: { refresh: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <Button variant="secondary" onClick={refresh}>
-      {t("inventory.action.refresh")}
-    </Button>
-  );
-}
-function RecordFacts({ record }: { record: RecordValue }) {
-  return (
-    <>
-      {"supply_version" in record && <LotSafetySummary lot={record} />}
-      {"geometry" in record && <LocationStock location={record} />}
-    </>
-  );
-}
-interface RetireConfirmProps {
-  record: Schemas["Supply"];
-  write: ReturnType<typeof useInventoryWrite>;
-  disabled: boolean;
-}
-function retirementSnapshot(record: Schemas["Supply"]) {
-  return { id: record.id, revision: record.revision, label: record.label };
-}
-function useRetirementReview({ record, write }: Pick<RetireConfirmProps, "record" | "write">) {
-  const [reviewed, setReviewed] = useState(() => retirementSnapshot(record));
-  const open = () => {
-    setReviewed(retirementSnapshot(record));
-  };
-  const retire = () => {
-    void write.send({
-      kind: "deactivate",
-      id: reviewed.id,
-      body: { expected_revision: reviewed.revision },
-    });
-  };
-  return { reviewed, open, retire };
-}
-function RetireConfirm(props: RetireConfirmProps) {
-  const { t } = useTranslation();
-  const review = useRetirementReview(props);
-  const consequence = [
-    t("inventory.state.deactivate"),
-    review.reviewed.label,
-    t("inventory.field.revision") + ": " + String(review.reviewed.revision),
-  ].join(" · ");
-  const trigger = (
-    <Button variant="secondary" disabled={props.disabled} onClick={review.open}>
-      {t("inventory.action.deactivate")}
-    </Button>
-  );
-  return (
-    <ConfirmDialog
-      trigger={trigger}
-      title={t("inventory.action.deactivate")}
-      consequence={consequence}
-      actionLabel={t("inventory.action.deactivate")}
-      onConfirm={review.retire}
-    />
-  );
-}
-interface RetirementProps {
-  record: RecordValue;
-  verifying: boolean;
-  refresh: () => void;
-}
-function useRetirement(record: RecordValue) {
-  const allowed = useCan()("supply_type.deactivate");
-  const write = useInventoryWrite(undefined, { kind: "supplies", code: record.code });
-  const { failure, clearFailure } = write;
-  const cooling = useRetryWindow(failure?.retryAt ?? 0);
-  const retired = "is_active" in record && !record.is_active;
-  useEffect(() => {
-    if (retired && failure?.uncertain) clearFailure();
-  }, [retired, failure, clearFailure]);
-  const blocked =
-    write.isBusy || cooling || failure?.conflict === true || failure?.uncertain === true;
-  return { allowed, write, retired, blocked };
-}
-function RetireSupply({ record, verifying, refresh }: RetirementProps) {
-  const { t } = useTranslation();
-  const { allowed, write, retired, blocked } = useRetirement(record);
-  if (!("is_active" in record) || !allowed) return null;
-  return (
-    <>
-      <RetireConfirm record={record} write={write} disabled={retired || verifying || blocked} />
-      {retired && <p>{t("inventory.status.inactive")}</p>}
-      <InventoryFormFeedback
-        failure={write.failure}
-        invalid={false}
-        disabled={verifying}
-        onReview={write.clearFailure}
-        onReconcile={refresh}
+      <RecordMain
+        {...props}
+        onSaved={() => {
+          setSaved(true);
+        }}
+        refresh={refresh}
       />
-    </>
+    </RecordPage>
   );
 }

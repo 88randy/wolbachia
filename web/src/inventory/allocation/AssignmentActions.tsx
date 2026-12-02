@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FormActions } from "../../components/templates/FormGrid";
+import { FormFooter } from "../../components/kit/FormFooter";
 import { useCan } from "../../session/use-can";
 import { buttonVariants } from "../../ui/button-variants";
 import { Button } from "../../ui/Button";
@@ -48,18 +48,20 @@ export function AssignmentActions({
   const id = useId();
   const { command, draft, saved, status } = panel;
   if (status === "received")
-    return !canReconcile ? null : (
-      <FormActions>
-        <Link to="/inventory/reconciliations" className={buttonVariants({ variant: "primary" })}>
-          {t("allocation.delivery.goReconcile")}
-        </Link>
-      </FormActions>
+    return (
+      <FormFooter>
+        {canReconcile && (
+          <Link to="/inventory/reconciliations" className={buttonVariants({ variant: "primary" })}>
+            {t("allocation.delivery.goReconcile")}
+          </Link>
+        )}
+      </FormFooter>
     );
   if (status === "released")
     return (
-      <FormActions>
+      <FormFooter>
         <CancelAction panel={panel} label={courierName} />
-      </FormActions>
+      </FormFooter>
     );
   const isBlocked = draft.blockers.length > 0 || panel.revision.hasConflict;
   const isPhoneOnly = panel.mode === "phone";
@@ -72,12 +74,7 @@ export function AssignmentActions({
         ? t("allocation.assignment.needsSignature")
         : "";
   return (
-    <FormActions>
-      {reason && (
-        <p id={id} className="m-0 mr-auto text-[13px] text-ink-2">
-          {reason}
-        </p>
-      )}
+    <FormFooter status={reason && <span id={id}>{reason}</span>}>
       <Button
         variant={saved ? "secondary" : "primary"}
         loading={command.isBusy}
@@ -111,6 +108,6 @@ export function AssignmentActions({
           {t(isPhoneOnly ? "allocation.delivery.handOverPhone" : "allocation.assignment.release")}
         </Button>
       )}
-    </FormActions>
+    </FormFooter>
   );
 }

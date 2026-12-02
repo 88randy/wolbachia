@@ -2,9 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import { useLanguage } from "../../i18n/use-language";
-import { useCan } from "../../session/use-can";
 import { Button } from "../../ui/Button";
-import { Tooltip } from "../../ui/Tooltip";
 import { formatInventoryQuantity } from "../format-inventory-quantity";
 import { useLocationNames } from "../use-location-names";
 import { lotLabel } from "./allocation-labels";
@@ -19,42 +17,53 @@ interface PendingReturnsProps {
   courierName: string;
 }
 
-/** Accept is shown to whoever reads the list; without the permission it says who can do it. */
+/** W16 itself requires `inventory.reconcile`, the permission accepting needs (the server rechecks). */
 function AcceptButton({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
-  const allowed = useCan()("inventory.reconcile");
-  if (allowed)
-    return (
-      <Button size="sm" variant="secondary" onClick={onOpen}>
-        {t("allocation.return.accept")}
-      </Button>
-    );
   return (
-    <Tooltip content={t("allocation.return.noPermission")}>
-      <Button size="sm" variant="secondary" aria-disabled>
-        {t("allocation.return.accept")}
-      </Button>
-    </Tooltip>
+    <Button size="sm" variant="secondary" onClick={onOpen}>
+      {t("allocation.return.accept")}
+    </Button>
+  );
+}
+
+/** Lot, then quantity left to accept → declared destination. */
+function ReturnSummary({ item, lots }: { item: PendingReturn; lots: PendingReturnsProps["lots"] }) {
+  const { language } = useLanguage();
+  const nameOfLocation = useLocationNames();
+  const quantity = formatInventoryQuantity(item.remaining, language);
+  return (
+    <div className="flex min-w-0 flex-col">
+      <span className="text-label font-medium text-ink">{lotLabel(lots, item.lot_id)}</span>
+      <span className="text-caption text-ink-2">
+        {`${quantity} → ${nameOfLocation(item.destination_id) ?? "—"}`}
+      </span>
+    </div>
   );
 }
 
 function ReturnLine(props: PendingReturnsProps & { item: PendingReturn }) {
-  const { language } = useLanguage();
-  const nameOfLocation = useLocationNames();
   const [isOpen, setOpen] = useState(false);
-  const { item } = props;
   return (
     <li className="flex flex-col gap-3 py-3">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col">
-          <span className="text-label font-medium text-ink">{lotLabel(props.lots, item.lot_id)}</span>
-          <span className="text-caption text-ink-2">
-            {`${formatInventoryQuantity(item.remaining, language)} → ${nameOfLocation(item.destination_id) ?? "—"}`}
-          </span>
-        </div>
-        {!isOpen && <AcceptButton onOpen={() => setOpen(true)} />}
+        <ReturnSummary item={props.item} lots={props.lots} />
+        {!isOpen && (
+          <AcceptButton
+            onOpen={() => {
+              setOpen(true);
+            }}
+          />
+        )}
       </div>
-      {isOpen && <ReturnAcceptForm {...props} onClose={() => setOpen(false)} />}
+      {isOpen && (
+        <ReturnAcceptForm
+          {...props}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
+      )}
     </li>
   );
 }

@@ -1,22 +1,11 @@
-import { useTranslation } from "react-i18next";
-import { transferLocation } from "./transfer-identities";
-import { Fact, FactGrid } from "./Fact";
 import { TransferEventHistory } from "./TransferEventHistory";
 import { TransferSourceLifecycle } from "./TransferSourceLifecycle";
 import type { Transfer } from "./transfer-query";
-import styles from "../inventory.module.css";
+
+/** Dispatch and reception events, plus field sources not tied to an event (the route is the subtitle). */
 export function TransferHistory({ transfer }: { transfer: Transfer }) {
-  const { t } = useTranslation();
   return (
-    <section className={styles.notes}>
-      <FactGrid>
-        <Fact label={t("transfers.field.origin")}>
-          {transferLocation(transfer, "origin") ?? t("inventory.state.unconfigured")}
-        </Fact>
-        <Fact label={t("transfers.field.destination")}>
-          {transferLocation(transfer, "destination") ?? t("inventory.state.unconfigured")}
-        </Fact>
-      </FactGrid>
+    <div className="flex flex-col gap-4 text-label">
       {transfer.source_lifecycles
         .filter(
           (source) =>
@@ -30,6 +19,6 @@ export function TransferHistory({ transfer }: { transfer: Transfer }) {
       {transfer.events.map((event) => (
         <TransferEventHistory key={event.id} event={event} lines={transfer.lines} />
       ))}
-    </section>
+    </div>
   );
 }

@@ -77,11 +77,7 @@ function Pending({ isLoading }: { isLoading: boolean }) {
   const { t } = useTranslation();
   return (
     <QuickViewPanel>
-      {isLoading ? (
-        <Skeleton />
-      ) : (
-        <InlineNotice>{t("kit.quickView.notOnPage")}</InlineNotice>
-      )}
+      {isLoading ? <Skeleton /> : <InlineNotice>{t("kit.quickView.notOnPage")}</InlineNotice>}
     </QuickViewPanel>
   );
 }

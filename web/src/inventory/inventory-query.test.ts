@@ -91,7 +91,11 @@ test("custody links retain explicit list facets while historical code reads work
     ),
   ).toBe(true);
   expect(screen.queryByRole("textbox", { name: "Observaciones" })).toBeNull();
-  await user.click(screen.getByRole("link", { name: "Volver a la lista" }));
+  // The record page has no back link (kit RecordPage): the list opens with the same custody facets.
+  await app.router.navigate({
+    to: "/inventory/lots",
+    search: { custody_location: site, center: INVENTORY_CENTER },
+  });
   await screen.findByRole("link", { name: "LOT-01" });
   expect(screen.getByRole("columnheader", { name: /Cantidad inicial de admisión/ })).toBeDefined();
   expect(screen.getByRole("cell", { name: "100" })).toBeDefined();
@@ -170,7 +174,6 @@ test("custody links retain explicit list facets while historical code reads work
 });
 
 test("URL expiry/blocker/order/page reach the server and remain on record/back links", async () => {
-  const user = userEvent.setup();
   const { api } = await openInventory({
     path: "/inventory/lots?status=blocked&blocked_by=lot_expired&expiry_from_date=2026-11-01&expiry_before_date=2026-12-01&ordering=-expiry&page=2&unsupported=ignored",
     routes: {
@@ -201,9 +204,8 @@ test("URL expiry/blocker/order/page reach the server and remain on record/back l
     page_size: "25",
   });
   expect(params.has("unsupported")).toBe(false);
-  await user.click(code);
-  const back = await screen.findByRole("link", { name: "Volver a la lista" });
-  const retained = new URL(back.getAttribute("href") ?? "", "https://test.invalid").searchParams;
+  // The record link carries the list's filters (the record page itself has no back link).
+  const retained = new URL(code.getAttribute("href") ?? "", "https://test.invalid").searchParams;
   expect(retained.get("blocked_by")).toBe("lot_expired");
   expect(retained.get("page")).toBe("2");
 });

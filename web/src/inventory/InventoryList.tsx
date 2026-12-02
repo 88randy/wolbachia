@@ -1,11 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../components/kit/ListPage";
 import { StatusBadge } from "../components/kit/StatusBadge";
 import { InlineNotice } from "../ui/InlineNotice";
-import { DataTable } from "../data-table/DataTable";
-import { FilterBar } from "../data-table/FilterBar";
 import { pageTableData } from "../data-table/table-data";
 import { useTableUrlState } from "../data-table/use-table-url-state";
 import { buildTableController } from "../data-table/table-controller";
@@ -18,7 +15,8 @@ import { useInventoryColumns } from "./use-inventory-columns";
 import { inventoryRecordLink } from "./inventory-links";
 import type { InventoryKind, InventoryRecord } from "./inventory-links";
 import { InventoryCreateDialog } from "./InventoryCreateDialog";
-import { InventoryQuickView, columnFacts, usePeekRows } from "./InventoryQuickView";
+import { columnFacts } from "./InventoryQuickView";
+import { InventoryListScreen } from "./InventoryListScreen";
 import type { InventoryPeekSource } from "./InventoryQuickView";
 import { LocationsMap } from "./locations/LocationsMap";
 
@@ -45,6 +43,7 @@ function useListColumns(kind: InventoryKind) {
 
 function RecordStatus({ row }: { row: InventoryRecord }) {
   if ("status" in row) return <StatusBadge domain="lot" state={row.status} />;
+  if (!("is_active" in row)) return null;
   return <StatusBadge domain="location" state={row.is_active ? "active" : "inactive"} />;
 }
 
@@ -72,32 +71,23 @@ export function InventoryList({ kind }: { kind: InventoryKind }) {
   const controller = useInventoryTable(kind);
   const scope = useInventoryContext();
   const query = useQuery(inventoryListOptions(scope, kind, controller.state));
-  const columns = useListColumns(kind);
-  const source = usePeekSource(kind);
-  const peekRows = usePeekRows(source.codeOf);
-  const rows = query.data?.results ?? [];
-  const locations = rows.every((row) => "geometry" in row) ? rows : [];
-  const title = t(`inventory.page.${kind}`);
+  const data = pageTableData<InventoryRecord>(query, controller.state.page, INVENTORY_PAGE_SIZE);
+  const locations = data.rows.every((row) => "geometry" in row) ? data.rows : [];
   return (
-    <ListPage
-      title={title}
+    <InventoryListScreen<InventoryRecord>
+      title={t(`inventory.page.${kind}`)}
       description={t(`inventory.page.${kind}Purpose`)}
       actions={scope.readContext.mode === "admission" && <InventoryCreateDialog kind={kind} />}
-      quickView={<InventoryQuickView source={source} rows={rows} isLoading={query.isLoading} />}
+      notice={
+        scope.readContext.mode === "custody" && (
+          <InlineNotice tone="info">{t("inventory.context.readonly")}</InlineNotice>
+        )
+      }
+      source={usePeekSource(kind)}
+      controller={controller}
+      table={{ columns: useListColumns(kind), getRowId: (row) => row.id, data }}
     >
-      {scope.readContext.mode === "custody" && (
-        <InlineNotice tone="info">{t("inventory.context.readonly")}</InlineNotice>
-      )}
-      <FilterBar controller={controller} />
-      <DataTable<InventoryRecord>
-        caption={title}
-        columns={columns}
-        getRowId={(row) => row.id}
-        controller={controller}
-        data={pageTableData<InventoryRecord>(query, controller.state.page, INVENTORY_PAGE_SIZE)}
-        {...peekRows}
-      />
       {kind === "locations" && <LocationsMap locations={locations} />}
-    </ListPage>
+    </InventoryListScreen>
   );
 }

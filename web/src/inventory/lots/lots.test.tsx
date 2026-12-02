@@ -36,9 +36,8 @@ test("an incomplete biological draft shows real dispatch requirements and preser
       },
     },
   });
-  await user.click(await screen.findByRole("button", { name: "Ver requisitos de despacho" }));
-  expect(screen.getByText(/Protocolo sin configurar/)).toBeDefined();
-  await user.type(screen.getByRole("textbox", { name: "Especie" }), "Authored species");
+  expect(await screen.findByText(/Protocolo sin configurar/)).toBeDefined();
+  await user.type(await screen.findByRole("textbox", { name: "Especie" }), "Authored species");
   await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
   await screen.findByText("Guardado");
   expect(screen.getAllByText("Bloqueado").length).toBeGreaterThan(0);

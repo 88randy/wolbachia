@@ -1,14 +1,12 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { TextField } from "../../forms/TextField";
-import { Button } from "../../ui/Button";
 import { SignaturePad } from "../../ui/SignaturePad";
+import { BlockedSubmit } from "./BlockedSubmit";
 import { CommandFeedback } from "./CommandFeedback";
 import type { AllocationScope, Reconciliation } from "./allocation-query";
 import { useReturnAccept } from "./use-return-accept";
 import type { PendingReturn } from "./use-return-accept";
-
-type State = ReturnType<typeof useReturnAccept>;
 
 interface ReturnAcceptFormProps {
   scope: AllocationScope;
@@ -17,8 +15,9 @@ interface ReturnAcceptFormProps {
   courierName: string;
   onClose: () => void;
 }
+type State = ReturnType<typeof useReturnAccept>;
 
-function Fields({ state, item, courierName }: { state: State; item: PendingReturn; courierName: string }) {
+function Fields({ state, form }: { state: State; form: ReturnAcceptFormProps }) {
   const { t } = useTranslation();
   const id = useId();
   return (
@@ -26,7 +25,7 @@ function Fields({ state, item, courierName }: { state: State; item: PendingRetur
       <TextField
         id={`${id}-quantity`}
         label={t("allocation.return.quantity")}
-        hint={t("allocation.return.quantityHint", { remaining: item.remaining })}
+        hint={t("allocation.return.quantityHint", { remaining: form.item.remaining })}
         inputMode="decimal"
         value={state.quantity}
         onChange={(event) => {
@@ -35,7 +34,7 @@ function Fields({ state, item, courierName }: { state: State; item: PendingRetur
       />
       <SignaturePad
         id={`${id}-signature`}
-        label={t("ui.signaturePad.signer", { name: courierName })}
+        label={t("ui.signaturePad.signer", { name: form.courierName })}
         disabled={state.command.isBusy}
         onChange={state.setSignature}
       />
@@ -43,37 +42,10 @@ function Fields({ state, item, courierName }: { state: State; item: PendingRetur
   );
 }
 
-function Actions({ state, onClose }: { state: State; onClose: () => void }) {
-  const { t } = useTranslation();
-  const blockedId = useId();
-  return (
-    <>
-      {state.blocker && (
-        <p id={blockedId} className="m-0 text-label text-ink-2">
-          {t(state.blocker)}
-        </p>
-      )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="tertiary" onClick={onClose}>
-          {t("allocation.command.close")}
-        </Button>
-        <Button
-          type="submit"
-          loading={state.command.isBusy}
-          aria-disabled={state.blocker !== null || undefined}
-          aria-describedby={state.blocker ? blockedId : undefined}
-        >
-          {t("allocation.return.submit")}
-        </Button>
-      </div>
-    </>
-  );
-}
-
 /** Quantity received back and the courier's handover signature; the server revalidates both. */
 export function ReturnAcceptForm(props: ReturnAcceptFormProps) {
   const { t } = useTranslation();
-  const state = useReturnAccept(props.scope, props.reconciliation, props.item);
+  const state = useReturnAccept(props.scope, props);
   return (
     <form
       className="flex flex-col gap-3"
@@ -83,8 +55,13 @@ export function ReturnAcceptForm(props: ReturnAcceptFormProps) {
         state.submit();
       }}
     >
-      <Fields state={state} item={props.item} courierName={props.courierName} />
-      <Actions state={state} onClose={props.onClose} />
+      <Fields state={state} form={props} />
+      <BlockedSubmit
+        blocker={state.blocker}
+        isBusy={state.command.isBusy}
+        label={t("allocation.return.submit")}
+        onClose={props.onClose}
+      />
       <CommandFeedback command={state.command} successKey="allocation.return.accepted" />
     </form>
   );

@@ -1,12 +1,15 @@
 import { useTranslation } from "react-i18next";
 import type { MessageKey } from "@wolbachia/i18n";
-import { ListPage } from "../../components/templates/ListPage";
+import { ListPage } from "../../components/kit/ListPage";
 import { WriteOffSheet } from "./WriteOffSheet";
 import { WriteOffTable } from "./WriteOffTable";
 import type { AllocationScope } from "./allocation-query";
 import type { WriteOffKind } from "./use-write-off-form";
 
-/** W17 and W39 differ only by route, title and default target; behavior is one shared form. */
+/**
+ * W17 and W39 on the list template; they differ only by route, title and default target. The
+ * quick view sits inside the table (it reads the same rows); the form opens in a side sheet.
+ */
 export function WriteOffWorkspace(props: {
   scope: AllocationScope;
   route: string;

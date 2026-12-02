@@ -1,6 +1,6 @@
 import { useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../../components/templates/ListPage";
+import { ListPage } from "../../components/kit/ListPage";
 import {
   LABEL_KINDS,
   canPrintKind,

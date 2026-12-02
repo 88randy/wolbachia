@@ -1,19 +1,18 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import type { Discrepancy } from "./discrepancy-query";
-import { Fact, FactGrid } from "./Fact";
 import { DiscrepancyLines } from "./DiscrepancyLines";
 import { DiscrepancyHolds } from "./DiscrepancyHolds";
 
+/** The lines that differ and the stock they hold (the shipment is in the subtitle). */
 export function DiscrepancyFacts({ record }: { record: Discrepancy }) {
   const { t } = useTranslation();
   return (
-    <Card title={t("discrepancies.page.title")}>
-      <FactGrid>
-        <Fact label={t("discrepancies.field.transfer")}>{record.transfer.code}</Fact>
-      </FactGrid>
-      <DiscrepancyLines record={record} />
-      <DiscrepancyHolds record={record} />
-    </Card>
+    <Section title={t("discrepancies.page.title")}>
+      <div className="flex flex-col gap-4">
+        <DiscrepancyLines record={record} />
+        <DiscrepancyHolds record={record} />
+      </div>
+    </Section>
   );
 }

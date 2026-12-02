@@ -631,11 +631,6 @@
       "count": 1
     }
   },
-  "web/src/inventory/InventoryRecord.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "web/src/inventory/InventoryTextField.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -657,9 +652,6 @@
     },
     "max-lines-per-function": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "web/src/inventory/allocation/AssignmentDelivery.tsx": {
@@ -668,11 +660,8 @@
     }
   },
   "web/src/inventory/allocation/AssignmentPanel.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
-      "count": 3
+      "count": 2
     }
   },
   "web/src/inventory/allocation/CancelDeliveryDialog.tsx": {
@@ -687,7 +676,7 @@
   },
   "web/src/inventory/allocation/DeliveryList.tsx": {
     "max-lines-per-function": {
-      "count": 3
+      "count": 1
     }
   },
   "web/src/inventory/allocation/DeliveryTimeline.tsx": {
@@ -718,11 +707,6 @@
   },
   "web/src/inventory/allocation/SuggestionNotice.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/inventory/allocation/WriteOffForm.tsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -777,11 +761,6 @@
       "count": 2
     },
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/inventory/lots/LotSafetySummary.tsx": {
-    "max-lines-per-function": {
       "count": 1
     }
   },

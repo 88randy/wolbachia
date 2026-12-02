@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { FormSection } from "../../../components/templates/FormSection";
+import { FormSection } from "../../../components/kit/FormSection";
 import type { NewTransfer } from "./use-new-transfer";
 import { PreparationStockEditor } from "./PreparationStockEditor";
 export function PreparationItems({ form }: { form: NewTransfer }) {
@@ -10,7 +10,7 @@ export function PreparationItems({ form }: { form: NewTransfer }) {
       {hasRoute ? (
         <PreparationStockEditor form={form} />
       ) : (
-        <p>{t("transfers.new.pickRouteFirst")}</p>
+        <p className="m-0 text-label text-ink-2">{t("transfers.new.pickRouteFirst")}</p>
       )}
     </FormSection>
   );

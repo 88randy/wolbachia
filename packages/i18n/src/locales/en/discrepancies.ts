@@ -18,7 +18,6 @@ export const discrepancies = {
     "Only this discrepancy's holds are shown. Closing it preserves other records' holds; the server confirms availability.",
   "discrepancies.holds.active": "Pending hold",
   "discrepancies.holds.released": "Hold resolved by this discrepancy",
-  "discrepancies.actions.back": "Back to differences",
   "discrepancies.history.title": "Signed manifests and history",
   "discrepancies.history.hash": "Original manifest hash",
   "discrepancies.history.bulk": "By lot",

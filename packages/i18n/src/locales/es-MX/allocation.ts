@@ -19,8 +19,6 @@ export const allocation = {
     "Abrir diferencia (no hay un registro vinculado)",
   "allocation.piece.stock": "Existencias",
   "allocation.piece.currentLocation": "Ubicación actual",
-  "allocation.writeOff.visibility": "Registros",
-  "allocation.writeOff.active": "Sin anular",
   "allocation.writeOff.registered": "Registro",
   "allocation.piece.choose": "Elige una pieza",
   "allocation.piece.search": "Identificador de pieza",
@@ -49,7 +47,6 @@ export const allocation = {
     "Registro de consulta. Las justificaciones se capturan desde la conciliación.",
   "allocation.discrepancy.created": "Detectada",
   "allocation.discrepancy.closed": "Cerrada",
-  "allocation.discrepancy.back": "Volver a conciliaciones",
   "allocation.discrepancy.receiptUnknown": "La recepción firmada del material está pendiente.",
   "allocation.discrepancy.difference":
     "El material entregado y conciliado presenta una diferencia.",
@@ -282,7 +279,6 @@ export const allocation = {
   "allocation.return.filter": "Devoluciones",
   "allocation.return.none": "No quedan devoluciones por aceptar.",
   "allocation.return.accept": "Aceptar devolución",
-  "allocation.return.noPermission": "Requiere el permiso para cuadrar entregas; pídelo a un administrador.",
   "allocation.return.formTitle": "Aceptar devolución",
   "allocation.return.quantity": "Cantidad recibida",
   "allocation.return.quantityHint": "Hasta {remaining}",
@@ -294,4 +290,6 @@ export const allocation = {
   "allocation.reconciliation.kind": "Cuadre del día",
   "allocation.reconciliation.discrepancyCode": "Diferencia",
   "allocation.delivery.kind": "Entrega",
+  "allocation.writeOff.kind": "Baja",
+  "allocation.delivery.signatureSection": "Firma de entrega",
 } as const satisfies AreaCatalog<"allocation">;

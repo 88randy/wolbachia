@@ -18,7 +18,6 @@ export const discrepancies = {
     "Se muestran únicamente los bloqueos de esta discrepancia. Cerrarla conserva los bloqueos de otros registros; la disponibilidad se confirma al guardar.",
   "discrepancies.holds.active": "Bloqueo pendiente",
   "discrepancies.holds.released": "Bloqueo resuelto por esta discrepancia",
-  "discrepancies.actions.back": "Volver a diferencias",
   "discrepancies.history.title": "Manifiestos e historial firmados",
   "discrepancies.history.hash": "Huella del manifiesto original",
   "discrepancies.history.bulk": "Por lote",

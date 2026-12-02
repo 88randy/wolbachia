@@ -148,4 +148,5 @@ export const hub = {
   "hub.settings.incidentTypes": "Tipos de incidencia, gravedad y responsables.",
   "hub.invHome.returnsToAccept": "Devoluciones por aceptar: {count}",
   "hub.invHome.kindAccept": "Aceptar",
+  "hub.invHome.badgeReturns": "por aceptar",
 } as const satisfies AreaCatalog<"hub">;

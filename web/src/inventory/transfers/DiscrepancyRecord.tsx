@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { ErrorState } from "../../ui/ErrorState";
 import { NotFoundState } from "../../states/NotFoundState";
-import { DetailPage } from "../../components/templates/DetailPage";
+import { RecordPage } from "../../components/kit/RecordPage";
 import { DiscrepancyFacts } from "./DiscrepancyFacts";
 import { DiscrepancyHistory } from "./DiscrepancyHistory";
 import { DiscrepancyResolveForm } from "./DiscrepancyResolveForm";
@@ -41,16 +41,16 @@ function DiscrepancyDetail({
   const { t } = useTranslation();
   useBreadcrumbLabel(`/inventory/discrepancies/${record.code}`, discrepancyFolio(record.code));
   return (
-    <DetailPage
-      title={discrepancyFolio(record.code)}
+    <RecordPage
+      kind={t("discovery.typeOne.discrepancy")}
+      code={discrepancyFolio(record.code)}
       status={<StatusBadge domain="discrepancy" state={record.status} />}
       subtitle={t("discrepancies.record.subtitle", { transfer: record.transfer.code })}
-      back={{ label: t("discrepancies.actions.back"), link: { to: "/inventory/discrepancies" } }}
+      notices={<DiscrepancyCommandNotice state={state} />}
+      history={<DiscrepancyHistory record={record} />}
     >
       {state.canClose && record.status === "open" && <DiscrepancyResolveForm state={state} />}
       <DiscrepancyFacts record={record} />
-      <DiscrepancyHistory record={record} />
-      <DiscrepancyCommandNotice state={state} />
-    </DetailPage>
+    </RecordPage>
   );
 }

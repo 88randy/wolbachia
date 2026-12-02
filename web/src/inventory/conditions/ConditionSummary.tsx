@@ -2,7 +2,7 @@ import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import { Disclosure } from "../../ui/Disclosure";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { ProtocolFacts } from "../ProtocolFacts";
 import { ConditionSlots } from "./ConditionSlots";
@@ -13,7 +13,7 @@ import conditionStyles from "./conditions.module.css";
 export function ConditionSummary({ status }: { status: Schemas["ConditionStatus"] }) {
   const { t } = useTranslation();
   return (
-    <Card title={t("conditions.section.today")}>
+    <Section title={t("conditions.section.today")}>
       <div className={[styles.notes, conditionStyles.summary].join(" ")}>
         <p>
           {status.local_date} · {status.timezone}
@@ -28,6 +28,6 @@ export function ConditionSummary({ status }: { status: Schemas["ConditionStatus"
           <ProtocolFacts protocol={status.protocol} />
         </Disclosure>
       </div>
-    </Card>
+    </Section>
   );
 }

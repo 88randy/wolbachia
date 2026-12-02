@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { FormSection } from "../../components/kit/FormSection";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { Button } from "../../ui/Button";
 import { InventoryTextField } from "../InventoryTextField";
@@ -90,12 +90,16 @@ export function SupplyProtocolFields(props: InventoryFieldsProps) {
   const fieldsProps = { ...props, disabled: props.disabled || unreadable };
   const edited = Object.keys(dirtyInventoryValues(props.values, previous)).some(isProtocolField);
   return (
-    <Card title={t("inventory.section.protocol")}>
-      {unreadable && <InlineNotice tone="warning">{t("inventory.state.unavailable")}</InlineNotice>}
-      {unreadable && edited && <DiscardProtocolEdits {...props} />}
-      <ProtocolFields {...fieldsProps} />
-      <RequiredFields {...fieldsProps} />
-    </Card>
+    <FormSection title={t("inventory.section.protocol")}>
+      <div className="flex min-w-0 flex-col gap-4">
+        {unreadable && (
+          <InlineNotice tone="warning">{t("inventory.state.unavailable")}</InlineNotice>
+        )}
+        {unreadable && edited && <DiscardProtocolEdits {...props} />}
+        <ProtocolFields {...fieldsProps} />
+        <RequiredFields {...fieldsProps} />
+      </div>
+    </FormSection>
   );
 }
 function DiscardProtocolEdits(props: InventoryFieldsProps) {

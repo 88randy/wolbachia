@@ -2,11 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../../components/kit/ListPage";
-import { InventoryQuickView, columnFacts, usePeekRows } from "../InventoryQuickView";
+import { columnFacts } from "../InventoryQuickView";
 import type { InventoryPeekSource } from "../InventoryQuickView";
-import { DataTable } from "../../data-table/DataTable";
-import { FilterBar } from "../../data-table/FilterBar";
+import { InventoryListScreen } from "../InventoryListScreen";
 import { useTableUrlState } from "../../data-table/use-table-url-state";
 import { pageTableData } from "../../data-table/table-data";
 import type { DataTableColumn } from "../../data-table/table-types";
@@ -57,45 +55,35 @@ function usePeekSource(columns: DataTableColumn<Transfer>[]): InventoryPeekSourc
     record: (code) => ({ to: "/inventory/transfers/$code", params: { code } }),
   };
 }
+function NewTransfer() {
+  const { t } = useTranslation();
+  if (!useCan()("transfer.create")) return null;
+  return (
+    <Link to="/inventory/transfers/new" className={buttonVariants({ variant: "primary" })}>
+      <Plus aria-hidden="true" />
+      {t("transfers.new.action")}
+    </Link>
+  );
+}
 /** W12 transfers on the list template: state tabs with counts, server table and quick view. */
 export function TransferList({ scope }: { scope: TransferScope }) {
   const { t } = useTranslation();
   const controller = useTableUrlState(TRANSFER_TABLE);
   const query = useQuery(transferListOptions(scope, controller.state));
   const columns = useColumns();
-  const source = usePeekSource(columns);
-  const peekRows = usePeekRows(source.codeOf);
-  const counts = useTransferCounts();
-  const canCreate = useCan()("transfer.create");
   return (
-    <ListPage
+    <InventoryListScreen
       title={t("transfers.page.title")}
       description={t("transfers.page.purpose")}
-      quickView={
-        <InventoryQuickView
-          source={source}
-          rows={query.data?.results ?? []}
-          isLoading={query.isLoading}
-        />
-      }
-      actions={
-        canCreate && (
-          <Link to="/inventory/transfers/new" className={buttonVariants({ variant: "primary" })}>
-            <Plus aria-hidden="true" />
-            {t("transfers.new.action")}
-          </Link>
-        )
-      }
-    >
-      <FilterBar controller={controller} quickCounts={counts} />
-      <DataTable
-        caption={t("transfers.page.title")}
-        columns={columns}
-        controller={controller}
-        getRowId={(row) => row.id}
-        data={pageTableData(query, controller.state.page, TRANSFER_PAGE_SIZE)}
-        {...peekRows}
-      />
-    </ListPage>
+      actions={<NewTransfer />}
+      source={usePeekSource(columns)}
+      controller={controller}
+      filters={{ quickCounts: useTransferCounts() }}
+      table={{
+        columns,
+        getRowId: (row) => row.id,
+        data: pageTableData(query, controller.state.page, TRANSFER_PAGE_SIZE),
+      }}
+    />
   );
 }

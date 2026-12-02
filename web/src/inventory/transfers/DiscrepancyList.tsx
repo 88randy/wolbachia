@@ -2,11 +2,9 @@ import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../../components/kit/ListPage";
-import { InventoryQuickView, columnFacts, usePeekRows } from "../InventoryQuickView";
+import { columnFacts } from "../InventoryQuickView";
 import type { InventoryPeekSource } from "../InventoryQuickView";
-import { FilterBar } from "../../data-table/FilterBar";
-import { DataTable } from "../../data-table/DataTable";
+import { InventoryListScreen } from "../InventoryListScreen";
 import { useTableUrlState } from "../../data-table/use-table-url-state";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { operationTableData } from "../../operations/read-access";
@@ -44,9 +42,7 @@ function useColumns(): DataTableColumn<Discrepancy>[] {
     },
   ];
 }
-function usePeekSource(
-  columns: DataTableColumn<Discrepancy>[],
-): InventoryPeekSource<Discrepancy> {
+function usePeekSource(columns: DataTableColumn<Discrepancy>[]): InventoryPeekSource<Discrepancy> {
   const { t } = useTranslation();
   return {
     kind: t("discovery.typeOne.discrepancy"),
@@ -63,30 +59,18 @@ export function DiscrepancyList() {
   const controller = useTableUrlState(DISCREPANCY_TABLE);
   const query = useQuery(discrepancyListOptions(scope, controller.state));
   const columns = useColumns();
-  const source = usePeekSource(columns);
-  const peekRows = usePeekRows(source.codeOf);
-  const counts = useDiscrepancyCounts();
   return (
-    <ListPage
+    <InventoryListScreen
       title={t("discrepancies.page.title")}
       description={t("discrepancies.page.purpose")}
-      quickView={
-        <InventoryQuickView
-          source={source}
-          rows={query.data?.results ?? []}
-          isLoading={query.isLoading}
-        />
-      }
-    >
-      <FilterBar controller={controller} quickCounts={counts} />
-      <DataTable
-        caption={t("discrepancies.page.title")}
-        columns={columns}
-        controller={controller}
-        getRowId={(row) => row.id}
-        data={operationTableData(query, controller.state.page, DISCREPANCY_PAGE_SIZE)}
-        {...peekRows}
-      />
-    </ListPage>
+      source={usePeekSource(columns)}
+      controller={controller}
+      filters={{ quickCounts: useDiscrepancyCounts() }}
+      table={{
+        columns,
+        getRowId: (row) => row.id,
+        data: operationTableData(query, controller.state.page, DISCREPANCY_PAGE_SIZE),
+      }}
+    />
   );
 }
