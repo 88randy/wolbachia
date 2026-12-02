@@ -5,16 +5,15 @@ import { messages } from "@wolbachia/i18n";
 import { expect, test } from "vitest";
 import { renderWithI18n } from "../../test/render-with-i18n";
 import { TransferBlockers } from "./TransferBlockers";
-import { TransferStatus } from "./TransferStatus";
+import { TransferStates } from "./TransferStates";
 import { TransferSourceVoidReason } from "./TransferSourceVoidReason";
 
 test.each(["voided", "in_review"] as const)(
   "the %s lifecycle badge keeps the transfer's operational phase visible",
   async (lifecycle) => {
-    await renderWithI18n(<TransferStatus state="dispatched" lifecycle={lifecycle} />);
+    await renderWithI18n(<TransferStates state="dispatched" lifecycle={lifecycle} />);
     expect(screen.getByText(messages["es-MX"]["transfers.state.dispatched"])).toBeTruthy();
-    const key =
-      lifecycle === "voided" ? "transfers.lifecycle.voided" : "transfers.lifecycle.inReview";
+    const key = lifecycle === "voided" ? "status.label.voided" : "transfers.lifecycle.inReview";
     expect(screen.getByText(messages["es-MX"][key])).toBeTruthy();
   },
 );

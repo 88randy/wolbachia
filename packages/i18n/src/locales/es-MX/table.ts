@@ -57,7 +57,6 @@ export const table = {
   "table.selection.clear": "Quitar selección",
 
   // Voided rows
-  "table.voided.badge": "Anulado",
   "table.voided.reason": "Motivo: {reason}",
   "table.voided.author": "Anuló: {author}",
   "table.voided.when": "Fecha: {when}",

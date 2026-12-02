@@ -11,6 +11,13 @@ const EVENT_LABELS: Record<string, MessageKey> = {
   "shift.motorcycle_change": "reviews.event.shiftMotorcycleChange",
   "incident.report": "reviews.event.incidentReport",
   "record.void": "reviews.event.recordVoid",
+  "release.record": "reviews.event.releaseRecord",
+  "fuel.load": "reviews.event.fuelLoad",
+  "emergency.accident": "reviews.event.emergencyAccident",
+  "community.activity": "reviews.event.communityActivity",
+  "sample.collect": "reviews.event.sampleCollect",
+  "supplies.receive": "reviews.event.suppliesReceive",
+  "supplies.reconcile": "reviews.event.suppliesReconcile",
 };
 
 /** The plain-language name of a phone event type; an unknown type reads as a generic record. */

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { GeographyScope } from "./use-w-15";
-import { GeographyLoadError } from "./GeographyLoadError";
+import { ErrorState } from "../../ui/ErrorState";
 import { PendingState } from "../../states/PendingState";
 import { ProposalSnapshot } from "./ProposalSnapshot";
 import { useReviewedProposals } from "./use-reviewed-proposals";
@@ -15,10 +15,10 @@ export function BlockSuggestions({ scope, quadrant }: Props) {
     void query.refetch();
   };
   if (!proposals && query.isPending) return <PendingState />;
-  if (!proposals) return <GeographyLoadError error={query.error} retry={retry} />;
+  if (!proposals) return <ErrorState error={query.error} onRetry={retry} />;
   return (
     <section>
-      {query.error && <GeographyLoadError error={query.error} retry={retry} />}
+      {query.error && <ErrorState error={query.error} onRetry={retry} />}
       <p role="status">{t("geography.status.review")}</p>
       <ProposalSnapshot {...{ scope, quadrant, proposals }} />
       {!proposals.length && <p>{t("geography.blocks.empty")}</p>}

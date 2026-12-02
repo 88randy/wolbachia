@@ -1,8 +1,7 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import styles from "./lab.module.css";
-import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { useLanguage } from "../i18n/use-language";
-import { StatusPill } from "../ui/StatusPill";
 import type { DataTableColumn } from "../data-table/table-types";
 import type { Count, LabScope } from "./lab-query";
 import { nameOrDash } from "../lookups/use-reference-names";
@@ -49,7 +48,6 @@ function whoWhenColumns(format: ReturnType<typeof useFormatDateTime>): DataTable
   ];
 }
 export function useHistoryColumns(scope: LabScope, draftKey: string): DataTableColumn<Count>[] {
-  const { t } = useTranslation();
   const format = useFormatDateTime();
   const { language } = useLanguage();
   return [
@@ -59,9 +57,7 @@ export function useHistoryColumns(scope: LabScope, draftKey: string): DataTableC
       id: "status",
       headerKey: "lab.queue.status",
       cell: (count) => (
-        <StatusPill tone={count.voided ? "neutral" : "success"}>
-          {t(count.voided ? "lab.history.voided" : "lab.history.recorded")}
-        </StatusPill>
+        <StatusBadge domain="eggCount" state={count.voided ? "voided" : "recorded"} />
       ),
     },
     {

@@ -1,10 +1,10 @@
 /* eslint-disable max-lines-per-function, complexity -- fast mode (demo 2026-11-20): one flat list of facts. */
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../../i18n/use-language";
 import { LabFacts } from "../LabFacts";
 import type { LabFact } from "../LabFacts";
-import { StatusPill } from "../../ui/StatusPill";
 import type { BagTrace } from "./trace-query";
 
 function useFacts(trace: BagTrace): LabFact[] {
@@ -56,8 +56,8 @@ export function TraceFacts({ trace }: { trace: BagTrace }) {
       <h3 className="m-0 text-sm font-semibold text-ink">{t("labTrace.facts")}</h3>
       <LabFacts items={useFacts(trace)} />
       <div className="flex flex-wrap gap-2">
-        {reading.is_lagged && <StatusPill tone="warning">{t("labTrace.fact.lagged")}</StatusPill>}
-        {reading.voided_at && <StatusPill tone="critical">{t("labTrace.fact.voided")}</StatusPill>}
+        {reading.is_lagged && <StatusBadge domain="readingTiming" state="lagged" />}
+        {reading.voided_at && <StatusBadge domain="record" state="voided" />}
       </div>
       {reading.voided_at && reading.void_reason && (
         <p className="m-0 text-xs text-ink-2">

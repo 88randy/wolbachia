@@ -1,12 +1,11 @@
 /* eslint-disable max-lines-per-function -- presentational JSX of a screen; splitting it into one-use fragments would hurt readability. */
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useTranslation } from "react-i18next";
 import { ListPage } from "../../components/templates/ListPage";
 import { DataTable } from "../../data-table/DataTable";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { useFormatCalendarDate } from "../../format/use-formatters";
 import { useCan } from "../../session/use-can";
-import { StatusPill } from "../../ui/StatusPill";
-import type { Tone } from "../../ui/tone";
 import { ARCO_TABLE, arcoOptions } from "../reg-queries";
 import type { ArcoRow } from "../reg-queries";
 import { FilterBar } from "../../data-table/FilterBar";
@@ -14,13 +13,6 @@ import { useRegList } from "../use-reg-list";
 import { ArcoCreateDialog } from "./ArcoCreateDialog";
 import { ArcoDeadline } from "./ArcoDeadline";
 import { ArcoRowActions } from "./ArcoRowActions";
-
-const STATUS_TONES: Readonly<Record<string, Tone>> = {
-  received: "info",
-  in_progress: "warning",
-  resolved: "success",
-  rejected: "neutral",
-};
 
 /** W58: register, track and resolve ARCO requests. */
 export function ArcoPage() {
@@ -72,11 +64,7 @@ export function ArcoPage() {
     {
       id: "status",
       headerKey: "regulatory.arco.col.status",
-      cell: (row) => (
-        <StatusPill tone={STATUS_TONES[row.status] ?? "neutral"}>
-          {t(`regulatory.arco.status.${row.status as "received"}`)}
-        </StatusPill>
-      ),
+      cell: (row) => <StatusBadge domain="arcoRequest" state={row.status} />,
     },
   ];
   return (

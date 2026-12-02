@@ -1,9 +1,9 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { EmptyValue } from "../ui/EmptyValue";
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "../data-table/table-types";
 import type { InventoryKind, InventoryRecord } from "./inventory-links";
-import { StatusPill } from "../ui/StatusPill";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { blockerKeys } from "./inventory-fields";
 import { inventoryRecordLink } from "./inventory-links";
@@ -42,12 +42,7 @@ function statusColumn(t: Context["t"]): Column {
     id: "status",
     headerKey: "inventory.field.status",
     cell: (row) => {
-      if ("status" in row)
-        return (
-          <StatusPill tone={row.status === "available" ? "success" : "warning"}>
-            {t(`inventory.status.${row.status}`)}
-          </StatusPill>
-        );
+      if ("status" in row) return <StatusBadge domain="lot" state={row.status} />;
       return "is_active" in row
         ? t(row.is_active ? "inventory.status.active" : "inventory.status.inactive")
         : null;

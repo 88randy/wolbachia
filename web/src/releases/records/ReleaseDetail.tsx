@@ -7,7 +7,8 @@ import { PermitBlockers } from "../permits/PermitBlockers";
 import { releasePoint } from "./release-status";
 import { ReleaseFacts } from "./ReleaseFacts";
 import { ReleasePointMap } from "./ReleasePointMap";
-import { ReleaseStatusPill } from "./ReleaseStatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
+import { releaseStatus } from "./release-status";
 import type { Release } from "./releases-query";
 
 /** A loaded release: summary, why it is in review (if so) and its point on the map. */
@@ -17,7 +18,7 @@ export function ReleaseDetail({ release }: { release: Release }) {
   return (
     <DetailPage
       title={t("releases.detail.title", { when: format(release.device_time) })}
-      status={<ReleaseStatusPill row={release} />}
+      status={<StatusBadge domain="release" state={releaseStatus(release)} />}
       actions={
         <Link to="/releases/records" className="text-sm font-semibold text-action-strong">
           {t("releases.detail.back")}

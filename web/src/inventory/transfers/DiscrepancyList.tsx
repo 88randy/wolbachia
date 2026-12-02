@@ -1,8 +1,8 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ListPage } from "../../components/templates/ListPage";
-import { StatusPill } from "../../ui/StatusPill";
 import { FilterBar } from "../../data-table/FilterBar";
 import { DataTable } from "../../data-table/DataTable";
 import { useTableUrlState } from "../../data-table/use-table-url-state";
@@ -20,7 +20,6 @@ import type { Discrepancy } from "./discrepancy-query";
 import { discrepancyFolio } from "./discrepancy-labels";
 
 function useColumns(): DataTableColumn<Discrepancy>[] {
-  const { t } = useTranslation();
   const format = useFormatDateTime();
   const search = useSearch({ strict: false });
   return [
@@ -34,11 +33,7 @@ function useColumns(): DataTableColumn<Discrepancy>[] {
     {
       id: "status",
       headerKey: "discrepancies.field.status",
-      cell: (row) => (
-        <StatusPill tone={row.status === "open" ? "warning" : "success"}>
-          {t(`discrepancies.status.${row.status}`)}
-        </StatusPill>
-      ),
+      cell: (row) => <StatusBadge domain="discrepancy" state={row.status} />,
     },
     {
       id: "created_at",

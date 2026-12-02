@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
@@ -10,8 +11,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { ErrorState } from "../ui/ErrorState";
 import { InfoHint } from "../ui/InfoHint";
 import { InlineNotice } from "../ui/InlineNotice";
-import { StatusPill } from "../ui/StatusPill";
-import { ACTION_ICON, ACTION_ORDER, RISK_TONE } from "./action-meta";
+import { ACTION_ICON, ACTION_ORDER } from "./action-meta";
 import { groupByQuadrant } from "./group-tasks";
 import type { TaskGroup } from "./group-tasks";
 import { CenterChip } from "./CenterChip";
@@ -110,9 +110,7 @@ export function ScheduleDayList({
             >
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-2">
-                  <StatusPill tone={RISK_TONE[group.risk]}>
-                    {t(`scheduling.risk.${group.risk}`)}
-                  </StatusPill>
+                  <StatusBadge domain="risk" state={group.risk} />
                   <span className="font-semibold text-ink">{codeOf(group.quadrant)}</span>
                   <CenterChip id={group.center} />
                   <span className="text-xs text-ink-2 tabular-nums">

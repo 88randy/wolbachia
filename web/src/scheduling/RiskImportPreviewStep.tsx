@@ -1,3 +1,5 @@
+import { STATUS_REGISTRY } from "@wolbachia/i18n";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import { useFormatCalendarDate } from "../format/use-formatters";
@@ -7,7 +9,6 @@ import { ScrollRegion } from "../ui/ScrollRegion";
 import type { RiskImport } from "./use-risk-import";
 import { weekNumberOf } from "./week-dates";
 
-const TONE = { high: "critical", medium: "warning", low: "success" } as const;
 const KNOWN_ERRORS = [
   "invalid_columns",
   "invalid_row",
@@ -70,7 +71,7 @@ export function RiskImportPreviewStep({ flow }: { flow: RiskImport }) {
             </p>
             <p className="m-0 flex flex-wrap items-center gap-2">
               {(["high", "medium", "low"] as const).map((risk) => (
-                <StatusPill key={risk} tone={TONE[risk]}>
+                <StatusPill key={risk} tone={STATUS_REGISTRY.risk[risk].tone}>
                   {t(`scheduling.risk.${risk}`)}:{" "}
                   {flow.rows.filter((row) => row.category === risk).length}
                 </StatusPill>
@@ -106,9 +107,7 @@ export function RiskImportPreviewStep({ flow }: { flow: RiskImport }) {
                   <tr key={row.block_code} className="border-t border-line">
                     <td className="px-3 py-2 font-medium">{row.block_code}</td>
                     <td className="px-3 py-2">
-                      <StatusPill tone={TONE[row.category]}>
-                        {t(`scheduling.risk.${row.category}`)}
-                      </StatusPill>
+                      <StatusBadge domain="risk" state={row.category} />
                     </td>
                     <td className="px-3 py-2 text-ink-2">{row.protocol || "—"}</td>
                   </tr>

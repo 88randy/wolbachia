@@ -6,7 +6,7 @@ import type { DataTableColumn } from "../../data-table/table-types";
 import { useFormatDateTime, useFormatValidityEnd } from "../../format/use-format-date-time";
 import { PermitBlockers } from "./PermitBlockers";
 import { permitStatus } from "./permit-status";
-import { PermitStatusBadge } from "./PermitStatusBadge";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Permit } from "./permits-query";
 import styles from "./permits.module.css";
 
@@ -63,7 +63,7 @@ function stateColumns(t: TFunction, formats: Formats): Columns {
     {
       id: "status",
       headerKey: "permits.column.status",
-      cell: (row) => <PermitStatusBadge status={permitStatus(row.blocked_by)} />,
+      cell: (row) => <StatusBadge domain="permit" state={permitStatus(row.blocked_by)} />,
     },
     {
       id: "requirements",

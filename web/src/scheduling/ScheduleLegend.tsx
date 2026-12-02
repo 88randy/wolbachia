@@ -1,6 +1,6 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useTranslation } from "react-i18next";
-import { StatusPill } from "../ui/StatusPill";
-import { ACTION_ICON, ACTION_ORDER, RISK_TONE } from "./action-meta";
+import { ACTION_ICON, ACTION_ORDER } from "./action-meta";
 import type { RiskLevel } from "./action-meta";
 
 const RISKS: readonly RiskLevel[] = ["high", "medium", "low"];
@@ -25,9 +25,7 @@ export function ScheduleLegend() {
       <p className="m-0 flex flex-wrap items-center gap-2">
         <span className="font-semibold text-ink">{t("scheduling.legend.risk")}</span>
         {RISKS.map((risk) => (
-          <StatusPill key={risk} tone={RISK_TONE[risk]}>
-            {t(`scheduling.risk.${risk}`)}
-          </StatusPill>
+          <StatusBadge key={risk} domain="risk" state={risk} />
         ))}
       </p>
     </div>

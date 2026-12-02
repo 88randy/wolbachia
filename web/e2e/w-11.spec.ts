@@ -145,7 +145,7 @@ test("W15–W17: selected piece survives a conflict, the exact closed discrepanc
   await showVoided(page, "es-MX");
   const voidedRow = page.getByRole("row").filter({ hasText: VOID_REASON });
   await expect(voidedRow).toContainText("Synthetic warehouse supervisor");
-  await expect(voidedRow).toContainText(messages["es-MX"]["table.voided.badge"]);
+  await expect(voidedRow).toContainText(messages["es-MX"]["status.label.voided"]);
   expect(
     await voidedRow
       .locator("td")

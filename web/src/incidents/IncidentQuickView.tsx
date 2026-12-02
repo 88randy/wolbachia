@@ -12,7 +12,7 @@ import { InlineNotice } from "../ui/InlineNotice";
 import { Skeleton } from "../ui/Skeleton";
 import { incidentOriginKey } from "./incident-labels";
 import { IncidentDeadline } from "./IncidentDeadline";
-import { IncidentStatus } from "./IncidentStatus";
+import { incidentState } from "./incident-state";
 import type { Incident } from "./incidents-query";
 
 type Translate = (key: MessageKey) => string;
@@ -92,7 +92,7 @@ export function IncidentQuickView({
       onClose={peek.close}
       code={peek.code}
       kind={t("discovery.typeOne.incident")}
-      status={incident && <IncidentStatus incident={incident} />}
+      status={incident && <StatusBadge domain="incident" state={incidentState(incident)} />}
       actions={<OpenRecord code={peek.code} />}
     >
       <PeekBody incident={incident} isLoading={isLoading} />

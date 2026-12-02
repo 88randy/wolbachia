@@ -27,12 +27,6 @@ export function relocationReasonLabel(value: unknown, language: string): string 
   const label = labels[language === "en" ? "en" : "es-MX"];
   return typeof label === "string" ? label : "";
 }
-export function relocationStatusKey(status: string) {
-  if (status === "pending") return "relocations.workspace.pending" as const;
-  if (status === "approved") return "relocations.workspace.approved" as const;
-  if (status === "rejected") return "relocations.workspace.rejected" as const;
-  return "relocations.workspace.unavailable" as const;
-}
 export function relocationFields(
   proposal: Relocation,
   format: (iso: string) => string,

@@ -68,6 +68,26 @@ const UI_TOKEN_GUARDS = [
   `CallExpression[callee.name=/^(cn|cva)$/] Literal[value=${RAW_STYLE_VALUE}]`,
 ].map((selector) => ({ selector, message: RAW_STYLE_MESSAGE }));
 
+// One status vocabulary (#448): a state renders with <StatusBadge domain state> from
+// packages/i18n/src/status.ts. A pill's tone is a literal (non-state label) or a registry value,
+// never a ternary or a local tone map.
+const STATUS_MESSAGE =
+  "Render states with <StatusBadge domain state> and add the state to STATUS_REGISTRY (packages/i18n/src/status.ts); no tone ternaries or local tone maps.";
+const STATUS_GUARDS = [
+  "JSXOpeningElement[name.name='StatusPill'] > JSXAttribute[name.name='tone'] > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression, MemberExpression[computed=true])",
+  "VariableDeclarator[id.name=/(^|_)TONES?$/]",
+].map((selector) => ({ selector, message: STATUS_MESSAGE }));
+
+// Primitives retired by #448: one badge (ui/StatusPill via kit/StatusBadge), one skeleton
+// (ui/Skeleton), one empty state (ui/EmptyState), toasts through ui/ToastProvider.
+const RETIRED_PRIMITIVES = [
+  {
+    group: ["@/components/ui/badge", "@/components/ui/empty", "@/components/ui/skeleton"],
+    message:
+      "Retired duplicate (#448): use kit/StatusBadge (or ui/StatusPill for non-state labels), ui/Skeleton and ui/EmptyState.",
+  },
+];
+
 export default defineConfig([
   globalIgnores([
     "**/node_modules/**",
@@ -172,7 +192,10 @@ export default defineConfig([
     files: [`${WEB}/*.{ts,tsx,js,jsx,mjs}`],
     languageOptions: { globals: { ...globals.browser } },
     rules: {
-      "no-restricted-imports": restrictedImports(NO_CROSS_APP_IMPORT("web", "mobile")),
+      "no-restricted-imports": restrictedImports([
+        ...NO_CROSS_APP_IMPORT("web", "mobile"),
+        ...RETIRED_PRIMITIVES,
+      ]),
       "no-alert": "error",
     },
   },
@@ -270,7 +293,7 @@ export default defineConfig([
     ignores: TEST_FILES,
     rules: {
       "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
-      "no-restricted-syntax": ["error", ...UI_TOKEN_GUARDS],
+      "no-restricted-syntax": ["error", ...UI_TOKEN_GUARDS, ...STATUS_GUARDS],
     },
   },
 

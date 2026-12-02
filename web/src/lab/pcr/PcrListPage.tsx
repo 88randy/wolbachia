@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Building2, Plus } from "lucide-react";
@@ -12,11 +13,10 @@ import { useFormatDate } from "../../format/use-formatters";
 import { useCan } from "../../session/use-can";
 import { buttonVariants } from "../../ui/button-variants";
 import { EmptyValue } from "../../ui/EmptyValue";
-import { StatusPill } from "../../ui/StatusPill";
 import { useLabScope } from "../use-lab-scope";
 import { PCR_MANAGE, PCR_TABLE, pcrListOptions } from "./pcr-api";
 import type { PcrRow } from "./pcr-api";
-import { STATUS_TONE, statusKey, targetKey } from "./pcr-status";
+import { targetKey } from "./pcr-status";
 
 function useColumns(): DataTableColumn<PcrRow>[] {
   const { t } = useTranslation();
@@ -38,9 +38,7 @@ function useColumns(): DataTableColumn<PcrRow>[] {
     {
       id: "status",
       headerKey: "pcr.col.status",
-      cell: (row) => (
-        <StatusPill tone={STATUS_TONE[row.status]}>{t(statusKey(row.status))}</StatusPill>
-      ),
+      cell: (row) => <StatusBadge domain="pcrBatch" state={row.status} />,
     },
     {
       id: "shipped_at",

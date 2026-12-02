@@ -12,10 +12,10 @@ export function useTypeColumns(edit: (code: string) => void) {
   return useMemo(
     () => [
       typeNameColumn(edit),
-      typeSeverityColumn(t),
+      typeSeverityColumn(),
       typeSupervisorColumn(t),
       typeSlaColumn(i18n.language),
-      typeStateColumn(t),
+      typeStateColumn(),
     ],
     [edit, t, i18n.language],
   );

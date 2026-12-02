@@ -199,7 +199,6 @@ export const analytics: Record<keyof typeof spanish, string> = {
   "analytics.w54.disputed": "Disputed",
   "analytics.w54.unreceived": "Not received",
   "analytics.w54.missingResult": "Missing result",
-  "analytics.w54.voided": "Voided",
   "analytics.w54.unapplied": "Unapplied",
   "analytics.w54.negative": "Valid negative",
   "analytics.w54.samplesTitle": "Prevalence samples",

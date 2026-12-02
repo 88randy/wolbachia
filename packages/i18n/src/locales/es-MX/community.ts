@@ -20,7 +20,6 @@ export const community = {
   "community.column.incident": "Queja ligada",
   "community.column.status": "Estado",
   "community.status.active": "Vigente",
-  "community.status.voided": "Anulada",
   "community.void.action": "Anular",
   "community.void.noPermission": "Anular requiere permiso de anulación; pídelo a un administrador.",
   "community.author.unknown": "Un integrante del equipo",

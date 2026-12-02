@@ -1,9 +1,9 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useTranslation } from "react-i18next";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { ErrorState } from "../../ui/ErrorState";
 import { NotFoundState } from "../../states/NotFoundState";
 import { DetailPage } from "../../components/templates/DetailPage";
-import { StatusPill } from "../../ui/StatusPill";
 import { DiscrepancyFacts } from "./DiscrepancyFacts";
 import { DiscrepancyHistory } from "./DiscrepancyHistory";
 import { DiscrepancyResolveForm } from "./DiscrepancyResolveForm";
@@ -43,11 +43,7 @@ function DiscrepancyDetail({
   return (
     <DetailPage
       title={discrepancyFolio(record.code)}
-      status={
-        <StatusPill tone={record.status === "open" ? "warning" : "success"}>
-          {t(`discrepancies.status.${record.status}`)}
-        </StatusPill>
-      }
+      status={<StatusBadge domain="discrepancy" state={record.status} />}
       subtitle={t("discrepancies.record.subtitle", { transfer: record.transfer.code })}
       back={{ label: t("discrepancies.actions.back"), link: { to: "/inventory/discrepancies" } }}
     >

@@ -27,7 +27,6 @@ export const labTrace: Record<keyof typeof esLabTrace, string> = {
   "labTrace.step.pcr": "PCR {target}: {outcome}",
   "labTrace.step.pending": "Pending",
   "labTrace.step.done": "Done",
-  "labTrace.step.voided": "Voided",
   "labTrace.step.by": "by {name}",
   "labTrace.step.reason": "Reason: {reason}",
   "labTrace.step.noLab": "You do not have permission to see the lab steps.",

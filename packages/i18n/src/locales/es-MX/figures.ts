@@ -29,7 +29,6 @@ export const figures = {
   "figures.part.litres": "Litros",
   "figures.part.km": "Kilómetros",
   "figures.exclusions.title": "Registros excluidos del cálculo",
-  "figures.exclusions.voided": "Anulados",
   "figures.exclusions.unapplied": "Sin aplicar",
   "figures.exclusions.provisional": "Provisionales",
   "figures.basis.current": "Estado actual; las fechas no recortan este dato.",

@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useContext, useEffect, useState } from "react";
@@ -8,7 +9,6 @@ import { ApiError } from "@wolbachia/api-client";
 import { Card } from "../ui/Card";
 import { DetailPage } from "../components/templates/DetailPage";
 import { InlineNotice } from "../ui/InlineNotice";
-import { StatusPill } from "../ui/StatusPill";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { ErrorState } from "../ui/ErrorState";
 import { Button } from "../ui/Button";
@@ -157,19 +157,9 @@ function recordTitle(record: RecordValue): string {
   return record.code;
 }
 function RecordStatus({ record }: { record: RecordValue }) {
-  const { t } = useTranslation();
-  if ("status" in record)
-    return (
-      <StatusPill tone={record.status === "available" ? "success" : "warning"}>
-        {t(`inventory.status.${record.status}`)}
-      </StatusPill>
-    );
+  if ("status" in record) return <StatusBadge domain="lot" state={record.status} />;
   if ("is_active" in record)
-    return (
-      <StatusPill tone={record.is_active ? "success" : "neutral"}>
-        {t(record.is_active ? "inventory.status.active" : "inventory.status.inactive")}
-      </StatusPill>
-    );
+    return <StatusBadge domain="location" state={record.is_active ? "active" : "inactive"} />;
   return null;
 }
 function LocationRecord(props: ContentProps & { refresh: () => void; onSaved: () => void }) {

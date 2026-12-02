@@ -1,17 +1,8 @@
-import type { MessageKey } from "@wolbachia/i18n";
-import type { Tone } from "../../ui/tone";
 import type { Release } from "./releases-query";
 
-export interface ReleaseStatus {
-  tone: Tone;
-  labelKey: MessageKey;
-}
-
 /** A release the server accepted has no blockers; any blocker means it still waits for review. */
-export function releaseStatus(row: Pick<Release, "blocked_by">): ReleaseStatus {
-  return row.blocked_by.length === 0
-    ? { tone: "success", labelKey: "releases.status.accepted" }
-    : { tone: "warning", labelKey: "releases.status.inReview" };
+export function releaseStatus(row: Pick<Release, "blocked_by">): "accepted" | "in_review" {
+  return row.blocked_by.length === 0 ? "accepted" : "in_review";
 }
 
 /** `location` is `[lng, lat]` in the API (typed unknown); anything else means "no point". */

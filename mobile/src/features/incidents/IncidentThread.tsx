@@ -10,7 +10,7 @@ const EVENT_KEYS: Readonly<Record<Schemas["IncidentEvent"]["action"], MessageKey
   reassign: "incidents.event.reassign",
   change_severity: "incidents.event.changeSeverity",
   close: "incidents.event.close",
-  void: "incidents.event.void",
+  void: "status.label.voided",
   escalate: "incidents.event.escalate",
   reminder: "incidents.event.reminder",
 };
