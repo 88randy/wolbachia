@@ -61,7 +61,7 @@ function downloadedBundle() {
   const base = projectionBundle(),
     pins = releasePins();
   const first = { ...pins.task, courier_id: PROJECTION_IDENTITY.owner.userId };
-  const second = { ...first, id: id(91), point_id: id(92) };
+  const second = { ...first, id: id(91), release_point_id: id(92) };
   const capture = {
     as_of: "2026-11-09T15:00:00Z",
     version: "release-capture-v1",
@@ -72,7 +72,10 @@ function downloadedBundle() {
     kind: "task",
     id: task.id,
     code: `RELEASE-${task.id}`,
-    point: task.point_id,
+    point: null,
+    release_point_id: task.release_point_id,
+    release_point_code: task.release_point_code,
+    location: task.location,
     quadrant_id: pins.permit.quadrant_id,
     courier: task.courier_id,
     revision: task.owner_revision,

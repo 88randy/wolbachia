@@ -1,6 +1,8 @@
 # M10 release and blocked release (#139)
 
-P18/P19 open from actual assignments4 release work or the existing M07 QR/manual
+Release tasks are planned on release points (#441): assignments6 and the capture task carry
+`release_point_id`, `release_point_code` and the `location` pinned at planning, and P18 lists
+each task with its code and coordinates. P18/P19 open from actual assignments release work or the existing M07 QR/manual
 router. Permits2 downloads own-courier device, explicit task/permit-version binding,
 receipt custody, original/current lot safety and transit policy. Eligibility1
 provides genuine training pins. Only these facts authorize a local capture route.

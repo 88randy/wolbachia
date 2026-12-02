@@ -69,7 +69,9 @@ function releaseDeviceFixture(custody: ReleasePins["custody"]): ReleasePins["dev
 function releaseTaskFixture(): ReleasePins["task"] {
   return {
     id: RELEASE_IDS.task,
-    point_id: RELEASE_IDS.point,
+    release_point_id: RELEASE_IDS.point,
+    release_point_code: "RP-139",
+    location: [-99, 19],
     permit_id: RELEASE_IDS.permit,
     permit_version_id: RELEASE_IDS.permitVersion,
     courier_id: OWNER.userId,

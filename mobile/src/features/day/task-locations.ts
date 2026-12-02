@@ -5,9 +5,14 @@ const CURRENT_OVITRAP_CODE = `(SELECT CASE WHEN COUNT(*)=1 THEN MIN(json_extract
   FROM lifecycle_courier_projection physical WHERE physical.kind='ovitrap'
     AND json_extract(physical.body,'$.sampling_point_id')=point.id
     AND ${physicalIdentityStateSql({ idSql: "physical.id", pointIdSql: "point.id" })}=0)`;
-/** One read snapshot joins stable UUID + quadrant. Retained/inline task GPS is never current authority. */
+/**
+ * One read snapshot joins stable UUID + quadrant. Retained/inline sampling-point GPS is never
+ * current authority. A release task is the exception (#441): its release point and the
+ * location version pinned at planning travel inside the task row itself.
+ */
 export const LOCATED_ASSIGNMENTS = `WITH visible AS (${VISIBLE_ASSIGNMENTS})
-  SELECT CASE WHEN point.id IS NULL THEN ${WITHOUT_LOCATION}
+  SELECT CASE WHEN json_extract(visible.payload,'$.action')='release' THEN visible.payload
+    WHEN point.id IS NULL THEN ${WITHOUT_LOCATION}
     ELSE json_set(${WITHOUT_LOCATION},'$.lat',json_extract(point.payload,'$.location[1]'),
       '$.lng',json_extract(point.payload,'$.location[0]')) END AS payload,visible.kept,visible.server_completed,visible.current_date,
     ${CURRENT_OVITRAP_CODE} AS ovitrap_code

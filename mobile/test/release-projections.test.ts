@@ -76,7 +76,10 @@ function task() {
     id: id(9),
     kind: "task",
     code: "RELEASE-139",
-    point: CONTRACT_IDS.point,
+    point: null,
+    release_point_id: CONTRACT_IDS.point,
+    release_point_code: "RP-139",
+    location: [-99, 19],
     quadrant_id: CONTRACT_IDS.quadrant,
     courier: PROJECTION_IDENTITY.owner.userId,
     revision: 1,
@@ -251,7 +254,13 @@ void test("ordinary assignment deltas keep the existing day consumer usable with
   const { db, store, handle } = await setup();
   await db.runAtomically(releaseBundleStatements(body(), handle));
   const ordinary = ["assignments", "assignment", "task"].map((resourceType, index) => {
-    const record = { ...task(), id: `task-${String(index + 1)}`, action: "check", revision: 2 };
+    const record = {
+      ...task(),
+      id: `task-${String(index + 1)}`,
+      action: "check",
+      point: CONTRACT_IDS.point,
+      revision: 2,
+    };
     return change(resourceType, record, index + 20);
   });
   await store.applyChanges(projectionChanges({ assignments: ordinary }), handle);
@@ -268,7 +277,7 @@ void test("ordinary assignment deltas keep the existing day consumer usable with
 void test("an unrelated change for a real release task invalidates its authority while genuine release envelopes remain strict", async () => {
   const { db, handle } = await setup();
   await db.runAtomically(releaseBundleStatements(body(), handle));
-  const record = { ...task(), action: "check" };
+  const record = { ...task(), action: "check", point: CONTRACT_IDS.point };
   const unrelated = change("assignment", record, 30);
   await db.runAtomically(
     releaseChangeStatements(projectionChanges({ assignments: [unrelated] }), handle),

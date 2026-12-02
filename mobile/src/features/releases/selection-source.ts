@@ -37,6 +37,10 @@ function taskCandidates(input: SelectionInput): Candidate[] {
     }),
   );
 }
+/** "lat, lng" of the pinned release point ([lng, lat] on the wire). */
+function locationText([lng = 0, lat = 0]: readonly number[]): string {
+  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
 function unique<Result extends { readonly id: string }>(rows: readonly Result[]): Result[] {
   return rows.filter((row, index) => rows.findIndex(({ id }) => id === row.id) === index);
 }
@@ -53,6 +57,7 @@ export function releaseChoices(input: SelectionInput) {
       .map(({ task }) => ({
         id: task.id,
         code: input.source.tasks.find(({ id }) => id === task.id)?.code ?? task.id,
+        detail: locationText(task.location),
       })),
   );
   const devices = unique(

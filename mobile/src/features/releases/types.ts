@@ -52,7 +52,12 @@ export interface ReleaseState {
   readonly canRestart: boolean;
   readonly evidencePending: boolean;
   readonly review: Schemas["ReviewHistoryEntry"] | null;
-  readonly tasks: readonly { readonly id: string; readonly code: string }[];
+  readonly tasks: readonly {
+    readonly id: string;
+    readonly code: string;
+    /** The release point location, "lat, lng", from the pinned planning version. */
+    readonly detail?: string;
+  }[];
   readonly devices: readonly { readonly id: string; readonly code: string }[];
 }
 export class ReleaseError extends Error {
