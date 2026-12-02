@@ -1,4 +1,5 @@
 import type { MessageKey } from "@wolbachia/i18n";
+import type { ReleaseState } from "./types.ts";
 
 export type ReleaseGateName =
   "permit" | "zone" | "lot" | "training" | "schedule" | "gps" | "device" | "configuration";
@@ -25,7 +26,7 @@ export interface ReleaseViewModel {
   readonly isBusy: boolean;
   readonly errorKey: MessageKey | null;
   readonly refs: Readonly<Record<"deviceId" | "taskId" | "permitId" | "lotId", string | null>>;
-  readonly taskOptions: readonly { readonly id: string; readonly code: string }[];
+  readonly taskOptions: ReleaseState["tasks"];
   readonly deviceOptions: readonly { readonly id: string; readonly code: string }[];
   readonly selectedTaskId: string | null;
   readonly selectedDeviceId: string | null;

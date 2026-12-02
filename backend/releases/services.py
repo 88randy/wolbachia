@@ -232,31 +232,44 @@ def suspend_permit(
         return suspension
 
 
+def _device_source(actor: UploadActor, values: dict[str, Any]) -> tuple[Any, Lot, LotVersion]:
+    """Authorized quadrant, locked source lot and its current biological version (in a txn)."""
+    quadrant = authorized_quadrant(actor, values["quadrant_id"], PERMIT_MANAGE)
+    lot = (
+        Lot.objects.filter(
+            organization=actor.organization,
+            pk=values["source_lot_id"],
+            center_id=quadrant.center_id,
+            quadrant=quadrant,
+        )
+        .select_for_update(nowait=True, no_key=True)
+        .first()
+    )
+    if lot is None:
+        raise Http404
+    version = (
+        LotVersion.objects.filter(organization=actor.organization, lot=lot)
+        .select_related("supply_version")
+        .order_by("-revision")
+        .first()
+    )
+    if version is None or not version.supply_version.is_biological:
+        raise ReleaseConflictError("release_source_lot_invalid")
+    return quadrant, lot, version
+
+
+def _code_conflict(error: IntegrityError) -> ReleaseConflictError | None:
+    constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
+    if constraint == "releases_device_code":
+        return ReleaseConflictError("release_device_code_conflict")
+    return None
+
+
 def create_release_device(actor: UploadActor, values: dict[str, Any]) -> ReleaseDevice:
     authorized_quadrant(actor, values["quadrant_id"], PERMIT_MANAGE)
     try:
         with people_transaction(actor):
-            quadrant = authorized_quadrant(actor, values["quadrant_id"], PERMIT_MANAGE)
-            lot = (
-                Lot.objects.filter(
-                    organization=actor.organization,
-                    pk=values["source_lot_id"],
-                    center_id=quadrant.center_id,
-                    quadrant=quadrant,
-                )
-                .select_for_update(nowait=True, no_key=True)
-                .first()
-            )
-            if lot is None:
-                raise Http404
-            version = (
-                LotVersion.objects.filter(organization=actor.organization, lot=lot)
-                .select_related("supply_version")
-                .order_by("-revision")
-                .first()
-            )
-            if version is None or not version.supply_version.is_biological:
-                raise ReleaseConflictError("release_source_lot_invalid")
+            quadrant, lot, version = _device_source(actor, values)
             return ReleaseDevice.objects.create(
                 organization=actor.organization,
                 created_by=actor.user,
@@ -267,12 +280,55 @@ def create_release_device(actor: UploadActor, values: dict[str, Any]) -> Release
                 source_lot_version=version,
             )
     except IntegrityError as error:
-        if (
-            getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
-            == "releases_device_code"
-        ):
-            raise ReleaseConflictError("release_device_code_conflict") from error
+        if (conflict := _code_conflict(error)) is not None:
+            raise conflict from error
         raise
+
+
+MAX_DEVICE_CODES_REPORTED = 20
+
+
+def create_release_devices(actor: UploadActor, values: dict[str, Any]) -> list[ReleaseDevice]:
+    """One device per code from one lot, all or nothing (W47 bulk registration, #442).
+
+    Reuses the single-create validation: same permission, quadrant pair, locked biological source
+    lot and pinned current lot version. A code already taken in the organization refuses the whole
+    batch and names the first taken codes; nothing is partially created.
+    """
+    codes: list[str] = values["codes"]
+    authorized_quadrant(actor, values["quadrant_id"], PERMIT_MANAGE)
+    try:
+        with people_transaction(actor):
+            quadrant, lot, version = _device_source(actor, values)
+            taken = sorted(
+                ReleaseDevice.objects.filter(
+                    organization=actor.organization, code__in=codes
+                ).values_list("code", flat=True)
+            )
+            if taken:
+                raise ReleaseConflictError(
+                    "release_device_code_conflict",
+                    {"codes": ", ".join(taken[:MAX_DEVICE_CODES_REPORTED]), "count": len(taken)},
+                )
+            devices = ReleaseDevice.objects.bulk_create(
+                [
+                    ReleaseDevice(
+                        organization=actor.organization,
+                        created_by=actor.user,
+                        code=code,
+                        center_id=quadrant.center_id,
+                        quadrant=quadrant,
+                        source_lot=lot,
+                        source_lot_version=version,
+                    )
+                    for code in codes
+                ]
+            )
+    except IntegrityError as error:
+        if (conflict := _code_conflict(error)) is not None:
+            raise conflict from error
+        raise
+    return devices
 
 
 def change_release_device_status(

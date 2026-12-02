@@ -12,12 +12,14 @@ const CURRENT_OVITRAP_ID = currentPhysical("physical.id");
 const LOCATION = `'$.lat',json_extract(point.payload,'$.location[1]'),
       '$.lng',json_extract(point.payload,'$.location[0]')`;
 /**
- * One read snapshot joins stable UUID + quadrant. Retained/inline task GPS is never current authority.
+ * One read snapshot joins stable UUID + quadrant. Retained/inline task GPS is never current authority,
+ * except a release task (#441): its release point and the location pinned at planning travel in the row.
  * A remove task also carries the unique current physical ovitrap at its point, so the day list
  * opens the removal capture directly (#443); without exactly one, the courier scans the QR.
  */
 export const LOCATED_ASSIGNMENTS = `WITH visible AS (${VISIBLE_ASSIGNMENTS})
-  SELECT CASE WHEN point.id IS NULL THEN ${WITHOUT_LOCATION}
+  SELECT CASE WHEN json_extract(visible.payload,'$.action')='release' THEN visible.payload
+    WHEN point.id IS NULL THEN ${WITHOUT_LOCATION}
     WHEN json_extract(visible.payload,'$.action')='remove' AND ${CURRENT_OVITRAP_ID} IS NOT NULL
       THEN json_set(${WITHOUT_LOCATION},${LOCATION},'$.ovitrap_id',${CURRENT_OVITRAP_ID})
     ELSE json_set(${WITHOUT_LOCATION},${LOCATION}) END AS payload,visible.kept,visible.server_completed,visible.current_date,

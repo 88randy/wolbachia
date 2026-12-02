@@ -40,7 +40,9 @@ class ReleaseCaptureDeviceSerializer(serializers.Serializer[Any]):
 
 class ReleaseCaptureTaskSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
-    point_id = serializers.UUIDField()
+    release_point_id = serializers.UUIDField()
+    release_point_code = serializers.CharField()
+    location = serializers.ListField(child=serializers.FloatField(), min_length=2, max_length=2)
     permit_id = serializers.UUIDField()
     permit_version_id = serializers.UUIDField()
     courier_id = serializers.UUIDField()

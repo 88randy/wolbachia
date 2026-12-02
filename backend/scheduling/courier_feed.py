@@ -46,6 +46,8 @@ TASK_FIELDS = (
 )
 ROW_FIELDS = ("id", "quadrant_id", "courier", "revision")
 SCOPE_FIELDS = ("organization_id", "center_id", "quadrant_id")
+# Only release tasks carry these (#441); a release task's `point` is null.
+RELEASE_POINT_FIELDS = ("release_point_id", "release_point_code", "location")
 
 
 class AssignmentProducerSerializer(serializers.Serializer[Any]):
@@ -57,7 +59,12 @@ class AssignmentProducerSerializer(serializers.Serializer[Any]):
     courier = serializers.UUIDField()
     revision = serializers.IntegerField(min_value=1)
     code = serializers.CharField(required=False)
-    point = serializers.UUIDField(required=False)
+    point = serializers.UUIDField(required=False, allow_null=True)
+    release_point_id = serializers.UUIDField(required=False)
+    release_point_code = serializers.CharField(required=False)
+    location = serializers.ListField(
+        child=serializers.FloatField(), min_length=2, max_length=2, required=False
+    )
     action = serializers.ChoiceField(
         choices=("place", "check", "release", "remove"), required=False
     )
@@ -89,6 +96,11 @@ class AssignmentProducerSerializer(serializers.Serializer[Any]):
             raise serializers.ValidationError("Task payload requires every task field.")
         if attrs["kind"] == "quadrant_assignment" and present:
             raise serializers.ValidationError("Quadrant assignment cannot carry task fields.")
+        located = set(RELEASE_POINT_FIELDS) & attrs.keys()
+        if located and located != set(RELEASE_POINT_FIELDS):
+            raise serializers.ValidationError("Release point fields travel together.")
+        if attrs["kind"] == "task" and (attrs.get("point") is None) != bool(located):
+            raise serializers.ValidationError("A task has a sampling point or a release point.")
         return attrs
 
 
@@ -126,7 +138,11 @@ def assignment_payload(assignment: AssignmentVersion) -> dict[str, Any]:
 
 
 def task_payload(row: dict[str, Any]) -> dict[str, Any]:
-    return {"kind": "task", **{key: row[key] for key in (*ROW_FIELDS, *TASK_FIELDS, *SCOPE_FIELDS)}}
+    return {
+        "kind": "task",
+        **{key: row[key] for key in (*ROW_FIELDS, *TASK_FIELDS, *SCOPE_FIELDS)},
+        **{key: row[key] for key in RELEASE_POINT_FIELDS if key in row},
+    }
 
 
 def _courier_batch(organization: Organization, user: User) -> BatchContext:
@@ -236,6 +252,8 @@ def append_task_changes(
 ) -> None:
     """Append a remove for a superseded owner and an upsert for each current owner."""
     for row in rows:
+        if row["action"] == "release" and "release_point_id" not in row:
+            continue  # a legacy release task on a sampling point is never published
         courier_id = UUID(row["courier"]) if row["courier"] else None
         old_owner = previous.get(row["id"]) if previous else None
         if old_owner and old_owner != courier_id:

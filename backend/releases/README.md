@@ -32,6 +32,10 @@ Permit and Upload. Suspension and release validation share the same Permit arbit
 contention is retryable `429 sync_in_progress`. Producers run without network or
 file I/O inside that transaction.
 
+`POST /release-devices/bulk/` creates one device per code (1 to 500) from one lot, all or
+nothing, with the single-create validation (#442); a taken code is a 409
+`release_device_code_conflict` whose `blocked_by[0].params` name the codes.
+
 `POST /release-devices/` requires `permit.manage` on the actual pair and pins a
 biological source lot's immutable current version. Equipment cannot change its
 source lot. Initial status is `active`; `POST /release-devices/{id}/status/`
@@ -50,8 +54,9 @@ rewritten. No DELETE or PATCH exists; retained rows and SQL guards are append-on
 Relation IDs use UUID strings; semantic UUID proof accepts supported text spellings
 without changing the original payload or its hash. Numeric UUID inputs are refused.
 
-`POST /permits/{id}/schedule/` explicitly creates a real planner task with a point,
-courier and due date. Both `schedule.manage` and `permit.manage` must cover the
+`POST /permits/{id}/schedule/` explicitly creates a real planner task on a release point
+(`geography.ReleasePoint` of the permit quadrant, #441; the version in force through the due
+day is pinned on the task; a sampling point id is a 404), with courier and due date. Both `schedule.manage` and `permit.manage` must cover the
 actual permit pair. The immutable `ReleaseSchedule` binds that task to its official
 permit version. Capture-time task, binding, owner, equipment lifecycle and training
 facts must already exist; later backdated configuration cannot manufacture them.

@@ -189,19 +189,28 @@ def filter_by_scope(
         queryset.model, "scope_quadrant_lookup", "quadrant_id" if "quadrant" in fields else None
     )
     allowed = Q(pk__in=[])
-    lookups: tuple[tuple[Literal["centers", "quadrants"], str | None], ...] = (
-        ("centers", center_field),
-        ("quadrants", quadrant_field),
-    )
+    pairs = [
+        (center_field, quadrant_field),
+        *getattr(queryset.model, "scope_alternative_lookups", ()),
+    ]
     for codes, scope in effective.grants:
         if permission not in codes:
             continue
-        grant = Q(pk__isnull=False)
-        for name, lookup in lookups:
-            if lookup is None or scope[name]["mode"] == "all":
-                continue
-            grant &= Q(
-                **{f"{lookup}__in": scope[name]["ids"] if scope[name]["mode"] == "selected" else []}
+        for center_lookup, quadrant_lookup in pairs:
+            grant = Q(pk__isnull=False)
+            lookups: tuple[tuple[Literal["centers", "quadrants"], str | None], ...] = (
+                ("centers", center_lookup),
+                ("quadrants", quadrant_lookup),
             )
-        allowed |= grant
+            for name, lookup in lookups:
+                if lookup is None or scope[name]["mode"] == "all":
+                    continue
+                grant &= Q(
+                    **{
+                        f"{lookup}__in": scope[name]["ids"]
+                        if scope[name]["mode"] == "selected"
+                        else []
+                    }
+                )
+            allowed |= grant
     return queryset.filter(allowed)

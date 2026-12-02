@@ -5,7 +5,11 @@ import { ReleaseChoiceOption } from "./ReleaseChoiceOption.tsx";
 
 interface Props {
   readonly kind: "task" | "device";
-  readonly options: readonly { readonly id: string; readonly code: string }[];
+  readonly options: readonly {
+    readonly id: string;
+    readonly code: string;
+    readonly detail?: string;
+  }[];
   readonly selectedId: string | null;
   readonly disabled: boolean;
   readonly onSelect: (id: string) => void;

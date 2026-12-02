@@ -13,7 +13,7 @@ from django.utils import timezone
 from PIL import Image
 
 from core.time import local_day_start, localdate
-from geography.models import Block, PointVersion, Quadrant, SamplingPoint
+from geography.models import Block, Quadrant, ReleasePoint, ReleasePointVersion
 from organizations.demo_seed.field import NAMESPACE
 from organizations.models import Membership, Organization
 from people.models import (
@@ -180,24 +180,24 @@ def ensure_certifications(
 
 def _ensure_release_point(
     actor: UploadActor, code: str = RELEASE_POINT, block_code: str = RELEASE_BLOCK
-) -> SamplingPoint:
-    """The point of the release task, written with the ORM and a version from yesterday.
+) -> ReleasePoint:
+    """The release point of the release task, written with the ORM and a version from yesterday.
 
-    A release is planned for a day only if the point already existed at that day's local midnight,
-    and the geography service stamps new points with the current instant. Without this backdating
-    a point seeded today could only host a release tomorrow.
+    A release is planned for a day only if the point's version already existed on that day, and
+    the geography service stamps new points with the current instant. Without this backdating
+    a point seeded today could not host a release on a past day (the history weeks).
     """
     organization = actor.organization
     block = Block.objects.get(organization=organization, code=block_code)
-    point, created = SamplingPoint.objects.get_or_create(
+    point, created = ReleasePoint.objects.get_or_create(
         organization=organization,
         code=code,
-        defaults={"block": block, "created_by": actor.user},
+        defaults={"quadrant": block.quadrant, "created_by": actor.user},
     )
     if created:
         bounds = block.versions.order_by("-revision").get().geometry["coordinates"][0]
         east, north = bounds[2]
-        PointVersion.objects.create(
+        ReleasePointVersion.objects.create(
             organization=organization,
             created_by=actor.user,
             point=point,
@@ -213,7 +213,7 @@ def ensure_release_task(actor: UploadActor, permit: Permit, courier: Membership)
     """One release task for the courier today, tied to the permit (writes; get-or-create)."""
     point = _ensure_release_point(actor)
     values = {
-        "point_id": point.pk,
+        "release_point_id": point.pk,
         "courier_id": courier.user_id,
         "due_date": localdate(actor.organization),
         "expected_revision": permit_revision(permit),
