@@ -17,7 +17,6 @@ export const kit: Record<keyof typeof source, string> = {
   "kit.strip.retry": "This figure could not be loaded. Retry",
   "kit.strip.unavailable": "This figure cannot be read from here yet.",
   "kit.area.scan": "Scan or type a code",
-  "kit.area.scanHint": "Code of any record",
   "kit.area.screens": "Screens of this area",
   "kit.area.sections": "Sections",
   "kit.gallery.title": "UI kit",

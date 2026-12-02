@@ -17,7 +17,6 @@ export const kit = {
   "kit.strip.retry": "No se pudo cargar esta cifra. Reintentar",
   "kit.strip.unavailable": "Esta cifra todavía no se consulta desde aquí.",
   "kit.area.scan": "Escanea o escribe un código",
-  "kit.area.scanHint": "Código de cualquier registro",
   "kit.area.screens": "Pantallas del área",
   "kit.area.sections": "Secciones",
   "kit.gallery.title": "Kit de interfaz",

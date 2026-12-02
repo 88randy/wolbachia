@@ -9,7 +9,8 @@ export interface HomeStageConfig {
   unitKey: MessageKey;
   link: Target;
   /** A second card shown as the exception badge of this stage. */
-  badge?: { card: string; tone: Tone; labelKey: MessageKey; link: Target };
+  /** Its pill reads "<n> <short>" ("5 escalados"): never a bare number beside the stage's. */
+  badge?: { card: string; tone: Tone; labelKey: MessageKey; shortKey: MessageKey; link: Target };
 }
 
 /**
@@ -26,6 +27,7 @@ export const HOME_STAGES: readonly HomeStageConfig[] = [
       card: "incidents_critical",
       tone: "critical",
       labelKey: "discovery.card.incidents_critical.title",
+      shortKey: "hub.home.badgeCritical",
       link: { to: "/incidents", search: { state: "open", severity: "critical" } },
     },
   },
@@ -38,6 +40,7 @@ export const HOME_STAGES: readonly HomeStageConfig[] = [
       card: "incidents_escalated",
       tone: "warning",
       labelKey: "discovery.card.incidents_escalated.title",
+      shortKey: "hub.home.badgeEscalated",
       link: { to: "/incidents", search: { state: "open" } },
     },
   },

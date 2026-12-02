@@ -68,7 +68,6 @@ export function SchedulingHome() {
   });
   return (
     <AreaHomeView
-      id="scheduling"
       title={t("shell.nav.scheduling")}
       description={`${week} · ${t("scheduling.home.description")}`}
       stripLabel={week}

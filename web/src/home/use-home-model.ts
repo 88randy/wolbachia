@@ -38,7 +38,7 @@ function toStage(config: HomeStageConfig, { summary, t, error }: StageTools): St
       config.badge && badge
         ? {
             tone: config.badge.tone,
-            count: badge,
+            count: `${String(badge)} ${t(config.badge.shortKey)}`,
             label: `${t(config.badge.labelKey)}: ${String(badge)}`,
             link: config.badge.link,
           }

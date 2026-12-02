@@ -4,11 +4,8 @@ import type { hub as source } from "../es-MX/hub.ts";
 export const hub: Record<keyof typeof source, string> = {
   "hub.home.greeting": "Hi, {name}",
   "hub.home.subtitle": "This is what needs your attention today.",
-  "hub.home.shortcuts": "Shortcuts",
   "hub.card.open": "Open",
 
-  "hub.invHome.scan": "Scan or type a code",
-  "hub.invHome.scanHint": "Lot, piece or transfer",
   "hub.invHome.settings": "Inventory settings",
   "hub.invHome.warehouse": "In the warehouse",
   "hub.invHome.warehouseSub": "Drafts: {count}",
@@ -76,6 +73,12 @@ export const hub: Record<keyof typeof source, string> = {
   "hub.regHome.unitRequests": "requests",
   "hub.regHome.unitAuthorizations": "authorizations",
   "hub.regHome.manyRows": "More than one page: open the list to see the total.",
+  "hub.home.badgeCritical": "critical",
+  "hub.home.badgeEscalated": "escalated",
+  "hub.opsHome.badgeRejected": "rejected",
+  "hub.fleetHome.badgeBlocked": "blocked",
+  "hub.schedHome.badgeUnassigned": "without courier",
+  "hub.schedHome.badgeLate": "late",
   "hub.labHome.pcrPending": "Awaiting result",
   "hub.dashHome.prevalence": "Prevalence",
   "hub.home.unitIncidents": "incidents",
@@ -139,12 +142,6 @@ export const hub: Record<keyof typeof source, string> = {
   "hub.releases.permits": "Active, expiring and suspended permits.",
   "hub.releases.permitTypes": "Permit types and their requirements.",
 
-  "hub.quadrants.description": "Quadrant map, points and closures.",
-  "hub.notifications.description": "Notices and alerts for you.",
-  "hub.incidents.description": "Open incidents and their follow-up.",
-  "hub.portal.summary": "Overall program indicators.",
-  "hub.portal.trends": "Releases by week.",
-  "hub.portal.map": "Coverage by quadrant.",
   "hub.settings.description": "Organization, roles, phones and rules.",
   "hub.settings.incidentTypes": "Incident types, severity and owners.",
 };
