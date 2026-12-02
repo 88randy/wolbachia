@@ -18,10 +18,10 @@ export function DashboardMeta({
   const { t } = useTranslation();
   const format = useFormatDateTime();
   return (
-    <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-2 empty:hidden">
+    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-caption text-ink-2 empty:hidden">
       {cutoff && <span>{t("analytics.cutoff", { date: format(cutoff) })}</span>}
       {note && <span className="font-medium text-ink">{note}</span>}
       {children}
-    </span>
+    </div>
   );
 }

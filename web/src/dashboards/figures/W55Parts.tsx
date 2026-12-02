@@ -18,9 +18,10 @@ export function W55Parts({ metric, figure }: { metric: OperationsMetric; figure:
   const labels = PARTS[metric];
   if (!labels || figure.numerator === null) return null;
   return (
-    <p className="m-0 flex flex-wrap gap-x-3">
+    <p className="m-0">
       {(["numerator", "denominator"] as const).map((part, index) => (
         <span key={part}>
+          {index > 0 && " · "}
           {t(labels[index] ?? labels[0])}{" "}
           <span className="font-mono tabular-nums">
             <FigureLink target={figure[part] === null ? null : partTarget(figure, part)}>
