@@ -3,7 +3,6 @@ import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { useShowCenter } from "../lookups/use-center-scope";
-import { EmptyValue } from "../ui/EmptyValue";
 import { LabFacts } from "./LabFacts";
 import type { LabFact } from "./LabFacts";
 import { LabName } from "./LabName";
@@ -86,7 +85,7 @@ function attemptStatus(attempt: SampleRow["attempts"][number]): SampleRow["resul
 function AttemptList({ sample }: { sample: SampleRow }) {
   const { t } = useTranslation();
   const format = useFormatDateTime();
-  if (sample.attempts.length === 0) return <EmptyValue />;
+  if (sample.attempts.length === 0) return null;
   return (
     <section aria-label={t("lab.detail.attemptsTitle")} className="flex flex-col gap-2">
       <h3 className="m-0 text-sm font-semibold">{t("lab.detail.attemptsTitle")}</h3>
@@ -105,8 +104,13 @@ function AttemptList({ sample }: { sample: SampleRow }) {
 type Translate = (key: MessageKey) => string;
 type Format = (iso: string) => string;
 
-// eslint-disable-next-line max-params -- fast mode (demo 2026-11-20)
-function sampleFacts(t: Translate, format: Format, row: SampleRow, showCenter: boolean): LabFact[] {
+interface SampleFactsInput {
+  t: Translate;
+  format: Format;
+  showCenter: boolean;
+}
+
+function sampleFacts(row: SampleRow, { t, format, showCenter }: SampleFactsInput): LabFact[] {
   return [
     ...(showCenter
       ? [{ label: t("lab.col.center"), value: <LabName kind="center" id={row.center_id} /> }]
@@ -143,7 +147,7 @@ export function useSampleDetail(): LabDetailSource<SampleRow> {
       content: (
         <>
           {row.voided && <SampleVoidDetails sample={row} />}
-          <LabFacts items={sampleFacts(t, format, row, showCenter)} />
+          <LabFacts items={sampleFacts(row, { t, format, showCenter })} />
           <AttemptList sample={row} />
         </>
       ),

@@ -2,7 +2,8 @@
 // Usage (repo root): UI_KIT_USER=demo-supervisor UI_KIT_PASSWORD=... \
 //   node web/scripts/ui-kit-screens.mjs http://127.0.0.1:5190 docs/ui-kit/screens [name=/path ...]
 // A name ending in "-full" uses a tall window; one ending in "-palette" opens Ctrl+K; one ending
-// in "-en" is shot in English (the rest in es-MX).
+// in "-en" is shot in English (the rest in es-MX); one ending in "-open" first clicks the button
+// named UI_KIT_OPEN (e.g. "Nueva exportación").
 // The password only comes from the environment; it is never written or logged.
 // UI_KIT_MOCKS=<file.json> answers GET requests whose path is a key of that file with its value
 // (synthetic data for screens the local database cannot show, e.g. a portal that is turned off).
@@ -38,6 +39,14 @@ async function shoot(context, { name, path, width, theme }) {
     await page.keyboard.press("Control+k");
     await page.keyboard.type(process.env.UI_KIT_PALETTE_QUERY ?? "I-00000");
     await page.waitForTimeout(1500);
+  }
+  // "-open" screens click the button named UI_KIT_OPEN first (a side-panel form, a popover).
+  if (name.endsWith("-open")) {
+    await page
+      .getByRole("button", { name: process.env.UI_KIT_OPEN ?? "" })
+      .first()
+      .click();
+    await page.waitForTimeout(800);
   }
   await page.screenshot({ path: `${outDir}/${name}-${String(width)}-${theme}.png` });
   await page.close();

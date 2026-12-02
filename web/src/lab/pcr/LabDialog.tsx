@@ -1,16 +1,13 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { unwrap } from "@wolbachia/api-client";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FieldGrid } from "../../components/kit/FieldGrid";
 import { TextField } from "../../forms/TextField";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
-import { FormActions, FormField, FormGrid } from "../../components/templates/FormGrid";
-import { useToast } from "../../ui/toast-context";
-import { useLabScope } from "../use-lab-scope";
-import { pcrErrorKey } from "./pcr-api";
+import { DialogFooter } from "../../ui/DialogFooter";
 import type { ExternalLab } from "./pcr-api";
+import { useLabForm } from "./use-lab-form";
 
 interface LabDialogProps {
   trigger: ReactNode;
@@ -51,101 +48,61 @@ export function LabDialog({ trigger, lab, onSaved, ...control }: LabDialogProps)
   );
 }
 
-function LabForm({
-  lab,
-  onDone,
-  onCancel,
-}: {
+interface LabFormProps {
   lab: ExternalLab | undefined;
   onDone: (lab: ExternalLab) => void;
   onCancel: () => void;
-}) {
+}
+
+type LabFormModel = ReturnType<typeof useLabForm>;
+type LabKey = "name" | "contact" | "address";
+
+const MAX_LENGTH: Record<LabKey, number> = { name: 200, contact: 200, address: 500 };
+
+function LabField({ form, field }: { form: LabFormModel; field: LabKey }) {
   const { t } = useTranslation();
-  const scope = useLabScope();
-  const queryClient = useQueryClient();
-  const { showToast } = useToast();
-  const [name, setName] = useState(lab?.name ?? "");
-  const [contact, setContact] = useState(lab?.contact ?? "");
-  const [address, setAddress] = useState(lab?.address ?? "");
-  const [error, setError] = useState<string>();
-  const save = useMutation({
-    mutationFn: async () => {
-      const body = {
-        name: name.trim(),
-        contact: contact.trim(),
-        address: address.trim(),
-        is_active: lab?.is_active ?? true,
-      };
-      if (lab)
-        return unwrap(
-          await scope.client.PATCH("/api/v1/external-labs/{id}/", {
-            params: { path: { id: lab.id } },
-            body,
-          }),
-        );
-      return unwrap(await scope.client.POST("/api/v1/external-labs/", { body }));
-    },
-    onSuccess: (saved) => {
-      void queryClient.invalidateQueries();
-      showToast({ message: t("pcr.labs.saved"), tone: "success" });
-      onDone(saved);
-    },
-    onError: (caught) => {
-      setError(t(pcrErrorKey(caught)));
-    },
-  });
+  const isName = field === "name";
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (name.trim()) save.mutate();
+    <TextField
+      id={`pcr-lab-${field}`}
+      label={t(`pcr.labs.${field}`)}
+      value={form.values[field]}
+      maxLength={MAX_LENGTH[field]}
+      required={isName}
+      error={isName ? form.error : undefined}
+      onChange={(event) => {
+        form.set(field, event.currentTarget.value);
       }}
-    >
-      <TextField
-        id="pcr-lab-name"
-        label={t("pcr.labs.name")}
-        value={name}
-        maxLength={200}
-        required
-        error={error}
-        onChange={(event) => {
-          setName(event.currentTarget.value);
-          setError(undefined);
-        }}
-      />
-      <FormGrid columns={2}>
-        <FormField>
-          <TextField
-            id="pcr-lab-contact"
-            label={t("pcr.labs.contact")}
-            value={contact}
-            maxLength={200}
-            onChange={(event) => {
-              setContact(event.currentTarget.value);
-            }}
-          />
-        </FormField>
-        <FormField>
-          <TextField
-            id="pcr-lab-address"
-            label={t("pcr.labs.address")}
-            value={address}
-            maxLength={500}
-            onChange={(event) => {
-              setAddress(event.currentTarget.value);
-            }}
-          />
-        </FormField>
-      </FormGrid>
-      <FormActions>
+    />
+  );
+}
+
+function LabFields({ form }: { form: LabFormModel }) {
+  return (
+    <FieldGrid>
+      <div className="col-span-full">
+        <LabField form={form} field="name" />
+      </div>
+      <LabField form={form} field="contact" />
+      <LabField form={form} field="address" />
+    </FieldGrid>
+  );
+}
+
+function LabForm({ lab, onDone, onCancel }: LabFormProps) {
+  const { t } = useTranslation();
+  const form = useLabForm(lab, onDone);
+  return (
+    <form className="flex flex-col gap-5" onSubmit={form.submit}>
+      <LabFields form={form} />
+      <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>
           {t("common.actions.cancel")}
         </Button>
-        <Button type="submit" loading={save.isPending}>
+        <Button type="submit" loading={form.isPending}>
           {t("common.actions.save")}
         </Button>
-      </FormActions>
+      </DialogFooter>
     </form>
   );
 }

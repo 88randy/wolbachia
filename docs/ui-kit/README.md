@@ -42,6 +42,8 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `FigureRow`, `FigureTile`, `FigureDelta`, `FigureUnavailable(Row)` | Headline figures: the whole tile links to its list, compact delta with full text in a tooltip, basis in an (i) tooltip, muted "—" tile with its reason. |
 | `ChartSection`, `ChartDataTable`, `HorizontalBarChart` | A chart card with its equivalent table under it (disclosure, every row, single-line numbers); ranked bars in Recharts. |
 | `StatusBadge`                                                           | A registry state: tone color + tone icon + translated label.                                                                                         |
+| `FormSheet`                                                             | In-panel create/edit form of a list (#452): modal right panel with title and description; holds a `FormLayout surface="plain"` whose footer sticks.  |
+| `Steps`, `FormSteps`                                                    | Numbered steps (done = check, current = filled + `aria-current="step"`). `FormSteps` is the wizard header for `FormLayout steps` ("Paso 2 de 3").     |
 
 **Kept (bespoke, still the kit's choice for that role)**
 
@@ -120,11 +122,11 @@ Plus: forms use `FormLayout` (sticky footer).
    from the same rows and units (`{ columns, rows }`; first column is the row header, numbers right-aligned and linked).
    The whole `FigureTile` is the link to the filtered list behind the figure (stretched link: label + value name it,
    underline on hover/focus, focus ring on the tile); secondary links (parts, exclusions) stay clickable above it. A
-   figure without a matching list stays plain text; one without a value is a compact muted `FigureUnavailable`, grouped in a `FigureUnavailableRow` under the figures ("—" and
+   figure without a matching list stays plain text; one without a value is a compact muted `FigureUnavailable`, grouped in a `FigureUnavailableRow` at the end of the `DashboardMeta` line ("—" and
    the reason in a tooltip). Density: a note that applies to every figure (partial period) is said once in
    `DashboardMeta`; a time basis or definition is an (i) tooltip (`hint`); a delta is compact ("+1 vs. S48",
    `FigureDelta`) with the full sentence as its tooltip and accessible name; notices go in one `InlineNotice`, one
-   line each. Table rows: numbers on one line, notes as a muted second line under the row header. Charts are Recharts with `--web-chart-1…4`, thin marks and direct labels; color is never the
+   line each. Tiles of a row share one height: secondary facts stay on one line each (parts inline, exclusions as "Excluidos: N" with a popover). Table rows: numbers on one line, notes as a muted second line under the row header. Charts are Recharts with `--web-chart-1…4`, thin marks and direct labels; color is never the
    only cue (dash pattern, written names, map patterns). First load: `DashboardLoadState` (figure + chart skeletons, or
    error with retry); no data: `EmptyState` naming the period. Drill-down pages (W53 blocks/counts, W55 sources) use
    `DashboardPage` without figures. The public portal (W70) keeps its own layout and title block but uses `ChartSection`.
@@ -208,6 +210,30 @@ Data gaps (no figure invented; listed for the backend):
   feed the inbox.
 - Scheduling: unassigned quadrants come from the full assignment list the week cycle already loads (as before).
 - W2: `incidents_escalated` has no list filter; it is a line under "Abiertos" (escalated incidents are open ones), not a badge.
+
+## 5c. Lab area on the kit (#451, #452)
+
+Lists on `ListPage` (via `lab/LabListScreen`: row click and first cell open `?peek=`): W34, W35 history, W36–W38,
+W40, W41, W72, PCR runs (row → `QuickView`, code → record) and PCR labs (no quick view: labs have no human code;
+edit and activate/deactivate from the row menu). Records and wizards: PCR run on `RecordPage` (progress `Steps`,
+samples `CardTable`, report; facts and history `Timeline` on the rail), PCR new run on `FormLayout` + `FormSteps`,
+PCR results on `PageShell` with one `FormLayout` per tab (CSV, grid). W35 counting keeps its task layout on
+`PageShell` + kit `PageHeader` (owner exception). W39 renders the shared inventory write-off workspace (migrated
+with W17). Screenshots: [`screens/lab/`](screens/lab/).
+
+Generic additions made for it:
+
+- `FilterBar start`: controls that lead the toolbar row (W34 puts the continuous scan field and the view tabs there).
+- `FormLayout steps` (wizard header) and `surface="plain"` (inside a `FormSheet`).
+- `NumberCell link.params`: a count can open the record page that lists its records (PCR samples).
+
+Number cells: PCR samples → record; sample attempts and shipment samples → the row's quick view (the results list has no
+shipment filter); count history attempt → every attempt of the bag (voided included). Not linked, by design: egg count
+values and material quantities (measurements, not record counts) and W72 image/box/point counts (archive contents).
+
+Data gaps (no field invented): egg-count voids carry no reason or author (`LabCount` has `voided` only); PCR rows in the list
+carry no void reason/author; shipment `source_snapshot` entries are untyped and the results list cannot filter by shipment;
+external labs have no human code.
 
 ## 6. Lint guards (`eslint.config.mjs`)
 

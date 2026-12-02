@@ -1,4 +1,5 @@
 import type { Schemas } from "@wolbachia/api-client";
+import userEvent from "@testing-library/user-event";
 import { screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { createFakeApi, makeMe } from "../../test/fake-api";
@@ -123,7 +124,9 @@ test("W55 links every number to its source list with the exact API filters and m
   const kilometres = within(fuel).getByRole("link", { name: "400" });
   expect(kilometres.getAttribute("href")).toContain("endpoint=%2Fapi%2Fv1%2Fshifts%2F");
   expect(kilometres.getAttribute("href")).toContain("cohort=kilometres");
-  const provisional = within(fuel).getByRole("link", { name: /Provisional/ });
+  // Exclusions collapse into one line; the popover lists each cohort with its link.
+  await userEvent.click(within(fuel).getByRole("button", { name: "Excluded: 3" }));
+  const provisional = await screen.findByRole("link", { name: /Provisional/ });
   expect(provisional.getAttribute("href")).toContain("cohort=provisional");
   expect(provisional.getAttribute("href")).toContain("endpoint=%2Fapi%2Fv1%2Ffuel-loads%2F");
 });
