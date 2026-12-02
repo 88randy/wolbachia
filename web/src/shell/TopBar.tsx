@@ -2,6 +2,7 @@ import { UserMenu } from "./UserMenu";
 import { CenterSelector } from "../centers/CenterSelector";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { NotificationsSlot } from "./NotificationsSlot";
+import { NewMenu } from "./NewMenu";
 import { SearchSlot } from "./SearchSlot";
 import { ThemeSwitch } from "./ThemeSwitch";
 import styles from "./TopBar.module.css";
@@ -12,6 +13,7 @@ export function TopBar() {
     <header className={styles.topBar}>
       <CenterSelector />
       <SearchSlot />
+      <NewMenu />
       <div className={styles.spacer} />
       <NotificationsSlot />
       <LanguageSwitch />

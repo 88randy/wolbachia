@@ -1,9 +1,9 @@
 import { InventoryTextField } from "../InventoryTextField";
 import type { InventoryFieldsProps } from "../inventory-form-types";
-import styles from "../inventory.module.css";
+import { FieldGrid } from "../../components/kit/FieldGrid";
 export function LotBiologicalFields(props: InventoryFieldsProps) {
   return (
-    <div className={styles.fields}>
+    <FieldGrid>
       {[
         "species",
         "strain",
@@ -12,17 +12,18 @@ export function LotBiologicalFields(props: InventoryFieldsProps) {
         "estimated_organism_count",
         "observations",
       ].map((name) => (
-        <InventoryTextField
-          key={name}
-          name={name}
-          type={name === "laid_on" ? "date" : "text"}
-          value={props.values[name] ?? ""}
-          onChange={(value) => {
-            props.setValue(name, value);
-          }}
-          disabled={props.disabled}
-        />
+        <div key={name} className={name === "observations" ? "col-span-full" : undefined}>
+          <InventoryTextField
+            name={name}
+            type={name === "laid_on" ? "date" : "text"}
+            value={props.values[name] ?? ""}
+            onChange={(value) => {
+              props.setValue(name, value);
+            }}
+            disabled={props.disabled}
+          />
+        </div>
       ))}
-    </div>
+    </FieldGrid>
   );
 }

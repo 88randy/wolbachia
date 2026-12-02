@@ -147,3 +147,14 @@
     animation: none;
   }
 }
+/* With "+ Nuevo" in the bar, the name gives way below 80rem; it stays in the accessible name. */
+@media (max-width: 80rem) {
+  .buttonName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}

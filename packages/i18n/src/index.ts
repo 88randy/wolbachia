@@ -19,3 +19,6 @@ export const messages: Readonly<Record<Locale, Readonly<Record<MessageKey, strin
   "es-MX": esMX,
   en,
 };
+
+export { STATUS_REGISTRY, statusOf } from "./status.ts";
+export type { StatusDomain, StatusOf, StatusPresentation, StatusTone } from "./status.ts";

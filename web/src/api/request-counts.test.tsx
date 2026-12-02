@@ -90,7 +90,8 @@ test("a revisit within the stale time makes no request and a refocus refetches n
   await settle();
   const totals = () => api.requests.filter((r) => r.path.includes("page_size=1")).length;
   const first = totals();
-  expect(first).toBe(6);
+  // The home reads three lot totals with page_size=1 (its inbox rows use a larger page).
+  expect(first).toBe(3);
   await act(async () => {
     await app.router.navigate({ to: "/inventory/lots" });
   });

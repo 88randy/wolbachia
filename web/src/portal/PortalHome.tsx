@@ -62,9 +62,7 @@ export function PortalHome() {
                       ? `${format.number(value)} %`
                       : format.number(value)}
               </p>
-              <p className="m-0 text-[13px] leading-5 text-ink-2">
-                {t(`portal.card.${code}.hint`)}
-              </p>
+              <p className="m-0 text-label text-ink-2">{t(`portal.card.${code}.hint`)}</p>
             </li>
           );
         })}

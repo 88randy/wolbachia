@@ -16,7 +16,7 @@ function PlanFields({ form }: { form: Form }) {
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="closure-plan-courier" className="text-[13px] font-semibold text-ink">
+        <label htmlFor="closure-plan-courier" className="text-label font-semibold text-ink">
           {t("closure.plan.courier")}
         </label>
         <SelectMenu

@@ -13,6 +13,8 @@ export const PAGE_PARAM = "page";
 export const CURSOR_PARAM = "cursor";
 export const ORDERING_PARAM = "ordering";
 export const INCLUDE_VOIDED_PARAM = "include_voided";
+/** Code of the record open in the list's quick-view side panel (kit `QuickView`). */
+export const PEEK_PARAM = "peek";
 
 const MAX_PAGE_DIGITS = 6;
 const MAX_CURSOR_LENGTH = 1024;
@@ -108,6 +110,7 @@ function ownedKeys(config: TableQueryConfig): Set<string> {
     CURSOR_PARAM,
     ORDERING_PARAM,
     INCLUDE_VOIDED_PARAM,
+    PEEK_PARAM,
     ...config.filters.map((filter) => filter.key),
   ]);
 }

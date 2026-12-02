@@ -26,6 +26,7 @@ import { lab } from "./lab.ts";
 import { conditions } from "./conditions.ts";
 import { incidentTypes } from "./incidentTypes.ts";
 import { shift } from "./shift.ts";
+import { kit } from "./kit.ts";
 import { motoChange } from "./motoChange.ts";
 import { scheduling } from "./scheduling.ts";
 import { live } from "./live.ts";
@@ -95,6 +96,7 @@ export const esMX = {
   ...apiKeys,
   ...portal,
   ...shift,
+  ...kit,
   ...motoChange,
   ...scheduling,
   ...live,

@@ -1,14 +1,12 @@
-import { useTranslation } from "react-i18next";
+import { StatusBadge } from "../components/kit/StatusBadge";
 import type { Incident } from "./incidents-query";
-import { StatusPill } from "../ui/StatusPill";
+
+/** The incident's state from the shared registry; an open incident past stage 0 is "escalated". */
+export function incidentState(incident: Incident) {
+  if (incident.state === "closed" || incident.state === "voided") return incident.state;
+  return incident.stage > 0 ? "escalated" : "open";
+}
+
 export function IncidentStatus({ incident }: { incident: Incident }) {
-  const { t } = useTranslation();
-  const isEscalated = incident.state === "open" && incident.stage > 0;
-  const state =
-    incident.state === "closed" || incident.state === "voided" ? incident.state : "open";
-  return (
-    <StatusPill tone={isEscalated ? "critical" : "neutral"}>
-      {t(isEscalated ? "incidents.workspace.escalated" : `incidents.state.${state}`)}
-    </StatusPill>
-  );
+  return <StatusBadge domain="incident" state={incidentState(incident)} />;
 }

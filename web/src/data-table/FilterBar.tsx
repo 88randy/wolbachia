@@ -37,8 +37,8 @@ function panelCount(controller: TableController, keys: readonly string[]): numbe
 
 /**
  * The one list toolbar: live search, "Filtros" popover (dropdowns, date range, toggles),
- * quick status tabs, then the page action and the export on the right. Active filters show as
- * chips below. Everything reads and writes the URL through `controller`, so views stay shareable.
+ * quick status tabs and the active-filter chips in one row, then the page action and the export on
+ * the right. Everything reads and writes the URL through `controller`, so views stay shareable.
  * Sorting is done on the column headers, never here.
  */
 export function FilterBar(props: FilterBarProps) {
@@ -90,12 +90,12 @@ export function FilterBar(props: FilterBarProps) {
           />
         )}
         {config.limitationsKey && <InfoHint text={t(config.limitationsKey)} />}
+        <FilterChips controller={controller} />
         <div className="ml-auto flex flex-wrap items-center gap-2 empty:hidden">
           {actions}
           {exportPath !== undefined && <ExportButton exportPath={exportPath} state={state} />}
         </div>
       </div>
-      <FilterChips controller={controller} />
     </section>
   );
 }

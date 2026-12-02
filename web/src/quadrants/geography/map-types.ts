@@ -16,4 +16,6 @@ export interface MapProps {
   couriers?: readonly MapCourier[];
   /** One `[lng, lat]` line per track segment. */
   track?: readonly [number, number][][];
+  /** `viewport` grows the map with the window height (record pages); default is a fixed height. */
+  size?: "fixed" | "viewport";
 }

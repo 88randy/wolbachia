@@ -56,6 +56,18 @@ const NO_CROSS_APP_IMPORT = (app, other) => [
   },
 ];
 
+// Raw colors (hex, rgb/hsl/oklch functions) and arbitrary px values (`text-[13px]`, `w-[320px]`)
+// in class strings and inline styles. Tokens and Tailwind theme scales replace them.
+const RAW_STYLE_VALUE = String.raw`/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|oklch)\(|\[[^\]]*\d+px[^\]]*\]/`;
+const RAW_STYLE_MESSAGE =
+  "Use token-backed Tailwind classes (packages/tokens via styles/tailwind.css), not raw colors or px values.";
+const UI_TOKEN_GUARDS = [
+  `JSXAttribute[name.name='className'] Literal[value=${RAW_STYLE_VALUE}]`,
+  `JSXAttribute[name.name='className'] TemplateElement[value.raw=${RAW_STYLE_VALUE}]`,
+  `JSXAttribute[name.name='style'] Literal[value=${RAW_STYLE_VALUE}]`,
+  `CallExpression[callee.name=/^(cn|cva)$/] Literal[value=${RAW_STYLE_VALUE}]`,
+].map((selector) => ({ selector, message: RAW_STYLE_MESSAGE }));
+
 export default defineConfig([
   globalIgnores([
     "**/node_modules/**",
@@ -248,6 +260,18 @@ export default defineConfig([
       "web/src/centers/CenterSelector.tsx",
     ],
     rules: { "max-lines-per-function": "off", complexity: "off", "max-params": "off" },
+  },
+
+  // UI kit guards (docs/ui-kit/README.md): colors, sizes and spacing come only from packages/tokens
+  // through Tailwind theme variables, and files stay small. Existing violations live in
+  // eslint-suppressions.json and must not grow.
+  {
+    files: ["web/src/**/*.{ts,tsx}"],
+    ignores: TEST_FILES,
+    rules: {
+      "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
+      "no-restricted-syntax": ["error", ...UI_TOKEN_GUARDS],
+    },
   },
 
   // shadcn/ui components are vendored from the registry (CLI 4.23.0): keep them close to upstream.

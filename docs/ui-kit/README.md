@@ -1,0 +1,156 @@
+# AedesVision web UI kit
+
+Phase 1 of the UI homologation (owner request, templates approved 2026-12-01): one kit, four
+templates, one status vocabulary, and golden screens rebuilt only from them. Phase 2 migrates the
+remaining screens to the kit (list at the end).
+
+- Live gallery: `/dev/kit` (dev builds, or a preview build made with `VITE_UI_KIT=1`).
+- Screenshots: [`screens/`](screens/) (1440 and 1024 px, light and dark), regenerated with
+  `web/scripts/ui-kit-screens.mjs`.
+
+## 1. Layers
+
+| Layer           | Where                                                      | What                                                                                                                                             |
+| --------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tokens          | `packages/tokens` → `web/src/styles/tailwind.css`          | Color, type, spacing, radius, shadow. Tailwind theme variables only (`bg-surface`, `text-ink-2`, `text-label`, `shadow-card`, `bg-disabled`...). |
+| Primitives      | `web/src/components/ui` (shadcn, CLI 4.23.0, `radix-nova`) | Button base, Popover, Sheet, DropdownMenu, ToggleGroup, Table, Tooltip, Command, Dialog, Field... themed by the tokens.                          |
+| Kit             | `web/src/components/kit`                                   | Layout primitives and templates (below). No business logic, no network.                                                                          |
+| Status registry | `packages/i18n/src/status.ts`                              | `(domain, state) → { tone, labelKey }`; the icon follows the tone. Shared with mobile.                                                           |
+
+`cn` (`web/src/lib/utils.ts`) knows the kit font sizes, so `text-label` / `text-caption` survive a
+merge with a text color. Every `cn` import goes through `@/lib/utils`.
+
+## 2. Kit inventory
+
+**New (`web/src/components/kit`)**
+
+| Component                                              | Use                                                                                                                |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `PageShell`                                            | The page column: centered, max 80rem, 24 px gutters. The shell breadcrumb uses the same column.                    |
+| `PageHeader`                                           | Title, one-line purpose, actions (primary last).                                                                   |
+| `Section`                                              | The one card surface: title, optional description/actions, `inset="flush"` for maps and tables.                    |
+| `Stack`, `Cluster`, `Grid`, `Toolbar`                  | Spacing-scale layout: vertical flow, wrapping row, container-query columns, filter/action row on the control line. |
+| `FormLayout`, `FormSection`, `FieldGrid`, `FormFooter` | Form template: one label column for every section, two field columns, sticky footer with a status line.            |
+| `ListPage`, `QuickView`, `QuickViewButton`, `usePeek`  | List template: header, saved views, one toolbar row, server table, side-panel quick view in `?peek=<code>`.        |
+| `RecordPage`, `FactList`, `Timeline`                   | Record template: kind, code, status, actions; main column and right rail (container query).                        |
+| `AreaHome`, `StatusStrip`, `Inbox`                     | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".           |
+| `StatusBadge`                                          | A registry state: tone color + tone icon + translated label.                                                       |
+
+**Kept (bespoke, still the kit's choice for that role)**
+
+| Role    | Component                                                          | Why kept                                                                                                                                            |
+| ------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button  | `ui/Button` + `ui/button-variants`                                 | 225 call sites; token heights, `loading`, guarded `aria-disabled`. Disabled is now the kit style (`bg-disabled`, no fade).                          |
+| Toast   | `ui/ToastProvider` + `useToast`                                    | Guarded Undo, queueing, live regions and timers that pause on focus; 33 call sites. Sonner's wrapper (`components/ui/sonner.tsx`) is unused.        |
+| Tooltip | `ui/Tooltip`                                                       | Single focusable child; used for icon-only and disabled controls.                                                                                   |
+| Pill    | `ui/StatusPill`                                                    | Rendering of `StatusBadge`; direct use is for non-state labels only.                                                                                |
+| States  | `ui/Skeleton`, `ui/EmptyState`, `ui/ErrorState`, `ui/InlineNotice` | Already encode the rules (150 ms skeleton delay, no-data vs no-results, retry + details).                                                           |
+| Fields  | `forms/TextField`, `scan/ScanField`, `ui/DateField`                | Label above, hint/error slots, blur validation.                                                                                                     |
+| Table   | `data-table/*` (TanStack)                                          | Server paging/sorting/filters in the URL. Now: chips inline in the toolbar row, one-line cells, mono column headers, `?peek=` owned by every table. |
+
+**Replaced where the golden screens touched them**
+
+| Before                                                                            | Now                                                               |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `templates/DetailPage` (W29)                                                      | `kit/RecordPage`                                                  |
+| `templates/ListPage` (W6)                                                         | `kit/ListPage` + `QuickView`                                      |
+| `templates/PageFrame` + card wrapper (W10)                                        | `kit/PageShell` + `FormLayout`                                    |
+| `templates/FormSection`, `FormActions`, `inventory.module.css .fields` (lot form) | `kit/FormSection`, `FormFooter`, `FieldGrid`                      |
+| `HubGrid` + numbered `InventoryStepCard` (inventory home)                         | `AreaHome` + `StatusStrip` + `Inbox`                              |
+| `ui/Card` (W29 cards)                                                             | `kit/Section`                                                     |
+| `ShiftSummary`, `ShiftHistory`                                                    | `ShiftFacts` (rail) + one `ShiftTimeline` (lifecycle + decisions) |
+| Inline tone ternaries for shift/incident state and severity                       | `StatusBadge` + registry                                          |
+| Layer checkboxes above every map                                                  | `LayerControls` popover in the map's top-right corner             |
+
+## 3. Templates
+
+1. **Global bar** (shell): center, search/scan field opening the Ctrl+K palette, `+ Nuevo`, notifications, language, theme, user.
+   The palette lists the create actions (same list as `+ Nuevo`, `shell/create-actions.ts`, by permission), and a scanned label
+   (`wbf:1:<kind>:<code>`) is searched by its code.
+2. **Area home** (`AreaHome`): command bar, `StatusStrip`, `Inbox`. **Index variant** for Settings and the public portal: a clean
+   list of sections with their status, no inbox.
+3. **List** (`ListPage`): views with counts, one toolbar row (search, "Filtros", quick tabs, chips with "Limpiar"), server table,
+   `QuickView` in `?peek=`. Row click opens the quick view; the code link opens the record.
+4. **Record** (`RecordPage`): kind, code, status, actions (primary last); main column for the work surface, right rail for facts
+   and history; related records go in the main column.
+
+Plus: forms use `FormLayout` (sticky footer); dashboards are figures + chart + equivalent table (`dashboards/figures`).
+
+**Exceptions** (owner, 2026-12-01): the work tools keep the kit, tokens and global bar but get a task-specific layout:
+W23 quadrant editor, W35 counting and photo annotation, W19 labels, W25 assignment board, W28 live map.
+
+## 4. Rules
+
+- **Tokens only.** No hex/rgb/oklch and no `[NNpx]` arbitrary values in classes or styles; a missing value goes to
+  `packages/tokens` and the Tailwind theme in the same PR.
+- **Density.** Large type only for the page title and the record code. Secondary information (labels, meta, cells, chips, help)
+  uses `text-label` (13 px) or `text-caption` (12 px). Controls keep the token heights; nothing is inflated.
+- **Alignment.** Everything sits on the 8 px spacing scale. Key/value rails share one baseline; toolbars align on the control
+  line; form labels share one column and fields one grid; cards use 20 px padding.
+- **No lonely rows.** A single chip, checkbox or short filter never takes its own line: group it with `Cluster` or `Toolbar`
+  (active-filter chips sit in the toolbar row; map layers sit inside the map).
+- **Feedback.** Tooltips for icon-only buttons and for disabled controls (the reason and who can unblock). Toasts for results
+  (saved, sent, failed with retry) and Undo where safe. Modals only for blocking decisions and confirmations. Skeletons and
+  inline states while loading; a pending mutation shows progress on the control that started it. No silent waits.
+- **Status.** One vocabulary: `StatusBadge` from the registry (color + icon + text). No inline tone ternaries.
+- **Tables.** One line per row; wide tables scroll inside their frame; mono uppercase headers; numbers right-aligned and linked.
+- **Accessibility.** WCAG 2.2 AA in both themes; keyboard paths; 24 px minimum targets; i18n for every string.
+
+## 5. Golden screens
+
+| Screen                                                                | Template   | shadcn blocks / primitives used                                                                          |
+| --------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------- |
+| W29 shift record (`/operations/shifts/JOR-…`)                         | Record     | `table` (motorcycle and segment tables), `popover` (map layers), `tooltip` (disabled decision)           |
+| W6 incidents (`/incidents`, `?peek=`)                                 | List       | `sheet`, from the **dashboard-01** data-table row viewer (drawer → sheet)                                |
+| W10 new lot (`/inventory/lots/new`; the brief called it W9, the list) | Form       | shadcn form-page structure; fields stay on `forms/TextField`                                             |
+| Inventory home (#445, `/inventory`)                                   | Area home  | **dashboard-01** `section-cards` (stage strip), `toggle-group` (inbox chips), `dropdown-menu` (settings) |
+| Global bar + palette                                                  | Global bar | `dropdown-menu` (`+ Nuevo`), existing cmdk palette                                                       |
+
+Screenshots (`screens/<name>-<1440|1024>-<light|dark>.png`, demo supervisor, local API): `w29-shift-record`,
+`w6-incidents`, `w6-incidents-quickview`, `w10-lot-form`, `inventory-home`, `global-bar-palette`, `kit-gallery-full`.
+
+```bash
+# vite preview of a build made with VITE_UI_KIT=1 (Git Bash: MSYS_NO_PATHCONV=1), then:
+UI_KIT_USER=demo-supervisor UI_KIT_PASSWORD=... node web/scripts/ui-kit-screens.mjs \
+  http://127.0.0.1:5190 docs/ui-kit/screens w29-shift-record=/operations/shifts/JOR-0273 ...
+```
+
+The registry was searched (`npx shadcn search @shadcn`); it offers `dashboard-01`, `sidebar-01…16`, `login-*`, `signup-*`
+and chart/calendar blocks. The sidebar blocks were not adopted: the shell sidebar already meets the owner's resizable and
+collapsible requirements.
+
+Known gaps in the golden screens:
+
+- Inventory home: return acceptance is not wired. `POST /reconciliations/{id}/returns/accept/` exists, but no read endpoint
+  exposes the declarations (`declaration_id`) to accept, so the "Con repartidores" stage shows the reason instead of a badge.
+  Stage values are record counts (lots, transfers, assignments, write-offs), not material quantities; quantities need the
+  overview read model proposed in #445. "Bajas" counts the last 7 days, not the organization's epi week.
+- W29: the work summary (points, readings, egg paddle, incidents, distance) waits for #444; the rail has no placeholder text.
+
+## 6. Lint guards (`eslint.config.mjs`)
+
+- `no-restricted-syntax` on `web/src/**/*.{ts,tsx}`: raw colors and `[NNpx]` values in `className`, `style`, and `cn()`/`cva()`
+  string literals.
+- `max-lines`: 250 per file (blank lines and comments excluded).
+- `complexity` 10 and `max-lines-per-function` 30 (unchanged, repo-wide).
+- Existing violations are in `eslint-suppressions.json` (baseline 2026-12-01: 158 raw-value and 13 file-length
+  violations in 104 web files); the count must not grow (`eslint --prune-suppressions` after fixes). The kit, the gallery
+  and the golden-screen files have none.
+
+## 7. Migration list (phase 2)
+
+Duplicates to retire, by role:
+
+- **Card**: `ui/Card`, `CardHeader`, `CardMenu`, `CardSkeleton` (81 importers) → `kit/Section`.
+- **Side panel**: `ui/SideSheet`, `lab/LabDetailSheet`, W31 `RelocationWorkspace` panels → `kit/QuickView`.
+- **Dialogs**: `ui/Dialog`, `ModalDialog`, `DialogFrame`, `DialogHeader`, `ConfirmDialog` → shadcn `dialog` themed, one wrapper.
+- **Select/Combobox**: `ui/SelectMenu`, `ui/Combobox` → shadcn `select` / `command` combobox.
+- **Tabs**: `ui/FolderTabs` → shadcn `tabs` themed as folder tabs.
+- **Switch, Disclosure**: `ui/Switch`, `ui/Disclosure` → shadcn `switch`, `collapsible`.
+- **Banner/InfoHint** → `InlineNotice` / `Tooltip`.
+- **Templates**: `templates/DetailPage`, `ListPage`, `PageFrame`, `PageHeader`, `FormSection`, `FormGrid`, `HubPage/HubGrid/HubCard`,
+  `HomeDashboard`, `WizardPage` → kit templates (wizard: `FormLayout` with a step header).
+- **Unused shadcn**: `components/ui/empty.tsx`, `components/ui/sonner.tsx` (remove with the `sonner` dependency once confirmed).
+- **Status**: the remaining tone ternaries and per-area status maps (expired, received, voided...) → registry entries; then
+  point `mobile/src/ui/status-presentation.ts` at `STATUS_REGISTRY`.
+- **Screens**: every other W screen onto its template; list number cells link to their filtered list.

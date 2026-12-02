@@ -1,4 +1,7 @@
+/* Same column as the page templates (max 80rem, centered, 24 px gutters), so the trail lines up. */
 .nav {
+  max-width: 80rem;
+  margin-inline: auto;
   padding: var(--space-2) var(--space-3) 0;
   color: var(--color-text-secondary);
   font-size: var(--web-type-label-small-font-size);
@@ -35,4 +38,9 @@
 }
 .nav[data-compact="true"] li:not(:nth-last-child(-n + 2)) {
   display: none;
+}
+@media (max-width: 40rem) {
+  .nav {
+    padding-inline: var(--space-2);
+  }
 }

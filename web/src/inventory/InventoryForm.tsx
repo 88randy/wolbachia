@@ -17,6 +17,9 @@ import { LotProtocolSummary } from "./lots/LotProtocolSummary";
 import { Card } from "../ui/Card";
 import { FormActions } from "../components/templates/FormGrid";
 import { FormSection } from "../components/templates/FormSection";
+import { FormSection as KitSection } from "../components/kit/FormSection";
+import { FormLayout } from "../components/kit/FormLayout";
+import { FormFooter } from "../components/kit/FormFooter";
 import { InventoryFacts } from "./InventoryFacts";
 interface Props {
   kind: InventoryKind;
@@ -40,18 +43,18 @@ function Fields({ kind, fields }: { kind: InventoryKind; fields: InventoryFields
   return (
     <>
       {!fields.previous && <LotScanFill {...fields} />}
-      <FormSection title={t("inventory.section.lotWhat")}>
+      <KitSection title={t("inventory.section.lotWhat")}>
         <LotIdentityFields {...fields} />
-      </FormSection>
-      <FormSection title={t("inventory.section.lotWhere")}>
+      </KitSection>
+      <KitSection title={t("inventory.section.lotWhere")}>
         <LotPlacementFields {...fields} />
-      </FormSection>
-      <FormSection
+      </KitSection>
+      <KitSection
         title={t("inventory.section.lotBiological")}
         description={t("inventory.section.lotBiologicalHint")}
       >
         <LotBiologicalFields {...fields} />
-      </FormSection>
+      </KitSection>
       <LotProtocolSummary {...fields} />
     </>
   );
@@ -60,6 +63,8 @@ export function InventoryForm(props: Props) {
   const form = useInventoryForm(props);
   const busy = form.isBusy || form.isChecking || props.isVerifying === true;
   const fields = fieldsOf(form, busy);
+  if (props.kind === "lots" && !props.onCancel)
+    return <LotPageForm {...props} form={form} busy={busy} fields={fields} />;
   return (
     <form
       className={styles.form}
@@ -72,6 +77,33 @@ export function InventoryForm(props: Props) {
       <Fields kind={props.kind} fields={fields} />
       <SubmitAction form={form} busy={busy} {...props} />
     </form>
+  );
+}
+type PageFormProps = Props & {
+  form: ReturnType<typeof useInventoryForm>;
+  busy: boolean;
+  fields: InventoryFieldsProps;
+};
+
+/** W10 on the kit form template: sections with one label column and a sticky footer. */
+function LotPageForm({ form, busy, fields, ...props }: PageFormProps) {
+  const { t } = useTranslation();
+  return (
+    <FormLayout
+      label={t(props.record ? "inventory.action.save" : "inventory.page.newLot")}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.submit();
+      }}
+      notices={<FormRecovery form={form} record={props.record} busy={busy} />}
+      footer={
+        <FormFooter status={props.record ? undefined : t("inventory.state.draft")}>
+          <SubmitButton form={form} busy={busy} record={props.record} kind={props.kind} />
+        </FormFooter>
+      }
+    >
+      <Fields kind={props.kind} fields={fields} />
+    </FormLayout>
   );
 }
 function FormRecovery({
@@ -125,17 +157,7 @@ function SubmitAction({
   onCancel,
 }: Props & { form: ReturnType<typeof useInventoryForm>; busy: boolean }) {
   const { t } = useTranslation();
-  const key = record
-    ? "inventory.action.save"
-    : kind === "lots"
-      ? "inventory.action.draft"
-      : "inventory.action.create";
-  const disabled = busy || form.cooling || form.failure?.conflict || form.failure?.uncertain;
-  const submit = (
-    <Button type="submit" loading={form.isBusy} aria-disabled={disabled}>
-      {t(key)}
-    </Button>
-  );
+  const submit = <SubmitButton form={form} busy={busy} record={record} kind={kind} />;
   if (!onCancel) return <FormActions>{submit}</FormActions>;
   return (
     <DialogFooter>
@@ -144,5 +166,25 @@ function SubmitAction({
       </Button>
       {submit}
     </DialogFooter>
+  );
+}
+
+function SubmitButton({
+  form,
+  busy,
+  record,
+  kind,
+}: Pick<PageFormProps, "form" | "busy" | "record" | "kind">) {
+  const { t } = useTranslation();
+  const key = record
+    ? "inventory.action.save"
+    : kind === "lots"
+      ? "inventory.action.draft"
+      : "inventory.action.create";
+  const disabled = busy || form.cooling || form.failure?.conflict || form.failure?.uncertain;
+  return (
+    <Button type="submit" loading={form.isBusy} aria-disabled={disabled}>
+      {t(key)}
+    </Button>
   );
 }
