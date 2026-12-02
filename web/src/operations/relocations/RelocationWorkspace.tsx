@@ -36,6 +36,7 @@ export function RelocationWorkspace({ scope }: { scope: RelocationScope }) {
     >
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("relocations.workspace.title")}
         columns={useRelocationColumns()}
         controller={controller}

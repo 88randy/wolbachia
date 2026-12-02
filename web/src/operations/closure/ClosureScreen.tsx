@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FormFooter } from "../../components/kit/FormFooter";
 import { FormLayout } from "../../components/kit/FormLayout";
 import { FormSection } from "../../components/kit/FormSection";
+import { FormSteps } from "../../components/kit/FormSteps";
 import { PageHeader } from "../../components/kit/PageHeader";
 import { PageShell } from "../../components/kit/PageShell";
 import { Button } from "../../ui/Button";
@@ -48,6 +49,16 @@ function ClosureFooter({ model, readiness }: Props) {
   );
 }
 
+/** Step 1 is current while blockers remain, step 2 once the closure can be confirmed. */
+function ClosureSteps({ readiness }: { readiness: Readiness }) {
+  const { t } = useTranslation();
+  const items = [
+    { id: "resolve", title: t("closure.steps.resolve") },
+    { id: "confirm", title: t("closure.steps.confirm") },
+  ];
+  return <FormSteps items={items} current={readiness.blockers.length > 0 ? 0 : 1} />;
+}
+
 /** Refreshing and a failed read, above the steps; nothing when the evidence is current. */
 function ClosureNotices({ model }: { model: ClosureModel }) {
   const { query, isRecordFetching, refresh } = model;
@@ -60,7 +71,7 @@ function ClosureNotices({ model }: { model: ClosureModel }) {
   );
 }
 
-function ClosureSteps({ model, readiness }: Props) {
+function ClosureSections({ model, readiness }: Props) {
   const { t } = useTranslation();
   const { quadrant, write, refresh } = model;
   return (
@@ -92,10 +103,11 @@ export function ClosureScreen({ model, readiness }: Props) {
       <FormLayout
         label={t("closure.readiness.title")}
         onSubmit={ignoreSubmit}
+        steps={<ClosureSteps readiness={readiness} />}
         notices={<ClosureNotices model={model} />}
         footer={<ClosureFooter model={model} readiness={readiness} />}
       >
-        <ClosureSteps model={model} readiness={readiness} />
+        <ClosureSections model={model} readiness={readiness} />
       </FormLayout>
     </PageShell>
   );

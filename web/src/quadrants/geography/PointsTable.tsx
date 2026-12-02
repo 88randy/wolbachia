@@ -10,7 +10,7 @@ export function PointsTable(options: PointsTableOptions) {
   return (
     <>
       <p>{t("geography.points.fixed")}</p>
-      <DataTable caption={t("geography.points.title")} {...list.table} />
+      <DataTable density="compact" caption={t("geography.points.title")} {...list.table} />
       {list.point && <PointVersionDialog {...dialog} point={list.point} />}
     </>
   );

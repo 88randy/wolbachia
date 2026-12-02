@@ -19,6 +19,7 @@ export function PermitTypesTable({ screen }: { screen: ReturnType<typeof usePerm
     <>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("permits.types.caption")}
         columns={usePermitTypeColumns()}
         getRowId={getTypeId}

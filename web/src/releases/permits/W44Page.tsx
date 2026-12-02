@@ -44,7 +44,7 @@ export function W44Page() {
       quickView={<PermitQuickView rows={query.data?.results ?? []} isLoading={query.isLoading} />}
     >
       <FilterBar controller={controller} />
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="flex min-w-0 flex-col gap-4">
         <PermitsTable controller={controller} query={query} />
         <PermitsMap rows={query.data?.results ?? []} />
       </div>

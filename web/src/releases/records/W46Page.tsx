@@ -36,8 +36,9 @@ export function W46Page() {
       quickView={<ReleaseQuickView rows={query.data?.results ?? []} isLoading={query.isLoading} />}
     >
       <FilterBar controller={controller} />
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="flex min-w-0 flex-col gap-4">
         <DataTable
+          density="compact"
           caption={t("releases.records.caption")}
           columns={useReleaseColumns()}
           getRowId={getReleaseId}

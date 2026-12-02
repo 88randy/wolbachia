@@ -22,6 +22,7 @@ export function PermitsTable({ controller, query }: Props) {
   const peek = usePeek();
   return (
     <DataTable
+      density="compact"
       caption={t("permits.list.caption")}
       columns={usePermitColumns()}
       getRowId={getPermitId}

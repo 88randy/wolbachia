@@ -47,8 +47,8 @@ export function QuadrantList({ scope }: { scope: GeographyScope }) {
       quickView={<QuadrantQuickView rows={rows} isLoading={list.query.isLoading} />}
     >
       <FilterBar controller={list.table.controller} />
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <DataTable caption={t("geography.page.list")} {...list.table} />
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <DataTable density="compact" caption={t("geography.page.list")} {...list.table} />
         <div className="min-w-0 xl:sticky xl:top-4">
           <Section title={t("geography.map.label")} inset="flush">
             <LazyGeographyMap quadrants={rows} />

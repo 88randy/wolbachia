@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { Section } from "@/components/kit/Section";
 import type { PrevalenceMetric } from "./prevalence-query";
 import { useW54Format } from "./use-w54-format";
 import { W54FigureLink } from "./W54FigureLink";
@@ -17,9 +17,8 @@ export function W54Exclusions({ metric }: { metric: PrevalenceMetric }) {
   const { t } = useTranslation();
   const format = useW54Format();
   return (
-    <Card title={t("analytics.w54.exclusions")}>
-      <p className="mb-3 text-sm text-ink-2">{t("analytics.w54.exclusionHint")}</p>
-      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3 p-0">
+    <Section title={t("analytics.w54.exclusions")} description={t("analytics.w54.exclusionHint")}>
+      <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-label">
         {EXCLUSIONS.map(([cohort, key]) => (
           <li key={cohort}>
             <W54FigureLink filters={{ ...metric.link_filters, cohort_status: cohort }}>
@@ -32,6 +31,6 @@ export function W54Exclusions({ metric }: { metric: PrevalenceMetric }) {
           </li>
         ))}
       </ul>
-    </Card>
+    </Section>
   );
 }

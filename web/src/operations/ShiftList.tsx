@@ -31,6 +31,7 @@ export function ShiftList() {
     >
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("shift.page.title")}
         columns={useShiftColumns()}
         getRowId={getId}

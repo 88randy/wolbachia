@@ -10,7 +10,6 @@ interface LabeledSelectProps {
   options: readonly ComboboxOption[];
   onChange: (value: string) => void;
   placeholder?: string;
-  className?: string;
 }
 
 /** A label above one combobox picker (search inside the dropdown). */
@@ -20,12 +19,11 @@ export function LabeledSelect({
   options,
   onChange,
   placeholder,
-  className,
 }: LabeledSelectProps) {
   const id = useId();
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-[13px] font-semibold text-ink">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className="text-label font-semibold text-ink">
         {label}
       </label>
       <Combobox
@@ -39,18 +37,14 @@ export function LabeledSelect({
   );
 }
 
-/** Big toggle card for a choice (filled when selected, never just an outline). */
-export function ChoiceCard({
-  checked,
-  onToggle,
-  title,
-  icon,
-}: {
+/** A toggle card for one choice of a multi-choice question (filled when chosen, never outline-only). */
+export function ChoiceCard(props: {
   checked: boolean;
   onToggle: () => void;
   title: string;
   icon: ReactNode;
 }) {
+  const { checked, onToggle, title, icon } = props;
   return (
     <button
       type="button"
@@ -58,10 +52,8 @@ export function ChoiceCard({
       aria-checked={checked}
       onClick={onToggle}
       className={cn(
-        "flex min-h-14 min-w-44 flex-none items-center gap-3 rounded-xl border px-4 text-left text-sm font-semibold whitespace-nowrap transition-colors",
-        checked
-          ? "border-action bg-action text-on-action"
-          : "border-line bg-surface text-ink hover:bg-surface-muted",
+        "flex h-12 min-w-40 flex-none items-center gap-3 rounded-xl border border-line bg-surface px-4 text-left text-label font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-muted",
+        checked && "border-action bg-action text-on-action hover:bg-action",
       )}
     >
       {icon}

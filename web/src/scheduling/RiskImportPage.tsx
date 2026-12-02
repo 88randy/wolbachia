@@ -8,7 +8,7 @@ import { FormSection } from "../components/kit/FormSection";
 import { GuardedButton } from "../components/kit/GuardedButton";
 import { PageHeader } from "../components/kit/PageHeader";
 import { PageShell } from "../components/kit/PageShell";
-import { StepHeader } from "../components/kit/StepHeader";
+import { FormSteps } from "../components/kit/FormSteps";
 import { useDocumentTitle } from "../shell/use-document-title";
 import { Button } from "../ui/Button";
 import { InlineNotice } from "../ui/InlineNotice";
@@ -27,18 +27,21 @@ const STEP_NAMES = [
   "scheduling.import.stepName3",
 ] as const;
 
+function ImportSteps({ current }: { current: number }) {
+  const { t } = useTranslation();
+  return (
+    <FormSteps items={STEP_NAMES.map((key) => ({ id: key, title: t(key) }))} current={current} />
+  );
+}
+
 function ImportNotices({ flow }: { flow: RiskImport }) {
   const { t } = useTranslation();
   const failure = [flow.send.error, flow.apply.error].find(
     (error) => error && !(error instanceof CancelledError),
   );
+  if (!flow.needsManualRetry && !failure) return null;
   return (
     <>
-      <StepHeader
-        label={t("scheduling.import.stepsLabel")}
-        steps={STEP_NAMES.map((key) => t(key))}
-        current={flow.step}
-      />
       {flow.needsManualRetry && (
         <InlineNotice tone="warning">{t("scheduling.import.manualRetry")}</InlineNotice>
       )}
@@ -101,6 +104,11 @@ function ConfirmImport({
   );
 }
 
+function submitStep(event: { preventDefault: () => void }, step: ImportStep) {
+  event.preventDefault();
+  if (!step.blocked && !step.isBusy) step.next();
+}
+
 /** W27 import as a wizard on the form template: source, file, and a preview before anything changes. */
 export function RiskImportPage() {
   const { t } = useTranslation();
@@ -118,9 +126,9 @@ export function RiskImportPage() {
       <FormLayout
         label={t("scheduling.import.title")}
         onSubmit={(event) => {
-          event.preventDefault();
-          if (!step.blocked && !step.isBusy) step.next();
+          submitStep(event, step);
         }}
+        steps={<ImportSteps current={flow.step - 1} />}
         notices={<ImportNotices flow={flow} />}
         footer={<ImportFooter step={step} />}
       >

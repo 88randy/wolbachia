@@ -41,6 +41,7 @@ export function FleetTable() {
     <>
       <FleetFilters controller={controller} quickCounts={counts} />
       <DataTable
+        density="compact"
         caption={t("fleet.table.caption")}
         columns={columns}
         getRowId={(item) => item.id}

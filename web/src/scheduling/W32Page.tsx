@@ -99,6 +99,7 @@ export function W32Page() {
         <InterventionEmpty canCreate={canCreate} />
       ) : (
         <DataTable
+          density="compact"
           caption={t("scheduling.intervention.title")}
           columns={columns}
           controller={controller}

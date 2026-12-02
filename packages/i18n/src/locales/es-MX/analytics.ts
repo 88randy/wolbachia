@@ -1,14 +1,8 @@
 import type { AreaCatalog } from "../area.ts";
 export const analytics = {
-  "analytics.kpi.label": "Indicadores de operación",
-  "analytics.delta.up": "Subió",
-  "analytics.delta.down": "Bajó",
-  "analytics.delta.unchanged": "Sin cambio",
-  "analytics.delta.comparison": "respecto al periodo anterior",
   "analytics.chart.showTable": "Mostrar tabla de datos",
   "analytics.chart.hideTable": "Ocultar tabla de datos",
   "analytics.chart.period": "Periodo",
-  "analytics.chart.position": "Explorar un periodo de la gráfica",
   "analytics.chart.noData": "Todavía no hay datos para esta gráfica.",
   "analytics.dashboards.hubDescription":
     "Indicadores y gráficas para dar seguimiento al trabajo y a los resultados.",
@@ -44,7 +38,6 @@ export const analytics = {
   "analytics.unit.eggs": "huevos",
   "analytics.unit.ratio": "L/km",
   "analytics.unit.litres_per_km": "L/km",
-  "analytics.chart.tableCaption": "Datos de la gráfica: {title}",
   "analytics.chart.series": "Serie con banda de confianza",
   "analytics.chart.ciBand": "Intervalo de confianza 95 %",
   "analytics.chart.ciLabel": "IC 95 %: {low} a {high} %",
@@ -124,6 +117,7 @@ export const analytics = {
   "analytics.w53.previousWeek": "Semana anterior",
   "analytics.w53.nextWeek": "Semana siguiente",
   "analytics.w53.deltaPrevious": "{value} vs. semana epidemiológica anterior",
+  "analytics.w53.deltaShort": "{value} vs. {week}",
   "analytics.w53.summary": "Resumen de laboratorio",
   "analytics.w53.counted": "Papeletas contadas",
   "analytics.w53.positive": "Papeletas positivas",

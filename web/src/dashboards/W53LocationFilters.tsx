@@ -36,7 +36,7 @@ export function W53LocationFilters({ filters, choices, set }: W53LocationFilters
   const { t } = useTranslation();
   const fields = locationFields({ choices, set });
   return (
-    <div className="flex flex-wrap gap-4">
+    <div className="flex flex-wrap items-end gap-2">
       {fields
         .filter((field) => field.visible)
         .map((field) => (

@@ -20,6 +20,7 @@ export function ReviewTray({ scope }: { scope: ReviewScope }) {
     <>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("reviews.workspace.title")}
         columns={useReviewColumns()}
         controller={controller}

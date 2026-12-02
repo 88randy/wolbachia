@@ -55,6 +55,12 @@ async function openExports(
   return { api, app };
 }
 
+/** "Nueva exportación" opens the create form in its side panel; returns the submit button. */
+async function openForm() {
+  await userEvent.click(await screen.findByRole("button", { name: "Nueva exportación" }));
+  return screen.findByRole("button", { name: "Generar exportación" });
+}
+
 function setDate(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
@@ -68,7 +74,7 @@ describe("W72 annotation training exports", () => {
     const { api } = await openExports({
       routes: { [`POST ${EXPORT_PATH}`]: Response.json(exportRow("queued"), { status: 201 }) },
     });
-    const submit = await screen.findByRole("button", { name: "Generar exportación" });
+    const submit = await openForm();
     await userEvent.click(submit);
     expect(await screen.findByText("Selecciona la fecha inicial y la fecha final.")).toBeDefined();
     expect(document.activeElement).toBe(screen.getByLabelText("Fecha inicial"));
@@ -131,7 +137,7 @@ describe("W72 annotation training exports", () => {
     ["2024-01-01", "2025-01-01", "Selecciona un periodo de hasta 366 días, incluidos ambos días."],
   ])("places the date error on the final field for %s through %s", async (from, to, message) => {
     await openExports();
-    await screen.findByRole("button", { name: "Generar exportación" });
+    await openForm();
     setDate("Fecha inicial", from);
     setDate("Fecha final", to);
     await userEvent.click(screen.getByRole("button", { name: "Generar exportación" }));
@@ -146,6 +152,7 @@ describe("W72 annotation training exports", () => {
     const { app, api } = await openExports({
       routes: { [`POST ${EXPORT_PATH}`]: Response.json(exportRow("queued"), { status: 201 }) },
     });
+    await openForm();
     await screen.findByText(/Las fotos pueden mostrar códigos o etiquetas escritos a mano/);
     expect(
       screen.getByText(
@@ -190,7 +197,7 @@ describe("W72 annotation training exports", () => {
         ),
       },
     });
-    await screen.findByRole("button", { name: "Generar exportación" });
+    await openForm();
     setDate("Fecha inicial", "2026-11-01");
     setDate("Fecha final", "2026-11-25");
     await userEvent.click(screen.getByRole("combobox", { name: "Autor (opcional)" }));
@@ -230,7 +237,7 @@ describe("W72 annotation training exports", () => {
     const { app } = await openExports({ path: "/lab" });
     const link = await screen.findByRole("link", { name: /Exportar datos de entrenamiento/ });
     await userEvent.click(link);
-    await screen.findByRole("button", { name: "Generar exportación" });
+    await openForm();
     expect((await axe(app.container)).violations).toEqual([]);
   });
 });

@@ -112,6 +112,7 @@ export function W27Page() {
         <RiskEmpty week={week} />
       ) : (
         <DataTable
+          density="compact"
           caption={t("scheduling.risk.caption")}
           columns={columns}
           controller={controller}

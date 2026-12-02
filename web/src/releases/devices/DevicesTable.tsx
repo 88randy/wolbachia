@@ -26,6 +26,7 @@ export function DevicesTable({ controller, query, onChange }: Props) {
     <>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("releases.devices.caption")}
         columns={useDeviceColumns()}
         getRowId={getDeviceId}

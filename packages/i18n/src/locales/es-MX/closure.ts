@@ -3,8 +3,8 @@ export const closure = {
   "closure.crumb": "Cierre",
   "closure.page.purpose":
     "Revisa todos los bloqueos antes de cerrar la versión actual del cuadrante.",
-  "closure.steps.resolve": "Paso 1 · Resolver lo que bloquea el cierre",
-  "closure.steps.confirm": "Paso 2 · Confirmar el cierre",
+  "closure.steps.resolve": "Resolver lo que bloquea el cierre",
+  "closure.steps.confirm": "Confirmar el cierre",
   "closure.readiness.title": "Preparación para el cierre",
   "closure.blocker.title": "Bloqueos pendientes",
   "closure.readiness.ready": "No quedan bloqueos. Puedes revisar y confirmar el cierre.",

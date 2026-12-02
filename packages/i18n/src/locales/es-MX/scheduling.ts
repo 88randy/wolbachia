@@ -186,7 +186,6 @@ export const scheduling = {
   "scheduling.import.stepName1": "Origen",
   "scheduling.import.stepName2": "Archivo",
   "scheduling.import.stepName3": "Revisión",
-  "scheduling.import.stepsLabel": "Pasos para cargar el riesgo",
   "scheduling.import.source": "Origen de la lista",
   "scheduling.import.sourceHelp":
     "Lista oficial: la que manda la autoridad de salud. Regla de la empresa: la que define tu equipo.",

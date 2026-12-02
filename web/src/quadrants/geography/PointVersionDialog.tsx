@@ -38,7 +38,7 @@ export function PointVersionDialog({ scope, point, quadrant, onClose }: Props) {
         {t("common.actions.close")}
       </button>
       <FilterBar controller={history.controller} labelKey="refresh.filters.history" />
-      <DataTable caption={t("geography.history.point")} {...table} />
+      <DataTable density="compact" caption={t("geography.history.point")} {...table} />
       {scope.canCreatePoint && (
         <PointRelocationForm key={point.id} {...{ scope, point, quadrant }} />
       )}
