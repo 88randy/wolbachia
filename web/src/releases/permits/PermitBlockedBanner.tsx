@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Banner } from "../../ui/Banner";
+import { InlineNotice } from "../../ui/InlineNotice";
 import { PermitBlockers } from "./PermitBlockers";
 import { permitStatus } from "./permit-status";
 import type { Permit } from "./permits-query";
@@ -9,9 +9,9 @@ export function PermitBlockedBanner({ blockers }: { blockers: Permit["blocked_by
   const { t } = useTranslation();
   if (blockers.length === 0) return null;
   return (
-    <Banner tone={permitStatus(blockers) === "suspended" ? "critical" : "warning"}>
-      <strong>{t("permits.detail.blockedTitle")}</strong>
+    <InlineNotice tone={permitStatus(blockers) === "suspended" ? "critical" : "warning"}>
+      <p className="font-semibold">{t("permits.detail.blockedTitle")}</p>
       <PermitBlockers blockers={blockers} />
-    </Banner>
+    </InlineNotice>
   );
 }

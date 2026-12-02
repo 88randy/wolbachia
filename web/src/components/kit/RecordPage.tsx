@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { useDocumentTitle } from "../../shell/use-document-title";
+import { cn } from "@/lib/utils";
 import { PageShell } from "./PageShell";
+
+const RAIL_COLUMNS = "@4xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_24rem]";
 
 export interface RecordPageProps {
   /** Human code of the record (e.g. "JOR-0273"): the page title. */
@@ -47,27 +50,31 @@ function RecordHeader({ code, kind, status, subtitle, actions }: RecordHeaderPro
 
 /**
  * Template 4 of 4, Record: header (kind, code, status, actions), then a main column (work surface,
- * then related records) and a right rail (facts, then history). The shell breadcrumb is the way
+ * then related records) and a right rail (facts, then history); without rail content the main
+ * column takes the full width (work tools such as the W23 map editor). The shell breadcrumb is the way
  * back, so the template has no back link of its own.
  */
 export function RecordPage(props: RecordPageProps) {
   const { code, kind, status, subtitle, actions, notices, children, related, rail, history } =
     props;
   useDocumentTitle(code);
+  const hasRail = Boolean(rail) || Boolean(history);
   return (
     <PageShell>
       <RecordHeader {...{ code, kind, status, subtitle, actions }} />
       {notices}
       <div className="@container">
-        <div className="grid min-w-0 items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className={cn("grid min-w-0 items-start gap-6", hasRail && RAIL_COLUMNS)}>
           <div className="flex min-w-0 flex-col gap-6">
             {children}
             {related}
           </div>
-          <aside className="flex min-w-0 flex-col gap-6">
-            {rail}
-            {history}
-          </aside>
+          {hasRail && (
+            <aside className="flex min-w-0 flex-col gap-6">
+              {rail}
+              {history}
+            </aside>
+          )}
         </div>
       </div>
     </PageShell>

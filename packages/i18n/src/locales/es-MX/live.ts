@@ -9,7 +9,6 @@ export const live = {
   "live.listTitle": "En campo",
   "live.tasks.title": "Tareas de esta semana",
   "live.tasks.task": "Tarea",
-  "live.working": "Trabajando",
   "live.since": "Empezó a las {time}",
   "live.quadrants": "Cuadrantes: {list}",
   "live.focus": "Ver solo su zona",

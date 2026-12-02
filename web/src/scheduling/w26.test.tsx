@@ -255,7 +255,7 @@ test.each(["url", "shell", "selected-shell"])(
       );
       const generate = screen.getByRole("button", { name: /Build the week/ });
       expect(generate.getAttribute("aria-disabled")).toBe("true");
-      expect(generate.getAttribute("aria-describedby")).toBeTruthy();
+      expect(generate.getAttribute("aria-description")).toBeTruthy();
       await userEvent.click(generate);
       expect(screen.queryByRole("dialog")).toBeNull();
       await userEvent.click(screen.getByRole("button", { name: "View all my centers" }));

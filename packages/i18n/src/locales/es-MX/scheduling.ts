@@ -171,7 +171,6 @@ export const scheduling = {
     "Sube la lista de la semana para que los puntos se ordenen del más urgente al menos urgente.",
   "scheduling.risk.emptyReadOnly":
     "Cuando alguien cargue la lista de la semana, aquí verás el riesgo de cada manzana.",
-  "scheduling.risk.nextStep": "Siguiente paso: repartir los cuadrantes",
   "scheduling.risk.goAssign": "Repartir cuadrantes",
 
   "scheduling.import.title": "Cargar el riesgo de la semana",

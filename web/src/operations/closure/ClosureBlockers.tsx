@@ -36,10 +36,8 @@ export function ClosureBlockers(props: Props) {
       </InlineNotice>
     );
   return (
-    <section aria-label={t("closure.blocker.title")}>
-      <h2>{t("closure.blocker.title")}</h2>
-      {readiness.is_closed && <p>{t("closure.readiness.closed")}</p>}
-      <p>{t("closure.readiness.blocked")}</p>
+    <section aria-label={t("closure.blocker.title")} className="flex flex-col gap-2 text-label">
+      {readiness.is_closed && <p className="m-0">{t("closure.readiness.closed")}</p>}
       <BlockerList {...props} />
     </section>
   );

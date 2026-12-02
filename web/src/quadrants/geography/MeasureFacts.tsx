@@ -17,7 +17,7 @@ export function MeasureFacts({ version }: Props) {
     },
   ];
   return (
-    <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+    <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-label">
       {rows.map((row) => (
         <div key={row.label} className="flex gap-2">
           <dt className="text-ink-2">{row.label}</dt>

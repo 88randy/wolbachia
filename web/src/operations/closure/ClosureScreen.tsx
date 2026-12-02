@@ -1,27 +1,102 @@
+import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { FormFooter } from "../../components/kit/FormFooter";
+import { FormLayout } from "../../components/kit/FormLayout";
+import { FormSection } from "../../components/kit/FormSection";
+import { PageHeader } from "../../components/kit/PageHeader";
+import { PageShell } from "../../components/kit/PageShell";
 import { Button } from "../../ui/Button";
-import { ClosureDetails } from "./ClosureDetails";
-import type { ClosureModel } from "./use-closure-model";
+import { ErrorState } from "../../ui/ErrorState";
+import { Refreshing } from "../../ui/Refreshing";
+import { ClosureAction } from "./ClosureAction";
+import { ClosureBlockers } from "./ClosureBlockers";
+import { ClosureOutcome } from "./ClosureOutcome";
+import { ClosurePlanRemovals } from "./ClosurePlanRemovals";
 import type { Readiness } from "./closure-policy";
-import { DetailPage } from "../../components/templates/DetailPage";
-export function ClosureScreen({ model, readiness }: { model: ClosureModel; readiness: Readiness }) {
+import type { ClosureModel } from "./use-closure-model";
+
+interface Props {
+  model: ClosureModel;
+  readiness: Readiness;
+}
+
+/** Closing goes through the confirmation dialog, never a plain submit (Enter in a field). */
+function ignoreSubmit(event: { preventDefault: () => void }) {
+  event.preventDefault();
+}
+
+function ClosureFooter({ model, readiness }: Props) {
   const { t } = useTranslation();
+  const { query, isRecordFetching, quadrant, write, refresh } = model;
   return (
-    <DetailPage
-      title={t("closure.page.title", { code: model.quadrant.code })}
-      subtitle={t("closure.page.purpose")}
-    >
-      <Card
-        title={t("closure.readiness.title")}
-        actions={
-          <Button variant="secondary" loading={model.query.isFetching} onClick={model.refresh}>
-            {t("closure.actions.refresh")}
-          </Button>
-        }
+    <FormFooter>
+      <Button
+        variant="secondary"
+        leadingIcon={<RefreshCw aria-hidden="true" />}
+        loading={query.isFetching}
+        onClick={refresh}
       >
-        <ClosureDetails model={model} readiness={readiness} />
-      </Card>
-    </DetailPage>
+        {t("closure.actions.refresh")}
+      </Button>
+      <ClosureAction
+        quadrant={quadrant}
+        readiness={readiness}
+        write={write}
+        isCurrent={!query.isFetching && !isRecordFetching && !query.error}
+      />
+    </FormFooter>
+  );
+}
+
+/** Refreshing and a failed read, above the steps; nothing when the evidence is current. */
+function ClosureNotices({ model }: { model: ClosureModel }) {
+  const { query, isRecordFetching, refresh } = model;
+  if (!query.isFetching && !isRecordFetching && !query.error) return null;
+  return (
+    <>
+      {(query.isFetching || isRecordFetching) && <Refreshing />}
+      {query.error && <ErrorState onRetry={refresh} />}
+    </>
+  );
+}
+
+function ClosureSteps({ model, readiness }: Props) {
+  const { t } = useTranslation();
+  const { quadrant, write, refresh } = model;
+  return (
+    <>
+      <FormSection title={t("closure.steps.resolve")} description={t("closure.readiness.blocked")}>
+        <ClosureBlockers readiness={readiness} quadrantCode={quadrant.code} refresh={refresh} />
+        <ClosurePlanRemovals quadrantId={quadrant.id} readiness={readiness} refresh={refresh} />
+      </FormSection>
+      <FormSection
+        title={t("closure.steps.confirm")}
+        description={t("closure.confirm.consequence")}
+      >
+        <ClosureOutcome result={write.result} receipt={readiness.closure} />
+      </FormSection>
+    </>
+  );
+}
+
+/** W33 as a two-step wizard on the form template: resolve the blockers, then confirm the closure. */
+export function ClosureScreen({ model, readiness }: Props) {
+  const { t } = useTranslation();
+  const { quadrant } = model;
+  return (
+    <PageShell>
+      <PageHeader
+        title={t("closure.page.title", { code: quadrant.code })}
+        description={t("closure.page.purpose")}
+      />
+      <FormLayout
+        label={t("closure.readiness.title")}
+        onSubmit={ignoreSubmit}
+        notices={<ClosureNotices model={model} />}
+        footer={<ClosureFooter model={model} readiness={readiness} />}
+      >
+        <ClosureSteps model={model} readiness={readiness} />
+      </FormLayout>
+    </PageShell>
   );
 }

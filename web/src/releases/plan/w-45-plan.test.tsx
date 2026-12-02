@@ -167,9 +167,10 @@ describe("W45 plan release", () => {
       }),
     );
     const button = await screen.findByRole("button", { name: "Planear liberación" });
-    expect(button).toHaveProperty("disabled", true);
-    expect(button.getAttribute("aria-describedby")).toBeTruthy();
-    expect(screen.getByText(/El permiso está bloqueado; no se puede planear/)).toBeDefined();
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("aria-description")).toMatch(
+      /El permiso está bloqueado; no se puede planear/,
+    );
   });
 
   test("without schedule.manage the action is not rendered", async () => {
