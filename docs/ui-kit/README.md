@@ -47,7 +47,7 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `StatusBadge`                                                           | A registry state: tone color + tone icon + translated label.                                                                                         |
 | `FormSheet`                                                             | In-panel create/edit form of a list (#452): modal right panel with title and description; holds a `FormLayout surface="plain"` whose footer sticks.  |
 | `Steps`, `FormSteps`                                                    | Numbered steps (done = check, current = filled + `aria-current="step"`). `FormSteps` is the wizard header for `FormLayout steps` ("Paso 2 de 3").     |
-| `QuickViewRows`, `OpenRecordLink`                                        | A list's `QuickView` fed by the rows of its page (`codeOf`, `rows`, `isLoading`; `title` when `?peek=` is not a human code); skeleton while loading, `notOnPage` otherwise. `OpenRecordLink` is its primary "Abrir registro". |
+| `QuickViewRows`, `OpenRecordLink`                                        | Like `RowQuickView` (built in parallel) but the body is any node, so facts can come from hooks; merge both in hardening. A list's `QuickView` fed by the rows of its page (`codeOf`, `rows`, `isLoading`; `title` when `?peek=` is not a human code); skeleton while loading, `notOnPage` otherwise. `OpenRecordLink` is its primary "Abrir registro". |
 | `SheetForm`                                                             | `FormSheet` + `FormLayout surface="plain"` + `FormFooter` (Cancel, then the action; the blocked reason on the status line) for simple in-panel create forms. |
 | `ViewLinks`                                                             | `ListPage` `views` when each view is its own address (W60 access/receipts, W65 profiles/memberships): compact links, `aria-current="page"`. |
 
@@ -244,7 +244,7 @@ Data gaps (no field invented): egg-count voids carry no reason or author (`LabCo
 carry no void reason/author; shipment `source_snapshot` entries are untyped and the results list cannot filter by shipment;
 external labs have no human code.
 
-## 5d. People, community, settings, regulatory, platform and portal on the kit (#451, #452)
+## 5f. People, community, settings, regulatory, platform and portal on the kit (#451, #452)
 
 Lists on `ListPage` (one toolbar row, `density="compact"`): W48 users, W52 community, W5 notifications (inbox and
 preferences as shadcn tabs in `views`), W3 search, W58 ARCO, W59 data transfers, W60 access log and export receipts
