@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { unwrap } from "@wolbachia/api-client";
 import { useApiClient } from "../../api/ApiClientProvider";
 import { orgScopedQueryOptions } from "../../session/org-scoped-query";
@@ -20,5 +20,5 @@ export function useWorkSummary(shiftId: string, page: number) {
         }),
       ),
   });
-  return useQuery({ ...options, placeholderData: keepPreviousData });
+  return useQuery(options);
 }
