@@ -603,11 +603,6 @@
       "count": 1
     }
   },
-  "web/src/incidents/IncidentEvidenceList.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/inventory/InventoryForm.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -842,32 +837,7 @@
       "count": 1
     }
   },
-  "web/src/operations/live/LiveMapCard.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/operations/live/LiveShiftItem.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "web/src/operations/live/PositionAge.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "web/src/operations/live/use-live-shifts.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/operations/relocations/RelocationSheet.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/operations/relocations/RelocationWorkspace.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -878,16 +848,6 @@
     }
   },
   "web/src/operations/reviews/ReviewFacts.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/operations/reviews/W30Page.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/operations/reviews/use-review-columns.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -1118,14 +1078,6 @@
       "count": 2
     }
   },
-  "web/src/scheduling/ImportStepper.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "web/src/scheduling/InterventionForm.tsx": {
     "complexity": {
       "count": 1
@@ -1167,20 +1119,7 @@
       "count": 4
     }
   },
-  "web/src/scheduling/RiskImportDone.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/scheduling/RiskImportFileStep.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/scheduling/RiskImportPage.tsx": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -1225,23 +1164,7 @@
       "count": 3
     }
   },
-  "web/src/scheduling/W25Page.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/scheduling/W26Page.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/scheduling/W27Page.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }

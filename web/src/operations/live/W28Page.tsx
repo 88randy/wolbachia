@@ -1,60 +1,62 @@
 import { useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { DetailPage } from "../../components/templates/DetailPage";
+import { InfoHint } from "../../ui/InfoHint";
+import { PageHeader } from "../../components/kit/PageHeader";
+import { PageShell } from "../../components/kit/PageShell";
+import { Section } from "../../components/kit/Section";
 import { useCouriers } from "../../scheduling/use-directories";
-import { Card } from "../../ui/Card";
+import { useDocumentTitle } from "../../shell/use-document-title";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { EmptyState } from "../../ui/EmptyState";
 import { ErrorState } from "../../ui/ErrorState";
-import { InlineNotice } from "../../ui/InlineNotice";
 import { LiveMapCard } from "./LiveMapCard";
 import { LiveShiftItem } from "./LiveShiftItem";
 import { useLiveShifts } from "./use-live-shifts";
 import { useLiveTracking } from "./use-live-tracking";
 
-/** W28: who is out working right now. A shift that closes disappears from this list and the map. */
+type Live = ReturnType<typeof useLiveShifts>;
+
+function LiveBody({ live, courier }: { live: Live; courier: string | undefined }) {
+  const { t } = useTranslation();
+  if (live.isError) return <ErrorState onRetry={live.refetch} />;
+  if (live.isPending) return <CardSkeleton />;
+  if (live.shifts.length === 0) return <EmptyState kind="noData" message={t("live.empty")} />;
+  return <LiveBoard live={live} courier={courier} />;
+}
+
+/**
+ * W28, today's shifts (owner work-tool exception): a task layout on `PageShell` with the list and
+ * the map in flush sections. A shift that closes disappears from the list and the map.
+ */
 export function W28Page() {
   const { t } = useTranslation();
   const search: Record<string, string | undefined> = useSearch({ strict: false });
   const live = useLiveShifts(search["courier"]);
+  useDocumentTitle(t("live.title"));
   return (
-    <DetailPage
-      title={t("live.title")}
-      subtitle={t("live.description", { count: live.shifts.length })}
-      notices={
-        <InlineNotice tone="info">
-          <p>{t("live.note")}</p>
-        </InlineNotice>
-      }
-    >
-      {live.isError ? (
-        <ErrorState onRetry={live.refetch} />
-      ) : live.isPending ? (
-        <CardSkeleton />
-      ) : live.shifts.length === 0 ? (
-        <Card title={t("live.title")}>
-          <EmptyState kind="noData" message={t("live.empty")} />
-        </Card>
-      ) : (
-        <LiveBoard live={live} courier={search["courier"]} />
-      )}
-    </DetailPage>
+    <PageShell>
+      <PageHeader
+        title={t("live.title")}
+        description={
+          <>
+            {t("live.description", { count: live.shifts.length })}
+            <InfoHint text={t("live.note")} />
+          </>
+        }
+      />
+      <LiveBody live={live} courier={search["courier"]} />
+    </PageShell>
   );
 }
 
-interface BoardProps {
-  live: ReturnType<typeof useLiveShifts>;
-  courier: string | undefined;
-}
-
-function LiveBoard({ live, courier }: BoardProps) {
+function LiveBoard({ live, courier }: { live: Live; courier: string | undefined }) {
   const { t } = useTranslation();
   const { nameOf } = useCouriers(live.shifts.map((shift) => shift.courier));
   const tracking = useLiveTracking(live.shifts, courier);
   return (
-    <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <Card title={t("live.listTitle")}>
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <Section title={t("live.listTitle")} inset="flush">
+        <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
           {live.shifts.map((shift) => (
             <LiveShiftItem
               key={shift.id}
@@ -66,7 +68,7 @@ function LiveBoard({ live, courier }: BoardProps) {
             />
           ))}
         </ul>
-      </Card>
+      </Section>
       <LiveMapCard
         quadrants={live.mapQuadrants}
         couriers={tracking.mapCouriers(nameOf)}

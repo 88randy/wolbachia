@@ -23,6 +23,7 @@ export function QuadrantHistory({ scope, quadrant }: Props) {
     <>
       <FilterBar controller={controller} labelKey="refresh.filters.history" />
       <DataTable
+        density="compact"
         caption={t("geography.history.title")}
         getRowId={(row) => row.id}
         columns={columns}

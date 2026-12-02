@@ -38,6 +38,9 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `AreaHome`, `StatusStrip`, `Inbox`                                      | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".                                             |
 | `AreaHome variant="index"`, `AreaIndex`                | Index variant (Settings, public portal): header and one list of sections with their status, no strip, no inbox.    |
 | `AreaScan`, `AreaShortcuts`, `ShortcutList`            | Scan icon in the title row (opens the global palette for a code); 40 px link rows, two columns under the inbox.    |
+| `RowQuickView`                                         | A `QuickView` fed by the rows already on the page (no extra request): `facts(row)`, `status(row)`, "Abrir registro" (`record`), one `action`; a peek not on the page says so. |
+| `GuardedButton`                                        | A `Button` with `blockedReason`: blocked by state or scope it stays focusable (`aria-disabled`), refuses the click and says why (tooltip + `aria-description`). |
+| `DialogActions`                                        | The action row of a form inside a dialog or quick view (where a sticky `FormFooter` does not apply): hairline, secondary actions, primary last.            |
 | `DashboardPage`, `DashboardMeta`, `DashboardLoadState` | Dashboard template (#453): header with cutoff and one page-wide note, one filter toolbar row, first-load skeleton/error. |
 | `FigureRow`, `FigureTile`, `FigureDelta`, `FigureUnavailable(Row)` | Headline figures: the whole tile links to its list, compact delta with full text in a tooltip, basis in an (i) tooltip, muted "—" tile with its reason. |
 | `ChartSection`, `ChartDataTable`, `HorizontalBarChart` | A chart card with its equivalent table under it (disclosure, every row, single-line numbers); ranked bars in Recharts. |
@@ -253,6 +256,27 @@ external labs have no human code.
   `?peek` only. The record pages have no back link (kit rule); the shell breadcrumb does not carry the list's query
   string, so list filters come back through the browser Back or the code links, which keep them.
 - Screenshots: [`screens/inventory/`](screens/inventory/).
+
+## 5e. Operations, quadrants, scheduling, releases, fleet, incidents (#451, #452)
+
+Lists on `ListPage` + `QuickView` (row click opens `?peek=`, the code opens the record): shifts, W30, W31, W22
+(map in a flush `Section`, layers in `LayerControls`), W27, W32, W43, W44 and W46 (table + map of the page in a
+flush `Section`), W47, W20. W25 (owner exception) keeps its board on the `ListPage` frame. Records on `RecordPage`:
+W7, W21, sampling point, W23/W24 (no rail: the map editor takes the full width), W45 ("Suspender ahora" last), W46.
+Wizards on `FormLayout` + `FormSteps`: W33 closure (resolve, then confirm), W27 risk import (source, file, preview).
+W26 is a `ListPage` (week actions, day picked from the couriers × days matrix). W28 is a task layout on `PageShell`
+with flush sections (owner exception). Screenshots: [`screens/ops/`](screens/ops/).
+
+`RecordPage` renders a single full-width column when it gets neither `rail` nor `history`.
+
+Data gaps (no value invented):
+
+- W30 review items and W32 interventions have no human code: `?peek=` carries the item id until the API adds one.
+- W32 block counts are plain numbers: blocks come as ids and no block list filters by intervention.
+- W27 risk rows and W47 devices have no record page: their quick view has no "Abrir registro".
+- W44/W46 page maps show only the rows on the current page (zones from `current_version.geometry`, points from
+  `location`); a row without them is left off the map and stays in the table.
+- W26: no day quick tabs; the day is chosen from the matrix (each count opens that courier and day).
 
 ## 6. Lint guards (`eslint.config.mjs`)
 

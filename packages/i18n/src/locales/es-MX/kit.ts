@@ -3,6 +3,7 @@ import type { AreaCatalog } from "../area.ts";
 
 export const kit = {
   "kit.quickView.open": "Vista rápida",
+  "kit.record.summary": "Resumen",
   "kit.quickView.openRecord": "Abrir registro",
   "kit.quickView.notOnPage":
     "Este registro no está en la página actual de la lista. Ábrelo para ver todos sus datos.",

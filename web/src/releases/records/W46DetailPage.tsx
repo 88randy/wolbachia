@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useApiClient } from "../../api/ApiClientProvider";
-import { DetailPage } from "../../components/templates/DetailPage";
+import { PageShell } from "../../components/kit/PageShell";
 import { useBreadcrumbLabel } from "../../shell/breadcrumb-labels";
 import { NotFoundState } from "../../states/NotFoundState";
 import { useSessionIdentity } from "../../session/use-session-identity";
@@ -20,7 +20,7 @@ export function W46DetailPage() {
   if (query.data) return <ReleaseDetail release={query.data} />;
   if (query.data === null) return <NotFoundState />;
   return (
-    <DetailPage title={t("releases.records.title")}>
+    <PageShell>
       {query.error === null ? (
         <CardSkeleton />
       ) : (
@@ -31,6 +31,6 @@ export function W46DetailPage() {
           }}
         />
       )}
-    </DetailPage>
+    </PageShell>
   );
 }

@@ -41,7 +41,7 @@ export function BlockHistoryDialog({ scope, block, onClose }: Props) {
         {t("common.actions.close")}
       </button>
       <FilterBar controller={history.controller} labelKey="refresh.filters.history" />
-      <DataTable caption={t("geography.history.title")} {...table} />
+      <DataTable density="compact" caption={t("geography.history.title")} {...table} />
     </dialog>
   );
 }

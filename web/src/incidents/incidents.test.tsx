@@ -158,7 +158,7 @@ describe("W7 incident detail", () => {
   test("keeps in-memory drafts and evidence after a failed refresh until retry succeeds", async () => {
     const { api, app } = await open("/incidents/I-0033");
     const view = within(app.container);
-    await view.findByRole("heading", { name: "Other incident" });
+    await view.findByRole("heading", { level: 1, name: "I-0033" });
     const storageRead = vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
       throw new Error("Storage denied");
     });
@@ -175,7 +175,7 @@ describe("W7 incident detail", () => {
       }),
     );
     await view.findByRole("alert");
-    expect(view.getByRole("heading", { name: "Other incident" })).toBeDefined();
+    expect(view.getByRole("heading", { level: 1, name: "I-0033" })).toBeDefined();
     expect(view.getByRole("textbox", { name: "Comentario" })).toBe(comment);
     expect(comment).toHaveProperty("value", "Keep the in-memory draft");
     expect(view.getByLabelText("Foto de evidencia")).toBe(input);
@@ -199,7 +199,7 @@ describe("W7 incident detail", () => {
   });
   test("resolves a human code and renders the full audit thread and voided source", async () => {
     const { api } = await open("/incidents/I-0033");
-    await screen.findByRole("heading", { name: "Other incident" });
+    await screen.findByRole("heading", { level: 1, name: "I-0033" });
     expect(screen.getByText("Original report")).toBeDefined();
     expect(screen.getByText("Synthetic incident")).toBeDefined();
     expect(screen.getByText("Escalation audit")).toBeDefined();
@@ -211,7 +211,7 @@ describe("W7 incident detail", () => {
   });
   test("cannot submit close until verified evidence satisfies the type", async () => {
     const { api } = await open("/incidents/I-0033");
-    await screen.findByRole("heading", { name: "Other incident" });
+    await screen.findByRole("heading", { level: 1, name: "I-0033" });
     await userEvent.type(
       screen.getByRole("textbox", { name: "Motivo de cierre" }),
       "Resolved safely",
@@ -238,7 +238,7 @@ describe("W7 incident detail", () => {
       [DETAIL]: Response.json(record),
       [`POST /api/v1/incidents/${ID}/close/`]: Response.json({ ...event, action: "close" }),
     });
-    await screen.findByRole("heading", { name: "Other incident" });
+    await screen.findByRole("heading", { level: 1, name: "I-0033" });
     await userEvent.type(
       screen.getByRole("textbox", { name: "Motivo de cierre" }),
       "Resolved safely",
@@ -259,7 +259,7 @@ describe("W7 incident detail", () => {
     const { api } = await open("/incidents/I-0033", {
       [`POST /api/v1/incidents/${ID}/comments/`]: apiError(409, "incident_conflict"),
     });
-    await screen.findByRole("heading", { name: "Other incident" });
+    await screen.findByRole("heading", { level: 1, name: "I-0033" });
     await userEvent.type(screen.getByRole("textbox", { name: "Comentario" }), "Keep this draft");
     await userEvent.click(screen.getByRole("button", { name: "Enviar comentario" }));
     await screen.findByText(/Otra persona modificó/);
@@ -286,7 +286,7 @@ describe("W7 incident detail", () => {
         }),
       ),
     });
-    await screen.findByRole("heading", { name: "Other incident" });
+    await screen.findByRole("heading", { level: 1, name: "I-0033" });
     expect(screen.queryByRole("button", { name: "Cerrar incidente" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reasignar" })).toBeNull();
   });
@@ -418,7 +418,7 @@ test("refuses duplicate comments while the first write is pending", async () => 
   const { api } = await open("/incidents/I-0033", {
     [`POST /api/v1/incidents/${ID}/comments/`]: () => held,
   });
-  await screen.findByRole("heading", { name: "Other incident" });
+  await screen.findByRole("heading", { level: 1, name: "I-0033" });
   await userEvent.type(
     screen.getByRole("textbox", { name: "Comentario" }),
     "One immutable comment",

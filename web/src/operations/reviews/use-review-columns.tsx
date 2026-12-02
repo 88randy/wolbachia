@@ -1,24 +1,29 @@
 import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import type { DataTableColumn } from "../../data-table/table-types";
+import { PEEK_PARAM } from "../../data-table/table-state";
 import type { ReviewRow } from "./review-query";
 import { reviewKindKey } from "./review-labels";
 import { reviewEventKey } from "./review-event-label";
 import { useReviewReason } from "./use-review-reason";
 import { useCouriers } from "../../scheduling/use-directories";
 
+/** The cause opens the item in the quick view; review items have no record page of their own. */
+function causeColumn(reason: (code: string) => string): DataTableColumn<ReviewRow> {
+  return {
+    id: "code",
+    headerKey: "reviews.workspace.causeColumn",
+    cell: (row) => <span className="inline-block min-w-44">{reason(row.code)}</span>,
+    link: (row) => ({ to: ".", search: (previous) => ({ ...previous, [PEEK_PARAM]: row.id }) }),
+  };
+}
+
 export function useReviewColumns(): DataTableColumn<ReviewRow>[] {
   const { t } = useTranslation();
   const format = useFormatDateTime();
   const courierName = useCouriers([]).nameOf;
-  const reason = useReviewReason();
   return [
-    {
-      id: "code",
-      headerKey: "reviews.workspace.causeColumn",
-      cell: (row) => <span className="inline-block min-w-44">{reason(row.code)}</span>,
-      link: (row) => ({ to: "/operations/reviews", search: { item: row.id } }),
-    },
+    causeColumn(useReviewReason()),
     {
       id: "event_type",
       headerKey: "reviews.workspace.event",

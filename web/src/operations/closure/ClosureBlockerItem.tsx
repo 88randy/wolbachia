@@ -15,7 +15,7 @@ function BlockerLink({ blocker, quadrantCode }: { blocker: Blocker; quadrantCode
   const target = blocker.target;
   if (target?.kind === "review_item")
     return (
-      <Link to="/operations/reviews" search={{ item: target.id }}>
+      <Link to="/operations/reviews" search={{ peek: target.id }}>
         {t("closure.link.review")}
       </Link>
     );

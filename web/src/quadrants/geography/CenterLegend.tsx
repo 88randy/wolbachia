@@ -12,7 +12,10 @@ export function CenterLegend({ quadrants }: { quadrants: readonly Schemas["Quadr
   const names = useQuery(centersOptions(useApiClient(), useSessionIdentity()));
   const nameOf = (id: string) => names.data?.find((item) => item.id === id)?.name ?? "—";
   return (
-    <div aria-label={t("geography.field.center")}>
+    <div
+      aria-label={t("geography.field.center")}
+      className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line px-5 py-2 text-caption text-ink-2 [&_p]:m-0"
+    >
       {centers.map((center) => (
         <p key={center}>
           <span className={styles[centerPattern(center)]} aria-hidden="true" />

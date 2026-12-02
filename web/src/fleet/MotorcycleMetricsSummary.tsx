@@ -3,6 +3,7 @@ import type { MotorcycleDetail } from "./fleet-query";
 import { useFormatCalendarDate, useFormatNumber } from "../format/use-formatters";
 import { FleetSourceLink } from "./FleetSourceLink";
 import { FleetFactList } from "./FleetFactList";
+import type { FleetFact } from "./FleetFactList";
 type MetricsProps = { motorcycle: MotorcycleDetail };
 function EfficiencyFact({ motorcycle }: MetricsProps) {
   const { t } = useTranslation();
@@ -25,41 +26,28 @@ function ServiceReference({ motorcycle }: MetricsProps) {
     </FleetSourceLink>
   );
 }
-function MetricNumbers({ motorcycle }: MetricsProps) {
+function useMetricNumbers(motorcycle: MotorcycleDetail): FleetFact[] {
   const { t } = useTranslation();
   const date = useFormatCalendarDate();
   const number = useFormatNumber();
   const metrics = motorcycle.metrics;
   const unknown = t("fleet.summary.unknown");
-  return (
-    <FleetFactList
-      facts={[
-        [
-          "fleet.summary.odometer",
-          metrics.latest_odometer === null ? unknown : number(metrics.latest_odometer),
-        ],
-        [
-          "fleet.summary.nextKm",
-          metrics.next_service_due_km === null ? unknown : number(metrics.next_service_due_km),
-        ],
-        [
-          "fleet.summary.nextDate",
-          metrics.next_service_due_date === null ? unknown : date(metrics.next_service_due_date),
-        ],
-      ]}
-    />
-  );
+  const orUnknown = <T,>(value: T | null, format: (value: T) => string) =>
+    value === null ? unknown : format(value);
+  return [
+    ["fleet.summary.odometer", orUnknown(metrics.latest_odometer, number)],
+    ["fleet.summary.nextKm", orUnknown(metrics.next_service_due_km, number)],
+    ["fleet.summary.nextDate", orUnknown(metrics.next_service_due_date, date)],
+  ];
 }
 export function MotorcycleMetricsSummary(props: MetricsProps) {
   return (
-    <>
-      <MetricNumbers {...props} />
-      <FleetFactList
-        facts={[
-          ["fleet.summary.lastService", <ServiceReference key="service" {...props} />],
-          ["fleet.summary.efficiency", <EfficiencyFact key="efficiency" {...props} />],
-        ]}
-      />
-    </>
+    <FleetFactList
+      facts={[
+        ...useMetricNumbers(props.motorcycle),
+        ["fleet.summary.lastService", <ServiceReference key="service" {...props} />],
+        ["fleet.summary.efficiency", <EfficiencyFact key="efficiency" {...props} />],
+      ]}
+    />
   );
 }

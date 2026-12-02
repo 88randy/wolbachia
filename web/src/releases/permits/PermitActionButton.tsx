@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { MessageKey } from "@wolbachia/i18n";
 import { can } from "../../session/can";
 import { useMe } from "../../session/use-me";
-import { Button } from "../../ui/Button";
+import { GuardedButton } from "../../components/kit/GuardedButton";
 import { PERMIT_MANAGE, PERMIT_SUSPEND, SCHEDULE_MANAGE } from "./permissions";
 import type { OpenAction } from "./PermitActionDialogs";
 
@@ -28,27 +28,26 @@ const ACTIONS: Record<
 
 interface Props {
   action: Action;
-  /** Allowed but blocked by state: disabled and described by the element with this id. */
-  blockedBy: string | undefined;
+  /** Allowed but blocked by state: why, and who can unblock it (tooltip); `null` when allowed. */
+  blockedReason: string | null;
   onOpen: (action: Action) => void;
 }
 
-/** No permission: not rendered. Blocked by state: disabled and tied to its visible reason. */
-export function PermitActionButton({ action, blockedBy, onOpen }: Props) {
+/** No permission: not rendered. Blocked by state: focusable, refuses the click, says why. */
+export function PermitActionButton({ action, blockedReason, onOpen }: Props) {
   const { t } = useTranslation();
   const spec = ACTIONS[action];
   const me = useMe();
   if (!spec.permissions.every((permission) => can(me, permission))) return null;
   return (
-    <Button
+    <GuardedButton
       variant={spec.variant}
-      disabled={blockedBy !== undefined}
-      aria-describedby={blockedBy}
+      blockedReason={blockedReason}
       onClick={() => {
         onOpen(action);
       }}
     >
       {t(spec.label)}
-    </Button>
+    </GuardedButton>
   );
 }

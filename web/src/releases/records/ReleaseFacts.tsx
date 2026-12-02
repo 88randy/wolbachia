@@ -1,32 +1,53 @@
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { FactList } from "../../components/kit/FactList";
+import type { Fact } from "../../components/kit/FactList";
 import { useFormatDateTime } from "../../format/use-format-date-time";
+import { useFormatNumber } from "../../format/use-formatters";
 import type { Release } from "./releases-query";
 
-/** Label and value pairs of one release; codes, never ids. */
-export function ReleaseFacts({ release }: { release: Release }) {
-  const { t, i18n } = useTranslation();
-  const format = useFormatDateTime();
-  const rows: [string, string][] = [
-    [t("releases.column.code"), release.code],
-    [t("releases.column.permit"), release.permit_code],
-    [t("releases.column.lot"), release.lot_code],
-    [t("releases.column.device"), release.release_device_code],
-    [t("releases.column.quadrant"), release.quadrant_code],
-    [
-      t("releases.column.quantity"),
-      new Intl.NumberFormat(i18n.language).format(Number(release.quantity)),
-    ],
-    [t("releases.detail.deviceTime"), format(release.device_time)],
-    [t("releases.detail.received"), format(release.server_received_at)],
-  ];
+const LINK = "text-action underline-offset-2 hover:underline";
+
+function PermitLink({ code }: { code: string }) {
   return (
-    <dl className="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex min-w-0 flex-col gap-0.5">
-          <dt className="text-xs font-semibold text-ink-3">{label}</dt>
-          <dd className="m-0 text-sm text-ink [overflow-wrap:anywhere]">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <Link to="/releases/permits/$code" params={{ code }} className={LINK}>
+      {code}
+    </Link>
   );
+}
+
+/** The facts of one release; codes, never ids. The permit links to its record. */
+export function useReleaseFacts(): (release: Release) => Fact[] {
+  const { t } = useTranslation();
+  const format = useFormatDateTime();
+  const formatNumber = useFormatNumber();
+  return (release) => [
+    {
+      id: "permit",
+      label: t("releases.column.permit"),
+      value: <PermitLink code={release.permit_code} />,
+    },
+    { id: "lot", label: t("releases.column.lot"), value: release.lot_code },
+    { id: "device", label: t("releases.column.device"), value: release.release_device_code },
+    { id: "quadrant", label: t("releases.column.quadrant"), value: release.quadrant_code },
+    {
+      id: "quantity",
+      label: t("releases.column.quantity"),
+      value: formatNumber(Number(release.quantity)),
+    },
+    {
+      id: "device_time",
+      label: t("releases.detail.deviceTime"),
+      value: format(release.device_time),
+    },
+    {
+      id: "received",
+      label: t("releases.detail.received"),
+      value: format(release.server_received_at),
+    },
+  ];
+}
+
+export function ReleaseFacts({ release }: { release: Release }) {
+  return <FactList facts={useReleaseFacts()(release)} />;
 }

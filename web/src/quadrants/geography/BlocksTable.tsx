@@ -11,7 +11,7 @@ export function BlocksTable(options: BlocksTableOptions) {
   const history = { scope, onClose: list.closeHistory };
   return (
     <>
-      <DataTable caption={t("geography.blocks.title")} {...list.table} />
+      <DataTable density="compact" caption={t("geography.blocks.title")} {...list.table} />
       {list.block && (
         <PointCreateDialog scope={scope} block={list.block} onClose={list.closeCreate} />
       )}

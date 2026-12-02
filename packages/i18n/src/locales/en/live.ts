@@ -9,7 +9,6 @@ export const live: Record<keyof typeof source, string> = {
   "live.listTitle": "In the field",
   "live.tasks.title": "This week's tasks",
   "live.tasks.task": "Task",
-  "live.working": "Working",
   "live.since": "Started at {time}",
   "live.quadrants": "Quadrants: {list}",
   "live.focus": "Show only their area",
