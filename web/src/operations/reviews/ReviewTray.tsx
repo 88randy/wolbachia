@@ -1,6 +1,6 @@
-import { useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { usePeek } from "../../components/kit/use-peek";
 import { DataTable } from "../../data-table/DataTable";
 import { FilterBar } from "../../data-table/FilterBar";
 import { useTableUrlState } from "../../data-table/use-table-url-state";
@@ -9,25 +9,23 @@ import { reviewListOptions, REVIEW_PAGE_SIZE } from "./review-query";
 import type { ReviewScope } from "./review-query";
 import { useReviewColumns } from "./use-review-columns";
 import { operationTableData } from "../read-access";
-const TABLE_SCOPE = { ignoredPrefixes: ["item"] };
 
+/** The queue: a row opens its item in the quick view (`?peek=<item id>`). */
 export function ReviewTray({ scope }: { scope: ReviewScope }) {
   const { t } = useTranslation();
-  const search = useSearch({ strict: false });
-  const table = useTableUrlState(REVIEW_TABLE, TABLE_SCOPE);
-  const controller = table;
-  const query = useQuery(reviewListOptions(scope, reviewTableQuery(table.state)));
-  const columns = useReviewColumns();
+  const peek = usePeek();
+  const controller = useTableUrlState(REVIEW_TABLE);
+  const query = useQuery(reviewListOptions(scope, reviewTableQuery(controller.state)));
   return (
     <>
       <FilterBar controller={controller} />
       <DataTable
         caption={t("reviews.workspace.title")}
-        columns={columns}
+        columns={useReviewColumns()}
         controller={controller}
         getRowId={(row) => row.id}
-        data={operationTableData(query, table.state.page, REVIEW_PAGE_SIZE)}
-        rowLink={(row) => ({ to: "/operations/reviews", search: { ...search, item: row.id } })}
+        data={operationTableData(query, controller.state.page, REVIEW_PAGE_SIZE)}
+        rowLink={(row) => peek.linkFor(row.id)}
       />
     </>
   );

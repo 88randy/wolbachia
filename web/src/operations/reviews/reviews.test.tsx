@@ -75,7 +75,7 @@ async function open(
     [DETAIL]: () => Response.json(review()),
     ...routes,
   });
-  const app = await renderApp({ path: `/operations/reviews?item=${ID}`, fetch: api.fetch });
+  const app = await renderApp({ path: `/operations/reviews?peek=${ID}`, fetch: api.fetch });
   return { api, app };
 }
 
@@ -292,13 +292,13 @@ test("a nonempty scope change purges a denied private reason and old cached evid
     await app.queryClient.invalidateQueries({ queryKey: ["me"] });
   });
   await waitFor(() => {
-    const record = within(screen.getByRole("region", { name: "Registro original y decisiones" }));
+    const record = within(screen.getByRole("dialog", { name: "Registro original y decisiones" }));
     expect(record.getByRole("alert")).toBeDefined();
   });
   expect(screen.queryByLabelText("Motivo de la decisión")).toBeNull();
   api.setRoute(DETAIL, () => Response.json(review()));
   const currentRecord = within(
-    screen.getByRole("region", { name: "Registro original y decisiones" }),
+    screen.getByRole("dialog", { name: "Registro original y decisiones" }),
   );
   await userEvent.click(
     currentRecord.getByRole("button", { name: "Actualizar evidencia vigente" }),

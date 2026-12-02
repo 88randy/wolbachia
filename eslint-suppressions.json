@@ -955,32 +955,12 @@
       "count": 1
     }
   },
-  "web/src/operations/relocations/RelocationSheet.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/operations/relocations/RelocationWorkspace.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/operations/relocations/use-relocation-columns.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
   },
   "web/src/operations/reviews/ReviewFacts.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/operations/reviews/W30Page.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/operations/reviews/use-review-columns.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
