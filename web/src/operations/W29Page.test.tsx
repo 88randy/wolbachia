@@ -61,6 +61,7 @@ test.each(["approve", "observe"] as const)(
                 validation: {
                   revision: 1,
                   kind,
+                  courier_state: null,
                   latest_decision: saved.id,
                   approval_current: kind === "approve",
                   blockers: [],
@@ -124,6 +125,7 @@ test("a 409 keeps the draft and freezes resubmission until explicit review", asy
         validation: {
           revision: 1,
           kind: "approve",
+          courier_state: null,
           latest_decision: saved.id,
           approval_current: true,
           blockers: [],

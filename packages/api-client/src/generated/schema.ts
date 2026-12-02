@@ -18262,7 +18262,7 @@ export interface components {
             /** Format: uuid */
             readonly event: string;
             readonly note: string;
-            readonly evidence_ids: unknown;
+            readonly evidence_ids: string[];
             /** Format: date-time */
             readonly device_time: string;
             /** Format: date-time */

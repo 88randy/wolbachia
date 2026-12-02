@@ -181,6 +181,8 @@ class ReviewDecisionSerializer(OrgScopedModelSerializer):
 class ShiftObservationReplySerializer(OrgScopedModelSerializer):
     """The courier's answer: a note and/or evidence upload ids (never user-facing text)."""
 
+    evidence_ids = serializers.ListField(child=serializers.UUIDField(), read_only=True)
+
     class Meta:
         model = ShiftObservationReply
         fields = [

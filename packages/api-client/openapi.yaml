@@ -44537,6 +44537,10 @@ components:
           type: string
           readOnly: true
         evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
           readOnly: true
         device_time:
           type: string
