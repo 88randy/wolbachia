@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../components/templates/ListPage";
+import { ListPage } from "../components/kit/ListPage";
 import { useDisplaySettled } from "../session/use-visible-session-state";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { FolderTabs } from "../ui/FolderTabs";

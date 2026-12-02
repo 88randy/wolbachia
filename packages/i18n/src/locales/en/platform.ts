@@ -166,4 +166,9 @@ export const platform: Record<keyof typeof source, string> = {
   "platform.history.center.create": "Added a center",
   "platform.history.admin.create": "Added an administrator",
   "platform.history.platform_admin.grant": "Granted platform access",
+  "platform.col.slug": "Code",
+  "platform.col.admin": "Administrator",
+  "platform.col.account": "Account",
+  "platform.detail.kind": "Organization",
+  "platform.done.nextTitle": "Next steps",
 };

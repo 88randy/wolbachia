@@ -19,7 +19,7 @@ export interface RowPeek {
 interface QuickViewRowsProps<Row> {
   kind: ReactNode;
   /** The rows of the visible page: the quick view reads the record from them, no extra fetch. */
-  rows: readonly Row[] | undefined;
+  rows?: readonly Row[] | undefined;
   codeOf: (row: Row) => string;
   isLoading: boolean;
   children: (row: Row) => RowPeek;

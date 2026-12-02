@@ -168,4 +168,9 @@ export const platform = {
   "platform.history.center.create": "Agregó un centro",
   "platform.history.admin.create": "Agregó un administrador",
   "platform.history.platform_admin.grant": "Dio acceso de plataforma",
+  "platform.col.slug": "Código",
+  "platform.col.admin": "Administrador",
+  "platform.col.account": "Cuenta",
+  "platform.detail.kind": "Organización",
+  "platform.done.nextTitle": "Siguientes pasos",
 } as const satisfies AreaCatalog<"platform">;

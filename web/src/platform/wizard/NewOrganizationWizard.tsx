@@ -1,150 +1,120 @@
-/* eslint-disable max-lines-per-function, complexity -- the wizard's step machine and submission in one place. */
-import { ApiError, unwrap } from "@wolbachia/api-client";
-import { useState } from "react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import type { SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { WizardPage } from "../../components/templates/WizardPage";
+import { FormFooter } from "../../components/kit/FormFooter";
+import { FormLayout } from "../../components/kit/FormLayout";
+import { FormSection } from "../../components/kit/FormSection";
+import { FormSteps } from "../../components/kit/FormSteps";
+import { PageHeader } from "../../components/kit/PageHeader";
+import { PageShell } from "../../components/kit/PageShell";
+import { useDocumentTitle } from "../../shell/use-document-title";
+import { Button } from "../../ui/Button";
 import { InlineNotice } from "../../ui/InlineNotice";
-import { checkAvailability } from "../platform-queries";
-import type { ProvisionResponse } from "../platform-queries";
-import { usePlatformAction, usePlatformScope } from "../use-platform";
+import { StepAdmin } from "./StepAdmin";
+import { StepCenters } from "./StepCenters";
+import { StepData } from "./StepData";
+import { StepRegion } from "./StepRegion";
 import { StepReview } from "./StepReview";
 import { WizardDone } from "./WizardDone";
-import { StepAdmin, StepCenters, StepData, StepRegion } from "./WizardSteps";
-import {
-  initialDraft,
-  STEP_COUNT,
-  stepOfServerField,
-  toProvisionBody,
-  validateStep,
-} from "./wizard-draft";
-import type { DraftErrors, OrganizationDraft } from "./wizard-draft";
+import { useOrganizationWizard } from "./use-organization-wizard";
+import type { OrganizationWizard } from "./use-organization-wizard";
 
 const STEP_KEYS = ["data", "region", "centers", "admin", "review"] as const;
 
-/** "Nueva organización": five steps, then the success screen with next steps. */
+function StepBody({ wizard }: { wizard: OrganizationWizard }) {
+  const props = {
+    draft: wizard.draft,
+    errors: wizard.errors,
+    onChange: (patch: Partial<OrganizationWizard["draft"]>) => {
+      wizard.setDraft((current) => ({ ...current, ...patch }));
+      wizard.setErrors({});
+    },
+  };
+  if (wizard.step === 1) return <StepData {...props} />;
+  if (wizard.step === 2) return <StepRegion {...props} />;
+  if (wizard.step === 3) return <StepCenters {...props} />;
+  if (wizard.step === 4) return <StepAdmin {...props} />;
+  const { serverError } = wizard;
+  return (
+    <StepReview
+      draft={wizard.draft}
+      onEdit={(target) => {
+        wizard.create.reset();
+        if (serverError) wizard.setErrors({ [serverError.field]: serverError.key });
+        wizard.setStep(target);
+      }}
+    />
+  );
+}
+
+function WizardFooter({ wizard }: { wizard: OrganizationWizard }) {
+  const { t } = useTranslation();
+  return (
+    <FormFooter>
+      {wizard.step > 1 && (
+        <Button
+          variant="ghost"
+          leadingIcon={<ArrowLeft aria-hidden="true" />}
+          onClick={() => {
+            wizard.setErrors({});
+            wizard.setStep(wizard.step - 1);
+          }}
+        >
+          {t("common.actions.back")}
+        </Button>
+      )}
+      <Button
+        type="submit"
+        loading={wizard.isChecking || wizard.create.isBusy}
+        leadingIcon={wizard.isLast ? <Check aria-hidden="true" /> : undefined}
+      >
+        {t(wizard.isLast ? "platform.wizard.create" : "common.actions.next")}
+        {!wizard.isLast && <ArrowRight aria-hidden="true" />}
+      </Button>
+    </FormFooter>
+  );
+}
+
+function Failure({ wizard }: { wizard: OrganizationWizard }) {
+  const { t } = useTranslation();
+  if (!wizard.isLast || !wizard.create.hasFailed) return null;
+  const key = wizard.serverError ? wizard.serverError.key : "platform.wizard.failed";
+  return <InlineNotice tone="critical">{t(key)}</InlineNotice>;
+}
+
+function submitter(wizard: OrganizationWizard) {
+  return (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (event.target === event.currentTarget) void wizard.next();
+  };
+}
+
+/** "Nueva organización" as a wizard on the form template: five steps, then the success page. */
 export function NewOrganizationWizard() {
   const { t } = useTranslation();
-  const { client } = usePlatformScope();
-  const [step, setStep] = useState(1);
-  const [draft, setDraft] = useState<OrganizationDraft>(initialDraft);
-  const [errors, setErrors] = useState<DraftErrors>({});
-  const [isChecking, setIsChecking] = useState(false);
-  const [created, setCreated] = useState<ProvisionResponse | null>(null);
-  const create = usePlatformAction({
-    run: async (body: OrganizationDraft, signal) =>
-      unwrap(
-        await client.POST("/api/v1/platform/organizations/", {
-          body: toProvisionBody(body),
-          signal,
-        }),
-      ),
-  });
-
-  if (created) return <WizardDone result={created} />;
-
-  const change = (patch: Partial<OrganizationDraft>) => {
-    setDraft((current) => ({ ...current, ...patch }));
-    setErrors({});
-  };
-
-  /** The server is the final word on unique slug/username; ask before moving on. */
-  const checkUnique = async (): Promise<DraftErrors> => {
-    if (step !== 1 && step !== 4) return {};
-    setIsChecking(true);
-    try {
-      const answer = await checkAvailability(
-        client,
-        step === 1 ? { slug: draft.slug } : { username: draft.username },
-      );
-      if (step === 1 && answer.slug_available === false)
-        return { slug: "platform.field.slugTaken" };
-      if (step === 4 && answer.username_available === false)
-        return { username: "platform.field.usernameTaken" };
-      return {};
-    } catch {
-      return {};
-    } finally {
-      setIsChecking(false);
-    }
-  };
-
-  const submit = () => {
-    create.submit(draft, (result) => {
-      setCreated(result);
-    });
-  };
-
-  const next = async () => {
-    const local = validateStep(step, draft);
-    if (Object.keys(local).length > 0) {
-      setErrors(local);
-      return;
-    }
-    if (step === STEP_COUNT) {
-      submit();
-      return;
-    }
-    const remote = await checkUnique();
-    if (Object.keys(remote).length > 0) {
-      setErrors(remote);
-      return;
-    }
-    setStep(step + 1);
-  };
-
-  const serverError = (() => {
-    const error = create.error;
-    if (!(error instanceof ApiError)) return undefined;
-    const [field, list] = Object.entries(error.envelope?.fields ?? {})[0] ?? [];
-    if (!field || !list?.[0]) return undefined;
-    return stepOfServerField(field, list[0].code);
-  })();
-
-  const key = STEP_KEYS[step - 1] ?? "review";
-  const stepProps = { draft, errors, onChange: change };
+  const wizard = useOrganizationWizard();
+  const title = t("platform.wizard.title");
+  useDocumentTitle(title);
+  if (wizard.created) return <WizardDone result={wizard.created} />;
+  const key = STEP_KEYS[wizard.step - 1] ?? "review";
+  const steps = STEP_KEYS.map((id) => ({ id, title: t(`platform.step.${id}.title`) }));
   return (
-    <WizardPage
-      title={t("platform.wizard.title")}
-      step={step}
-      total={STEP_COUNT}
-      stepTitle={t(`platform.step.${key}.title`)}
-      stepDescription={t(`platform.step.${key}.description`)}
-      onBack={
-        step > 1
-          ? () => {
-              setErrors({});
-              setStep(step - 1);
-            }
-          : undefined
-      }
-      onNext={() => {
-        void next();
-      }}
-      isBusy={isChecking || create.isBusy}
-      isLastStep={step === STEP_COUNT}
-      nextLabel={step === STEP_COUNT ? t("platform.wizard.create") : undefined}
-      notices={
-        step === STEP_COUNT && create.hasFailed ? (
-          <InlineNotice tone="critical">
-            {serverError ? t(serverError.key) : t("platform.wizard.failed")}
-          </InlineNotice>
-        ) : undefined
-      }
-    >
-      {step === 1 && <StepData {...stepProps} />}
-      {step === 2 && <StepRegion {...stepProps} />}
-      {step === 3 && <StepCenters {...stepProps} />}
-      {step === 4 && <StepAdmin {...stepProps} />}
-      {step === 5 && (
-        <StepReview
-          draft={draft}
-          onEdit={(target) => {
-            create.reset();
-            if (serverError) setErrors({ [serverError.field]: serverError.key });
-            setStep(target);
-          }}
-        />
-      )}
-    </WizardPage>
+    <PageShell>
+      <PageHeader title={title} />
+      <FormLayout
+        label={title}
+        steps={<FormSteps items={steps} current={wizard.step - 1} />}
+        notices={wizard.isLast && wizard.create.hasFailed ? <Failure wizard={wizard} /> : undefined}
+        footer={<WizardFooter wizard={wizard} />}
+        onSubmit={submitter(wizard)}
+      >
+        <FormSection
+          title={t(`platform.step.${key}.title`)}
+          description={t(`platform.step.${key}.description`)}
+        >
+          <StepBody wizard={wizard} />
+        </FormSection>
+      </FormLayout>
+    </PageShell>
   );
 }

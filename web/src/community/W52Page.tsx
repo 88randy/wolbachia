@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../components/templates/ListPage";
+import { ListPage } from "../components/kit/ListPage";
 import { useCan } from "../session/use-can";
 import { ActivitiesTable } from "./ActivitiesTable";
 import { ActivityVoidDialog } from "./ActivityVoidDialog";
