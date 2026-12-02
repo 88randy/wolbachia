@@ -8,6 +8,7 @@ import { useReconciliationColumns } from "./use-reconciliation-columns";
 import type { useReconciliationView } from "./use-reconciliation-view";
 import type { ReconciliationRow } from "./reconciliation-equation";
 import { courierState } from "./use-assignment-route";
+import { usePeekRows } from "../InventoryQuickView";
 
 /** Each line shows delivered, used, returned and the difference; its ⋯ menu offers what is allowed. */
 export function ReconciliationTable({
@@ -22,6 +23,7 @@ export function ReconciliationTable({
   const identity = useSessionIdentity();
   const can = useCan();
   const columns = useReconciliationColumns(view);
+  const peekRows = usePeekRows((row: ReconciliationRow) => row.reconciliation.id);
   const canJustify = identity.permissions?.includes("inventory.reconcile") === true;
   const rowMenu = (row: ReconciliationRow): OverflowAction[] => {
     const hasDifference = row.state === "difference";
@@ -76,6 +78,7 @@ export function ReconciliationTable({
       getRowId={(row) => row.key}
       data={view.data}
       rowMenu={rowMenu}
+      {...peekRows}
     />
   );
 }

@@ -66,4 +66,5 @@ export const discrepancies = {
     "The server checks the same destination, material and available received correction quantity. Linking it creates no additional credit.",
   "discrepancies.history.piece": "Piece",
   "discrepancies.record.subtitle": "From shipment {transfer}",
+  "discrepancies.page.purpose": "Differences between what was sent and received, until resolved.",
 } satisfies Record<keyof typeof Spanish, string>;

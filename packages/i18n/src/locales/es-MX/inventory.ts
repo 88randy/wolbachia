@@ -257,4 +257,7 @@ export const inventory = {
     "En esta organización el repartidor firma en su teléfono, no en esta pantalla.",
   "inventory.blocker.alreadyReleased": "Esta entrega ya se entregó y firmó. No se firma dos veces.",
   "inventory.section.supplyData": "Datos del insumo",
+  "inventory.page.suppliesPurpose": "Catálogo de insumos con su unidad y protocolo.",
+  "inventory.page.lotsPurpose": "Lotes recibidos: caducidad, cantidad y si pueden salir.",
+  "inventory.page.locationsPurpose": "Almacenes, bioplantas y centros donde se guarda material.",
 } as const satisfies AreaCatalog<"inventory">;

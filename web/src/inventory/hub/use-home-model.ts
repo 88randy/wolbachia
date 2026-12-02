@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { InboxItem } from "../../components/kit/Inbox";
 import type { Stage } from "../../components/kit/StatusStrip";
 import { useFormatDateTime } from "../../format/use-format-date-time";
+import { useFormatCalendarDate } from "../../format/use-formatters";
 import { useCan } from "../../session/use-can";
 import type { InventoryHomeData } from "./use-inventory-home";
 
@@ -51,6 +52,18 @@ function transitStage(data: InventoryHomeData, t: Translate): Stage {
   };
 }
 
+/** Returns to accept: a badge on "with couriers", linked to the W16 list of those returns. */
+function returnsBadge(data: InventoryHomeData, t: Translate): Stage["badge"] {
+  const count = data.returns.data?.count ?? 0;
+  if (count === 0) return undefined;
+  return {
+    tone: "warning",
+    count,
+    label: t("hub.invHome.returnsToAccept", { count }),
+    link: { to: "/inventory/reconciliations", search: { pending_returns: "true" } },
+  };
+}
+
 function outboundStages(data: InventoryHomeData, t: Translate): Stage[] {
   return [
     {
@@ -60,8 +73,7 @@ function outboundStages(data: InventoryHomeData, t: Translate): Stage[] {
       unit: t("hub.invHome.unitDeliveries"),
       link: { to: "/inventory/assignments" },
       sub: t("hub.invHome.couriersSub", { count: data.planned ?? 0 }),
-      // Returns to accept have no read model yet (issue 445): the badge says so instead of a number.
-      badge: { tone: "neutral", count: "—", label: t("hub.invHome.returnsUnavailable") },
+      badge: returnsBadge(data, t),
     },
     {
       id: "used",
@@ -108,12 +120,41 @@ function transferItem(transfer: Transfer, kind: "receive" | "dispatch", t: Trans
   };
 }
 
+type Reconciliation = Schemas["SupplyReconciliationRead"];
+
+/**
+ * A courier's day with returns to accept. Reconciliations have no human code: the row shows the
+ * delivery day and opens the W16 quick view of that reconciliation (`?peek=<id>`).
+ */
+function returnItem(row: Reconciliation, t: Translate, day: (iso: string) => string): InboxItem {
+  return {
+    id: `accept-${row.id}`,
+    kind: "accept",
+    tone: "warning",
+    code: day(row.assignment.date),
+    title: t("hub.invHome.returnsToAccept", { count: row.pending_returns.length }),
+    action: {
+      label: t("hub.invHome.kindAccept"),
+      link: {
+        to: "/inventory/reconciliations",
+        search: { pending_returns: "true", date: row.assignment.date, peek: row.id },
+      },
+    },
+  };
+}
+
 /** The inbox rows: oldest first within each kind, no global urgency ranking (issue 445). */
 export function useHomeInbox(data: InventoryHomeData): InboxItem[] {
   const { t } = useTranslation();
   const format = useFormatDateTime();
+  const day = useFormatCalendarDate();
   const withDate = (item: InboxItem, at: string) => ({ ...item, meta: format(at) });
   return [
+    ...(data.returns.data?.results ?? []).map((row) => {
+      const declared = row.pending_returns[0]?.declared_at;
+      const item = returnItem(row, t, day);
+      return declared ? withDate(item, declared) : item;
+    }),
     ...(data.toReceive.data?.results ?? []).map((row) =>
       withDate(transferItem(row, "receive", t), row.created_at),
     ),

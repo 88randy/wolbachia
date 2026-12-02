@@ -147,4 +147,6 @@ export const hub = {
   "hub.portal.map": "Cobertura por cuadrante.",
   "hub.settings.description": "Organización, roles, teléfonos y reglas.",
   "hub.settings.incidentTypes": "Tipos de incidencia, gravedad y responsables.",
+  "hub.invHome.returnsToAccept": "Devoluciones por aceptar: {count}",
+  "hub.invHome.kindAccept": "Aceptar",
 } as const satisfies AreaCatalog<"hub">;

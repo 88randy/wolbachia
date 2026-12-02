@@ -256,4 +256,7 @@ export const inventory = {
   "inventory.blocker.alreadyReleased":
     "This delivery was already handed out and signed. It is not signed twice.",
   "inventory.section.supplyData": "Supply details",
+  "inventory.page.suppliesPurpose": "Supply catalog with its unit and protocol.",
+  "inventory.page.lotsPurpose": "Received lots: expiry, quantity and whether they can leave.",
+  "inventory.page.locationsPurpose": "Warehouses, biofactories and centers that hold material.",
 } satisfies Record<keyof typeof Spanish, string>;

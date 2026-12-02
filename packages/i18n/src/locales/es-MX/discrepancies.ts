@@ -66,4 +66,5 @@ export const discrepancies = {
     "Se verifica el mismo destino, el material y la cantidad recibida disponible de la corrección. Vincularla no genera otro ingreso.",
   "discrepancies.history.piece": "Pieza",
   "discrepancies.record.subtitle": "Del envío {transfer}",
+  "discrepancies.page.purpose": "Diferencias entre lo enviado y lo recibido, hasta resolverlas.",
 } as const satisfies AreaCatalog<"discrepancies">;

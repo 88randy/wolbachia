@@ -147,4 +147,6 @@ export const hub: Record<keyof typeof source, string> = {
   "hub.portal.map": "Coverage by quadrant.",
   "hub.settings.description": "Organization, roles, phones and rules.",
   "hub.settings.incidentTypes": "Incident types, severity and owners.",
+  "hub.invHome.returnsToAccept": "Returns to accept: {count}",
+  "hub.invHome.kindAccept": "Accept",
 };
