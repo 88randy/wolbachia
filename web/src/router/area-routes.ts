@@ -10,6 +10,7 @@ import { discoveryRoutes } from "../discovery/routes";
 import { fleetRoutes } from "../fleet/routes";
 import { homeRoutes } from "../home/routes";
 import { incidentRoutes } from "../incidents/routes";
+import { kitGalleryRoutes } from "../kit-gallery/routes";
 import { inventoryAreaRoutes } from "../inventory/routes";
 import { labRoutes } from "../lab/routes";
 import { notificationRoutes } from "../notifications/routes";
@@ -41,5 +42,6 @@ export const areaRouteModules = [
   ...regulatoryRoutes,
   ...settingsRoutes,
   ...platformRoutes,
+  ...kitGalleryRoutes,
   ...placeholderRoutes,
 ];

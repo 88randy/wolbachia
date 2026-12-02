@@ -31,11 +31,12 @@ async function openObservation() {
 
 test("the keyboard timeline exposes real lifecycle events and an explicit GPS gap", async () => {
   await openShift();
-  const timeline = await screen.findByRole("list", { name: "Línea de tiempo disponible" });
+  const timeline = await screen.findByRole("list", { name: "Historial de validación" });
   expect(within(timeline).getAllByRole("listitem")).toHaveLength(2);
   expect(within(timeline).getByText("Synthetic closing")).toBeDefined();
   expect(screen.getByText(/Recorrido GPS no disponible/)).toBeDefined();
-  expect(screen.getByText(/umbral y versión todavía no está disponible/)).toBeDefined();
+  // The rail shows only real facts: no placeholder for the work summary (#444).
+  expect(screen.queryByText(/umbral y versión todavía no está disponible/)).toBeNull();
   const { user, trigger, dialog } = await openObservation();
   expect(dialog.getByRole("textbox", { name: "Motivo (obligatorio)" })).toBeDefined();
   expect(document.activeElement).toBe(dialog.getByRole("button", { name: "Cancelar" }));
@@ -92,9 +93,6 @@ test.each(["approve", "observe"] as const)(
       reason: saved.reason,
       expected_revision: 0,
     });
-    expect(
-      screen.getByText(/historial de los puntos \(W4\) todavía no está disponible/),
-    ).toBeDefined();
   },
 );
 

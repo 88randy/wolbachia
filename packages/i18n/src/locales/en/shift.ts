@@ -5,11 +5,11 @@ export const shift: Record<keyof typeof source, string> = {
   "shift.page.listHint":
     "Open a shift to review its close and record a decision. Use the Status filter to show closed shifts only.",
   "shift.page.summary": "Shift summary",
-  "shift.page.timeline": "Available timeline",
   "shift.page.history": "Validation history",
   "shift.field.reference": "Shift reference",
   "shift.field.code": "Shift",
   "shift.field.courier": "Courier reference",
+  "shift.field.courierShort": "Courier",
   "shift.field.motorcycle": "Motorcycle",
   "shift.field.lifecycle": "Status",
   "shift.field.opened": "Opening (phone time)",
@@ -35,8 +35,6 @@ export const shift: Record<keyof typeof source, string> = {
     "Approve the whole shift and record your reason. The decision remains in history and preserves the original captures.",
   "shift.action.observeHint":
     "Record an observation of the whole shift with a reason for the courier. Original captures are preserved.",
-  "shift.gap.summary":
-    "The summary of points, readings, egg paddle presence and Yes/No eggs, incidents, distance and flags with thresholds and versions is not available yet. Review field information before deciding.",
   "shift.gap.track":
     "GPS track unavailable. The shift provides no coordinates or visit events to display a map. This list contains only the available opening and closing.",
   "shift.filter.courier": "Courier",
@@ -52,8 +50,6 @@ export const shift: Record<keyof typeof source, string> = {
   "shift.track.empty": "This shift has no received positions yet.",
   "shift.track.inReview":
     "Segments in review: {count}. They are not drawn until supervision resolves their review.",
-  "shift.gap.points":
-    "Point history (W4) is not available in this application yet. Saved shift decisions are shown here.",
   "shift.history.empty":
     "This shift has no decisions yet. Review the available information before validating.",
   "shift.history.saved": "Decision saved. Updating shift history.",

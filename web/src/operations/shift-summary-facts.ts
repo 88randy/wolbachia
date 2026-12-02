@@ -15,7 +15,7 @@ export function buildShiftSummaryFacts(
   courierName: string,
 ) {
   return [
-    ["shift.field.courier", courierName],
+    ["shift.field.courierShort", courierName],
     ["shift.field.motorcycle", motorcycleChain(shift)],
     ["shift.field.odometerOpen", shift.odometer_open_km.toLocaleString(language)],
     ["shift.field.odometerClose", shift.odometer_close_km?.toLocaleString(language) ?? unavailable],

@@ -204,7 +204,7 @@ for (const { theme, language } of variants) {
       page.getByRole("heading", { name: copy["shift.page.summary"], exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("list", { name: copy["shift.page.timeline"] }).getByRole("listitem"),
+      page.getByRole("list", { name: copy["shift.page.history"] }).getByRole("listitem"),
     ).toHaveCount(2);
     await expectNoHorizontalScroll(page);
     await expectNoAxeViolations(page);

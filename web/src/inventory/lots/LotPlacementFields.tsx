@@ -3,7 +3,7 @@ import { InventoryOptionSelect } from "../InventoryOptionSelect";
 import { InventoryTextField } from "../InventoryTextField";
 import { inventoryFieldProps } from "../inventory-field-props";
 import type { InventoryFieldsProps } from "../inventory-form-types";
-import styles from "../inventory.module.css";
+import { FieldGrid } from "../../components/kit/FieldGrid";
 import { placementQueryFor } from "../inventory-links";
 function LotCenter(props: InventoryFieldsProps) {
   const { t } = useTranslation();
@@ -69,7 +69,7 @@ function LotDestination(props: InventoryFieldsProps) {
 export function LotPlacementFields(props: InventoryFieldsProps) {
   const previous = lotOf(props);
   return (
-    <div className={styles.fields}>
+    <FieldGrid>
       <LotCenter {...props} />
       <LotDestination {...props} />
       <InventoryTextField {...inventoryFieldProps(props, "expiry_date")} type="date" />
@@ -78,6 +78,6 @@ export function LotPlacementFields(props: InventoryFieldsProps) {
           {previous.location_version.code}: {previous.location_version.name}
         </p>
       )}
-    </div>
+    </FieldGrid>
   );
 }

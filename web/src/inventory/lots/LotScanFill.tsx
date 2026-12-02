@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { MessageKey } from "@wolbachia/i18n";
-import { FormSection } from "../../components/templates/FormSection";
+import { FormSection } from "../../components/kit/FormSection";
 import { useLanguage } from "../../i18n/use-language";
 import { ScanField } from "../../scan/ScanField";
 import { InlineNotice } from "../../ui/InlineNotice";

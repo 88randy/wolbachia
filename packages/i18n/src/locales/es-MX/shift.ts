@@ -5,11 +5,11 @@ export const shift = {
   "shift.page.listHint":
     "Abre una jornada para revisar su cierre y registrar una decisión. El filtro Estado permite consultar solo las cerradas.",
   "shift.page.summary": "Resumen de la jornada",
-  "shift.page.timeline": "Línea de tiempo disponible",
   "shift.page.history": "Historial de validación",
   "shift.field.reference": "Referencia de jornada",
   "shift.field.code": "Jornada",
   "shift.field.courier": "Referencia del repartidor",
+  "shift.field.courierShort": "Repartidor",
   "shift.field.motorcycle": "Motocicleta",
   "shift.field.lifecycle": "Estado",
   "shift.field.opened": "Apertura (hora del teléfono)",
@@ -35,8 +35,6 @@ export const shift = {
     "Aprueba la jornada completa y registra tu motivo. La decisión queda en el historial; no modifica las capturas originales.",
   "shift.action.observeHint":
     "Registra una observación de la jornada completa con un motivo para el repartidor. No modifica las capturas originales.",
-  "shift.gap.summary":
-    "El resumen de puntos, lecturas, papeleta presente y huevos Sí/No, incidentes, distancia y alertas con umbral y versión todavía no está disponible. Revisa la información de campo antes de decidir.",
   "shift.gap.track":
     "Recorrido GPS no disponible. La jornada no incluye coordenadas ni eventos de visita para mostrar el mapa. Esta lista contiene únicamente la apertura y el cierre disponibles.",
   "shift.filter.courier": "Repartidor",
@@ -52,8 +50,6 @@ export const shift = {
   "shift.track.empty": "La jornada todavía no tiene posiciones recibidas.",
   "shift.track.inReview":
     "Tramos en revisión: {count}. No se dibujan hasta que supervisión resuelva su revisión.",
-  "shift.gap.points":
-    "El historial de los puntos (W4) todavía no está disponible en esta aplicación. Aquí se muestran las decisiones guardadas de la jornada.",
   "shift.history.empty":
     "Esta jornada aún no tiene decisiones. Revisa la información disponible antes de validar.",
   "shift.history.saved": "Decisión guardada. Actualizando el historial de la jornada.",

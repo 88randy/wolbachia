@@ -3,11 +3,20 @@ import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { useLanguage } from "../i18n/use-language";
 import { useCan } from "../session/use-can";
-import { Card } from "../ui/Card";
-import { ScrollRegion } from "../ui/ScrollRegion";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Section } from "../components/kit/Section";
 import { changeReasonKey } from "./motorcycle-change-reason";
 import type { ShiftDetail } from "./shift-validation";
-import styles from "./shifts.module.css";
+
+const HEAD = "font-mono text-xs font-semibold tracking-wide text-ink-2 uppercase";
+const NUMBER = "text-right font-mono tabular-nums";
 
 type Use = ShiftDetail["motorcycle_uses"][number];
 
@@ -63,28 +72,28 @@ function UseRow({ use }: { use: Use }) {
   const km = useKm();
   const driven = use.end_km === null ? null : use.end_km - use.start_km;
   return (
-    <tr>
-      <th scope="row">{use.sequence}</th>
-      <td>
+    <TableRow>
+      <TableCell className="font-mono">{use.sequence}</TableCell>
+      <TableCell>
         <MotorcycleCell code={use.motorcycle_code} />
-      </td>
-      <td>
+      </TableCell>
+      <TableCell>
         <time dateTime={use.started_at_device}>{format(use.started_at_device)}</time>
-      </td>
-      <td>
+      </TableCell>
+      <TableCell>
         <EndCell at={use.ended_at_device} />
-      </td>
-      <td className={styles.number}>
+      </TableCell>
+      <TableCell className={NUMBER}>
         {km(use.start_km)} → {km(use.end_km)}
-      </td>
-      <td className={styles.number}>{km(driven)}</td>
-      <td>
+      </TableCell>
+      <TableCell className={NUMBER}>{km(driven)}</TableCell>
+      <TableCell>
         {use.reason_code ? t(changeReasonKey(use.reason_code)) : t("shift.uses.firstSegment")}
-      </td>
-      <td>
+      </TableCell>
+      <TableCell>
         <IncidentLinks codes={use.incident_codes} />
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -102,23 +111,22 @@ const HEADERS = [
 function UsesTable({ uses }: { uses: readonly Use[] }) {
   const { t } = useTranslation();
   return (
-    <table className={styles.uses}>
-      <caption className="sr-only">{t("shift.uses.caption")}</caption>
-      <thead>
-        <tr>
+    <Table aria-label={t("shift.uses.caption")}>
+      <TableHeader className="bg-surface-muted">
+        <TableRow>
           {HEADERS.map((key) => (
-            <th key={key} scope="col">
+            <TableHead key={key} scope="col" className={HEAD}>
               {t(key)}
-            </th>
+            </TableHead>
           ))}
-        </tr>
-      </thead>
-      <tbody>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {uses.map((use) => (
           <UseRow key={use.id} use={use} />
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -127,10 +135,8 @@ export function ShiftMotorcycleUses({ uses }: { uses: ShiftDetail["motorcycle_us
   const { t } = useTranslation();
   if (uses.length === 0) return null;
   return (
-    <Card title={t("shift.uses.title")}>
-      <ScrollRegion label={t("shift.uses.title")}>
-        <UsesTable uses={uses} />
-      </ScrollRegion>
-    </Card>
+    <Section title={t("shift.uses.title")} inset="flush">
+      <UsesTable uses={uses} />
+    </Section>
   );
 }

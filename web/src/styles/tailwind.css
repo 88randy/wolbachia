@@ -53,6 +53,7 @@
   --color-tint: var(--color-tint);
   --color-surface: var(--color-surface);
   --color-surface-muted: var(--color-surface-muted);
+  --color-disabled: var(--color-disabled-background);
   --color-ink: var(--color-text-primary);
   --color-ink-2: var(--color-text-secondary);
   --color-ink-3: var(--color-text-tertiary);
@@ -68,6 +69,12 @@
   --color-info-bg: var(--color-status-info-bg);
   --color-neutral-fg: var(--color-status-neutral-fg);
   --color-neutral-bg: var(--color-status-neutral-bg);
+
+  /* Compact type for secondary info (labels, meta, cells, chips, help): `text-label`, `text-caption`. */
+  --text-label: var(--web-type-label-font-size);
+  --text-label--line-height: var(--web-type-body-line-height);
+  --text-caption: var(--web-type-caption-font-size);
+  --text-caption--line-height: var(--web-type-body-line-height);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);

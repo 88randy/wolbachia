@@ -130,6 +130,10 @@
   position: relative;
   min-width: 0;
 }
+/* Fills the window below a record header (~9 x 48 px of chrome), never shorter than 8 x 48 px. */
+.viewport {
+  height: max(calc(var(--space-6) * 8), calc(100dvh - var(--space-6) * 9));
+}
 .attribution {
   color: var(--color-action-strong);
   background: var(--color-surface);

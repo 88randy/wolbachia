@@ -1,7 +1,7 @@
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import { LazyGeographyMap } from "../../quadrants/geography/LazyGeographyMap";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { EmptyState } from "../../ui/EmptyState";
 import { ErrorState } from "../../ui/ErrorState";
@@ -24,22 +24,24 @@ function ShiftTrack({ track }: { track: Schemas["ShiftTrack"] }) {
   const { t } = useTranslation();
   const { segments, pending_review_count: inReview } = track;
   return (
-    <Card title={t("shift.track.title")}>
-      <div className="flex flex-col gap-3">
-        {inReview > 0 && (
+    <Section title={t("shift.track.title")} inset="flush">
+      {inReview > 0 && (
+        <div className="px-6 pt-4">
           <InlineNotice tone="warning">
             {t("shift.track.inReview", { count: inReview })}
           </InlineNotice>
-        )}
-        {segments.length === 0 ? (
-          <EmptyState kind="noData" message={t("shift.track.empty")} />
-        ) : (
-          <>
-            <LazyGeographyMap quadrants={NO_AREAS} track={trackLines(segments)} />
+        </div>
+      )}
+      {segments.length === 0 ? (
+        <EmptyState kind="noData" message={t("shift.track.empty")} />
+      ) : (
+        <>
+          <LazyGeographyMap quadrants={NO_AREAS} track={trackLines(segments)} size="viewport" />
+          <div className="p-6">
             <TrackSegmentsTable segments={segments} />
-          </>
-        )}
-      </div>
-    </Card>
+          </div>
+        </>
+      )}
+    </Section>
   );
 }
