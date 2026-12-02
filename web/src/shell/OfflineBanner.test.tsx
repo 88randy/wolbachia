@@ -13,6 +13,11 @@ function setConnection(isOnline: boolean) {
   });
 }
 
+// The home page has other live regions (area home), so pick the banner's own.
+function offlineStatus(text = OFFLINE_TEXT) {
+  return screen.getAllByRole("status").find((node) => node.textContent?.includes(text));
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -29,7 +34,7 @@ describe("OfflineBanner", () => {
 
     setConnection(false);
 
-    expect(screen.getByRole("status").textContent).toBe(OFFLINE_TEXT);
+    expect(offlineStatus()?.textContent).toBe(OFFLINE_TEXT);
   });
 
   test("disappears when the connection returns", async () => {
@@ -46,7 +51,7 @@ describe("OfflineBanner", () => {
 
     await renderApp({ language: "en" });
 
-    expect(screen.getByRole("status").textContent).toContain("No connection.");
+    expect(offlineStatus("No connection.")?.textContent).toContain("No connection.");
   });
 
   test("has no axe violations while offline", async () => {

@@ -9,7 +9,6 @@ export function AreaHomeScreen({ def }: { def: AreaDef }) {
   const { stages, inbox, shortcuts } = useAreaHome(def);
   return (
     <AreaHomeView
-      id={def.id}
       title={t(def.titleKey)}
       description={t(def.descriptionKey)}
       stripLabel={t(def.stripKey)}

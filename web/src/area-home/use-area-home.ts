@@ -31,11 +31,12 @@ interface Tools {
   values: Lookup<number | null>;
 }
 
-function badgeOf(def: StageDef, { t, values }: Tools): Stage["badge"] {
+function badgeOf(def: StageDef, { t, values, formatNumber }: Tools): Stage["badge"] {
   const count = def.badge && values(def.badge.value.key)?.data;
   if (!def.badge || !count) return undefined;
-  const { tone, labelKey, link } = def.badge;
-  return { tone, count, label: `${t(labelKey)}: ${String(count)}`, link };
+  const { tone, labelKey, shortKey, link } = def.badge;
+  const text = `${formatNumber(count)} ${t(shortKey)}`;
+  return { tone, count: text, label: `${t(labelKey)}: ${formatNumber(count)}`, link };
 }
 
 function subOf(def: StageDef, { t, values, formatNumber }: Tools): string | undefined {

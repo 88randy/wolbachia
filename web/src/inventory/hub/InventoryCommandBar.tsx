@@ -1,8 +1,7 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 import type { MessageKey } from "@wolbachia/i18n";
 import { Settings } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   DropdownMenu,
@@ -10,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScanField } from "../../scan/ScanField";
+import { AreaScan } from "../../components/kit/AreaScan";
 import { useCan } from "../../session/use-can";
 import { Tooltip } from "../../ui/Tooltip";
 
@@ -69,27 +68,11 @@ function SettingsMenu() {
   );
 }
 
-/** Scan or type any code (opens its record through the universal search), plus area settings. */
+/** The scan button (opens the global palette for a code) plus the area settings. */
 export function InventoryCommandBar() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [code, setCode] = useState("");
-  // "+ Nuevo" lives in the global bar, so the area bar only adds its settings beside the field.
   return (
-    <div className="flex min-w-0 flex-1 items-end gap-2">
-      <div className="w-80 max-w-full">
-        <ScanField
-          id="inventory-home-scan"
-          label={t("hub.invHome.scan")}
-          placeholder={t("hub.invHome.scanHint")}
-          value={code}
-          onChange={setCode}
-          onScan={(scanned) => {
-            setCode("");
-            void navigate({ to: "/search", search: { q: scanned } });
-          }}
-        />
-      </div>
+    <div className="flex items-center gap-2">
+      <AreaScan />
       <SettingsMenu />
     </div>
   );

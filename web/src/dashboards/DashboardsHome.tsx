@@ -53,7 +53,6 @@ export function DashboardsHome() {
   const shortcuts = useShortcuts(SHORTCUTS);
   return (
     <AreaHomeView
-      id="dashboards"
       title={t("shell.nav.dashboards")}
       description={t("analytics.dashboards.hubDescription")}
       stripLabel={t("hub.dashHome.strip")}

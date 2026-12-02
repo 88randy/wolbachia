@@ -93,15 +93,20 @@ function StageBadge({ badge }: { badge: NonNullable<Stage["badge"]> }) {
 function StageCard({ stage, isLast }: { stage: Stage; isLast: boolean }) {
   return (
     <li className="relative flex min-w-0 flex-col gap-0.5 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
-      <div className="flex min-h-6 items-center justify-between gap-2">
-        <span className="truncate text-caption font-medium text-ink-2">{stage.label}</span>
-        {stage.badge && <StageBadge badge={stage.badge} />}
-      </div>
+      <span className="flex min-h-6 items-center truncate text-caption font-medium text-ink-2">
+        {stage.label}
+      </span>
       <div className="flex items-baseline gap-1.5">
         <StageFigure stage={stage} />
         <span className="text-caption text-ink-2">{stage.unit}</span>
       </div>
-      {stage.sub && <span className="truncate text-caption text-ink-2">{stage.sub}</span>}
+      {/* The badge sits under the figure, so it never squeezes the stage label. */}
+      {(stage.sub || stage.badge) && (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {stage.sub && <span className="truncate text-caption text-ink-2">{stage.sub}</span>}
+          {stage.badge && <StageBadge badge={stage.badge} />}
+        </div>
+      )}
       {!isLast && (
         <ChevronRight
           aria-hidden="true"
