@@ -7,7 +7,7 @@ import { FigureLink } from "./FigureLink";
 import { useFigureFormat } from "./use-figure-format";
 
 const LABELS: Readonly<Record<string, MessageKey>> = {
-  voided: "figures.exclusions.voided",
+  voided: "status.label.voided",
   unapplied: "figures.exclusions.unapplied",
   provisional: "figures.exclusions.provisional",
 };
