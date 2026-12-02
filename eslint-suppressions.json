@@ -468,11 +468,6 @@
       "count": 1
     }
   },
-  "web/src/components/templates/HubCard.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "web/src/components/templates/OverflowMenu.tsx": {
     "no-restricted-syntax": {
       "count": 2
@@ -610,16 +605,6 @@
   },
   "web/src/forms/OptionPicker.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/home/HomeKpis.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/home/HomePage.tsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -1010,11 +995,6 @@
       "count": 3
     }
   },
-  "web/src/operations/use-pending-counts.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/operations/use-shift-columns.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -1236,11 +1216,6 @@
       "count": 2
     }
   },
-  "web/src/scheduling/CycleStepCard.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/scheduling/ImportStepper.tsx": {
     "max-lines-per-function": {
       "count": 2
@@ -1392,22 +1367,6 @@
   "web/src/scheduling/use-assignment-board.ts": {
     "max-lines-per-function": {
       "count": 2
-    }
-  },
-  "web/src/scheduling/use-cycle-cards.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/scheduling/use-cycle-status.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "web/src/scheduling/use-plan.ts": {

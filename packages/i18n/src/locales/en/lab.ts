@@ -61,13 +61,6 @@ export const lab: Record<keyof typeof esLab, string> = {
   "lab.error.conflictMissing":
     "No current count is visible. The bag may have been voided or rejected; refresh the queue.",
   "lab.error.rejected": "Could not save. Review the values or your permissions, then try again.",
-  "lab.home.pending.receive": "Bags to receive",
-  "lab.home.pending.receiveHint": "Arriving from the field, waiting to be logged.",
-  "lab.home.pending.count": "Bags to count",
-  "lab.home.pending.countHint": "Received, eggs still to count.",
-  "lab.home.pending.results": "Samples without a result",
-  "lab.home.pending.resultsHint": "Samples waiting for a Wolbachia result.",
-  "lab.home.more": "More from the lab",
   "lab.hub.recounts": "Counts another person must repeat.",
   "lab.hub.results": "Record the result of each sample.",
   "lab.hub.shipments": "Sample shipments to the UIEB.",

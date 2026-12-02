@@ -126,14 +126,6 @@ export function pcrDetailOptions(scope: LabScope, code: string) {
   });
 }
 
-export function pcrSummaryOptions(scope: LabScope) {
-  return orgScopedQueryOptions(scope.identity, {
-    key: ["pcr", "summary"],
-    queryFn: async ({ signal }) =>
-      unwrap(await scope.client.GET("/api/v1/pcr-batches/summary/", { signal })),
-  });
-}
-
 export function labsOptions(scope: LabScope, page = 1, activeOnly = false) {
   return orgScopedQueryOptions(scope.identity, {
     key: ["pcr", "labs", page, activeOnly],

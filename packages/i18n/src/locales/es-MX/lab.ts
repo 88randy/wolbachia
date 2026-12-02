@@ -62,13 +62,6 @@ export const lab = {
   "lab.error.conflictMissing":
     "No hay un conteo vigente visible. La bolsa pudo ser anulada o rechazada; actualiza la cola.",
   "lab.error.rejected": "No se pudo guardar. Revisa los datos o tus permisos y vuelve a intentar.",
-  "lab.home.pending.receive": "Bolsas por recibir",
-  "lab.home.pending.receiveHint": "Llegan del campo y esperan registro.",
-  "lab.home.pending.count": "Bolsas por contar",
-  "lab.home.pending.countHint": "Ya recibidas, falta contar huevos.",
-  "lab.home.pending.results": "Muestras sin resultado",
-  "lab.home.pending.resultsHint": "Muestras que esperan resultado de Wolbachia.",
-  "lab.home.more": "Más del laboratorio",
   "lab.hub.recounts": "Conteos que otra persona debe repetir.",
   "lab.hub.results": "Registra el resultado de cada muestra.",
   "lab.hub.shipments": "Envíos de muestras a la UIEB.",

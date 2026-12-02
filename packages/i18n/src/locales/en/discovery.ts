@@ -3,8 +3,6 @@ import type { discovery as spanish } from "../es-MX/discovery.ts";
 export const discovery: Record<keyof typeof spanish, string> = {
   "discovery.home.attention": "What needs your attention",
   "discovery.home.summary": "Today at a glance",
-  "discovery.home.criticalBanner": "Open critical incidents: {count}",
-  "discovery.home.openIncident": "View incident {code}",
   "discovery.home.dueBy": "Due {date}",
   "discovery.home.noDeadline": "No deadline",
   "discovery.home.overdueTag": "Overdue",

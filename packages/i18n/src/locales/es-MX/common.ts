@@ -22,8 +22,6 @@ export const common = {
   "common.actions.finish": "Listo",
   "common.actions.rowActions": "Acciones de la fila",
   "common.wizard.step": "Paso {current} de {total}",
-  "common.pending.title": "Lo que tienes pendiente",
-  "common.pending.empty": "No tienes pendientes. ¡Buen trabajo!",
   "common.table.searchPlaceholder": "Buscar…",
   "common.table.pageOf": "Página {page} de {pages}",
   "common.table.rows": "{count} registros",

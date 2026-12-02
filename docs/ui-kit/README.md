@@ -34,6 +34,8 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `ListPage`, `QuickView`, `QuickViewButton`, `usePeek`  | List template: header, saved views, one toolbar row, server table, side-panel quick view in `?peek=<code>`.        |
 | `RecordPage`, `FactList`, `Timeline`                   | Record template: kind, code, status, actions; main column and right rail (container query).                        |
 | `AreaHome`, `StatusStrip`, `Inbox`                     | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".           |
+| `AreaHome variant="index"`, `AreaIndex`                | Index variant (Settings, public portal): header and one list of sections with their status, no strip, no inbox.    |
+| `AreaScan`, `AreaShortcuts`, `ShortcutList`            | Area command bar (scan/type a code, opens it via search); the area's other screens as a compact side list.         |
 | `StatusBadge`                                          | A registry state: tone color + tone icon + translated label.                                                       |
 
 **Kept (bespoke, still the kit's choice for that role)**
@@ -127,6 +129,30 @@ Known gaps in the golden screens:
   overview read model proposed in #445. "Bajas" counts the last 7 days, not the organization's epi week.
 - W29: the work summary (points, readings, egg paddle, incidents, distance) waits for #444; the rail has no placeholder text.
 
+## 5b. Area homes (#450)
+
+Every area home is `AreaHome` (W2, lab, scheduling, operations, releases, fleet, people, regulatory, dashboards); Settings
+and W69 use the index variant. Count-based homes are declared in `web/src/<area>/<area>-home.ts` as an `AreaDef`
+(`web/src/area-home/area-def.ts`): stages (`{ permissions, labelKey, unitKey, link, value, sub?, badge? }`), inbox sources
+(`{ kind, permissions, read, viewAll }`) and shortcuts; `AreaHomeScreen` renders them. Stages, sources and shortcuts the
+profile cannot read are hidden and never fetched. Each figure is its own query (`useAreaReads`, org-scoped, active-center
+filter): one failed read shows a retry on its stage or an inline notice in the inbox, the rest of the page stays. W2,
+scheduling and dashboards build their stages from their existing reads (`/home/summary/`, the week cycle, the dashboard
+figures with each dashboard's default period). Screenshots: [`screens/450/`](screens/450/).
+
+Data gaps (no figure invented; listed for the backend):
+
+- Releases: permits, devices and releases have no state filter (pending, suspended, expiring), so the stages are totals and
+  the area has no inbox.
+- People: no "expired training" or "pending evaluation" filter; totals only, no inbox.
+- Regulatory: ARCO and data-transfer lists page by cursor without a total. A stage is exact only while the first page has no
+  `next`; otherwise "—" with the reason. ARCO rows have no human code (the requester reference is personal), so no inbox;
+  exports and the access log have no pending state.
+- Fleet: fuel loads under review (`efficiency_status=review`) have no area-level list to link to; only blocked motorcycles
+  feed the inbox.
+- Scheduling: unassigned quadrants come from the full assignment list the week cycle already loads (as before).
+- W2: `incidents_escalated` has no list filter; its badge opens the open-incidents list.
+
 ## 6. Lint guards (`eslint.config.mjs`)
 
 - `no-restricted-syntax` on `web/src/**/*.{ts,tsx}`: raw colors and `[NNpx]` values in `className`, `style`, and `cn()`/`cva()`
@@ -150,8 +176,8 @@ Duplicates to retire, by role:
 - **Tabs**: `ui/FolderTabs` → shadcn `tabs` themed as folder tabs.
 - **Switch, Disclosure**: `ui/Switch`, `ui/Disclosure` → shadcn `switch`, `collapsible`.
 - **Banner/InfoHint** → `InlineNotice` / `Tooltip`.
-- **Templates**: `templates/DetailPage`, `ListPage`, `PageFrame`, `PageHeader`, `FormSection`, `FormGrid`, `HubPage/HubGrid/HubCard`,
-  `HomeDashboard`, `WizardPage` → kit templates (wizard: `FormLayout` with a step header).
+- **Templates**: `templates/DetailPage`, `ListPage`, `PageFrame`, `PageHeader`, `FormSection`, `FormGrid`, `WizardPage` → kit
+  templates (wizard: `FormLayout` with a step header). `HubPage/HubGrid/HubCard` and `HomeDashboard` were removed in #450.
 - **Done in #448**: every state renders with `StatusBadge` (wrappers, per-area tone maps and tone ternaries removed; lint
   guard below), one "Voided" label (`status.label.voided`), mobile reads tone + label from the registry, and the
   duplicate primitives `components/ui/{badge,empty,skeleton,sonner}.tsx` and 13 local empty/loading/error components are

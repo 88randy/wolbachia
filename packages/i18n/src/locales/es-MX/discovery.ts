@@ -4,8 +4,6 @@ import type { AreaCatalog } from "../area.ts";
 export const discovery = {
   "discovery.home.attention": "Lo que necesita tu atención",
   "discovery.home.summary": "Resumen de hoy",
-  "discovery.home.criticalBanner": "Incidentes críticos abiertos: {count}",
-  "discovery.home.openIncident": "Ver incidente {code}",
   "discovery.home.dueBy": "Vence {date}",
   "discovery.home.noDeadline": "Sin fecha límite",
   "discovery.home.overdueTag": "Vencido",
