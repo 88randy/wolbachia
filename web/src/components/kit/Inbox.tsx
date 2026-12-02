@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Button } from "../../ui/Button";
+import { InlineNotice } from "../../ui/InlineNotice";
 import { Skeleton } from "../../ui/Skeleton";
 import { buttonVariants } from "../../ui/button-variants";
 import type { Tone } from "../../ui/tone";
@@ -33,6 +35,24 @@ interface InboxProps {
   viewAll: Target;
   /** Rows shown before "Ver todo". */
   limit?: number;
+  /** A source failed: an inline notice with retry; rows of the other sources stay. */
+  error?: { label: string; onRetry: () => void };
+}
+
+function InboxError({ error }: { error: NonNullable<InboxProps["error"]> }) {
+  const { t } = useTranslation();
+  return (
+    <InlineNotice
+      tone="critical"
+      action={
+        <Button variant="secondary" size="sm" onClick={error.onRetry}>
+          {t("common.actions.retry")}
+        </Button>
+      }
+    >
+      <p>{error.label}</p>
+    </InlineNotice>
+  );
 }
 
 const DOT: Record<Tone, string> = {
@@ -117,7 +137,8 @@ function InboxKinds({ kinds, value, onChange }: KindsProps) {
 }
 
 /** A compact pending list: kind chips, the first rows and "Ver todo". Oldest first per kind. */
-export function Inbox({ title, kinds, items, isLoading, viewAll, limit = 4 }: InboxProps) {
+export function Inbox(props: InboxProps) {
+  const { title, kinds, items, isLoading, viewAll, limit = 4, error } = props;
   const { t } = useTranslation();
   const [kind, setKind] = useState("all");
   const shown = items.filter((item) => kind === "all" || item.kind === kind).slice(0, limit);
@@ -131,7 +152,11 @@ export function Inbox({ title, kinds, items, isLoading, viewAll, limit = 4 }: In
       }
     >
       <InboxKinds kinds={kinds} value={kind} onChange={setKind} />
-      <InboxBody items={shown} isLoading={isLoading} />
+      {error && <InboxError error={error} />}
+      {/* A failed source is not "all clear": the empty line only shows without an error. */}
+      {(shown.length > 0 || isLoading || !error) && (
+        <InboxBody items={shown} isLoading={isLoading} />
+      )}
     </Section>
   );
 }

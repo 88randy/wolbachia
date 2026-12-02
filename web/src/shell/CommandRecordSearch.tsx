@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Command } from "cmdk";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useApiClient } from "../api/ApiClientProvider";
 import { searchOptions } from "../discovery/discovery-query";
@@ -25,10 +26,14 @@ function scannedCode(query: string): string {
 interface CommandRecordSearchProps {
   query: string;
   onClose: (isNavigation?: boolean) => void;
+  /** The first hit's item value: the palette highlights it, so Enter opens that record. */
+  onHits: (firstValue: string) => void;
 }
 
+const itemValue = (hit: { type: string; code: string }) => `record ${hit.type} ${hit.code}`;
+
 /** Records found by code while typing in the palette (W3 in miniature), with a link to all of them. */
-export function CommandRecordSearch({ query, onClose }: CommandRecordSearchProps) {
+export function CommandRecordSearch({ query, onClose, onHits }: CommandRecordSearchProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const identity = useSessionIdentity();
@@ -45,8 +50,13 @@ export function CommandRecordSearch({ query, onClose }: CommandRecordSearchProps
     }),
     enabled: identity.isSettled && isReady,
   });
+  // Data belongs to the exact debounced query key, so a late answer never highlights old hits.
+  const hits = isReady ? (result.data?.groups ?? []).flatMap((group) => group.hits) : [];
+  const first = hits[0] === undefined ? undefined : itemValue(hits[0]);
+  useEffect(() => {
+    if (first !== undefined) onHits(first);
+  }, [first, onHits]);
   if (!isReady) return null;
-  const hits = (result.data?.groups ?? []).flatMap((group) => group.hits);
   const go = (open: () => Promise<void>) => {
     onClose(true);
     void open().then(() => document.getElementById(MAIN_ID)?.focus());
@@ -57,7 +67,7 @@ export function CommandRecordSearch({ query, onClose }: CommandRecordSearchProps
         <Command.Item
           key={`${hit.type}-${hit.id}`}
           forceMount
-          value={`record ${hit.type} ${hit.code}`}
+          value={itemValue(hit)}
           onSelect={() => {
             go(() => navigate(openRecord(hit.type, hit.code)));
           }}

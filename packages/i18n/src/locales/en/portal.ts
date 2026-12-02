@@ -14,8 +14,6 @@ export const portal: Record<keyof typeof esPortal, string> = {
   "portal.home.title": "How mosquito control is going in {organization}",
   "portal.home.lead":
     "We release Wolbachia mosquitoes to reduce dengue. Here is the progress in simple numbers.",
-  "portal.home.seeTrends": "See trends",
-  "portal.home.seeMap": "See the map",
   "portal.card.releases_total": "Releases made",
   "portal.card.releases_total.hint": "Times mosquitoes were released in the city.",
   "portal.card.quadrants_covered": "Zones served",

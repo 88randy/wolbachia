@@ -16,8 +16,6 @@ export const portal = {
   "portal.home.title": "Así va el control del mosco en {organization}",
   "portal.home.lead":
     "Liberamos mosquitos con Wolbachia para reducir el dengue. Aquí ves el avance con cifras simples.",
-  "portal.home.seeTrends": "Ver tendencias",
-  "portal.home.seeMap": "Ver el mapa",
   "portal.card.releases_total": "Liberaciones realizadas",
   "portal.card.releases_total.hint": "Veces que se liberaron mosquitos en la ciudad.",
   "portal.card.quadrants_covered": "Zonas atendidas",

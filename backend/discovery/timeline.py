@@ -366,7 +366,8 @@ def sources_for(  # noqa: PLR0913 -- record, visible rows and the permission pro
         "shipment": lambda: _shipment_sources(record, visible),
         "sample": lambda: lab_timeline.sample_sources(record),
     }
-    return builders[record_type]()
+    # Types added for the code jump (#449) keep their history on their own record page.
+    return builders.get(record_type, list)()
 
 
 def timeline_page(

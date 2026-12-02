@@ -1,23 +1,7 @@
-import { Bike } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { HubPage } from "../components/templates/HubPage";
+import { AreaHomeScreen } from "../area-home/AreaHomeScreen";
+import { FLEET_HOME } from "./fleet-home";
 
-/** Fleet home. The area guard already requires motorcycle.read. */
+/** Fleet home (issue 450) on the area-home template. The area guard requires motorcycle.read. */
 export function FleetHome() {
-  const { t } = useTranslation();
-  return (
-    <HubPage
-      title={t("shell.nav.fleet")}
-      description={t("hub.fleet.description")}
-      items={[
-        {
-          id: "motorcycles",
-          icon: Bike,
-          link: { to: "/fleet/motorcycles" },
-          title: t("fleet.page.title"),
-          description: t("hub.fleet.motorcycles"),
-        },
-      ]}
-    />
-  );
+  return <AreaHomeScreen def={FLEET_HOME} />;
 }

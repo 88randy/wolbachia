@@ -80,16 +80,12 @@ function ShiftRecordView(props: RecordProps) {
           {canValidate && <ShiftBlockerNotices shift={shift} isReady={isReady} />}
         </>
       }
-      rail={
-        <>
-          <ShiftFacts shift={shift} />
-          <ShiftTimeline shift={shift} />
-        </>
-      }
+      rail={<ShiftFacts shift={shift} />}
+      history={<ShiftTimeline shift={shift} />}
+      related={<ShiftMotorcycleUses uses={shift.motorcycle_uses} />}
     >
       <ShiftRoute shiftId={shift.id} />
       <ShiftWorkSummaryCard shiftId={shift.id} />
-      <ShiftMotorcycleUses uses={shift.motorcycle_uses} />
     </RecordPage>
   );
 }

@@ -6,6 +6,7 @@ export const kit = {
   "kit.quickView.openRecord": "Abrir registro",
   "kit.quickView.notOnPage":
     "Este registro no está en la página actual de la lista. Ábrelo para ver todos sus datos.",
+  "kit.numberCell.label": "{count}: abrir la lista filtrada por {filter}",
   "kit.newMenu.label": "Nuevo",
   "kit.newMenu.empty": "Tu perfil no puede crear registros desde aquí.",
   "kit.inbox.all": "Todo",
@@ -13,6 +14,13 @@ export const kit = {
   "kit.inbox.empty": "Todo al día",
   "kit.inbox.filter": "Filtrar pendientes",
   "kit.strip.label": "Dónde está el material",
+  "kit.inbox.error": "No se pudieron cargar algunos pendientes.",
+  "kit.strip.retry": "No se pudo cargar esta cifra. Reintentar",
+  "kit.strip.unavailable": "Esta cifra todavía no se consulta desde aquí.",
+  "kit.area.scan": "Escanea o escribe un código",
+  "kit.area.scanHint": "Código de cualquier registro",
+  "kit.area.screens": "Pantallas del área",
+  "kit.area.sections": "Secciones",
   "kit.gallery.title": "Kit de interfaz",
   "kit.gallery.purpose":
     "Componentes, plantillas y estados del kit, en tema claro y oscuro. Solo en desarrollo.",

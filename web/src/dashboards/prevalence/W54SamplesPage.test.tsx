@@ -99,13 +99,14 @@ test("sample details return keyboard focus and scope loss removes their rows and
     language: "en",
     fetch: api.fetch,
   });
-  const opener = await screen.findByRole("button", { name: SAMPLE.code });
+  const opener = await screen.findByRole("link", { name: SAMPLE.code });
   opener.focus();
   await userEvent.keyboard("{Enter}");
   expect(await screen.findByRole("dialog")).toBeDefined();
   await userEvent.keyboard("{Escape}");
+  // The row re-renders with the URL; focus returns to its (current) code link.
   await waitFor(() => {
-    expect(document.activeElement).toBe(opener);
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: SAMPLE.code }));
   });
   await userEvent.keyboard("{Enter}");
   expect(await screen.findByRole("dialog")).toBeDefined();
@@ -124,9 +125,11 @@ test("sample details return keyboard focus and scope loss removes their rows and
     await app.queryClient.refetchQueries({ queryKey: ["me"] });
   });
   await waitFor(() => {
-    expect(screen.queryByText(SAMPLE.code)).toBeNull();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("link", { name: SAMPLE.code })).toBeNull();
   });
+  // The panel keeps only the code the URL carries: the sample's facts are gone.
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText(/not on the current page/)).toBeDefined();
 });
 
 test("a direct visit without a period asks for one and sends no request", async () => {

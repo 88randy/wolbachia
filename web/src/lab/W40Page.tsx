@@ -14,7 +14,7 @@ export function W40Page() {
       options={sampleOptions}
       columns={useSampleColumns()}
       getRowId={(row) => row.id}
-      detailOf={useSampleDetail()}
+      detail={useSampleDetail()}
       rowActions={(row) => <SampleRowActions sample={row} />}
     />
   );

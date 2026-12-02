@@ -22,7 +22,7 @@ async function open(
     ...overrides,
   });
   const app = await renderApp({
-    path: `/operations/relocations?relocation=${PROPOSAL_ID}`,
+    path: `/operations/relocations?peek=${PROPOSAL_ID}`,
     fetch: api.fetch,
   });
   return { api, app, me };
@@ -36,8 +36,8 @@ describe("W31 relocation decisions", () => {
     const { api } = await open({
       [route]: Response.json(relocationReceipt("rejected"), { status: 201 }),
     });
-    const dialog = await screen.findByRole("dialog", { name: "Decidir reubicación" });
-    await within(dialog).findByText("P-160");
+    const dialog = await screen.findByRole("dialog");
+    expect((await within(dialog).findAllByText("P-160")).length).toBeGreaterThan(0);
     expect(within(dialog).queryByText(/ND-160/)).toBeNull();
     await userEvent.type(
       await within(dialog).findByLabelText("Motivo de la decisión"),
@@ -49,7 +49,7 @@ describe("W31 relocation decisions", () => {
       expected_revision: 0,
       reason: "Reviewed original site evidence",
     });
-    expect(within(dialog).getByText("P-160")).toBeDefined();
+    expect(within(dialog).getAllByText("P-160").length).toBeGreaterThan(0);
   });
   test("409 refreshes current evidence and retains the reason without a second POST", async () => {
     let hasConflict = false;
@@ -78,7 +78,7 @@ describe("W31 relocation decisions", () => {
         );
       },
     });
-    const dialog = await screen.findByRole("dialog", { name: "Decidir reubicación" });
+    const dialog = await screen.findByRole("dialog");
     await userEvent.type(
       await within(dialog).findByLabelText("Motivo de la decisión"),
       "Retained reviewer reason",
@@ -108,20 +108,20 @@ describe("W31 relocation decisions", () => {
   });
   test("read-only access exposes original evidence and hides decision controls", async () => {
     await open({}, ["relocation.read"]);
-    const dialog = await screen.findByRole("dialog", { name: "Decidir reubicación" });
+    const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("19.40000, -99.10000");
     expect(within(dialog).queryByRole("button", { name: "Aprobar reubicación" })).toBeNull();
     expect(within(dialog).queryByLabelText("Motivo de la decisión")).toBeNull();
   });
   test("unknown and foreign proposal codes share an unavailable state", async () => {
     await open({ [LIST]: page([]) });
-    const dialog = await screen.findByRole("dialog", { name: "Decidir reubicación" });
+    const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("No encontramos esta página");
     expect(within(dialog).queryByRole("button", { name: "Aprobar reubicación" })).toBeNull();
   });
   test("offline decisions retain the reason and send no write", async () => {
     const { api } = await open();
-    const dialog = await screen.findByRole("dialog", { name: "Decidir reubicación" });
+    const dialog = await screen.findByRole("dialog");
     await userEvent.type(
       await within(dialog).findByLabelText("Motivo de la decisión"),
       "Retained offline review reason",
@@ -143,7 +143,7 @@ describe("W31 relocation decisions", () => {
     "a scoped %s discards the private reason before access returns",
     async (status) => {
       const { api, app, me } = await open();
-      let dialog = await screen.findByRole("dialog", { name: "Decidir reubicación" });
+      let dialog = await screen.findByRole("dialog");
       await userEvent.type(
         await within(dialog).findByLabelText("Motivo de la decisión"),
         "Private obsolete draft",
@@ -159,7 +159,7 @@ describe("W31 relocation decisions", () => {
       await act(async () => {
         await app.queryClient.refetchQueries({ queryKey: ["me"] });
       });
-      dialog = screen.getByRole("dialog", { name: "Decidir reubicación" });
+      dialog = screen.getByRole("dialog");
       await within(dialog).findByRole("alert");
       expect(within(dialog).queryByText("19.40000, -99.10000")).toBeNull();
       expect(within(dialog).queryByLabelText("Motivo de la decisión")).toBeNull();
@@ -168,7 +168,7 @@ describe("W31 relocation decisions", () => {
       await act(async () => {
         await app.queryClient.refetchQueries({ queryKey: ["me"] });
       });
-      dialog = screen.getByRole("dialog", { name: "Decidir reubicación" });
+      dialog = screen.getByRole("dialog");
       const restored =
         await within(dialog).findByLabelText<HTMLTextAreaElement>("Motivo de la decisión");
       expect(restored.value).toBe("");

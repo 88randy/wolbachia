@@ -6,6 +6,7 @@ export const kit: Record<keyof typeof source, string> = {
   "kit.quickView.openRecord": "Open record",
   "kit.quickView.notOnPage":
     "This record is not on the current page of the list. Open it to see all of its data.",
+  "kit.numberCell.label": "{count}: open the list filtered by {filter}",
   "kit.newMenu.label": "New",
   "kit.newMenu.empty": "Your profile cannot create records from here.",
   "kit.inbox.all": "All",
@@ -13,6 +14,13 @@ export const kit: Record<keyof typeof source, string> = {
   "kit.inbox.empty": "All caught up",
   "kit.inbox.filter": "Filter pending items",
   "kit.strip.label": "Where the material is",
+  "kit.inbox.error": "Some pending items could not be loaded.",
+  "kit.strip.retry": "This figure could not be loaded. Retry",
+  "kit.strip.unavailable": "This figure cannot be read from here yet.",
+  "kit.area.scan": "Scan or type a code",
+  "kit.area.scanHint": "Code of any record",
+  "kit.area.screens": "Screens of this area",
+  "kit.area.sections": "Sections",
   "kit.gallery.title": "UI kit",
   "kit.gallery.purpose":
     "Kit components, templates and states, in light and dark. Development only.",

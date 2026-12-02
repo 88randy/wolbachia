@@ -1,73 +1,50 @@
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { CardTable } from "../../components/kit/CardTable";
+import type { CardTableColumn } from "../../components/kit/CardTable";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { useFormatNumber } from "../../format/use-formatters";
 
-const HEAD = "font-mono text-xs font-semibold tracking-wide text-ink-2 uppercase";
+type Segment = Schemas["TrackSegmentRead"];
 
-/** The equivalent of the track map: one row per segment, in phone time. */
-export function TrackSegmentsTable({
-  segments,
-}: {
-  segments: readonly Schemas["TrackSegmentRead"][];
-}) {
+function useSegmentColumns(): CardTableColumn<Segment>[] {
   const { t } = useTranslation();
-  return (
-    <div className="rounded-xl border border-line">
-      <Table aria-label={t("shift.track.table")}>
-        <SegmentHead />
-
-        <TableBody>
-          {segments.map((segment) => (
-            <SegmentRow key={segment.id} segment={segment} />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-
-function SegmentHead() {
-  const { t } = useTranslation();
-  return (
-    <TableHeader className="bg-surface-muted">
-      <TableRow>
-        <TableHead scope="col" className={HEAD}>
-          {t("shift.track.segmentStart")}
-        </TableHead>
-        <TableHead scope="col" className={HEAD}>
-          {t("shift.track.segmentEnd")}
-        </TableHead>
-        <TableHead scope="col" className={`${HEAD} text-right`}>
-          {t("shift.track.positions")}
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
-
-function SegmentRow({ segment }: { segment: Schemas["TrackSegmentRead"] }) {
   const format = useFormatDateTime();
   const number = useFormatNumber();
+  const time = (at: string) => <time dateTime={at}>{format(at)}</time>;
+  return [
+    {
+      id: "start",
+      header: t("shift.track.segmentStart"),
+      cell: (segment) => time(segment.started_at),
+      fit: "nowrap",
+    },
+    {
+      id: "end",
+      header: t("shift.track.segmentEnd"),
+      cell: (segment) => time(segment.ended_at),
+      fit: "nowrap",
+    },
+    {
+      id: "positions",
+      header: t("shift.track.positions"),
+      cell: (segment) => number(segment.positions.length),
+      align: "end",
+    },
+  ];
+}
+
+/** The equivalent of the track map: one row per segment, in phone time. */
+export function TrackSegmentsTable({ segments }: { segments: readonly Segment[] }) {
+  const { t } = useTranslation();
   return (
-    <TableRow>
-      <TableCell className="text-[13px] tabular-nums">
-        <time dateTime={segment.started_at}>{format(segment.started_at)}</time>
-      </TableCell>
-      <TableCell className="text-[13px] tabular-nums">
-        <time dateTime={segment.ended_at}>{format(segment.ended_at)}</time>
-      </TableCell>
-      <TableCell className="text-right text-[13px] tabular-nums">
-        {number(segment.positions.length)}
-      </TableCell>
-    </TableRow>
+    <div className="overflow-hidden rounded-xl border border-line">
+      <CardTable
+        label={t("shift.track.table")}
+        rows={segments}
+        rowKey={(segment) => segment.id}
+        columns={useSegmentColumns()}
+      />
+    </div>
   );
 }

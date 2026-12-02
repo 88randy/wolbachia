@@ -11,10 +11,9 @@ import { RELOCATION_TABLE, relocationTableQuery } from "./relocation-table";
 import { useRelocationColumns } from "./use-relocation-columns";
 import { RelocationSheet } from "./RelocationSheet";
 import { ListPage } from "../../components/templates/ListPage";
-const TABLE_SCOPE = { ignoredPrefixes: ["relocation"] };
 export function RelocationWorkspace({ scope }: { scope: RelocationScope }) {
   const { t } = useTranslation();
-  const controller = useTableUrlState(RELOCATION_TABLE, TABLE_SCOPE);
+  const controller = useTableUrlState(RELOCATION_TABLE);
   const query = useQuery(relocationListOptions(scope, relocationTableQuery(controller.state)));
   const columns = useRelocationColumns();
   return (
@@ -39,7 +38,7 @@ export function RelocationWorkspace({ scope }: { scope: RelocationScope }) {
             : null
         }
       />
-      <RelocationSheet scope={scope} />
+      <RelocationSheet scope={scope} rows={query.data?.results ?? []} />
     </ListPage>
   );
 }

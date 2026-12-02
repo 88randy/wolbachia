@@ -13,7 +13,7 @@ export function W41Page() {
       options={materialOptions}
       columns={useMaterialColumns()}
       getRowId={(row) => row.id}
-      detailOf={useMaterialDetail()}
+      detail={useMaterialDetail()}
     />
   );
 }

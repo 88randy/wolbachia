@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLanguage } from "../../i18n/use-language";
 import { Skeleton } from "../../ui/Skeleton";
@@ -27,10 +27,28 @@ export interface Stage {
   badge?: { tone: Tone; count: ReactNode; label: string; link?: Target };
   /** Set when a readable figure has no source yet: "—" plus this reason (no permission = no stage). */
   unavailable?: string;
+  /** The read failed: a retry control with this text replaces the number, the rest of the page stays. */
+  error?: { label: string; onRetry: () => void };
+}
+
+function StageRetry({ error }: { error: NonNullable<Stage["error"]> }) {
+  return (
+    <Tooltip content={error.label}>
+      <button
+        type="button"
+        aria-label={error.label}
+        onClick={error.onRetry}
+        className="inline-flex size-7 items-center justify-center rounded-md text-critical-fg hover:bg-surface-muted"
+      >
+        <RotateCw aria-hidden="true" className="size-4" />
+      </button>
+    </Tooltip>
+  );
 }
 
 function StageFigure({ stage }: { stage: Stage }) {
   const { language } = useLanguage();
+  if (stage.error) return <StageRetry error={stage.error} />;
   if (stage.unavailable !== undefined)
     return (
       <Tooltip content={stage.unavailable}>
@@ -43,16 +61,14 @@ function StageFigure({ stage }: { stage: Stage }) {
         </button>
       </Tooltip>
     );
+  // While loading there is no number to name the link: the skeleton stands alone.
+  if (stage.value === undefined) return <Skeleton shape="value" />;
   return (
     <Link
       {...stage.link}
       className="w-max font-mono text-xl leading-7 font-semibold text-ink tabular-nums no-underline hover:text-action-strong"
     >
-      {stage.value === undefined ? (
-        <Skeleton shape="value" />
-      ) : (
-        stage.value.toLocaleString(language)
-      )}
+      {stage.value.toLocaleString(language)}
     </Link>
   );
 }

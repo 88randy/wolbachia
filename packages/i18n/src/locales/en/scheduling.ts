@@ -51,16 +51,12 @@ export const scheduling: Record<keyof typeof source, string> = {
     "The import scope changed. Upload the file again within your current scope.",
   "scheduling.home.description":
     "Each week is built in five steps, in this order. Here you see which step you are on and what comes next.",
-  "scheduling.home.hint":
-    "First load which blocks are most urgent, then share the quadrants among the couriers, review what is scheduled and, if someone cannot visit their points, pass them to another courier.",
   "scheduling.home.week": "Week {week} · {from} to {to}",
   "scheduling.home.next": "Next: {step}",
-  "scheduling.home.nextBadge": "Do this step next",
   "scheduling.home.waiting":
     "The remaining steps are done by other people on your team. You can see how they are going here.",
   "scheduling.home.allDone": "Everything is up to date this week.",
   "scheduling.home.loading": "Checking how the week is going…",
-  "scheduling.home.stepOf": "Step {number}",
   "scheduling.home.state.done": "Done",
   "scheduling.home.state.pending": "Pending",
   "scheduling.home.state.attention": "Needs attention",
@@ -69,41 +65,17 @@ export const scheduling: Record<keyof typeof source, string> = {
   "scheduling.step.risk.title": "Load or confirm the week's risk",
   "scheduling.step.risk.text":
     "Tell the system which blocks are most urgent this week: high, medium or low risk.",
-  "scheduling.step.risk.done": "Blocks with risk: {count}.",
-  "scheduling.step.risk.pending": "This week's risk has not been loaded yet.",
-  "scheduling.step.risk.noPermission":
-    "Your profile cannot load the list: ask whoever manages risk to upload it.",
   "scheduling.step.risk.load": "Load risk list",
-  "scheduling.step.risk.see": "See the risk",
   "scheduling.step.assign.title": "Share the quadrants among couriers",
   "scheduling.step.assign.text":
     "Decide which courier covers each quadrant. A quadrant is a work area with several blocks.",
-  "scheduling.step.assign.done": "All quadrants ({count}) have a courier.",
-  "scheduling.step.assign.attention": "Quadrants without a courier: {count} of {total}.",
-  "scheduling.step.assign.empty": "There are no quadrants to share yet.",
-  "scheduling.step.assign.action": "Share quadrants",
-  "scheduling.step.assign.see": "See the assignment",
   "scheduling.step.review.title": "Review the week's schedule",
   "scheduling.step.review.text":
     "See which points each courier visits each day, from most to least urgent.",
-  "scheduling.step.review.done": "Points scheduled: {total} · Still to visit: {pending}.",
-  "scheduling.step.review.pending": "The week is not built yet: there are no scheduled points.",
-  "scheduling.step.review.build": "Build the week",
-  "scheduling.step.review.action": "See the schedule",
   "scheduling.step.reassign.title": "Reassign what is still pending",
-  "scheduling.step.reassign.text":
-    "If a courier could not visit their points on a day that already passed, pass them to another courier.",
-  "scheduling.step.reassign.done": "No points are pending from earlier days.",
-  "scheduling.step.reassign.attention": "Points from earlier days not visited: {count}.",
-  "scheduling.step.reassign.none": "You can do this once there are scheduled points.",
-  "scheduling.step.reassign.action": "Reassign pending points",
-  "scheduling.step.reassign.see": "See pending points",
   "scheduling.step.intervention.title": "Log what other institutions did",
   "scheduling.step.intervention.text":
     "Spraying or other third-party actions: log them so nobody repeats or contradicts their work.",
-  "scheduling.step.intervention.done": "Interventions logged: {count}.",
-  "scheduling.step.intervention.empty": "No interventions have been logged yet.",
-  "scheduling.step.intervention.action": "Go to interventions",
 
   "scheduling.courier.none": "No courier",
   "scheduling.courier.numbered": "Courier {number}",
