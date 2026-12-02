@@ -27,11 +27,25 @@ export function assertInventoryAction(scope: InventoryReadScope, signal: AbortSi
   assertInventoryRead(scope, signal);
   if (scope.readContext?.mode === "custody") throw new CancelledError({ revert: true });
 }
+function sharedScope(scope: InventoryReadScope): InventoryReadScope {
+  return { identity: scope.identity, readContext: scope.readContext, pathname: scope.pathname };
+}
 /** Private entry keys and remounted consumers retain the central session placeholder policy. */
 export function inventoryScopedOptions<T>(
-  scope: InventoryReadScope,
-  request: { key: readonly unknown[]; queryFn: QueryFunction<T>; keepPlaceholder?: boolean },
+  fullScope: InventoryReadScope,
+  request: {
+    key: readonly unknown[];
+    queryFn: QueryFunction<T>;
+    keepPlaceholder?: boolean;
+    /**
+     * Read-only totals that do not depend on the screen that asked: the key stays the same on every
+     * mount (the per-mount fence made each visit, and each StrictMode remount, a new query), and
+     * a view that went away must not cancel a read another mount shares.
+     */
+    isShared?: boolean;
+  },
 ) {
+  const scope = request.isShared === true ? sharedScope(fullScope) : fullScope;
   const fence = scope.context ?? JSON.stringify([scope.identity, scope.readContext]);
   const options = orgScopedQueryOptions(scope.identity, {
     key: [...request.key, fence],

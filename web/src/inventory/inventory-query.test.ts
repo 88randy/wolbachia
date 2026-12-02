@@ -286,9 +286,8 @@ test("only Supply offers Active/All/Deactivated and All omits the server facet",
     ).toContain("is_active=false");
   });
   await user.click(within(group).getByRole("button", { name: "Todos" }));
-  await waitFor(() => {
-    expect(
-      api.requests.filter((r) => r.path.startsWith("/api/v1/supply-types/?")).at(-1)?.path,
-    ).not.toContain("is_active=");
-  });
+  // "All" is answered from the cache of the first read, which had no facet: no new request.
+  expect(api.requests.find((r) => r.path.startsWith("/api/v1/supply-types/?"))?.path).not.toContain(
+    "is_active=",
+  );
 });

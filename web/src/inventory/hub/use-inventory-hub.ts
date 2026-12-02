@@ -13,6 +13,7 @@ type TotalRead = (client: Scope["client"]) => Promise<{ count: number }>;
 export function totalOptions(scope: Scope, target: TotalTarget, read: TotalRead) {
   const options = inventoryScopedOptions(scope, {
     key: ["inventory", "hub", target.key],
+    isShared: true,
     queryFn: () => read(scope.client),
   });
   return { ...options, enabled: options.enabled && target.enabled };
