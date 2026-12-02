@@ -22,6 +22,7 @@ from notifications.selectors import (
     filter_source_scope,
     inbox_rows,
     own_field_source_filter,
+    own_operation_filter,
     usable_scope_grants,
 )
 from notifications.serializers import NotificationObjectReferenceSerializer, NotificationSerializer
@@ -58,7 +59,7 @@ def _scope_filter(ctx: ProducerContext, permission: str) -> Q:
             if bound["mode"] == "selected":
                 grant &= Q(**{f"{lookup}__isnull": True}) | Q(**{f"{lookup}__in": bound["ids"]})
         allowed |= grant
-    return allowed | own_field_source_filter() if grants else allowed
+    return allowed | own_field_source_filter() | own_operation_filter() if grants else allowed
 
 
 def visible_notifications(ctx: ProducerContext) -> QuerySet[Notification]:
@@ -221,9 +222,8 @@ def _phone_publications(
         device__is_revoked=False,
     )
     identifiers = set(
-        Notification.objects.filter(
-            pk__in=[row.pk for _member, row in items], field_source__isnull=False
-        )
+        Notification.objects.filter(pk__in=[row.pk for _member, row in items])
+        .filter(Q(field_source__isnull=False) | Q(operation_source__isnull=False))
         .filter(Exists(phones))
         .values_list("pk", flat=True)
     )

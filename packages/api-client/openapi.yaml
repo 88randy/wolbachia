@@ -19192,6 +19192,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/shifts/{id}/work-summary/:
+    get:
+      operationId: shifts_work_summary_retrieve
+      description: |-
+        What the courier did in a readable shift (W29): counts plus a server-paged list of the
+        shift's effective sources (accepted, not voided; track segments and replies excluded).
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this shift.
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      tags:
+      - shifts
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkSummary'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/shifts/positions/:
     get:
       operationId: shifts_positions_list
@@ -26098,6 +26144,14 @@ components:
       description: |-
         * `review_decision` - review_decision
         * `shift_validation` - shift_validation
+    CourierStateEnum:
+      enum:
+      - awaiting_courier
+      - reply_received
+      type: string
+      description: |-
+        * `awaiting_courier` - awaiting_courier
+        * `reply_received` - reply_received
     CreateAssignmentRequest:
       type: object
       properties:
@@ -33403,6 +33457,13 @@ components:
       - training.certification_expired
       - training.third_adverse
       - notification.system
+      - shift.observed
+      - shift.approved
+      - shift.reply_received
+      - relocation.pending
+      - relocation.decided
+      - permit.suspended
+      - device.not_uploading
       type: string
       description: |-
         * `field.event_rejected` - field.event_rejected
@@ -33420,6 +33481,13 @@ components:
         * `training.certification_expired` - training.certification_expired
         * `training.third_adverse` - training.third_adverse
         * `notification.system` - notification.system
+        * `shift.observed` - shift.observed
+        * `shift.approved` - shift.approved
+        * `shift.reply_received` - shift.reply_received
+        * `relocation.pending` - relocation.pending
+        * `relocation.decided` - relocation.decided
+        * `permit.suspended` - permit.suspended
+        * `device.not_uploading` - device.not_uploading
     NotificationKindEnum:
       enum:
       - critical
@@ -33432,21 +33500,11 @@ components:
         * `incident` - Incident
         * `training` - Training
         * `system` - System
-    NotificationObjectKindEnum:
-      enum:
-      - incident
-      - motorcycle
-      - review_item
-      type: string
-      description: |-
-        * `incident` - incident
-        * `motorcycle` - motorcycle
-        * `review_item` - review_item
     NotificationObjectReference:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/NotificationObjectKindEnum'
+          $ref: '#/components/schemas/NotificationObjectReferenceKindEnum'
         available:
           type: boolean
         id:
@@ -33465,6 +33523,24 @@ components:
       - id
       - is_voided
       - kind
+    NotificationObjectReferenceKindEnum:
+      enum:
+      - incident
+      - motorcycle
+      - review_item
+      - shift
+      - relocation
+      - permit
+      - device
+      type: string
+      description: |-
+        * `incident` - incident
+        * `motorcycle` - motorcycle
+        * `review_item` - review_item
+        * `shift` - shift
+        * `relocation` - relocation
+        * `permit` - permit
+        * `device` - device
     NotificationPage:
       type: object
       properties:
@@ -44620,6 +44696,11 @@ components:
           readOnly: true
         subjects:
           readOnly: true
+        replies:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftObservationReply'
+          readOnly: true
         created_by:
           type: string
           format: uuid
@@ -44641,6 +44722,7 @@ components:
       - id
       - kind
       - reason
+      - replies
       - revision
       - shift
       - subjects
@@ -44820,6 +44902,58 @@ components:
       - sequence
       - start_km
       - started_at_device
+    ShiftObservationReply:
+      type: object
+      description: 'The courier''s answer: a note and/or evidence upload ids (never
+        user-facing text).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        decision:
+          type: string
+          format: uuid
+          readOnly: true
+        event:
+          type: string
+          format: uuid
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          readOnly: true
+        device_time:
+          type: string
+          format: date-time
+          readOnly: true
+        server_received_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - created_by
+      - decision
+      - device_time
+      - event
+      - evidence_ids
+      - id
+      - note
+      - server_received_at
     ShiftStatusEnum:
       enum:
       - open
@@ -44862,6 +44996,11 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ShiftValidationKindEnum'
           - $ref: '#/components/schemas/NullEnum'
+        courier_state:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/CourierStateEnum'
+          - $ref: '#/components/schemas/NullEnum'
         approval_current:
           type: boolean
         blockers:
@@ -44871,6 +45010,7 @@ components:
       required:
       - approval_current
       - blockers
+      - courier_state
       - kind
       - latest_decision
       - revision
@@ -48280,6 +48420,128 @@ components:
       description: |-
         * `positive` - positive
         * `negative` - negative
+    WorkItem:
+      type: object
+      description: One effective source of the shift. `code` is the human code of
+        the record it concerns.
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        code:
+          type: string
+          nullable: true
+        device_time:
+          type: string
+          format: date-time
+        status:
+          type: string
+        link:
+          allOf:
+          - $ref: '#/components/schemas/WorkItemLink'
+          nullable: true
+      required:
+      - code
+      - device_time
+      - id
+      - link
+      - status
+      - type
+    WorkItemLink:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/WorkItemLinkKindEnum'
+        code:
+          type: string
+      required:
+      - code
+      - kind
+    WorkItemLinkKindEnum:
+      enum:
+      - ovitrap
+      - sampling_point
+      - permit
+      - incident
+      type: string
+      description: |-
+        * `ovitrap` - ovitrap
+        * `sampling_point` - sampling_point
+        * `permit` - permit
+        * `incident` - incident
+    WorkItemPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkItem'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    WorkSummary:
+      type: object
+      description: 'W29: counts of what the courier did in the shift and a server-paged
+        list of it.'
+      properties:
+        points:
+          type: integer
+          minimum: 0
+        readings:
+          type: integer
+          minimum: 0
+        placements:
+          type: integer
+          minimum: 0
+        checks:
+          type: integer
+          minimum: 0
+        removals:
+          type: integer
+          minimum: 0
+        releases:
+          type: integer
+          minimum: 0
+        incidents:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkSummaryIncident'
+        items:
+          $ref: '#/components/schemas/WorkItemPage'
+      required:
+      - checks
+      - incidents
+      - items
+      - placements
+      - points
+      - readings
+      - releases
+      - removals
+    WorkSummaryIncident:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+      required:
+      - code
+      - id
     WriteOffOutcome:
       type: object
       properties:

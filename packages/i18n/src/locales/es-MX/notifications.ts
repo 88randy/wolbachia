@@ -56,4 +56,13 @@ export const notifications = {
   "notifications.message.certificationExpired": "Venció una certificación de capacitación.",
   "notifications.message.thirdAdverse": "Una evaluación requiere seguimiento de recursos humanos.",
   "notifications.message.system": "Hay una actualización del sistema.",
+  "notifications.message.shiftObserved":
+    "Tu jornada volvió con una observación. Respóndela desde el teléfono.",
+  "notifications.message.shiftApproved": "Tu jornada fue aprobada.",
+  "notifications.message.shiftReplyReceived":
+    "El repartidor respondió a una observación de jornada.",
+  "notifications.message.relocationPending": "Hay una propuesta de reubicación por decidir.",
+  "notifications.message.relocationDecided": "Tu propuesta de reubicación ya tiene decisión.",
+  "notifications.message.permitSuspended": "Se suspendió un permiso de liberación.",
+  "notifications.message.deviceNotUploading": "Un teléfono lleva tiempo sin enviar información.",
 } as const satisfies AreaCatalog<"notifications">;

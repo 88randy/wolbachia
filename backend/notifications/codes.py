@@ -20,6 +20,14 @@ CODE_KINDS = {
     "training.certification_expired": "training",
     "training.third_adverse": "training",
     "notification.system": "system",
+    # Operation notices (#444). Plain "system" kind: the owner of a returned shift must always see it.
+    "shift.observed": "system",
+    "shift.approved": "system",
+    "shift.reply_received": "system",
+    "relocation.pending": "system",
+    "relocation.decided": "system",
+    "permit.suspended": "system",
+    "device.not_uploading": "system",
 }
 MESSAGE_CODES = tuple(CODE_KINDS)
 PARAMS_BY_CODE = {
@@ -37,6 +45,13 @@ PARAMS_BY_CODE = {
     "training.certification_expired": {"certification_id"},
     "training.third_adverse": {"evaluation_id"},
     "notification.system": set(),
+    "shift.observed": {"shift_id", "decision_id"},
+    "shift.approved": {"shift_id", "decision_id"},
+    "shift.reply_received": {"shift_id", "decision_id"},
+    "relocation.pending": {"proposal_id"},
+    "relocation.decided": {"proposal_id"},
+    "permit.suspended": {"permit_id"},
+    "device.not_uploading": {"device_id"},
 }
 
 

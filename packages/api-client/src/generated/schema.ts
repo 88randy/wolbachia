@@ -7419,6 +7419,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shifts/{id}/work-summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What the courier did in a readable shift (W29): counts plus a server-paged list of the
+         *     shift's effective sources (accepted, not voided; track segments and replies excluded).
+         */
+        get: operations["shifts_work_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shifts/positions/": {
         parameters: {
             query?: never;
@@ -10123,6 +10143,12 @@ export interface components {
          * @enum {string}
          */
         CourierHistoryKindEnum: "review_decision" | "shift_validation";
+        /**
+         * @description * `awaiting_courier` - awaiting_courier
+         *     * `reply_received` - reply_received
+         * @enum {string}
+         */
+        CourierStateEnum: "awaiting_courier" | "reply_received";
         CreateAssignmentRequest: {
             /** Format: uuid */
             command_id: string;
@@ -13204,9 +13230,16 @@ export interface components {
          *     * `training.certification_expired` - training.certification_expired
          *     * `training.third_adverse` - training.third_adverse
          *     * `notification.system` - notification.system
+         *     * `shift.observed` - shift.observed
+         *     * `shift.approved` - shift.approved
+         *     * `shift.reply_received` - shift.reply_received
+         *     * `relocation.pending` - relocation.pending
+         *     * `relocation.decided` - relocation.decided
+         *     * `permit.suspended` - permit.suspended
+         *     * `device.not_uploading` - device.not_uploading
          * @enum {string}
          */
-        NotificationCodeEnum: "field.event_rejected" | "field.event_in_review" | "field.critical_event" | "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system";
+        NotificationCodeEnum: "field.event_rejected" | "field.event_in_review" | "field.critical_event" | "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system" | "shift.observed" | "shift.approved" | "shift.reply_received" | "relocation.pending" | "relocation.decided" | "permit.suspended" | "device.not_uploading";
         /**
          * @description * `critical` - Critical
          *     * `incident` - Incident
@@ -13215,21 +13248,25 @@ export interface components {
          * @enum {string}
          */
         NotificationKindEnum: "critical" | "incident" | "training" | "system";
-        /**
-         * @description * `incident` - incident
-         *     * `motorcycle` - motorcycle
-         *     * `review_item` - review_item
-         * @enum {string}
-         */
-        NotificationObjectKindEnum: "incident" | "motorcycle" | "review_item";
         NotificationObjectReference: {
-            kind: components["schemas"]["NotificationObjectKindEnum"];
+            kind: components["schemas"]["NotificationObjectReferenceKindEnum"];
             available: boolean;
             /** Format: uuid */
             id: string | null;
             code: string | null;
             is_voided: boolean | null;
         };
+        /**
+         * @description * `incident` - incident
+         *     * `motorcycle` - motorcycle
+         *     * `review_item` - review_item
+         *     * `shift` - shift
+         *     * `relocation` - relocation
+         *     * `permit` - permit
+         *     * `device` - device
+         * @enum {string}
+         */
+        NotificationObjectReferenceKindEnum: "incident" | "motorcycle" | "review_item" | "shift" | "relocation" | "permit" | "device";
         NotificationPage: {
             results: components["schemas"]["Notification"][];
             /** Format: uri */
@@ -18312,6 +18349,7 @@ export interface components {
             readonly reason: string;
             readonly validation_fingerprint: string;
             readonly subjects: unknown;
+            readonly replies: components["schemas"]["ShiftObservationReply"][];
             /** Format: uuid */
             readonly created_by: string | null;
             /** Format: date-time */
@@ -18375,6 +18413,24 @@ export interface components {
             readonly reason_code: string;
             readonly incident_codes: string[];
         };
+        /** @description The courier's answer: a note and/or evidence upload ids (never user-facing text). */
+        ShiftObservationReply: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly decision: string;
+            /** Format: uuid */
+            readonly event: string;
+            readonly note: string;
+            readonly evidence_ids: string[];
+            /** Format: date-time */
+            readonly device_time: string;
+            /** Format: date-time */
+            readonly server_received_at: string;
+            /** Format: uuid */
+            readonly created_by: string | null;
+            readonly created_by_name?: string | null;
+        };
         /**
          * @description * `open` - Open
          *     * `closed` - Closed
@@ -18393,6 +18449,7 @@ export interface components {
             /** Format: uuid */
             latest_decision: string | null;
             kind: (components["schemas"]["ShiftValidationKindEnum"] | components["schemas"]["NullEnum"]) | null;
+            courier_state: (components["schemas"]["CourierStateEnum"] | components["schemas"]["NullEnum"]) | null;
             approval_current: boolean;
             blockers: string[];
         };
@@ -19826,6 +19883,53 @@ export interface components {
          * @enum {string}
          */
         WolbachiaResultEnum: "positive" | "negative";
+        /** @description One effective source of the shift. `code` is the human code of the record it concerns. */
+        WorkItem: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            code: string | null;
+            /** Format: date-time */
+            device_time: string;
+            status: string;
+            link: components["schemas"]["WorkItemLink"] | null;
+        };
+        WorkItemLink: {
+            kind: components["schemas"]["WorkItemLinkKindEnum"];
+            code: string;
+        };
+        /**
+         * @description * `ovitrap` - ovitrap
+         *     * `sampling_point` - sampling_point
+         *     * `permit` - permit
+         *     * `incident` - incident
+         * @enum {string}
+         */
+        WorkItemLinkKindEnum: "ovitrap" | "sampling_point" | "permit" | "incident";
+        WorkItemPage: {
+            count: number;
+            /** Format: uri */
+            next: string | null;
+            /** Format: uri */
+            previous: string | null;
+            results: components["schemas"]["WorkItem"][];
+        };
+        /** @description W29: counts of what the courier did in the shift and a server-paged list of it. */
+        WorkSummary: {
+            points: number;
+            readings: number;
+            placements: number;
+            checks: number;
+            removals: number;
+            releases: number;
+            incidents: components["schemas"]["WorkSummaryIncident"][];
+            items: components["schemas"]["WorkItemPage"];
+        };
+        WorkSummaryIncident: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+        };
         WriteOffOutcome: {
             write_off: components["schemas"]["WriteOffRead"];
         };
@@ -33555,6 +33659,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShiftTrack"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    shifts_work_summary_retrieve: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this shift. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkSummary"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

@@ -7,6 +7,7 @@ params, never user-facing text.
 SHIFT_OPEN_EVENT_TYPE = "shift.open"
 SHIFT_CLOSE_EVENT_TYPE = "shift.close"
 SHIFT_MOTORCYCLE_CHANGE_EVENT_TYPE = "shift.motorcycle_change"
+SHIFT_OBSERVATION_REPLY_EVENT_TYPE = "shift.observation_reply"
 MOTORCYCLE_CHECK_CATALOG_SLUG = "motorcycle-check-item"
 MOTORCYCLE_CHANGE_REASON_CATALOG_SLUG = "motorcycle-change-reason"
 
@@ -19,6 +20,8 @@ SHIFT_NOT_OPEN = "shift_not_open"
 MOTORCYCLE_IN_USE = "motorcycle_in_use"
 CENTER_INACTIVE = "center_inactive"
 SHIFT_EVENT_NOT_VOIDABLE = "shift_event_not_voidable"
+SHIFT_NOT_OBSERVED = "shift_not_observed"
+OBSERVATION_SUPERSEDED = "observation_superseded"
 
 # `in_review`
 CAPTURED_AFTER_SHIFT_CLOSE = "captured_after_shift_close"
@@ -56,3 +59,5 @@ CHANGE_CODES = (
     SEVERE_CHECK,
     SHIFT_EVENT_NOT_VOIDABLE,
 )
+# Unknown, foreign or not-observed shift/decision are one answer (nothing leaks).
+REPLY_CODES = (SHIFT_NOT_OBSERVED, OBSERVATION_SUPERSEDED, SHIFT_EVENT_NOT_VOIDABLE)

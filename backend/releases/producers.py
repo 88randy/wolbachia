@@ -73,6 +73,7 @@ def _record_suspension_notices(permit: Permit) -> None:
     ).first()
     if suspension is None:
         return
+    notified = []
     for member in membership_snapshots(permit.organization):
         scope = captured_scope(member)
         permissions = ("field.bootstrap", "release.read", "permit.suspend")
@@ -98,6 +99,10 @@ def _record_suspension_notices(permit: Permit) -> None:
                     },
                 },
             )
+            notified.append(member)
+    from notifications.operations import notify_permit_suspended
+
+    notify_permit_suspended(suspension, notified)
 
 
 def register_permit_producer() -> None:

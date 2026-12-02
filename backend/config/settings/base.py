@@ -377,6 +377,10 @@ CELERY_BROKER_URL = REDIS_URL
 CELERY_TASK_TRACK_STARTED = True
 CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
+    "notify-silent-devices": {
+        "task": "notifications.tasks.notify_silent_devices",
+        "schedule": 900.0,
+    },
     "recover-field-notifications": {
         "task": "notifications.tasks.recover_field_notifications",
         "schedule": 60.0,

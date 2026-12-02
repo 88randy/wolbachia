@@ -25,6 +25,8 @@ TRANSFER_EVENTS = frozenset({"transfer.dispatch", "transfer.receive"})
 SUPPLY_EVENTS = frozenset({"supplies.receive", "supplies.reconcile"})
 RELEASE_EVENTS = frozenset({"release.record"})
 SAMPLE_EVENTS = frozenset({"sample.collect"})
+# The courier's answer to a shift observation (#444): scoped by the shift's motorcycle center.
+OBSERVATION_EVENTS = frozenset({"shift.observation_reply"})
 # Events whose evidence is scoped by the motorcycle they name: the payload key holding its code.
 MOTORCYCLE_EVENT_KEYS = {"fuel.load": "motorcycle_id", "shift.open": "motorcycle_code"}
 
@@ -62,6 +64,7 @@ def declared_upload_ids(event: FieldEvent) -> set[UUID]:
         | SUPPLY_EVENTS
         | RELEASE_EVENTS
         | SAMPLE_EVENTS
+        | OBSERVATION_EVENTS
         and event.type not in MOTORCYCLE_EVENT_KEYS
     ):
         return set()
@@ -451,7 +454,23 @@ def _authorize_event_download(
     _authorize_legacy_event_download(scope, event)
 
 
+def _observation_subjects(event: FieldEvent) -> Any:  # noqa: ANN401 -- concrete SubjectFacts, imported locally to avoid model cycles
+    from reviews.inspection import original_source_envelope
+    from reviews.scope import SubjectFacts, subject_facts
+
+    try:
+        return subject_facts(event.organization, original_source_envelope(event))
+    except ValueError:
+        return SubjectFacts()
+
+
 def _authorize_legacy_event_download(scope: EffectiveScope, event: FieldEvent) -> None:
+    if event.type in OBSERVATION_EVENTS:
+        from reviews.scope import subject_allows
+
+        if not subject_allows(scope, "shift.read", _observation_subjects(event)):
+            raise Http404
+        return
     if event.type in MOTORCYCLE_EVENT_KEYS:
         motorcycle = _event_motorcycle(event)
         if motorcycle is None or not _allows_motorcycle(scope, "motorcycle.read", motorcycle):
@@ -509,6 +528,14 @@ def has_event_upload_scope(scope: EffectiveScope, event: FieldEvent) -> bool:
         return all(
             subject_allows(scope, permission, facts)
             for permission in (FIELD_UPLOAD, FIELD_EVENT_SYNC, event.type)
+        )
+    if event.type in OBSERVATION_EVENTS:
+        from reviews.scope import subject_allows
+
+        facts = _observation_subjects(event)
+        return all(
+            subject_allows(scope, permission, facts)
+            for permission in (FIELD_UPLOAD, FIELD_EVENT_SYNC)
         )
     if event.type in MOTORCYCLE_EVENT_KEYS:
         motorcycle = _event_motorcycle(event)

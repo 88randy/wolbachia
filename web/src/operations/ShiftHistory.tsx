@@ -6,6 +6,7 @@ import { StatusPill } from "../ui/StatusPill";
 import { InlineNotice } from "../ui/InlineNotice";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { ShiftDecisionMetadata } from "./ShiftDecisionMetadata";
+import { ShiftReplies } from "./ShiftReplies";
 import styles from "./shifts.module.css";
 export function ShiftHistory({ decisions }: { decisions: readonly Schemas["ShiftDecision"][] }) {
   const { t } = useTranslation();
@@ -27,6 +28,7 @@ export function ShiftHistory({ decisions }: { decisions: readonly Schemas["Shift
                 <time dateTime={decision.created_at}>{format(decision.created_at)}</time>
                 <p className={styles.reason}>{decision.reason}</p>
                 <ShiftDecisionMetadata decision={decision} />
+                {decision.kind === "observe" && <ShiftReplies replies={decision.replies} />}
               </li>
             ))}
           </ol>

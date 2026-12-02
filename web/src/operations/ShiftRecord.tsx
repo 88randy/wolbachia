@@ -14,6 +14,7 @@ import { validationState } from "./shift-validation";
 import { ShiftSummary } from "./ShiftSummary";
 import { ShiftMotorcycleUses } from "./ShiftMotorcycleUses";
 import { ShiftTimeline } from "./ShiftTimeline";
+import { ShiftWorkSummaryCard } from "./work-summary/ShiftWorkSummaryCard";
 import { ShiftHistory } from "./ShiftHistory";
 import { ShiftActions } from "./ShiftActions";
 
@@ -37,9 +38,22 @@ export function ShiftRecord({ id, reference }: { id: string; reference: string }
     <DetailPage
       title={t("shift.page.detail")}
       status={
-        <StatusPill tone={state === "approved" ? "success" : state === "open" ? "info" : "warning"}>
-          {t(STATE_KEYS[state])}
-        </StatusPill>
+        <>
+          <StatusPill
+            tone={state === "approved" ? "success" : state === "open" ? "info" : "warning"}
+          >
+            {t(STATE_KEYS[state])}
+          </StatusPill>
+          {shift.validation.courier_state !== null && (
+            <StatusPill tone="info">
+              {t(
+                shift.validation.courier_state === "awaiting_courier"
+                  ? "shift.courierState.awaiting"
+                  : "shift.courierState.replied",
+              )}
+            </StatusPill>
+          )}
+        </>
       }
       actions={
         <>
@@ -67,6 +81,7 @@ export function ShiftRecord({ id, reference }: { id: string; reference: string }
       }
     >
       <ShiftSummary shift={shift} />
+      <ShiftWorkSummaryCard shiftId={shift.id} />
       <ShiftMotorcycleUses uses={shift.motorcycle_uses} />
       <ShiftTimeline shift={shift} />
       <ShiftHistory decisions={shift.validation_timeline} />

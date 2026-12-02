@@ -7,15 +7,19 @@ from shifts.codes import (
     CHANGE_CODES,
     CLOSE_CODES,
     OPEN_CODES,
+    REPLY_CODES,
     SHIFT_CLOSE_EVENT_TYPE,
     SHIFT_EVENT_NOT_VOIDABLE,
     SHIFT_MOTORCYCLE_CHANGE_EVENT_TYPE,
+    SHIFT_OBSERVATION_REPLY_EVENT_TYPE,
     SHIFT_OPEN_EVENT_TYPE,
 )
 from shifts.motorcycle_change import change_motorcycle
+from shifts.observation import apply_observation_reply
 from shifts.payloads import (
     ShiftClosePayloadSerializer,
     ShiftMotorcycleChangePayloadSerializer,
+    ShiftObservationReplyPayloadSerializer,
     ShiftOpenPayloadSerializer,
 )
 from shifts.review import ShiftReviewAdapter
@@ -63,5 +67,17 @@ def register_shift_handlers() -> None:
             codes=CLOSE_CODES,
             checks_shift=False,
             review_adapter=ShiftReviewAdapter(),
+        )
+    )
+    register(
+        EventHandler(
+            SHIFT_OBSERVATION_REPLY_EVENT_TYPE,
+            1,
+            ShiftObservationReplyPayloadSerializer,
+            apply_observation_reply,
+            on_void=refuse_void,
+            codes=REPLY_CODES,
+            # The shift is closed when the courier answers: the handler checks it itself.
+            checks_shift=False,
         )
     )

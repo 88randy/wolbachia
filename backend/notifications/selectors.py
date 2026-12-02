@@ -30,6 +30,11 @@ def own_field_source_filter() -> Q:
     return Q(field_source__field_event__created_by_id=F("recipient__user_id"))
 
 
+def own_operation_filter() -> Q:
+    """A notice about the recipient's own object (shift, proposal) ignores center/quadrant bounds."""
+    return Q(operation_source__is_owner=True)
+
+
 def usable_scope_grants(effective: EffectiveScope, permission: str) -> tuple[WorkScope, ...]:
     """Scope none and empty selected deny, even for an inbox row without an object."""
     return tuple(
@@ -71,7 +76,7 @@ def inbox_rows(member: Membership) -> QuerySet[WithAnnotations[Notification, Inb
     rows = filter_source_scope(
         Notification.objects.filter(
             organization_id=member.organization_id, recipient_id=member.pk
-        ).filter(allowed | own_field_source_filter()),
+        ).filter(allowed | own_field_source_filter() | own_operation_filter()),
         effective,
     ).annotate(read_at=Subquery(read.values("created_at")[:1], output_field=DateTimeField()))
     return cast("QuerySet[WithAnnotations[Notification, InboxProjection]]", rows)
