@@ -3,9 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { MessageKey } from "@wolbachia/i18n";
 import { FactList } from "../components/kit/FactList";
 import type { Fact } from "../components/kit/FactList";
-import { QuickView } from "../components/kit/QuickView";
+import { QuickView, QuickViewPanel } from "../components/kit/QuickView";
 import { StatusBadge } from "../components/kit/StatusBadge";
-import { usePeek } from "../components/kit/use-peek";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { buttonVariants } from "../ui/button-variants";
 import { InlineNotice } from "../ui/InlineNotice";
@@ -83,20 +82,35 @@ export function IncidentQuickView({
   isLoading: boolean;
 }) {
   const { t } = useTranslation();
-  const peek = usePeek();
-  if (peek.code === undefined) return null;
-  const incident = rows.find((row) => row.code === peek.code);
   return (
-    <QuickView
-      open
-      onClose={peek.close}
-      code={peek.code}
-      kind={t("discovery.typeOne.incident")}
+    <QuickView kind={t("discovery.typeOne.incident")}>
+      {(code) => (
+        <IncidentPeek
+          incident={rows.find((row) => row.code === code)}
+          code={code}
+          isLoading={isLoading}
+        />
+      )}
+    </QuickView>
+  );
+}
+
+function IncidentPeek({
+  incident,
+  code,
+  isLoading,
+}: {
+  incident?: Incident;
+  code: string;
+  isLoading: boolean;
+}) {
+  return (
+    <QuickViewPanel
       status={incident && <StatusBadge domain="incident" state={incidentState(incident)} />}
-      actions={<OpenRecord code={peek.code} />}
+      actions={<OpenRecord code={code} />}
     >
       <PeekBody incident={incident} isLoading={isLoading} />
-    </QuickView>
+    </QuickViewPanel>
   );
 }
 

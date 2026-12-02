@@ -6,7 +6,8 @@ import {
 } from "@tanstack/react-table";
 import type { RowData } from "@tanstack/react-table";
 import type { TFunction } from "i18next";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "./table-types";
 import { useRowSelection } from "./use-row-selection";
@@ -23,17 +24,22 @@ interface UseDataTableOptions<Row extends RowData> {
   isSelectable: ((row: Row) => boolean) | undefined;
 }
 
+/**
+ * Cells read the latest column through `latest`, so the TanStack column (and the cell component
+ * `flexRender` mounts from it) keeps its identity while the screen rebuilds its column array on
+ * every render: cells re-render instead of remounting, and a focused link in a cell keeps focus.
+ */
 function toTableColumns<Row extends RowData>(
-  columns: readonly DataTableColumn<Row>[],
+  latest: RefObject<readonly DataTableColumn<Row>[]>,
   t: TFunction,
 ) {
   const helper = createColumnHelper<DataTableFeatures, Row>();
   return helper.columns(
-    columns.map((column) =>
+    latest.current.map(({ id, headerKey }) =>
       helper.display({
-        id: column.id,
-        header: t(column.headerKey),
-        cell: ({ row }) => column.cell(row.original),
+        id,
+        header: t(headerKey),
+        cell: ({ row }) => latest.current.find((column) => column.id === id)?.cell(row.original),
       }),
     ),
   );
@@ -48,7 +54,11 @@ export function useDataTable<Row extends RowData>(options: UseDataTableOptions<R
   const { columns, rows, getRowId, isSelectable } = options;
   const { t } = useTranslation();
   const [rowSelection, setRowSelection] = useRowSelection(rows);
-  const tableColumns = useMemo(() => toTableColumns(columns, t), [columns, t]);
+  const latest = useRef(columns);
+  latest.current = columns;
+  const shape = columns.map((column) => `${column.id}:${column.headerKey}`).join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `shape` is the columns' identity.
+  const tableColumns = useMemo(() => toTableColumns(latest, t), [shape, t]);
   return useTable({
     features,
     columns: tableColumns,

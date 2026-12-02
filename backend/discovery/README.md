@@ -28,5 +28,10 @@ Web search, filters and record links support both Lab types with shared es-MX/en
 labels. Neither type currently has a dedicated web detail route; links open its
 universal record history.
 
+#449 adds the code jump for every type with a web record page (shift, lot,
+supply, location, transfer, discrepancy, permit, release, pcr, center). Each source
+reuses its domain's read selector; `timeline.sources_for` gives them an empty
+history (their record pages show their own).
+
 No new domain model, permission, migration, dependency or index is needed.
 See [API conventions](../../docs/api-conventions.md#home-universal-search-and-record-history-123-b-27).

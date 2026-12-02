@@ -14,7 +14,7 @@ export function W36Page() {
       options={recountOptions}
       columns={useRecountColumns()}
       getRowId={(row) => row.id}
-      detailOf={useRecountDetail()}
+      detail={useRecountDetail()}
       rowActions={(row) => <RecountRowActions recount={row} />}
     />
   );
