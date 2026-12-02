@@ -165,11 +165,14 @@ export const scheduling: Record<keyof typeof source, string> = {
   "scheduling.action.check": "Check {count}",
   "scheduling.action.place": "Place {count}",
   "scheduling.action.release": "Release {count}",
+  "scheduling.action.remove": "Remove {count}",
   "scheduling.legend.title": "What each action means",
   "scheduling.legend.check": "Check: collect the paddle from an ovitrap that is already placed.",
   "scheduling.legend.place": "Place: set a new ovitrap at the point.",
   "scheduling.legend.release":
     "Release: release Wolbachia mosquitoes at the point (needs a permit).",
+  "scheduling.legend.remove":
+    "Remove: take the ovitrap down from the point when its quadrant closes.",
   "scheduling.legend.risk": "Block urgency:",
 
   "scheduling.risk.high": "High",
