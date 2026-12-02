@@ -32,6 +32,28 @@ planning. The owner's supplied full issue and lead decisions define this work;
 GitHub inventory remains unverified (401 reported by the lead). No route
 optimization, screens, deployment or review acceptance is added.
 
+## Scheduled removal at quadrant close (#443)
+
+`ScheduledTask.action` admits `remove` (migration 0004 widens the check constraint with a
+lock timeout, `NOT VALID` then `VALIDATE`; reverse refuses while remove tasks exist).
+`POST /quadrants/{id}/closure/plan-removals/` (`quadrant.close` + `schedule.manage`, both paired
+scope grants) takes `{courier_id, due_date, expected_revision}` where `expected_revision` is the
+current QuadrantVersion revision, and creates one remove task per active ovitrap of the quadrant
+(`geography.decisions.retirements.closure_physical`), owned by that courier (ownership revision 1),
+in one planning transaction (organization lock, courier try-lock, point locks in UUID order). It
+appends one `ScheduleRevision(operation="closure_removal_plan")` only when it created tasks. Replays
+return the same tasks and write nothing; an existing task owned by another courier is
+409 `removal_task_owner_conflict` (nothing written); stale epoch 409 `quadrant_revision_conflict`;
+closed epoch 409 `quadrant_closed`; foreign or out-of-scope quadrant/courier 404.
+
+Completion is not epi-week bucketed: a remove task is complete when an effective (accepted or
+review-adopted, not voided) `RemovalAttempt` exists at its point, created at or after the task
+(an earlier removal had already retired the trap, so no task would exist). The effect publishes the
+completion to the owner inside its own transaction (`emit_task_completion`), and a void reopens it.
+An `in_review` removal has no effect and completes nothing. The close does not depend on a task:
+`removal_unconfirmed` stays until the trap is actually removed. Readiness adds `task_id` and
+`task_due_date` to that blocker when a remove task exists.
+
 ## Lead decisions (ADR 117)
 
 1. CSV only: UTF-8 with optional BOM, comma delimiter, double-quoted fields,

@@ -706,7 +706,7 @@ reuse still returns ovitrap_identity_used; no new sync code is added.
 
 ## Scheduling integration boundary (#109, B-12)
 
-SchedulingConfig.ready registers the assignments v5 producer (#116; v3 introduced by #212, v5 by #374). Bootstrap returns
+SchedulingConfig.ready registers the assignments v6 producer (#116; v3 introduced by #212, v5 by #374, v6 by #443). Bootstrap returns
 one flat list of kind=quadrant_assignment and kind=task rows, filtered by active
 courier membership, organization and captured permission/paired center/quadrant
 scope. IDs are stable quadrant/task UUIDs. Common fields are id, kind, quadrant_id,
@@ -714,6 +714,12 @@ courier, revision; tasks add code, point, action, date, category, source, protoc
 target and is_completed. Quadrant-assignment rows never carry task fields. Include every owned task due on/after the current organization epi-week
 start, with no upper bound, so the bootstrap cursor cannot skip future upserts.
 Risk provenance resolves at each task's own week. No egg counts are published.
+Producer v6 (#443) admits `action=remove`, a quadrant-close removal task planned by
+`POST /quadrants/{id}/closure/plan-removals/` (one per active ovitrap, owned by the chosen
+courier). An effective `ovitrap.remove` at the task's point applied after the task was planned
+completes it (`is_completed=true`, published to the owner in the effect's transaction); a void or an
+`in_review` source leaves it open. Unlike place/check it is not epi-week bucketed. Phones that
+downloaded v5 get `invalid_cursor` and bootstrap again.
 Organization/center metadata is checked before serialization and is not exposed.
 
 change_assignment emits allocation remove/upsert (existing tasks retain ownership);

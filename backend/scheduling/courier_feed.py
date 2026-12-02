@@ -58,7 +58,9 @@ class AssignmentProducerSerializer(serializers.Serializer[Any]):
     revision = serializers.IntegerField(min_value=1)
     code = serializers.CharField(required=False)
     point = serializers.UUIDField(required=False)
-    action = serializers.ChoiceField(choices=("place", "check", "release"), required=False)
+    action = serializers.ChoiceField(
+        choices=("place", "check", "release", "remove"), required=False
+    )
     date = serializers.DateField(required=False)
     category = serializers.ChoiceField(
         choices=("low", "medium", "high"), allow_null=True, required=False
@@ -185,14 +187,17 @@ def emit_task_completion(
     effects, never from the correcting event's date.
     """
     rows = completion_task_rows(point, event)
-    completed = None
-    if isinstance(event, EventEnvelope):
+    completed: set[str] = set()
+    if isinstance(event, EventEnvelope) and event.type == "ovitrap.remove":
+        # A pending removal completes every remove task planned at the point, whatever its date.
+        completed = {row["date"] for row in rows}
+    elif isinstance(event, EventEnvelope):
         day = capture_day(point, event).isoformat()
-        completed = max((row["date"] for row in rows if row["date"] <= day), default=None)
+        completed = {max((row["date"] for row in rows if row["date"] <= day), default="")}
     for row in rows:
         if row["courier"]:
             payload = task_payload(row)
-            if row["date"] == completed:
+            if row["date"] in completed:
                 payload["is_completed"] = True
             emit(_change_input(payload, "upsert"), courier_id=UUID(row["courier"]))
 
