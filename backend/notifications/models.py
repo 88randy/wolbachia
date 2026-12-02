@@ -94,3 +94,27 @@ class NotificationContext(ImmutableMixin, OrgScopedModel):
     )
     center_id = models.UUIDField(null=True)
     quadrant_id = models.UUIDField(null=True)
+
+
+class OperationNotification(ImmutableMixin, OrgScopedModel):
+    """One operation source/code/recipient identity (shift decision, proposal, permit, device
+    window): replaying a producer never publishes a second notice. `is_owner` marks notices the
+    recipient receives because the object is theirs (their shift or proposal), outside the
+    center/quadrant bounds of their notification grant."""
+
+    code = models.CharField(max_length=64)
+    source_key = models.CharField(max_length=96)
+    recipient = models.ForeignKey(
+        "organizations.Membership", on_delete=models.PROTECT, related_name="+"
+    )
+    is_owner = models.BooleanField()
+    notification = models.OneToOneField(
+        Notification, on_delete=models.PROTECT, related_name="operation_source"
+    )
+
+    class Meta(ImmutableMixin.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["code", "source_key", "recipient"], name="operation_notification_identity"
+            )
+        ]

@@ -121,7 +121,13 @@ def subject_facts(organization: Organization, envelope: EventEnvelope) -> Subjec
             return _void_subject(organization, envelope)
         if envelope.type in {"incident.report", "emergency.accident"}:
             return _incident_subject(organization, envelope)
-        if envelope.type in {"shift.open", "shift.close", "fuel.load", "track.segment"}:
+        if envelope.type in {
+            "shift.open",
+            "shift.close",
+            "fuel.load",
+            "track.segment",
+            "shift.observation_reply",
+        }:
             return _motorcycle_subject(organization, envelope, data)
     except (Http404, ValidationError, ValueError, TypeError):
         return SubjectFacts()
@@ -426,7 +432,9 @@ def _motorcycle_subject(
             None
             if shift is None
             else motorcycle_use_at(
-                shift, envelope.device_time, is_closing=envelope.type == "shift.close"
+                shift,
+                envelope.device_time,
+                is_closing=envelope.type in {"shift.close", "shift.observation_reply"},
             )
         )
         motorcycle = None if use is None else use.motorcycle

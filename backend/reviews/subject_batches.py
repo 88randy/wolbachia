@@ -24,10 +24,17 @@ from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
 from shifts.selectors import motorcycle_use_at
 
 MOTORCYCLE_TYPES = frozenset(
-    {"shift.open", "shift.close", "shift.motorcycle_change", "fuel.load", "track.segment"}
+    {
+        "shift.open",
+        "shift.close",
+        "shift.motorcycle_change",
+        "fuel.load",
+        "track.segment",
+        "shift.observation_reply",
+    }
 )
 # Resolved through the shift they name, not a motorcycle code in the payload.
-SHIFT_SUBJECT_TYPES = frozenset({"shift.close", "track.segment"})
+SHIFT_SUBJECT_TYPES = frozenset({"shift.close", "track.segment", "shift.observation_reply"})
 
 
 def source_subject_facts(
@@ -237,7 +244,9 @@ def _motorcycle_subjects_many(
                 None
                 if shift is None
                 else motorcycle_use_at(
-                    shift, envelope.device_time, is_closing=envelope.type == "shift.close"
+                    shift,
+                    envelope.device_time,
+                    is_closing=envelope.type in {"shift.close", "shift.observation_reply"},
                 )
             )
             motorcycle = None if use is None else use.motorcycle

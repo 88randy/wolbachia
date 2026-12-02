@@ -73,5 +73,9 @@ class ShiftValidationSerializer(serializers.Serializer[Any]):
     revision = serializers.IntegerField(min_value=0)
     latest_decision = serializers.UUIDField(allow_null=True)
     kind = serializers.ChoiceField(choices=["approve", "observe"], allow_null=True)
+    # Where an observation stands: `awaiting_courier` until the courier replies, then `reply_received`.
+    courier_state = serializers.ChoiceField(
+        choices=["awaiting_courier", "reply_received"], allow_null=True
+    )
     approval_current = serializers.BooleanField()
     blockers = serializers.ListField(child=serializers.CharField())

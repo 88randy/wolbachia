@@ -15,6 +15,17 @@ from notifications.permissions import PREFERENCE_UPDATE
 from notifications.selectors import inbox_rows, preference_rows, usable_grants
 from organizations.models import Membership
 
+OBJECT_KINDS = (
+    "",
+    "incident",
+    "motorcycle",
+    "review_item",
+    "shift",
+    "relocation",
+    "permit",
+    "device",
+)
+
 
 @dataclass(frozen=True)
 class NotificationDraft:
@@ -31,7 +42,7 @@ class NotificationDraft:
 def publish_notification(draft: NotificationDraft) -> Notification:
     """Internal producer seam only: this records an inbox fact, never email delivery."""
     kind = validate_message(draft.code, draft.params)
-    if draft.object_kind not in ("", "incident", "motorcycle", "review_item"):
+    if draft.object_kind not in OBJECT_KINDS:
         raise FieldValidationError("object_kind", "invalid_choice")
     if bool(draft.object_kind) != (draft.object_id is not None):
         raise FieldValidationError("object_id", "invalid_reference")

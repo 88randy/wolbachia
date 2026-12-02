@@ -134,7 +134,52 @@ class ShiftDetailSerializer(ShiftSerializer):
 
     @extend_schema_field(ShiftDecisionSerializer(many=True))
     def get_validation_timeline(self, obj: Shift) -> list[dict[str, Any]]:
-        return list(ShiftDecisionSerializer(obj.decisions.order_by("revision"), many=True).data)
+        return list(
+            ShiftDecisionSerializer(
+                obj.decisions.order_by("revision").prefetch_related("replies"), many=True
+            ).data
+        )
+
+
+class WorkItemLinkSerializer(serializers.Serializer[Any]):
+    kind = serializers.ChoiceField(choices=["ovitrap", "sampling_point", "permit", "incident"])
+    code = serializers.CharField()
+
+
+class WorkItemSerializer(serializers.Serializer[Any]):
+    """One effective source of the shift. `code` is the human code of the record it concerns."""
+
+    id = serializers.UUIDField()
+    type = serializers.CharField()
+    code = serializers.CharField(allow_null=True)
+    device_time = serializers.DateTimeField()
+    status = serializers.CharField()
+    link = WorkItemLinkSerializer(allow_null=True)
+
+
+class WorkItemPageSerializer(serializers.Serializer[Any]):
+    count = serializers.IntegerField()
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    results = WorkItemSerializer(many=True)
+
+
+class WorkSummaryIncidentSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+
+
+class WorkSummarySerializer(serializers.Serializer[Any]):
+    """W29: counts of what the courier did in the shift and a server-paged list of it."""
+
+    points = serializers.IntegerField(min_value=0)
+    readings = serializers.IntegerField(min_value=0)
+    placements = serializers.IntegerField(min_value=0)
+    checks = serializers.IntegerField(min_value=0)
+    removals = serializers.IntegerField(min_value=0)
+    releases = serializers.IntegerField(min_value=0)
+    incidents = WorkSummaryIncidentSerializer(many=True)
+    items = WorkItemPageSerializer()
 
 
 class ShiftFilterSerializer(serializers.Serializer[Any]):

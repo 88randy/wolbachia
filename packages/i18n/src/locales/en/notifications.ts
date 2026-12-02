@@ -55,4 +55,12 @@ export const notifications = {
   "notifications.message.certificationExpired": "A training certification expired.",
   "notifications.message.thirdAdverse": "An evaluation requires human resources follow-up.",
   "notifications.message.system": "There is a system update.",
+  "notifications.message.shiftObserved":
+    "Your shift came back with an observation. Reply from your phone.",
+  "notifications.message.shiftApproved": "Your shift was approved.",
+  "notifications.message.shiftReplyReceived": "The courier replied to a shift observation.",
+  "notifications.message.relocationPending": "A relocation proposal needs a decision.",
+  "notifications.message.relocationDecided": "Your relocation proposal has a decision.",
+  "notifications.message.permitSuspended": "A release permit was suspended.",
+  "notifications.message.deviceNotUploading": "A phone has not sent any information for a while.",
 } satisfies Record<keyof typeof Spanish, string>;

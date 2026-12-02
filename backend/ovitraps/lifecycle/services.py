@@ -153,12 +153,15 @@ def _append_lifecycle(
     fields = _record_fields(ctx, payload, resolved)
     ovitrap = resolved.ovitrap
     if ctx.envelope.type == "ovitrap.relocate":
-        RelocationProposal.objects.create(
+        proposal = RelocationProposal.objects.create(
             **fields,
             ovitrap=ovitrap,
             old_location=resolved.capture.point_version.location,
             new_location=payload["proposed_location"],
         )
+        from notifications.operations import notify_relocation_pending
+
+        notify_relocation_pending(proposal)
     elif ctx.envelope.type == "ovitrap.remove":
         marker = (
             incident_link(ctx, ovitrap)

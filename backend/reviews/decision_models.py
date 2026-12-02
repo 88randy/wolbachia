@@ -112,6 +112,31 @@ class ShiftDecision(ReviewAudit):
         ]
 
 
+class ShiftObservationReply(ReviewAudit):
+    """The courier's answer to one `observe` decision; the author is always the shift's courier."""
+
+    shift = models.ForeignKey(
+        "shifts.Shift", on_delete=models.PROTECT, related_name="observation_replies"
+    )
+    decision = models.ForeignKey(ShiftDecision, on_delete=models.PROTECT, related_name="replies")
+    event = models.OneToOneField(
+        "field_sync.FieldEvent", on_delete=models.PROTECT, related_name="+"
+    )
+    note = models.TextField(blank=True)
+    evidence_ids = models.JSONField(default=list)
+    device_time = models.DateTimeField()
+    server_received_at = models.DateTimeField()
+
+    class Meta(ReviewAudit.Meta):
+        constraints = [
+            *ReviewAudit.Meta.constraints,
+            models.CheckConstraint(
+                condition=~models.Q(note="") | ~models.Q(evidence_ids=[]),
+                name="shift_reply_has_content",
+            ),
+        ]
+
+
 class ReviewIncidentLink(ReviewAudit):
     review_item = models.OneToOneField(
         "reviews.ReviewItem", on_delete=models.PROTECT, related_name="incident_link"
