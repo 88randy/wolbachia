@@ -69,6 +69,7 @@ export function OrganizationsPage() {
     >
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("platform.list.caption")}
         columns={useOrganizationColumns()}
         getRowId={slugOf}

@@ -14,6 +14,7 @@ export function RolesTable() {
       <p role="status">{table.isSaved ? t("orgAdmin.action.saved") : ""}</p>
       <FilterBar controller={table.controller} />
       <DataTable
+        density="compact"
         caption={t("orgAdmin.roles.title")}
         columns={table.columns}
         getRowId={(profile) => profile.id}

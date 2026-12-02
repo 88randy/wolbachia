@@ -68,6 +68,7 @@ export function ActivitiesTable({ onVoid }: { onVoid: (row: CommunityActivity) =
     <>
       <FilterBar controller={controller} actions={<ActivityTotals totals={query.data?.totals} />} />
       <DataTable
+        density="compact"
         caption={t("community.caption")}
         columns={useActivityColumns()}
         getRowId={getActivityId}

@@ -22,6 +22,7 @@ export function ArcoPage() {
     >
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("regulatory.arco.title")}
         columns={useArcoColumns()}
         getRowId={(row) => row.id}

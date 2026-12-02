@@ -12,7 +12,13 @@ export function VersionHistoryTable(props: VersionHistoryTableProps) {
   return (
     <>
       <FilterBar controller={table.controller} />
-      <DataTable {...table} caption={t("rules.history.caption")} getRowId={getVersionId} embedded />
+      <DataTable
+        density="compact"
+        {...table}
+        caption={t("rules.history.caption")}
+        getRowId={getVersionId}
+        embedded
+      />
     </>
   );
 }

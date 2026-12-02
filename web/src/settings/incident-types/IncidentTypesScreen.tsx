@@ -1,53 +1,78 @@
-/* eslint-disable max-lines-per-function -- fast mode (demo 2026-11-20): declarative screen pieces. */
+import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useDocumentTitle } from "../../shell/use-document-title";
+import { FormSheet } from "../../components/kit/FormSheet";
+import { ListPage } from "../../components/kit/ListPage";
 import { DataTable } from "../../data-table/DataTable";
 import { FilterBar } from "../../data-table/FilterBar";
 import { pageTableData } from "../../data-table/table-data";
 import { Button } from "../../ui/Button";
-import { UnconfiguredTypes } from "./UnconfiguredTypes";
-import { TypeSelection } from "./TypeSelection";
 import { TYPE_PAGE_SIZE } from "./incident-types-query";
-import { useW06 } from "./use-w-06";
-import { useTypeColumns } from "./type-columns";
-import { Plus } from "lucide-react";
-import { PageFrame } from "../../components/templates/PageFrame";
-import { PageHeader } from "../../components/templates/PageHeader";
 import { visibleTypeQuery } from "./type-access";
+import { useTypeColumns } from "./type-columns";
+import { TypeSelection } from "./TypeSelection";
+import { UnconfiguredTypes } from "./UnconfiguredTypes";
+import { useW06 } from "./use-w-06";
+
+type Controller = ReturnType<typeof useW06>;
+
+/** The type being created or edited lives in the URL (`?create=1`, `?editor=<code>`). */
+function TypeSheet({ controller }: { controller: Controller }) {
+  const { t } = useTranslation();
+  const isOpen =
+    controller.isCreating || controller.editor !== "" || controller.configurationCode !== "";
+  return (
+    <FormSheet
+      title={t(controller.isCreating ? "incidentTypes.page.create" : "incidentTypes.form.label")}
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) controller.close();
+      }}
+    >
+      {isOpen && <TypeSelection controller={controller} />}
+    </FormSheet>
+  );
+}
+
+function TypesTable({ controller }: { controller: Controller }) {
+  const { t } = useTranslation();
+  return (
+    <DataTable
+      density="compact"
+      caption={t("incidentTypes.page.title")}
+      columns={useTypeColumns(controller.edit)}
+      getRowId={(item) => item.id}
+      controller={controller.controller}
+      data={pageTableData(
+        visibleTypeQuery(controller.query),
+        controller.controller.state.page,
+        TYPE_PAGE_SIZE,
+      )}
+    />
+  );
+}
+
+/** W64 incident types: the server list, the types still to configure and the editor panel. */
 export function IncidentTypesScreen() {
   const { t } = useTranslation();
   const controller = useW06();
-  const columns = useTypeColumns(controller.edit);
-  useDocumentTitle(t("incidentTypes.page.title"));
   return (
-    <PageFrame>
-      <PageHeader
-        title={t("incidentTypes.page.title")}
-        description={t("hub.settings.incidentTypes")}
-        actions={
-          <Button
-            id="type-create"
-            leadingIcon={<Plus aria-hidden="true" />}
-            onClick={controller.create}
-          >
-            {t("incidentTypes.page.create")}
-          </Button>
-        }
-      />
+    <ListPage
+      title={t("incidentTypes.page.title")}
+      description={t("hub.settings.incidentTypes")}
+      actions={
+        <Button
+          id="type-create"
+          leadingIcon={<Plus aria-hidden="true" />}
+          onClick={controller.create}
+        >
+          {t("incidentTypes.page.create")}
+        </Button>
+      }
+    >
       <FilterBar controller={controller.controller} />
-      <DataTable
-        caption={t("incidentTypes.page.title")}
-        columns={columns}
-        getRowId={(item) => item.id}
-        controller={controller.controller}
-        data={pageTableData(
-          visibleTypeQuery(controller.query),
-          controller.controller.state.page,
-          TYPE_PAGE_SIZE,
-        )}
-      />
+      <TypesTable controller={controller} />
       <UnconfiguredTypes scope={controller.scope} configure={controller.configure} />
-      <TypeSelection controller={controller} />
-    </PageFrame>
+      <TypeSheet controller={controller} />
+    </ListPage>
   );
 }

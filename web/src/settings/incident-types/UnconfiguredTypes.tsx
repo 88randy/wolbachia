@@ -39,7 +39,7 @@ export function UnconfiguredTypes({
   };
   return (
     <Section title={t("incidentTypes.page.unconfigured")}>
-      <DataTable {...table} />
+      <DataTable density="compact" {...table} />
     </Section>
   );
 }

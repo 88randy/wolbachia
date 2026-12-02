@@ -76,6 +76,7 @@ export function RuleParametersPage() {
     >
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("rules.table.caption")}
         columns={useParameterColumns()}
         getRowId={getParameterKey}

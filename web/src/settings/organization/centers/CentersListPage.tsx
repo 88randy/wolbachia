@@ -63,6 +63,7 @@ function CentersTable({ controller, query }: { controller: TableController; quer
   return (
     <>
       <DataTable
+        density="compact"
         caption={t("centersAdmin.page.title")}
         columns={useCenterColumns()}
         getRowId={getCenterId}

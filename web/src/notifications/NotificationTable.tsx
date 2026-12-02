@@ -17,6 +17,7 @@ export function NotificationTable({ tray }: { tray: ReturnType<typeof useNotific
     row.read_at === null && <NotificationReadActions command={tray.command} id={row.id} />;
   return (
     <DataTable
+      density="compact"
       caption={t("notifications.page.title")}
       columns={columns}
       controller={tray.controller}

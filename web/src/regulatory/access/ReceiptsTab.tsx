@@ -72,6 +72,7 @@ export function ReceiptsTab() {
     <>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("regulatory.access.tab.exports")}
         columns={useReceiptColumns()}
         getRowId={(row) => row.id}

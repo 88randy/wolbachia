@@ -55,6 +55,7 @@ export function EntomologyBandsPage() {
     >
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("rules.bands.history")}
         columns={useBandColumns()}
         getRowId={(row) => row.id}

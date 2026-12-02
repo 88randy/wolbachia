@@ -64,6 +64,7 @@ export function AccessTab() {
     <>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("regulatory.access.tab.access")}
         columns={useAccessColumns()}
         getRowId={(row) => row.id}

@@ -62,6 +62,7 @@ export function W48UsersPage() {
     >
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("users.table.caption")}
         columns={useUserColumns(lookups)}
         getRowId={idOf}

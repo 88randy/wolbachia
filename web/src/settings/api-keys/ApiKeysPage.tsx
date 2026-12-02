@@ -22,6 +22,7 @@ function ApiKeysTable({ canManage }: { canManage: boolean }) {
     <>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("apiKeys.title")}
         columns={useApiKeyColumns()}
         getRowId={(row) => row.id}

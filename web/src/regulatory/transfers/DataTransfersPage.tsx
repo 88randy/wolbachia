@@ -25,6 +25,7 @@ export function DataTransfersPage() {
     >
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("regulatory.transfers.title")}
         columns={useTransferColumns()}
         getRowId={(row) => row.id}

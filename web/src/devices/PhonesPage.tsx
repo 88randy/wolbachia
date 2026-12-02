@@ -31,6 +31,7 @@ export function PhonesPage() {
     <ListPage title={t("phones.page.title")} description={t("phones.page.hint")}>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("phones.table.caption")}
         columns={columns}
         getRowId={getPhoneId}

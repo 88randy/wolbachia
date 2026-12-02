@@ -43,6 +43,7 @@ export function EvaluationAttempts({ scope, id }: { scope: EvaluationScope; id: 
       <p>{id}</p>
       <InlineNotice tone="info">{t("evaluations.history.provenanceGap")}</InlineNotice>
       <DataTable
+        density="compact"
         embedded
         caption={t("evaluations.history.attemptTable")}
         controller={table}
