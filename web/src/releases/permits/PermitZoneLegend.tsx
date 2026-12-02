@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { web } from "@wolbachia/tokens";
 import { useMapTheme } from "../../quadrants/geography/use-map-theme";
-import { isBlocked, STATUS_TONE } from "./permit-status";
+import { isBlocked, permitTone } from "./permit-status";
 import type { PermitStatus } from "./permit-status";
 
 const { strokeWidth, dash, sampleLength } = web.mapZone;
@@ -13,7 +13,7 @@ const { strokeWidth, dash, sampleLength } = web.mapZone;
  */
 export function PermitZoneLegend({ status }: { status: PermitStatus }) {
   const { t } = useTranslation();
-  const color = useMapTheme().status[STATUS_TONE[status]].fg;
+  const color = useMapTheme().status[permitTone(status)].fg;
   const blocked = isBlocked(status);
   return (
     <div className="absolute bottom-7 left-1 right-1 z-[2] w-fit rounded-lg bg-surface/90 px-2 py-1 text-xs leading-4 text-ink">

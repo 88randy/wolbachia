@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Crosshair, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/ui/Skeleton";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { MapBoundary } from "../../quadrants/geography/MapBoundary";
 import { useMapDisplay } from "../../quadrants/geography/use-map-display";

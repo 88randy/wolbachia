@@ -36,7 +36,6 @@ export const lab: Record<keyof typeof esLab, string> = {
   "lab.history.time": "Counted at",
   "lab.history.attempt": "Attempt",
   "lab.history.actions": "Actions",
-  "lab.history.voided": "Voided",
   "lab.history.recorded": "Recorded",
   "lab.history.retained":
     "The original count is retained. The API does not yet expose the void reason or author in this history.",
@@ -163,7 +162,6 @@ export const lab: Record<keyof typeof esLab, string> = {
   "lab.materials.delivered": "Delivered",
   "lab.materials.notDelivered": "Not delivered",
   "lab.materials.blocked": "Cannot be delivered until the CENAPRECE notice is recorded.",
-  "lab.materials.voided": "Voided",
   "lab.list.error": "The list could not be loaded.",
   "lab.count.intro": "Scan or type the bag, enter the egg number and press Enter.",
   "lab.count.enterKey": "⏎",

@@ -15,7 +15,7 @@ remaining screens to the kit (list at the end).
 | Tokens          | `packages/tokens` → `web/src/styles/tailwind.css`          | Color, type, spacing, radius, shadow. Tailwind theme variables only (`bg-surface`, `text-ink-2`, `text-label`, `shadow-card`, `bg-disabled`...). |
 | Primitives      | `web/src/components/ui` (shadcn, CLI 4.23.0, `radix-nova`) | Button base, Popover, Sheet, DropdownMenu, ToggleGroup, Table, Tooltip, Command, Dialog, Field... themed by the tokens.                          |
 | Kit             | `web/src/components/kit`                                   | Layout primitives and templates (below). No business logic, no network.                                                                          |
-| Status registry | `packages/i18n/src/status.ts`                              | `(domain, state) → { tone, labelKey }`; the icon follows the tone. Shared with mobile.                                                           |
+| Status registry | `packages/i18n/src/status.ts`                              | `(domain, state) → { tone, labelKey }` for every domain (#448); the icon follows the tone. Shared with mobile (`statusPresentation`).            |
 
 `cn` (`web/src/lib/utils.ts`) knows the kit font sizes, so `text-label` / `text-caption` survive a
 merge with a text color. Every `cn` import goes through `@/lib/utils`.
@@ -46,7 +46,7 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | Toast   | `ui/ToastProvider` + `useToast`                                    | Guarded Undo, queueing, live regions and timers that pause on focus; 33 call sites. Sonner's wrapper (`components/ui/sonner.tsx`) is unused.        |
 | Tooltip | `ui/Tooltip`                                                       | Single focusable child; used for icon-only and disabled controls.                                                                                   |
 | Pill    | `ui/StatusPill`                                                    | Rendering of `StatusBadge`; direct use is for non-state labels only.                                                                                |
-| States  | `ui/Skeleton`, `ui/EmptyState`, `ui/ErrorState`, `ui/InlineNotice` | Already encode the rules (150 ms skeleton delay, no-data vs no-results, retry + details).                                                           |
+| States  | `ui/Skeleton`, `ui/EmptyState`, `ui/ErrorState`, `ui/InlineNotice` | The only state components (#448): 150 ms skeleton (`className` sizes maps/photos), no-data vs no-results, `ErrorState error={e}` derives text + code. |
 | Fields  | `forms/TextField`, `scan/ScanField`, `ui/DateField`                | Label above, hint/error slots, blur validation.                                                                                                     |
 | Table   | `data-table/*` (TanStack)                                          | Server paging/sorting/filters in the URL. Now: chips inline in the toolbar row, one-line cells, mono column headers, `?peek=` owned by every table. |
 
@@ -157,6 +157,8 @@ Data gaps (no figure invented; listed for the backend):
 
 - `no-restricted-syntax` on `web/src/**/*.{ts,tsx}`: raw colors and `[NNpx]` values in `className`, `style`, and `cn()`/`cva()`
   string literals.
+- `no-restricted-syntax` (#448): a `StatusPill` tone is a literal (non-state label) or a registry value, never a ternary,
+  `&&`/`??` or a computed map lookup; no local `*_TONE(S)` maps. `no-restricted-imports`: `@/components/ui/{badge,empty,skeleton}`.
 - `max-lines`: 250 per file (blank lines and comments excluded).
 - `complexity` 10 and `max-lines-per-function` 30 (unchanged, repo-wide).
 - Existing violations are in `eslint-suppressions.json` (baseline 2026-12-01: 158 raw-value and 13 file-length
@@ -176,7 +178,8 @@ Duplicates to retire, by role:
 - **Banner/InfoHint** → `InlineNotice` / `Tooltip`.
 - **Templates**: `templates/DetailPage`, `ListPage`, `PageFrame`, `PageHeader`, `FormSection`, `FormGrid`, `WizardPage` → kit
   templates (wizard: `FormLayout` with a step header). `HubPage/HubGrid/HubCard` and `HomeDashboard` were removed in #450.
-- **Unused shadcn**: `components/ui/empty.tsx`, `components/ui/sonner.tsx` (remove with the `sonner` dependency once confirmed).
-- **Status**: the remaining tone ternaries and per-area status maps (expired, received, voided...) → registry entries; then
-  point `mobile/src/ui/status-presentation.ts` at `STATUS_REGISTRY`.
+- **Done in #448**: every state renders with `StatusBadge` (wrappers, per-area tone maps and tone ternaries removed; lint
+  guard below), one "Voided" label (`status.label.voided`), mobile reads tone + label from the registry, and the
+  duplicate primitives `components/ui/{badge,empty,skeleton,sonner}.tsx` and 13 local empty/loading/error components are
+  gone. The `sonner` package stays until the owner decides between it and `ui/ToastProvider`.
 - **Screens**: every other W screen onto its template; list number cells link to their filtered list.

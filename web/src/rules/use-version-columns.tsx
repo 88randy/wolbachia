@@ -6,7 +6,7 @@ import { useParameterLabels } from "./parameter-labels";
 import type { RuleParameter, RuleParameterVersion } from "./rules-query";
 import styles from "./rules.module.css";
 import { useAuthorName } from "./use-author-name";
-import { VersionStatusBadge } from "./VersionStatusBadge";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { VoidVersionButton } from "./VoidVersionButton";
 
 type Column = DataTableColumn<RuleParameterVersion>;
@@ -30,7 +30,7 @@ function detailColumns(write: Writers): Column[] {
     {
       id: "status",
       headerKey: "rules.history.status",
-      cell: (version) => <VersionStatusBadge status={version.status} />,
+      cell: (version) => <StatusBadge domain="ruleVersion" state={version.status} />,
     },
     {
       id: "reason",

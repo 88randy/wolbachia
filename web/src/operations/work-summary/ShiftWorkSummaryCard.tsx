@@ -13,6 +13,9 @@ import {
 } from "@/components/ui/table";
 import { Cluster } from "../../components/kit/Cluster";
 import { Section } from "../../components/kit/Section";
+import { StatusBadge } from "../../components/kit/StatusBadge";
+import { reviewEventKey } from "../reviews/review-event-label";
+import { EmptyValue } from "../../ui/EmptyValue";
 import { PagerButton } from "../../data-table/PagerButton";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { useFormatNumber } from "../../format/use-formatters";
@@ -37,16 +40,6 @@ const COUNTS = [
   ["removals", "shift.summary.removals"],
   ["releases", "shift.summary.releases"],
 ] as const satisfies readonly (readonly [keyof Schemas["WorkSummary"], MessageKey])[];
-const TYPE_KEYS: Readonly<Record<string, MessageKey>> = {
-  "ovitrap.place": "mobile.eventType.ovitrapPlace",
-  "ovitrap.check": "mobile.eventType.ovitrapCheck",
-  "ovitrap.remove": "mobile.eventType.ovitrapRemove",
-  "ovitrap.replace": "mobile.eventType.ovitrapReplace",
-  "ovitrap.relocate": "mobile.eventType.ovitrapRelocate",
-  "release.record": "mobile.eventType.releaseRecord",
-  "incident.report": "mobile.eventType.incidentReport",
-  "fuel.load": "mobile.eventType.fuelLoad",
-};
 
 /** W29 (issue 444): what the courier did in the shift, so the supervisor validates seeing the work. */
 export function ShiftWorkSummaryCard({ shiftId }: { shiftId: string }) {
@@ -163,20 +156,22 @@ function ItemRow({ row }: { row: Schemas["WorkItem"] }) {
   const format = useFormatDateTime();
   return (
     <TableRow className="text-label">
-      <TableCell>{t(TYPE_KEYS[row.type] ?? "mobile.eventType.unknown")}</TableCell>
+      <TableCell>{t(reviewEventKey(row.type))}</TableCell>
       <TableCell className="font-mono">
         {row.link?.kind === "incident" ? (
           <Link to="/incidents/$code" params={{ code: row.link.code }}>
             {row.link.code}
           </Link>
         ) : (
-          (row.code ?? "—")
+          (row.code ?? <EmptyValue />)
         )}
       </TableCell>
       <TableCell className="tabular-nums">
         <time dateTime={row.device_time}>{format(row.device_time)}</time>
       </TableCell>
-      <TableCell className="font-mono">{row.status}</TableCell>
+      <TableCell>
+        <StatusBadge domain="fieldEvent" state={row.status} />
+      </TableCell>
     </TableRow>
   );
 }

@@ -19,7 +19,7 @@ function StepMark({ step }: { step: TimelineStep }) {
     <>
       <Icon aria-hidden="true" className="size-4 text-action" />
       <span className="sr-only">
-        {t(step.voided ? "labTrace.step.voided" : "labTrace.step.done")}
+        {t(step.voided ? "status.label.voided" : "labTrace.step.done")}
       </span>
     </>
   );
@@ -43,7 +43,7 @@ function StepLine({ step }: { step: TimelineStep }) {
       {step.note && <span className="text-xs text-ink-3">{step.note}</span>}
       {step.voided && (
         <span className="text-xs text-critical-fg">
-          {t("labTrace.step.voided")} ·{" "}
+          {t("status.label.voided")} ·{" "}
           <time dateTime={step.voided.at}>{format(step.voided.at)}</time>
           {step.voided.by && ` · ${t("labTrace.step.by", { name: step.voided.by })}`}
           {step.voided.reason && ` · ${t("labTrace.step.reason", { reason: step.voided.reason })}`}

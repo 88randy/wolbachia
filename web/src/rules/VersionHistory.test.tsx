@@ -180,7 +180,7 @@ describe("version history", () => {
     const voided = await screen.findByRole("row", { name: /45 metros/ });
     expect(within(voided).getByText("Motivo: Se capturó dos veces")).toBeDefined();
     expect(within(voided).getByText("Anuló: luis.promotor")).toBeDefined();
-    expect(within(voided).getByText("Anulado")).toBeDefined();
+    expect(within(voided).getAllByText("Anulado").length).toBeGreaterThan(0);
     expect(screen.getByText("1–4 de 4")).toBeDefined();
     expect(requestsTo(api, "GET", VERSIONS_API).at(-1)?.path).toContain("include_voided=true");
   });

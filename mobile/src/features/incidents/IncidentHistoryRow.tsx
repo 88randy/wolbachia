@@ -1,7 +1,7 @@
 import { CircleCheck, Clock } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import type { MessageKey } from "@wolbachia/i18n";
+import { statusLabelKey } from "@wolbachia/i18n";
 import type { Schemas } from "@wolbachia/api-client";
 import { useT } from "../../i18n/I18nProvider.tsx";
 import { useTheme } from "../../theme/ThemeProvider.tsx";
@@ -9,11 +9,6 @@ import { AppText } from "../../ui/AppText.tsx";
 import { kitShadow } from "../../ui/kit-styles.ts";
 import { IncidentThread } from "./IncidentThread.tsx";
 
-const STATE_KEYS: Readonly<Record<string, MessageKey>> = {
-  open: "incidents.state.open",
-  closed: "incidents.state.closed",
-  voided: "incidents.state.voided",
-};
 export function IncidentHistoryRow({
   incident,
 }: {
@@ -42,7 +37,7 @@ export function IncidentHistoryRow({
             {incident.type_snapshot?.label ?? t("mobile.incidents.report")}
           </AppText>
           <AppText variant="caption" style={{ color }}>
-            {t(STATE_KEYS[incident.state] ?? "incidents.workspace.unavailable")}
+            {t(statusLabelKey("incident", incident.state))}
           </AppText>
         </View>
       </Pressable>

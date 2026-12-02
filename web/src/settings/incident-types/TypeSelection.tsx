@@ -3,20 +3,24 @@ import { ErrorState } from "../../ui/ErrorState";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { TypeEditor } from "./TypeEditor";
 import { NewTypeEditor } from "./NewTypeEditor";
-import { TypeSelectionLoading } from "./TypeSelectionLoading";
+import { CardSkeleton } from "../../ui/CardSkeleton";
 import { useTypeSelection } from "./use-type-selection";
 import type { useW06 } from "./use-w-06";
 import { isTypeAccessDenied } from "./type-access";
 import { isCurrentTypeRead } from "./type-query-state";
+function ReadState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return error ? <ErrorState error={error} onRetry={onRetry} /> : <CardSkeleton />;
+}
+
 export function TypeSelection({ controller }: { controller: ReturnType<typeof useW06> }) {
   const { t } = useTranslation();
   const selected = useTypeSelection(controller);
   if (isTypeAccessDenied(controller.query.error))
-    return <TypeSelectionLoading error={controller.query.error} onRetry={selected.retryList} />;
+    return <ErrorState error={controller.query.error} onRetry={selected.retryList} />;
   if (controller.isCreating) return <NewTypeEditor controller={controller} />;
   if (!selected.code) return null;
   if (isTypeAccessDenied(selected.query.error) || (!selected.query.data && !selected.item))
-    return <TypeSelectionLoading error={selected.query.error} onRetry={selected.retry} />;
+    return <ReadState error={selected.query.error} onRetry={selected.retry} />;
   if (!selected.item) return <InlineNotice tone="warning">{t("errors.api.notFound")}</InlineNotice>;
   const attributes = {
     scope: controller.scope,

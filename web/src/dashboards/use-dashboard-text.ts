@@ -1,3 +1,4 @@
+import { statusLabelKey } from "@wolbachia/i18n";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../i18n/use-language";
@@ -97,7 +98,7 @@ function formatCell(
   if (typeof value !== "string" || value === "") return EMPTY;
   if (WEEK_COLUMNS.has(column)) return longAxis(context, value, "week");
   if (column === "period") return longAxis(context, value, granularity);
-  if (column === "state") return optionalText(context, `incidents.state.${value}`) ?? value;
+  if (column === "state") return context.translate(statusLabelKey("incident", value));
   return value;
 }
 

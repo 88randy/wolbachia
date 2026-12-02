@@ -1,11 +1,11 @@
 /* eslint-disable max-lines-per-function -- fast mode (demo 2026-11-20): declarative screen pieces. */
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 import type { DataTableColumn } from "../data-table/table-types";
 import { useCenterColumns } from "../data-table/center-column";
-import { StatusPill } from "../ui/StatusPill";
 import type { Person } from "./users-query";
 import type { PeopleLookups } from "./use-people-lookups";
 
@@ -49,9 +49,7 @@ export function useUserColumns(lookups: PeopleLookups): readonly DataTableColumn
         id: "status",
         headerKey: "users.column.status",
         cell: (person) => (
-          <StatusPill tone={person.is_active ? "success" : "neutral"}>
-            {t(person.is_active ? "users.status.active" : "users.status.inactive")}
-          </StatusPill>
+          <StatusBadge domain="user" state={person.is_active ? "active" : "inactive"} />
         ),
       },
     ];

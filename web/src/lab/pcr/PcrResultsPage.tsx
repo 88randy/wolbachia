@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { unwrap } from "@wolbachia/api-client";
@@ -14,12 +15,11 @@ import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { SelectMenu } from "../../ui/SelectMenu";
-import { StatusPill } from "../../ui/StatusPill";
 import { useToast } from "../../ui/toast-context";
 import { useLabScope } from "../use-lab-scope";
 import { SEROTYPES, pcrDetailOptions, pcrErrorKey } from "./pcr-api";
 import type { PcrDetail, PcrOutcome, PcrPreview, PcrResultRow, PcrTarget } from "./pcr-api";
-import { STATUS_TONE, outcomeKey, statusKey, targetKey } from "./pcr-status";
+import { outcomeKey, targetKey } from "./pcr-status";
 import { usePcrCommand, usePcrDownload } from "./use-pcr-command";
 
 type ResultBody = PcrResultRow;
@@ -55,9 +55,7 @@ function ResultsWorkspace({ batch }: { batch: PcrDetail }) {
     <DetailPage
       code={batch.code}
       title={t("pcr.results.title")}
-      status={
-        <StatusPill tone={STATUS_TONE[batch.status]}>{t(statusKey(batch.status))}</StatusPill>
-      }
+      status={<StatusBadge domain="pcrBatch" state={batch.status} />}
       subtitle={t("pcr.results.description")}
       notices={
         <>

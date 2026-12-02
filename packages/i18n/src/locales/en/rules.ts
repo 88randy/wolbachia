@@ -157,7 +157,6 @@ export const rules: Record<keyof typeof source, string> = {
   "rules.status.scheduled": "Scheduled",
   "rules.status.inForce": "In force",
   "rules.status.superseded": "Superseded",
-  "rules.status.voided": "Voided",
   "rules.param.maxGpsAccuracyM": "Maximum GPS accuracy",
   "rules.param.deliverySignatureMode": "Where the courier signs a delivery",
   "rules.param.dailyTaskTarget": "Daily task target",

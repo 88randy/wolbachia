@@ -15,7 +15,7 @@ import { ApiKeyCreateDialog } from "./ApiKeyCreateDialog";
 import { ApiKeyRevokeDialog } from "./ApiKeyRevokeDialog";
 import { ApiKeySecretDialog } from "./ApiKeySecretDialog";
 import type { CreatedKey } from "./ApiKeySecretDialog";
-import { ApiKeyStatus } from "./ApiKeyStatus";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 
 /** W66: one key per institution. The secret is shown once, in the dialog after creating it. */
 export function ApiKeysPage() {
@@ -63,7 +63,7 @@ export function ApiKeysPage() {
       headerKey: "apiKeys.col.status",
       cell: (row) => (
         <span className="flex flex-col items-start gap-1">
-          <ApiKeyStatus status={row.status} />
+          <StatusBadge domain="apiKey" state={row.status} />
           {row.revoke_reason && (
             <span className="text-xs text-ink-2">
               {t("apiKeys.revokedReason", { reason: row.revoke_reason })}

@@ -1,8 +1,8 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import { Disclosure } from "../../ui/Disclosure";
 import { Card } from "../../ui/Card";
-import { StatusPill } from "../../ui/StatusPill";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { ProtocolFacts } from "../ProtocolFacts";
 import { ConditionSlots } from "./ConditionSlots";
@@ -18,9 +18,7 @@ export function ConditionSummary({ status }: { status: Schemas["ConditionStatus"
         <p>
           {status.local_date} · {status.timezone}
         </p>
-        <StatusPill tone={status.status === "available" ? "success" : "warning"}>
-          {t(`inventory.status.${status.status}`)}
-        </StatusPill>
+        <StatusBadge domain="lot" state={status.status} />
         {!status.is_protocol_configured && (
           <InlineNotice tone="warning">{t("conditions.state.unconfigured")}</InlineNotice>
         )}

@@ -1,9 +1,11 @@
 import type { ReactTable, RowData } from "@tanstack/react-table";
+import { useTranslation } from "react-i18next";
+import { Button } from "../ui/Button";
 import { DataTableGrid } from "./DataTableGrid";
 import { TableRefreshNotice } from "./TableRefreshNotice";
-import { TableEmpty } from "./TableEmpty";
-import { TableError } from "./TableError";
-import { TableLoading } from "./TableLoading";
+import { EmptyState } from "../ui/EmptyState";
+import { ErrorState } from "../ui/ErrorState";
+import { TableSkeleton } from "../ui/TableSkeleton";
 import type {
   DataTableColumn,
   RowSelectionConfig,
@@ -40,23 +42,43 @@ function firstPageOf(controller: TableController): (() => void) | undefined {
   return undefined;
 }
 
+function TableFailure(props: { error: unknown; onRetry: () => void; controller: TableController }) {
+  const { t } = useTranslation();
+  const onFirstPage = firstPageOf(props.controller);
+  return (
+    <ErrorState error={props.error} onRetry={props.onRetry}>
+      {onFirstPage && (
+        <Button variant="secondary" onClick={onFirstPage}>
+          {t("table.pager.first")}
+        </Button>
+      )}
+    </ErrorState>
+  );
+}
+
+/** No rows yet versus no rows for these filters (with "Clear filters"). */
+export function TableEmptyState({ controller }: { controller: TableController }) {
+  const { t } = useTranslation();
+  if (!controller.hasActiveFilters)
+    return <EmptyState kind="noData" message={t("table.empty.title")} />;
+  return (
+    <EmptyState
+      kind="noResults"
+      message={t("table.empty.filteredTitle")}
+      actionLabel={t("table.filters.clear")}
+      onAction={controller.clearFilters}
+    />
+  );
+}
+
 /** Chooses what the table area shows: the failure, the first load, "no results" or the rows. */
 export function DataTableContent<TRow extends RowData>(props: DataTableContentProps<TRow>) {
   const { data, controller, ...grid } = props;
   if (data.error !== null && data.rows.length === 0) {
-    return (
-      <TableError error={data.error} onRetry={data.refetch} onFirstPage={firstPageOf(controller)} />
-    );
+    return <TableFailure error={data.error} onRetry={data.refetch} controller={controller} />;
   }
-  if (data.isLoading) return <TableLoading columns={grid.columns.length} />;
-  if (data.rows.length === 0) {
-    return (
-      <TableEmpty
-        hasActiveFilters={controller.hasActiveFilters}
-        onClearFilters={controller.clearFilters}
-      />
-    );
-  }
+  if (data.isLoading) return <TableSkeleton columns={grid.columns.length} />;
+  if (data.rows.length === 0) return <TableEmptyState controller={controller} />;
   return (
     <>
       <TableRefreshNotice error={data.error} onRetry={data.refetch} />

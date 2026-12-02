@@ -1,11 +1,10 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useCan } from "../../session/use-can";
-import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { useFormatCalendarDate } from "../../format/use-formatters";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { useLanguage } from "../../i18n/use-language";
-import { StatusPill } from "../../ui/StatusPill";
 import { formatInventoryQuantity } from "../format-inventory-quantity";
 import { LabName } from "../../lab/LabName";
 import { courierLabel, lotLabel } from "./allocation-labels";
@@ -18,11 +17,10 @@ interface Directories {
 type Column = DataTableColumn<WriteOff>;
 
 function RpbiPill({ isVerified }: { isVerified: boolean }) {
-  const { t } = useTranslation();
   return isVerified ? (
-    <StatusPill tone="success">{t("allocation.writeOff.rpbiVerified")}</StatusPill>
+    <StatusBadge domain="writeOffRpbi" state="verified" />
   ) : (
-    <StatusPill tone="neutral">{t("allocation.writeOff.rpbiNotRequired")}</StatusPill>
+    <StatusBadge domain="writeOffRpbi" state="not_required" />
   );
 }
 

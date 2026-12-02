@@ -33,7 +33,6 @@ export const discovery: Record<keyof typeof spanish, string> = {
   "discovery.search.emptyHint": "Check the code or try the first letters.",
   "discovery.search.showAll": "View all ({count})",
   "discovery.search.allTypes": "View all types",
-  "discovery.search.voided": "Voided",
   "discovery.search.history": "View history",
   "discovery.search.open": "Open",
   "discovery.search.prev": "Previous",

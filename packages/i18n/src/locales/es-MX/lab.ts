@@ -37,7 +37,6 @@ export const lab = {
   "lab.history.time": "Fecha de captura",
   "lab.history.attempt": "Intento",
   "lab.history.actions": "Acciones",
-  "lab.history.voided": "Anulado",
   "lab.history.recorded": "Registrado",
   "lab.history.retained":
     "El conteo original se conserva. Esta información todavía no está disponible.",
@@ -164,7 +163,6 @@ export const lab = {
   "lab.materials.delivered": "Entregada",
   "lab.materials.notDelivered": "Sin entregar",
   "lab.materials.blocked": "No se puede entregar hasta registrar el aviso a CENAPRECE.",
-  "lab.materials.voided": "Anulada",
   "lab.list.error": "No se pudo cargar la lista.",
   "lab.count.intro": "Escanea o escribe la bolsa, captura el número de huevos y presiona Enter.",
   "lab.count.enterKey": "⏎",

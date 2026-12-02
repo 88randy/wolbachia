@@ -1,6 +1,6 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { TFunction } from "i18next";
 import { Button } from "../../ui/Button";
-import { StatusPill } from "../../ui/StatusPill";
 import type { DataTableColumn } from "../../data-table/table-types";
 import type { IncidentType, UnconfiguredType } from "./incident-types-query";
 export function typeNameColumn(edit: (code: string) => void): DataTableColumn<IncidentType> {
@@ -20,23 +20,11 @@ export function typeNameColumn(edit: (code: string) => void): DataTableColumn<In
     ),
   };
 }
-export function typeSeverityColumn(t: TFunction): DataTableColumn<IncidentType> {
+export function typeSeverityColumn(): DataTableColumn<IncidentType> {
   return {
     id: "severity",
     headerKey: "incidentTypes.field.severity",
-    cell: (item) => (
-      <StatusPill
-        tone={
-          item.severity === "critical"
-            ? "critical"
-            : item.severity === "high"
-              ? "warning"
-              : "neutral"
-        }
-      >
-        {t(`incidents.severity.${item.severity}`)}
-      </StatusPill>
-    ),
+    cell: (item) => <StatusBadge domain="incidentSeverity" state={item.severity} />,
   };
 }
 export function typeSupervisorColumn(t: TFunction): DataTableColumn<IncidentType> {
@@ -54,20 +42,15 @@ export function typeSlaColumn(language: string): DataTableColumn<IncidentType> {
     cell: (item) => new Intl.NumberFormat(language).format(item.supervisor_sla_seconds),
   };
 }
-export function typeStateColumn(t: TFunction): DataTableColumn<IncidentType> {
+export function typeStateColumn(): DataTableColumn<IncidentType> {
   return {
     id: "is_active",
     headerKey: "incidentTypes.field.active",
     cell: (item) => (
-      <StatusPill tone={item.is_active ? "success" : "neutral"}>
-        {t(
-          item.is_other
-            ? "incidentTypes.status.protected"
-            : item.is_active
-              ? "incidentTypes.status.active"
-              : "incidentTypes.status.inactive",
-        )}
-      </StatusPill>
+      <StatusBadge
+        domain="incidentType"
+        state={item.is_other ? "protected" : item.is_active ? "active" : "inactive"}
+      />
     ),
   };
 }

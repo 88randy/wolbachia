@@ -44,7 +44,7 @@ export const DELIVERY_TABLE: TableQueryConfig = {
         { value: "planned", labelKey: "allocation.delivery.status.planned" },
         { value: "released", labelKey: "allocation.delivery.status.released" },
         { value: "received", labelKey: "allocation.delivery.status.received" },
-        { value: "cancelled", labelKey: "allocation.delivery.status.cancelled" },
+        { value: "cancelled", labelKey: "status.label.voided" },
       ],
     },
     createdFrom,

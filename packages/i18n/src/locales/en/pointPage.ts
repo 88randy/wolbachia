@@ -31,7 +31,6 @@ export const pointPage: Record<keyof typeof esPointPage, string> = {
   "pointPage.event.relocate": "Ovitrap {code} was relocated",
   "pointPage.event.remove": "Ovitrap {code} was removed",
   "pointPage.event.check": "Check of ovitrap {code}",
-  "pointPage.voided": "Voided",
   "pointPage.voidedReason": "Reason: {reason}",
   "pointPage.bags.title": "Bags collected here",
   "pointPage.bags.empty": "No bag has been collected at this point yet.",

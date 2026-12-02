@@ -14,7 +14,7 @@ const COHORT_OPTIONS = [
   { value: "disputed", labelKey: "analytics.w54.disputed" },
   { value: "unreceived", labelKey: "analytics.w54.unreceived" },
   { value: "missing_result", labelKey: "analytics.w54.missingResult" },
-  { value: "voided", labelKey: "analytics.w54.voided" },
+  { value: "voided", labelKey: "status.label.voided" },
   { value: "unapplied", labelKey: "analytics.w54.unapplied" },
 ] as const;
 

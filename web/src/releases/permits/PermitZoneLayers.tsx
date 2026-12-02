@@ -2,7 +2,7 @@ import { Layer, Source } from "react-map-gl/maplibre";
 import { web } from "@wolbachia/tokens";
 import { useMapTheme } from "../../quadrants/geography/use-map-theme";
 import type { PolygonBody } from "./permit-geometry";
-import { isBlocked, STATUS_TONE } from "./permit-status";
+import { isBlocked, permitTone } from "./permit-status";
 import type { PermitStatus } from "./permit-status";
 
 const { strokeWidth, dash: dashPattern, fillOpacity } = web.mapZone;
@@ -16,7 +16,7 @@ export function PermitZoneLayers({
   status: PermitStatus;
 }) {
   const colors = useMapTheme();
-  const color = colors.status[STATUS_TONE[status]].fg;
+  const color = colors.status[permitTone(status)].fg;
   const dash = isBlocked(status) ? { "line-dasharray": [...dashPattern] } : {};
   return (
     <Source

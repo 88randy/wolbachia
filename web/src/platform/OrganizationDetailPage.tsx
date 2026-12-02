@@ -13,7 +13,7 @@ import { CardSkeleton } from "../ui/CardSkeleton";
 import { StatusPill } from "../ui/StatusPill";
 import { LogoCard } from "./LogoCard";
 import { AddAdminDialog, AddCenterDialog, SuspendDialog } from "./OrganizationDialogs";
-import { OrganizationStatus } from "./OrganizationStatus";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { platformDetailOptions } from "./platform-queries";
 import { usePlatformAction, usePlatformScope } from "./use-platform";
 import { zoneLabel } from "./wizard/timezones";
@@ -70,7 +70,12 @@ export function OrganizationDetailPage({
     <DetailPage
       title={organization.name}
       code={organization.slug}
-      status={<OrganizationStatus isActive={organization.is_active} />}
+      status={
+        <StatusBadge
+          domain="organization"
+          state={organization.is_active ? "active" : "suspended"}
+        />
+      }
       subtitle={t("platform.detail.isolation")}
       back={{ label: t("platform.list.title"), link: { to: "/platform" } }}
       actions={<SuspendDialog organization={organization} />}

@@ -77,7 +77,6 @@ export const labReception = {
   "labReception.status.counted": "Contada",
   "labReception.status.awaitingIndependentQa": "Pendiente de revisión independiente",
   "labReception.status.rejected": "Rechazada",
-  "labReception.status.voided": "Anulada",
   "labReception.status.received": "Recibida",
   "labReception.status.configurationPending": "Configuración pendiente",
   "labReception.metadata.unavailable": "Detalle no disponible con tu acceso actual.",

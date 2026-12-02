@@ -12,7 +12,7 @@ const ACTION_KEYS = {
 const STATE_KEYS = {
   pending: "reviews.workspace.pending",
   accepted: "reviews.workspace.accepted",
-  voided: "reviews.workspace.voided",
+  voided: "status.label.voided",
 } as const satisfies Record<Schemas["ReviewDecisionStateEnum"], MessageKey>;
 export function reviewKindKey(kind: Schemas["ReviewKindEnum"]): MessageKey {
   return KIND_KEYS[kind];

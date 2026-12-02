@@ -1,11 +1,10 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "../data-table/table-types";
 import { useFormatDateTime } from "../format/use-format-date-time";
-import { StatusPill } from "../ui/StatusPill";
 
 type Risk = Schemas["Risk"];
-const TONE = { high: "critical", medium: "warning", low: "success" } as const;
 
 function provenanceColumns(formatTime: (iso: string) => string): readonly DataTableColumn<Risk>[] {
   return [
@@ -32,9 +31,7 @@ export function useRiskColumns(): readonly DataTableColumn<Risk>[] {
     {
       id: "category",
       headerKey: "scheduling.risk.category",
-      cell: (row) => (
-        <StatusPill tone={TONE[row.category]}>{t(`scheduling.risk.${row.category}`)}</StatusPill>
-      ),
+      cell: (row) => <StatusBadge domain="risk" state={row.category} />,
     },
     {
       id: "source",

@@ -103,7 +103,6 @@ export const fleet = {
   "fleet.status.available": "Disponible",
   "fleet.status.blockedShort": "Bloqueada",
   "fleet.status.blocked": "Fuera de servicio / Bloqueada",
-  "fleet.status.voided": "Anulada",
   "fleet.reason.severeCheck": "Revisión con falla grave",
   "fleet.reason.serviceOverdue": "Servicio vencido",
   "fleet.reason.outOfService": "Fuera de servicio",

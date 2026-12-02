@@ -76,7 +76,6 @@ export const labReception: Record<keyof typeof source, string> = {
   "labReception.status.counted": "Counted",
   "labReception.status.awaitingIndependentQa": "Awaiting independent review",
   "labReception.status.rejected": "Rejected",
-  "labReception.status.voided": "Voided",
   "labReception.status.received": "Received",
   "labReception.status.configurationPending": "Configuration pending",
   "labReception.metadata.unavailable": "Details are unavailable with your current access.",

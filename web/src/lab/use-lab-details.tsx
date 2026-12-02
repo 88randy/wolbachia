@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../format/use-format-date-time";
@@ -12,18 +13,13 @@ import { SampleOrigin } from "./trace/SampleOrigin";
 import { otherOriginKey } from "./trace/sample-origin";
 import type { LabDetail } from "./LabDetailSheet";
 import type { MaterialRow, PaddleRow, RecountRow, SampleRow, ShipmentRow } from "./lab-lists";
-import {
-  MaterialDelivery,
-  MaterialNotice,
-  RecountState,
-  ResultState,
-} from "./use-lab-list-columns";
+import { MaterialDelivery, MaterialNotice } from "./use-lab-list-columns";
 
 export function useRecountDetail(): (row: RecountRow) => LabDetail {
   const { t } = useTranslation();
   return (row) => ({
     title: t("lab.detail.recount", { code: row.bag_code }),
-    status: <RecountState state={row.state} />,
+    status: <StatusBadge domain="recount" state={row.state} />,
     content: (
       <LabFacts items={[{ label: t("lab.col.bag"), value: <BagCodeLink code={row.bag_code} /> }]} />
     ),
@@ -83,7 +79,7 @@ function AttemptList({ sample }: { sample: SampleRow }) {
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {sample.attempts.map((attempt) => (
           <li key={attempt.id} className="flex items-center justify-between gap-3 text-sm">
-            <ResultState status={attemptStatus(attempt)} />
+            <StatusBadge domain="sampleResult" state={attemptStatus(attempt)} />
             <time dateTime={attempt.created_at}>{format(attempt.created_at)}</time>
           </li>
         ))}
@@ -127,7 +123,7 @@ export function useSampleDetail(): (row: SampleRow) => LabDetail {
   const showCenter = useShowCenter();
   return (row) => ({
     title: t("lab.detail.sample", { code: row.code }),
-    status: <ResultState status={row.result_status} />,
+    status: <StatusBadge domain="sampleResult" state={row.result_status} />,
     content: (
       <>
         {row.voided && <SampleVoidDetails sample={row} />}

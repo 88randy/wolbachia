@@ -20,5 +20,5 @@ export const messages: Readonly<Record<Locale, Readonly<Record<MessageKey, strin
   en,
 };
 
-export { STATUS_REGISTRY, statusOf } from "./status.ts";
+export { STATUS_REGISTRY, statusLabelKey, statusOf, UNKNOWN_STATUS } from "./status.ts";
 export type { StatusDomain, StatusOf, StatusPresentation, StatusTone } from "./status.ts";
