@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { RecordPage } from "../components/kit/RecordPage";
 import { useCan } from "../session/use-can";
-import { useDocumentTitle } from "../shell/use-document-title";
-import page from "../styles/page.module.css";
+import { useBreadcrumbLabel } from "../shell/breadcrumb-labels";
 import { NewVersionForm } from "./NewVersionForm";
 import { ParameterSummary } from "./ParameterSummary";
-import { ParameterHeading } from "./ParameterHeading";
 import { VersionHistory } from "./VersionHistory";
 import { useParameterLabels } from "./parameter-labels";
 import {
@@ -14,7 +14,8 @@ import {
   RULE_VERSION_VOID,
 } from "./permissions";
 import type { RuleParameter } from "./rules-query";
-import styles from "./rules.module.css";
+
+/** W62 record: the new-version form and the versions in the main column, the value in the rail. */
 export function ParameterScreen({
   parameter,
   notice,
@@ -22,19 +23,21 @@ export function ParameterScreen({
   parameter: RuleParameter;
   notice: ReactNode;
 }) {
+  const { t } = useTranslation();
   const can = useCan();
   const canVoid = can(RULE_VERSION_VOID) && can(CATALOG_READ);
   const name = useParameterLabels().name(parameter.key);
-  useDocumentTitle(name);
+  useBreadcrumbLabel(`/settings/rule-parameters/${parameter.key}`, name);
   return (
-    <section className={page.page}>
-      <ParameterHeading name={name} parameterKey={parameter.key} />
-      <div className={styles.content}>
-        {notice}
-        <ParameterSummary parameter={parameter} />
-        {can(RULE_VERSION_CREATE) && <NewVersionForm parameter={parameter} />}
-        {can(RULE_VERSION_READ) && <VersionHistory parameter={parameter} canVoid={canVoid} />}
-      </div>
-    </section>
+    <RecordPage
+      kind={t("rules.detail.kind")}
+      code={name}
+      subtitle={<span className="font-mono">{parameter.key}</span>}
+      notices={notice}
+      rail={<ParameterSummary parameter={parameter} />}
+    >
+      {can(RULE_VERSION_CREATE) && <NewVersionForm parameter={parameter} />}
+      {can(RULE_VERSION_READ) && <VersionHistory parameter={parameter} canVoid={canVoid} />}
+    </RecordPage>
   );
 }

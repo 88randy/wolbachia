@@ -65,4 +65,8 @@ export const apiKeys: Record<keyof typeof esApiKeys, string> = {
   "apiKeys.failed": "The action could not be completed. Try again.",
   "apiKeys.alreadyLive":
     "That institution already has an active key. Revoke it before creating another.",
+  "apiKeys.form.who": "Institution and zone",
+  "apiKeys.form.access": "Data and validity",
+  "apiKeys.form.incomplete":
+    "Fill in institution, center, validity, limit and at least one dataset.",
 };

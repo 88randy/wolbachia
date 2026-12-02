@@ -167,4 +167,5 @@ export const rules = {
   "rules.option.signatureEither": "Almacén o teléfono",
   "rules.option.signatureWarehouse": "Pantalla de almacén",
   "rules.option.signaturePhone": "Teléfono del repartidor",
+  "rules.detail.kind": "Parámetro de regla",
 } as const satisfies AreaCatalog<"rules">;

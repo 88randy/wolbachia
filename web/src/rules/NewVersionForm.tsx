@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
+import { FieldGrid } from "../components/kit/FieldGrid";
+import { FormFooter } from "../components/kit/FormFooter";
+import { FormLayout } from "../components/kit/FormLayout";
+import { FormSection } from "../components/kit/FormSection";
 import { SubmitButton } from "../forms/SubmitButton";
-import formStyles from "../forms/form.module.css";
-import { Card } from "../ui/Card";
 import { optionKindOf, useParameterLabels } from "./parameter-labels";
 import type { RuleParameter } from "./rules-query";
-import styles from "./rules.module.css";
 import { useIssueText } from "./use-issue-text";
 import { useNewVersionForm } from "./use-new-version-form";
 import { VersionComparison } from "./VersionComparison";
@@ -14,34 +15,52 @@ import { VersionOptionField } from "./VersionOptionField";
 import { VersionValueField } from "./VersionValueField";
 import { NewVersionIntro } from "./NewVersionIntro";
 import { NewVersionFeedback } from "./NewVersionFeedback";
-/** Adding a version retains the existing validation, draft and server-confirmed write path. */
-export function NewVersionForm({ parameter }: { parameter: RuleParameter }) {
+
+type FormState = ReturnType<typeof useNewVersionForm>;
+
+function NewVersionFields({ parameter, state }: { parameter: RuleParameter; state: FormState }) {
   const { t } = useTranslation();
   const labels = useParameterLabels();
-  const state = useNewVersionForm(parameter);
-  const { form } = state;
-  const fields = { form, errorText: useIssueText(parameter, state.serverBounds) };
+  const fields = { form: state.form, errorText: useIssueText(parameter, state.serverBounds) };
   return (
-    <Card title={t("rules.form.title")} titleId="rule-version-title">
-      <NewVersionIntro parameter={parameter} />
-      <form className={formStyles.form} onSubmit={state.submit} noValidate>
-        <div className={styles.formGrid}>
+    <FormSection title={t("rules.form.title")}>
+      <div className="flex flex-col gap-5">
+        <FieldGrid>
           {optionKindOf(parameter.key) === undefined ? (
             <VersionValueField {...fields} unit={labels.unit(parameter.unit)} />
           ) : (
             <VersionOptionField {...fields} parameterKey={parameter.key} />
           )}
           <VersionDateField {...fields} />
-        </div>
+        </FieldGrid>
         <VersionReasonField {...fields} />
-        <VersionComparison parameter={parameter} control={form.control} />
-        <NewVersionFeedback state={state} />
-        <SubmitButton
-          label={t("rules.form.submit")}
-          busyLabel={t("rules.form.busy")}
-          isBusy={state.isBusy}
-        />
-      </form>
-    </Card>
+        <VersionComparison parameter={parameter} control={state.form.control} />
+      </div>
+    </FormSection>
+  );
+}
+
+/** Adding a version keeps the existing validation, draft and server-confirmed write path. */
+export function NewVersionForm({ parameter }: { parameter: RuleParameter }) {
+  const { t } = useTranslation();
+  const state = useNewVersionForm(parameter);
+  const hasFeedback = state.refusal !== undefined || state.isSaved;
+  return (
+    <FormLayout
+      label={t("rules.form.title")}
+      onSubmit={state.submit}
+      notices={hasFeedback ? <NewVersionFeedback state={state} /> : undefined}
+      footer={
+        <FormFooter status={<NewVersionIntro parameter={parameter} />}>
+          <SubmitButton
+            label={t("rules.form.submit")}
+            busyLabel={t("rules.form.busy")}
+            isBusy={state.isBusy}
+          />
+        </FormFooter>
+      }
+    >
+      <NewVersionFields parameter={parameter} state={state} />
+    </FormLayout>
   );
 }

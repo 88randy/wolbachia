@@ -166,4 +166,5 @@ export const rules: Record<keyof typeof source, string> = {
   "rules.option.signatureEither": "Warehouse or phone",
   "rules.option.signatureWarehouse": "Warehouse screen",
   "rules.option.signaturePhone": "Courier's phone",
+  "rules.detail.kind": "Rule parameter",
 };

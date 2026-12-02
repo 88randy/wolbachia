@@ -120,4 +120,6 @@ export const centersAdmin: Record<keyof typeof source, string> = {
   "centersAdmin.reason.voided": "The motorcycle was voided.",
   "centersAdmin.reason.busy": "It is in use right now. Retry.",
   "centersAdmin.reason.other": "Failed. Try again.",
+  "centersAdmin.detail.kind": "Center",
+  "centersAdmin.close.blockedHint": "First resolve every pending row of the list.",
 };

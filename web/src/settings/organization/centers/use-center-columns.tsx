@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,19 @@ const FIXED: DataTableColumn<CenterRow>[] = [
     headerKey: "centersAdmin.col.name",
     cell: (row) => <span className="font-semibold">{row.name}</span>,
   },
-  { id: "code", headerKey: "centersAdmin.col.code", cell: (row) => row.code },
+  {
+    id: "code",
+    headerKey: "centersAdmin.col.code",
+    cell: (row) => (
+      <Link
+        to="/settings/organization/centers/$code"
+        params={{ code: row.code }}
+        className="font-mono font-semibold text-action hover:underline"
+      >
+        {row.code}
+      </Link>
+    ),
+  },
   {
     id: "status",
     headerKey: "centersAdmin.col.status",

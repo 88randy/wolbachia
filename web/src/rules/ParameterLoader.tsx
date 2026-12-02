@@ -4,7 +4,7 @@ import { useApiClient } from "../api/ApiClientProvider";
 import { useSessionIdentity } from "../session/use-session-identity";
 import { NotFoundState } from "../states/NotFoundState";
 import { CardSkeleton } from "../ui/CardSkeleton";
-import page from "../styles/page.module.css";
+import { PageShell } from "../components/kit/PageShell";
 import { parameterQueryOptions } from "./rules-query";
 import { ParameterScreen } from "./ParameterScreen";
 import { ParameterRefreshState } from "./ParameterRefreshState";
@@ -28,8 +28,8 @@ export function ParameterLoader({ parameterKey }: { parameterKey: string }) {
   if (error instanceof ApiError && error.status === HTTP_NOT_FOUND) return <NotFoundState />;
   if (error !== null) return <ParameterLoadFailed error={error} onRetry={retry} />;
   return (
-    <section className={page.page}>
+    <PageShell>
       <CardSkeleton />
-    </section>
+    </PageShell>
   );
 }

@@ -225,4 +225,9 @@ export const regulatory: Record<keyof typeof esRegulatory, string> = {
   "regulatory.retention.note":
     "Only the retention jobs that already exist appear here. There is not yet a period for each kind of personal data nor a receipt for each run; once they exist, they will show in this table.",
   "regulatory.retention.error": "Data retention could not be loaded.",
+  "regulatory.transfers.form.recipient": "Recipient and zone",
+  "regulatory.transfers.form.terms": "Validity and reference",
+  "regulatory.transfers.form.incomplete": "Fill in institution, center, validity and reference.",
+  "regulatory.arco.form.request": "Request",
+  "regulatory.arco.form.incomplete": "Choose the type and write the requester reference.",
 };

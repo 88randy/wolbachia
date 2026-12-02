@@ -120,4 +120,6 @@ export const centersAdmin = {
   "centersAdmin.reason.voided": "La moto se dio de baja.",
   "centersAdmin.reason.busy": "Está en uso en este momento. Reintenta.",
   "centersAdmin.reason.other": "Falló. Intenta de nuevo.",
+  "centersAdmin.detail.kind": "Centro",
+  "centersAdmin.close.blockedHint": "Resuelve primero cada pendiente de la lista.",
 } as const satisfies AreaCatalog<"centersAdmin">;
