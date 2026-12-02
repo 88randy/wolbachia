@@ -234,5 +234,7 @@ export const regulatory = {
   "regulatory.transfers.form.incomplete": "Completa institución, centro, vigencia y referencia.",
   "regulatory.arco.form.request": "Solicitud",
   "regulatory.arco.form.incomplete": "Elige el tipo y escribe la referencia del solicitante.",
-  "regulatory.portal.aggregatesOnly": "El portal solo muestra cifras agregadas, nunca datos de personas.",
+  "regulatory.portal.aggregatesOnly":
+    "El portal solo muestra cifras agregadas, nunca datos de personas.",
+  "regulatory.exports.allReceipts": "Ver todas",
 } as const satisfies AreaCatalog<"regulatory">;

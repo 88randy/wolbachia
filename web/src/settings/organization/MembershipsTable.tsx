@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { DataTable } from "../../data-table/DataTable";
 import { FilterBar } from "../../data-table/FilterBar";
+import { SavedStatus } from "./SavedStatus";
 import { ScopeDialog } from "./ScopeDialog";
 import { useMembershipsTable } from "./use-memberships-table";
 export function MembershipsTable() {
@@ -8,8 +9,7 @@ export function MembershipsTable() {
   const table = useMembershipsTable();
   return (
     <>
-      <p role="status">{table.isSaved ? t("orgAdmin.action.saved") : ""}</p>
-      <FilterBar controller={table.controller} />
+      <FilterBar controller={table.controller} actions={<SavedStatus isSaved={table.isSaved} />} />
       <DataTable
         density="compact"
         caption={t("orgAdmin.members.title")}

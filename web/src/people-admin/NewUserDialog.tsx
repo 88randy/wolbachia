@@ -10,17 +10,14 @@ import { useNewUser } from "./use-new-user";
 
 type Flow = ReturnType<typeof useNewUser>;
 
-function ResultActions({ flow, onClose }: { flow: Flow; onClose: () => void }) {
+/** A partial creation offers a retry; closing is the panel's own close button. */
+function ResultActions({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
+  if (flow.isAssigned) return null;
   return (
-    <div className="flex justify-end gap-2">
-      {!flow.isAssigned && (
-        <Button loading={flow.writer.isBusy} onClick={() => void flow.retry()}>
-          {t("users.new.retry")}
-        </Button>
-      )}
-      <Button variant="secondary" disabled={flow.writer.isBusy} onClick={onClose}>
-        {t("users.new.close")}
+    <div className="flex justify-end">
+      <Button loading={flow.writer.isBusy} onClick={() => void flow.retry()}>
+        {t("users.new.retry")}
       </Button>
     </div>
   );
@@ -44,7 +41,7 @@ function ResultNotice({ flow }: { flow: Flow }) {
 }
 
 /** After creating: assigned (offer a temporary password) or partial (retry the assignment). */
-function NewUserResult({ flow, onClose }: { flow: Flow; onClose: () => void }) {
+function NewUserResult({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
   const { writer, created, isAssigned } = flow;
   return (
@@ -54,7 +51,7 @@ function NewUserResult({ flow, onClose }: { flow: Flow; onClose: () => void }) {
       {!isAssigned && writer.error && (
         <InlineNotice tone="critical">{t(writer.error)}</InlineNotice>
       )}
-      <ResultActions flow={flow} onClose={onClose} />
+      <ResultActions flow={flow} />
     </div>
   );
 }
@@ -79,7 +76,7 @@ function NewUserFooter({ flow, onClose }: { flow: Flow; onClose: () => void }) {
 export function NewUserDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const flow = useNewUser();
-  if (flow.created) return <NewUserResult flow={flow} onClose={onClose} />;
+  if (flow.created) return <NewUserResult flow={flow} />;
   const { form, writer } = flow;
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

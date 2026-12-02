@@ -433,11 +433,6 @@
       "count": 4
     }
   },
-  "web/src/community/ActivitiesTable.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/community/ActivityFields.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -551,26 +546,6 @@
   "web/src/data-table/filter-dates.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "web/src/discovery/HistoryEntryItem.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "web/src/discovery/RecordHistoryPage.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/discovery/SearchHitRow.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/discovery/SearchPage.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "web/src/fleet/fleet-history-columns.tsx": {
@@ -960,20 +935,7 @@
       "count": 1
     }
   },
-  "web/src/platform/wizard/WizardSteps.tsx": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "web/src/portal/PortalCutoff.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/portal/PortalLayout.tsx": {
     "no-restricted-syntax": {
       "count": 1
     }
@@ -1039,26 +1001,6 @@
     }
   },
   "web/src/quadrants/geography/QuadrantCreateFields.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/regulatory/exports/ExportChoice.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "web/src/regulatory/exports/ExportsPage.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "web/src/regulatory/portal-settings/PortalSettingsForm.tsx": {
-    "no-restricted-syntax": {
-      "count": 4
-    }
-  },
-  "web/src/regulatory/transfers/TransferCreateDialog.tsx": {
     "no-restricted-syntax": {
       "count": 1
     }
@@ -1300,11 +1242,6 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/settings/api-keys/ApiKeyCreateDialog.tsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },

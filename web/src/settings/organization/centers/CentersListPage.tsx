@@ -34,7 +34,6 @@ function EditDialog({
   return (
     <CenterFormDialog
       key={center?.id ?? "none"}
-      trigger={<span hidden />}
       center={center}
       open={center !== undefined}
       onOpenChange={(open) => {

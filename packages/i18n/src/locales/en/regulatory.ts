@@ -230,5 +230,7 @@ export const regulatory: Record<keyof typeof esRegulatory, string> = {
   "regulatory.transfers.form.incomplete": "Fill in institution, center, validity and reference.",
   "regulatory.arco.form.request": "Request",
   "regulatory.arco.form.incomplete": "Choose the type and write the requester reference.",
-  "regulatory.portal.aggregatesOnly": "The portal only shows aggregate figures, never personal data.",
+  "regulatory.portal.aggregatesOnly":
+    "The portal only shows aggregate figures, never personal data.",
+  "regulatory.exports.allReceipts": "View all",
 };
