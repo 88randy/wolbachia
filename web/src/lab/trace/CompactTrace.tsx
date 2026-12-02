@@ -1,4 +1,5 @@
 /* eslint-disable max-lines-per-function -- fast mode (demo 2026-11-20): one declarative card. */
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useState } from "react";
 import { MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -20,11 +21,12 @@ function Chips({ trace }: { trace: BagTrace }) {
         </StatusPill>
       )}
       {reading.paddle_present && reading.has_eggs !== null && (
-        <StatusPill tone={reading.has_eggs ? "success" : "neutral"}>
-          {t("labTrace.fact.hasEggs")}: {t(reading.has_eggs ? "lab.yes" : "lab.no")}
-        </StatusPill>
+        <span className="flex items-center gap-1.5 text-label text-ink-2">
+          {t("labTrace.fact.hasEggs")}
+          <StatusBadge domain="eggPaddle" state={reading.has_eggs ? "yes" : "no"} />
+        </span>
       )}
-      {reading.is_lagged && <StatusPill tone="warning">{t("labTrace.fact.lagged")}</StatusPill>}
+      {reading.is_lagged && <StatusBadge domain="readingTiming" state="lagged" />}
     </div>
   );
 }

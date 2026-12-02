@@ -19,7 +19,6 @@ export const community: Record<keyof typeof source, string> = {
   "community.column.incident": "Linked complaint",
   "community.column.status": "Status",
   "community.status.active": "Active",
-  "community.status.voided": "Voided",
   "community.void.action": "Void",
   "community.void.noPermission": "Voiding needs the void permission; ask an administrator.",
   "community.author.unknown": "A team member",

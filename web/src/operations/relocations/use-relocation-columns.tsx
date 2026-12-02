@@ -1,7 +1,7 @@
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { useTranslation } from "react-i18next";
 import { nameOrDash } from "../../lookups/use-reference-names";
-import { RelocationStatus } from "./RelocationStatus";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { PEEK_PARAM } from "../../data-table/table-state";
 import type { Relocation } from "./relocations-query";
@@ -34,7 +34,7 @@ export function useRelocationColumns(): DataTableColumn<Relocation>[] {
     {
       id: "status",
       headerKey: "relocations.workspace.status",
-      cell: (row) => <RelocationStatus status={row.status} />,
+      cell: (row) => <StatusBadge domain="relocation" state={row.status} />,
     },
   ];
 }

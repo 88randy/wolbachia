@@ -16,7 +16,7 @@ import { transferListOptions, TRANSFER_PAGE_SIZE } from "./transfer-query";
 import type { Transfer, TransferScope } from "./transfer-query";
 import { useTransferCounts } from "../use-status-counts";
 import { transferLocation } from "./transfer-identities";
-import { TransferStatus } from "./TransferStatus";
+import { TransferStates } from "./TransferStates";
 function useColumns(): DataTableColumn<Transfer>[] {
   const format = useFormatDateTime();
   const { t } = useTranslation();
@@ -36,7 +36,7 @@ function useColumns(): DataTableColumn<Transfer>[] {
     {
       id: "state",
       headerKey: "inventory.field.status",
-      cell: (row) => <TransferStatus state={row.state} lifecycle={row.lifecycle} />,
+      cell: (row) => <TransferStates state={row.state} lifecycle={row.lifecycle} />,
     },
     {
       id: "created_at",

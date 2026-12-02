@@ -220,7 +220,6 @@ export const allocation = {
   "allocation.delivery.status.planned": "Por entregar",
   "allocation.delivery.status.released": "Entregada",
   "allocation.delivery.status.received": "Recibida",
-  "allocation.delivery.status.cancelled": "Anulada",
   "allocation.delivery.timeline.planned": "Entrega preparada",
   "allocation.delivery.timeline.revision": "Versión {number}",
   "allocation.delivery.timeline.released": "Entregada",

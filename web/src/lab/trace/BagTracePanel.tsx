@@ -1,7 +1,7 @@
 import { ApiError } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "../../ui/ErrorState";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/ui/Skeleton";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { CompactTrace } from "./CompactTrace";
 import { FullTrace } from "./FullTrace";

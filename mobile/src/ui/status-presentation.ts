@@ -1,48 +1,79 @@
-import type { MessageKey } from "@wolbachia/i18n";
+import { STATUS_REGISTRY, statusOf, UNKNOWN_STATUS } from "@wolbachia/i18n";
+import type { MessageKey, StatusDomain, StatusTone } from "@wolbachia/i18n";
 import {
   Ban,
   BadgeCheck,
   CalendarCheck,
   CalendarClock,
   CircleAlert,
+  CircleCheck,
   CircleHelp,
+  CircleMinus,
   CircleX,
   CloudCheck,
   CloudUpload,
   Eye,
+  Info,
   Search,
   Smartphone,
   TriangleAlert,
 } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 import type { CalendarStatus } from "../features/calendar/domain.ts";
-import type { BadgeTone } from "./Badge.tsx";
 
 export interface StatusPresentation {
-  readonly tone: BadgeTone;
+  readonly tone: StatusTone;
   readonly icon: LucideIcon;
   readonly label: MessageKey;
 }
 
-/**
- * D4 (#373): the ONE status table of P28, P29 and P33. Status is always icon + words; no two
- * statuses share both tone and icon. D2: accepted server decisions (`reviewed`) say "Aceptado".
- */
-export const STATUS_PRESENTATION: Readonly<Record<CalendarStatus, StatusPresentation>> = {
-  pending: { tone: "neutral", icon: Smartphone, label: "mobile.status.pending" },
-  sending: { tone: "info", icon: CloudUpload, label: "mobile.status.sending" },
-  error: { tone: "critical", icon: CircleAlert, label: "mobile.status.error" },
-  sent: { tone: "success", icon: CloudCheck, label: "mobile.history.received" },
-  in_review: { tone: "warning", icon: Search, label: "sync.inbox.inReviewTitle" },
-  rejected: { tone: "critical", icon: CircleX, label: "sync.inbox.rejectedTitle" },
-  reviewed: { tone: "success", icon: BadgeCheck, label: "mobile.calendar.statusAccepted" },
-  voided: { tone: "neutral", icon: Ban, label: "mobile.history.voided" },
-  observed: { tone: "warning", icon: Eye, label: "mobile.history.observed" },
-  scheduled: { tone: "info", icon: CalendarClock, label: "mobile.calendar.statusScheduled" },
-  done: { tone: "success", icon: CalendarCheck, label: "mobile.calendar.statusDone" },
-  missed: { tone: "warning", icon: TriangleAlert, label: "mobile.calendar.statusMissed" },
-  unconfirmed: { tone: "neutral", icon: CircleHelp, label: "mobile.calendar.statusUnconfirmed" },
+/** The web's tone icon set (`ToneIcon`): one icon per tone for every registry domain. */
+const TONE_ICON: Readonly<Record<StatusTone, LucideIcon>> = {
+  success: CircleCheck,
+  warning: TriangleAlert,
+  critical: CircleAlert,
+  info: Info,
+  neutral: CircleMinus,
 };
+
+/** Tone and label of any registry state (#448), with the tone's icon; unknown reads neutral. */
+export function statusPresentation(domain: StatusDomain, state: string): StatusPresentation {
+  const status = statusOf(domain, state) ?? UNKNOWN_STATUS;
+  return { tone: status.tone, icon: TONE_ICON[status.tone], label: status.labelKey };
+}
+
+/**
+ * D4 (#373): P28, P29 and P33 show courier records with one icon per state, so no two
+ * statuses share both tone and icon. Tone and label come from the registry (`courierRecord`).
+ */
+const COURIER_ICON: Readonly<Record<CalendarStatus, LucideIcon>> = {
+  pending: Smartphone,
+  sending: CloudUpload,
+  error: CircleAlert,
+  sent: CloudCheck,
+  in_review: Search,
+  rejected: CircleX,
+  reviewed: BadgeCheck,
+  voided: Ban,
+  observed: Eye,
+  scheduled: CalendarClock,
+  done: CalendarCheck,
+  missed: TriangleAlert,
+  unconfirmed: CircleHelp,
+};
+
+function courierStatus(status: CalendarStatus): StatusPresentation {
+  const { tone, labelKey } = STATUS_REGISTRY.courierRecord[status];
+  return { tone, icon: COURIER_ICON[status], label: labelKey };
+}
+
+export const STATUS_PRESENTATION: Readonly<Record<CalendarStatus, StatusPresentation>> =
+  Object.fromEntries(
+    (Object.keys(COURIER_ICON) as CalendarStatus[]).map((status) => [
+      status,
+      courierStatus(status),
+    ]),
+  ) as Record<CalendarStatus, StatusPresentation>;
 
 /** Rows that need the courier's attention link to the inbox (P28), where the actions live. */
 export const INBOX_STATUSES: readonly CalendarStatus[] = ["rejected", "error", "in_review"];

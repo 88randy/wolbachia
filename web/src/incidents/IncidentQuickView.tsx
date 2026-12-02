@@ -11,7 +11,7 @@ import { InlineNotice } from "../ui/InlineNotice";
 import { Skeleton } from "../ui/Skeleton";
 import { incidentOriginKey } from "./incident-labels";
 import { IncidentDeadline } from "./IncidentDeadline";
-import { IncidentStatus } from "./IncidentStatus";
+import { incidentState } from "./incident-state";
 import type { Incident } from "./incidents-query";
 
 type Translate = (key: MessageKey) => string;
@@ -106,7 +106,7 @@ function IncidentPeek({
 }) {
   return (
     <QuickViewPanel
-      status={incident && <IncidentStatus incident={incident} />}
+      status={incident && <StatusBadge domain="incident" state={incidentState(incident)} />}
       actions={<OpenRecord code={code} />}
     >
       <PeekBody incident={incident} isLoading={isLoading} />

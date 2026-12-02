@@ -16,7 +16,7 @@ import { buttonVariants } from "../../ui/button-variants";
 import { useLocationNames } from "../use-location-names";
 import { useInventoryContext } from "../use-inventory-context";
 import { CancelDeliveryDialog } from "./CancelDeliveryDialog";
-import { DeliveryStatusPill } from "./DeliveryStatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { DELIVERY_TABLE } from "./allocation-table";
 import {
   ALLOCATION_PAGE_SIZE,
@@ -72,7 +72,7 @@ function useColumns(): DataTableColumn<Row>[] {
     {
       id: "status",
       headerKey: "allocation.delivery.col.status",
-      cell: (row) => <DeliveryStatusPill status={statusOf(row) ?? "planned"} />,
+      cell: (row) => <StatusBadge domain="delivery" state={statusOf(row) ?? "planned"} />,
     },
     { id: "hint", headerKey: "allocation.delivery.col.next", cell: (row) => t(nextKey(row)) },
   ];

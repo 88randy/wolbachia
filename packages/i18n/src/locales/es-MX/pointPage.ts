@@ -32,7 +32,6 @@ export const pointPage = {
   "pointPage.event.relocate": "Se reubicó la ovitrampa {code}",
   "pointPage.event.remove": "Se retiró la ovitrampa {code}",
   "pointPage.event.check": "Revisión de la ovitrampa {code}",
-  "pointPage.voided": "Anulada",
   "pointPage.voidedReason": "Motivo: {reason}",
   "pointPage.bags.title": "Bolsas recogidas aquí",
   "pointPage.bags.empty": "Todavía no se ha recogido ninguna bolsa en este punto.",

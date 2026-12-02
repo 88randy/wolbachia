@@ -36,7 +36,6 @@ export const discovery = {
   "discovery.search.emptyHint": "Revisa el código o prueba con las primeras letras.",
   "discovery.search.showAll": "Ver todos ({count})",
   "discovery.search.allTypes": "Ver todos los tipos",
-  "discovery.search.voided": "Anulado",
   "discovery.search.history": "Ver historial",
   "discovery.search.open": "Abrir",
   "discovery.search.prev": "Anterior",

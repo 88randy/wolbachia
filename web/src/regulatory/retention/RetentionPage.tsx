@@ -1,4 +1,5 @@
 /* eslint-disable max-lines-per-function -- presentational JSX of a screen; splitting it into one-use fragments would hurt readability. */
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useQuery } from "@tanstack/react-query";
 import { unwrap } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
@@ -19,7 +20,6 @@ import { CardSkeleton } from "../../ui/CardSkeleton";
 import { EmptyValue } from "../../ui/EmptyValue";
 import { ErrorState } from "../../ui/ErrorState";
 import { InlineNotice } from "../../ui/InlineNotice";
-import { StatusPill } from "../../ui/StatusPill";
 import { useRegScope } from "../use-reg-list";
 
 /** W61: the retention jobs that exist today. Read-only: there is no policy editor yet. */
@@ -84,9 +84,7 @@ export function RetentionPage() {
                       {t("regulatory.retention.period", { count: row.period_days })}
                     </TableCell>
                     <TableCell>
-                      <StatusPill tone={row.action === "delete" ? "critical" : "info"}>
-                        {t(`regulatory.retention.action.${row.action}`)}
-                      </StatusPill>
+                      <StatusBadge domain="retentionAction" state={row.action} />
                     </TableCell>
                     <TableCell>
                       {row.last_run_at ? (

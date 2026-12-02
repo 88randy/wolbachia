@@ -4,7 +4,7 @@ import { useCenterColumns } from "../../data-table/center-column";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { PermitBlockers } from "../permits/PermitBlockers";
-import { DeviceStatusPill } from "./DeviceStatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { ReleaseDevice } from "./devices-query";
 
 /** Columns of W47: device, quadrant, source lot, status, its conditions and the date it was added. */
@@ -22,7 +22,7 @@ export function useDeviceColumns(): readonly DataTableColumn<ReleaseDevice>[] {
       {
         id: "status",
         headerKey: "releases.devices.column.status",
-        cell: (row) => <DeviceStatusPill status={row.status} />,
+        cell: (row) => <StatusBadge domain="releaseDevice" state={row.status} />,
       },
       {
         id: "conditions",

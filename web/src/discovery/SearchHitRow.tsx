@@ -1,7 +1,7 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { Link } from "@tanstack/react-router";
 import { History } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { StatusPill } from "../ui/StatusPill";
 import type { SearchGroup } from "./discovery-query";
 import { historyScreen, openRecord } from "./record-links";
 
@@ -22,7 +22,7 @@ export function SearchHitRow({ hit }: { hit: Hit }) {
       >
         {hit.code}
       </Link>
-      {hit.is_voided && <StatusPill tone="neutral">{t("discovery.search.voided")}</StatusPill>}
+      {hit.is_voided && <StatusBadge domain="record" state="voided" />}
       <Link
         {...historyScreen(hit.type, hit.code)}
         className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:bg-surface-muted hover:text-action"

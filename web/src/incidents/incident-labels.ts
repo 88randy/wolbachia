@@ -11,6 +11,7 @@ export function incidentOriginKey(origin: Schemas["OriginEnum"]) {
   return ORIGINS[origin];
 }
 export function incidentEventKey(action: Schemas["IncidentEventActionEnum"]) {
+  if (action === "void") return "status.label.voided";
   return action === "change_severity"
     ? "incidents.event.changeSeverity"
     : (`incidents.event.${action}` as const);

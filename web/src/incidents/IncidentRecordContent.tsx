@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { DetailPage } from "../components/templates/DetailPage";
 import { buttonVariants } from "../ui/button-variants";
 import { Refreshing } from "../ui/Refreshing";
-import { IncidentReadError } from "./IncidentReadError";
+import { ErrorState } from "../ui/ErrorState";
 import { IncidentWorkspace } from "./IncidentWorkspace";
 import type { Incident } from "./incidents-query";
 import type { useIncidentRecord } from "./use-incident-record";
@@ -34,9 +34,7 @@ export function IncidentRecordContent({ code, incident, record }: ContentProps) 
       notices={
         <>
           {record.query.isFetching && <Refreshing />}
-          {record.query.isError && (
-            <IncidentReadError error={record.query.error} onRetry={record.retry} />
-          )}
+          {record.query.isError && <ErrorState error={record.query.error} onRetry={record.retry} />}
         </>
       }
     >

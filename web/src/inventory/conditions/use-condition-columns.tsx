@@ -1,9 +1,9 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Schemas } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../../format/use-format-date-time";
-import { StatusPill } from "../../ui/StatusPill";
 type Column = DataTableColumn<Schemas["Condition"]>;
 type Translate = (key: MessageKey) => string;
 const METRICS = [
@@ -72,15 +72,11 @@ function policyColumns(t: Translate): Column[] {
     },
   ];
 }
-function evaluationColumn(t: Translate): Column {
+function evaluationColumn(): Column {
   return {
     id: "evaluation",
     headerKey: "conditions.field.evaluation",
-    cell: (row) => (
-      <StatusPill tone={row.evaluation === "normal" ? "success" : "warning"}>
-        {t(`conditions.evaluation.${row.evaluation}`)}
-      </StatusPill>
-    ),
+    cell: (row) => <StatusBadge domain="lotCondition" state={row.evaluation} />,
   };
 }
 export function useConditionColumns(): Column[] {
@@ -90,6 +86,6 @@ export function useConditionColumns(): Column[] {
     ...timeColumns(format),
     ...measurementColumns(t("conditions.state.noRange")),
     ...policyColumns(t),
-    evaluationColumn(t),
+    evaluationColumn(),
   ];
 }

@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/ui/Skeleton";
 import { InlineNotice } from "../../ui/InlineNotice";
 import type { MapPlace } from "../../lab/trace/map-place";
 import { MapBoundary } from "../geography/MapBoundary";

@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -7,7 +8,6 @@ import { reviewListOptions } from "../../operations/reviews/review-query";
 import { useCan } from "../../session/use-can";
 import { useSessionIdentity } from "../../session/use-session-identity";
 import { Card } from "../../ui/Card";
-import { StatusPill } from "../../ui/StatusPill";
 
 const REVIEW_READ = "review_item.read";
 const RELEASE_EVENT = "release";
@@ -33,7 +33,7 @@ export function ReleasesInReview() {
           <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <span>{format(row.created_at)}</span>
             <Link to="/operations/reviews" aria-label={t("releases.review.open")}>
-              <StatusPill tone="warning">{t("releases.status.inReview")}</StatusPill>
+              <StatusBadge domain="release" state="in_review" />
             </Link>
           </li>
         ))}

@@ -7,7 +7,7 @@ import { useDocumentTitle } from "../../shell/use-document-title";
 import { organizationOptions } from "./use-w-03";
 import { OrganizationForm } from "./OrganizationForm";
 import { PendingState } from "../../states/PendingState";
-import { AdminError } from "./AdminError";
+import { ErrorState } from "../../ui/ErrorState";
 import styles from "./organization.module.css";
 export function OrganizationScreen() {
   const { t } = useTranslation();
@@ -21,7 +21,7 @@ export function OrganizationScreen() {
       <h1>{t("orgAdmin.organization.title")}</h1>
       {query.isPending && <PendingState />}
       {query.isError && (
-        <AdminError
+        <ErrorState
           error={query.error}
           onRetry={() => {
             void query.refetch();

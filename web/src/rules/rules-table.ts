@@ -73,7 +73,7 @@ export const VERSIONS_TABLE: TableQueryConfig = {
         { value: "scheduled", labelKey: "rules.status.scheduled" },
         { value: "in_force", labelKey: "rules.status.inForce" },
         { value: "superseded", labelKey: "rules.status.superseded" },
-        { value: "voided", labelKey: "rules.status.voided" },
+        { value: "voided", labelKey: "status.label.voided" },
       ],
     },
   ],

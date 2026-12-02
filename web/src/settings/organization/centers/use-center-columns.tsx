@@ -5,7 +5,7 @@ import type { DataTableColumn } from "../../../data-table/table-types";
 import { useFormatDateTime } from "../../../format/use-format-date-time";
 import { NumberCell } from "../../../components/kit/NumberCell";
 import type { CenterRow } from "./centers-api";
-import { CenterStatusPill } from "./CenterStatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 
 type CountField = "quadrant_count" | "warehouse_count" | "motorcycle_count";
 
@@ -45,7 +45,7 @@ const FIXED: DataTableColumn<CenterRow>[] = [
   {
     id: "status",
     headerKey: "centersAdmin.col.status",
-    cell: (row) => <CenterStatusPill isActive={row.is_active} />,
+    cell: (row) => <StatusBadge domain="center" state={row.is_active ? "active" : "inactive"} />,
   },
 ];
 

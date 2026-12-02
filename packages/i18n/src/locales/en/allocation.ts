@@ -216,7 +216,6 @@ export const allocation: Record<keyof typeof spanish, string> = {
   "allocation.delivery.status.planned": "To hand out",
   "allocation.delivery.status.released": "Handed out",
   "allocation.delivery.status.received": "Received",
-  "allocation.delivery.status.cancelled": "Voided",
   "allocation.delivery.timeline.planned": "Delivery prepared",
   "allocation.delivery.timeline.revision": "Version {number}",
   "allocation.delivery.timeline.released": "Handed out",
