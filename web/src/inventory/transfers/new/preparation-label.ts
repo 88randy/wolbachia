@@ -1,3 +1,4 @@
+import { unitLabel } from "../../unit-label";
 import type { StockChoice } from "./transfer-draft";
 import type { TFunction } from "i18next";
 
@@ -8,5 +9,7 @@ export function preparationLabel(choice: StockChoice, t: TFunction): string {
     (choice.piece_ordinal
       ? t("transfers.scan.pieceOrdinal", { number: choice.piece_ordinal })
       : null);
-  return [choice.supply_label, choice.lot_code, piece, choice.unit].filter(Boolean).join(" · ");
+  return [choice.supply_label, choice.lot_code, piece, choice.unit && unitLabel(t, choice.unit)]
+    .filter(Boolean)
+    .join(" · ");
 }

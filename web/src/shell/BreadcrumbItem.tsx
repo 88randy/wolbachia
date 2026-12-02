@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { breadcrumbsOf } from "./breadcrumb-path";
 import { useBreadcrumbLabelOf } from "./breadcrumb-labels";
+import { recalledSearch } from "./list-search-memory";
 type Entry = ReturnType<typeof breadcrumbsOf>[number];
 export function BreadcrumbItem({ entry }: { entry: Entry }) {
   const { t } = useTranslation();
@@ -10,7 +11,11 @@ export function BreadcrumbItem({ entry }: { entry: Entry }) {
   return (
     <li>
       {entry.isLinked && !entry.isCurrent ? (
-        <Link to={entry.path} activeOptions={{ exact: true }}>
+        <Link
+          to={entry.path}
+          search={recalledSearch(entry.path) as never}
+          activeOptions={{ exact: true }}
+        >
           {label}
         </Link>
       ) : (

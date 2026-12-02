@@ -1,3 +1,4 @@
+import { unitLabel } from "./unit-label";
 import { StatusBadge } from "@/components/kit/StatusBadge";
 import { EmptyValue } from "../ui/EmptyValue";
 import type { MessageKey } from "@wolbachia/i18n";
@@ -152,8 +153,7 @@ export function useInventoryColumns(kind: InventoryKind): Column[] {
     {
       id: "unit",
       headerKey: "inventory.field.unit",
-      cell: (row: InventoryRecord) =>
-        "unit" in row ? (row.unit === "piece" ? t("transfers.new.unit.piece") : row.unit) : null,
+      cell: (row: InventoryRecord) => ("unit" in row ? unitLabel(t, row.unit) : null),
     },
     statusColumn(t),
   ];

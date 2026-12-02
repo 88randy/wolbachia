@@ -1,3 +1,4 @@
+import { unitLabel } from "./unit-label";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../i18n/use-language";
 import { formatInventoryQuantity } from "./format-inventory-quantity";
@@ -9,6 +10,6 @@ export function useQuantityText(): (quantity: string, unit?: string) => string {
   return (quantity, unit) => {
     const text = formatInventoryQuantity(quantity, language);
     if (!unit) return text;
-    return `${text} ${unit === "piece" ? t("transfers.new.unit.piece") : unit}`;
+    return `${text} ${unitLabel(t, unit)}`;
   };
 }

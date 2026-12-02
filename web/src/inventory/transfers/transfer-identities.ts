@@ -1,3 +1,4 @@
+import { unitLabel } from "../unit-label";
 import type { TFunction } from "i18next";
 import type { Schemas } from "@wolbachia/api-client";
 
@@ -19,5 +20,7 @@ export function manifestLineLabel(
   const piece =
     line.piece_code ??
     (line.piece_ordinal ? t("transfers.scan.pieceOrdinal", { number: line.piece_ordinal }) : null);
-  return [line.supply_label, line.lot_code, piece, line.unit].filter(Boolean).join(" · ");
+  return [line.supply_label, line.lot_code, piece, line.unit && unitLabel(t, line.unit)]
+    .filter(Boolean)
+    .join(" · ");
 }
