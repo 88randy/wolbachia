@@ -35,6 +35,21 @@ function SeeDelivery({ reconciliation }: { reconciliation: Reconciliation }) {
   );
 }
 
+/** The day's supply discrepancy, opened by its record link (its code is too long to read here). */
+function DiscrepancyLink({ code }: { code: string | null | undefined }) {
+  const { t } = useTranslation();
+  if (!code) return "—";
+  return (
+    <Link
+      to="/inventory/discrepancies/$code"
+      params={{ code }}
+      className="font-medium text-action-strong hover:underline"
+    >
+      {t("allocation.reconciliation.openDiscrepancy")}
+    </Link>
+  );
+}
+
 function useFacts(reconciliation: Reconciliation, courier: string) {
   const { t } = useTranslation();
   const formatDay = useFormatCalendarDate();
@@ -54,7 +69,7 @@ function useFacts(reconciliation: Reconciliation, courier: string) {
     {
       id: "discrepancy",
       label: t("allocation.reconciliation.discrepancyCode"),
-      value: reconciliation.discrepancy_code ?? "—",
+      value: <DiscrepancyLink code={reconciliation.discrepancy_code} />,
     },
   ];
 }

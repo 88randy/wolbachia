@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/kit/StatusBadge";
 import { Link, useSearch } from "@tanstack/react-router";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
@@ -64,16 +63,11 @@ function ConditionsLink({ lot }: { lot: Lot }) {
   );
 }
 
-/** The lot's rail: safety state, expiry, protocol and what blocks dispatch (W10 read mode). */
+/** The lot's rail (its status is in the header): expiry, protocol and what blocks dispatch (W10 read mode). */
 export function LotSafetySummary({ lot }: { lot: Lot }) {
   const { t } = useTranslation();
   const protocol = lotProtocolOf(lot);
   const facts = [
-    {
-      id: "status",
-      label: t("inventory.field.status"),
-      value: <StatusBadge domain="lot" state={lot.status} />,
-    },
     { id: "expiry", label: t("inventory.field.expiry"), value: useExpiry(lot) },
     {
       id: "protocol",
@@ -82,7 +76,7 @@ export function LotSafetySummary({ lot }: { lot: Lot }) {
     },
   ];
   return (
-    <Section title={t("inventory.section.safety")} actions={<ConditionsLink lot={lot} />}>
+    <Section title={t("inventory.section.safety")}>
       <div className="flex flex-col gap-4">
         <FactList facts={facts} />
         {protocol && <ProtocolFacts protocol={protocol} />}
@@ -90,6 +84,7 @@ export function LotSafetySummary({ lot }: { lot: Lot }) {
         {lot.admission_id && (
           <p className="m-0 text-caption text-ink-2">{t("inventory.state.immutable")}</p>
         )}
+        <ConditionsLink lot={lot} />
       </div>
     </Section>
   );

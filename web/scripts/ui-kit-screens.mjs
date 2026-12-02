@@ -1,7 +1,7 @@
 // Screenshots of the UI kit golden screens against a running `vite preview` and a local API.
 // Usage (repo root): UI_KIT_USER=demo-supervisor UI_KIT_PASSWORD=... \
 //   node web/scripts/ui-kit-screens.mjs http://127.0.0.1:5190 docs/ui-kit/screens [name=/path ...]
-// A name ending in "-full" uses a tall window; one ending in "-palette" opens Ctrl+K.
+// A name ending in "-full" uses a tall window; "-palette" opens Ctrl+K; "-sheet" clicks UI_KIT_OPEN_BUTTON.
 // The password only comes from the environment; it is never written or logged.
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
@@ -33,6 +33,14 @@ async function shoot(context, { name, path, width, theme }) {
     await page.keyboard.press("Control+k");
     await page.keyboard.type(process.env.UI_KIT_PALETTE_QUERY ?? "I-00000");
     await page.waitForTimeout(1500);
+  }
+  // "-sheet" screens click the button named UI_KIT_OPEN_BUTTON (e.g. a side-sheet form trigger).
+  if (name.endsWith("-sheet")) {
+    await page
+      .getByRole("button", { name: process.env.UI_KIT_OPEN_BUTTON ?? "" })
+      .first()
+      .click();
+    await page.waitForTimeout(1000);
   }
   await page.screenshot({ path: `${outDir}/${name}-${String(width)}-${theme}.png` });
   await page.close();

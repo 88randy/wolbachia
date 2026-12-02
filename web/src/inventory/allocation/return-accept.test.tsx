@@ -78,7 +78,7 @@ test("a courier return is accepted from the W16 quick view with the signature an
     me: allocationMe(["inventory.reconcile"]),
     routes: routes(),
   });
-  await user.click(await screen.findByRole("button", { name: "Aceptar devolución" }));
+  await user.click(await screen.findByRole("button", { name: "Aceptar" }));
   const quantity = screen.getByRole("textbox", { name: "Cantidad recibida" });
   await user.clear(quantity);
   await user.type(quantity, "2");

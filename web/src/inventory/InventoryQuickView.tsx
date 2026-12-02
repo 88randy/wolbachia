@@ -38,7 +38,14 @@ export function columnFacts<Row>(
 ): Fact[] {
   return columns
     .filter((column) => !HEADER_COLUMNS.has(column.id))
-    .map((column) => ({ id: column.id, label: t(column.headerKey), value: column.cell(row) }));
+    .map((column) => {
+      const value = column.cell(row);
+      return {
+        id: column.id,
+        label: t(column.headerKey),
+        value: value === "" || value == null ? "—" : value,
+      };
+    });
 }
 
 /** Row click and the row's panel button open `?peek=<code>`; the code cell keeps its record link. */
