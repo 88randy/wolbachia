@@ -13,7 +13,7 @@ export function W37Page() {
       options={paddleOptions}
       columns={usePaddleColumns()}
       getRowId={(row) => row.id}
-      detailOf={usePaddleDetail()}
+      detail={usePaddleDetail()}
     />
   );
 }

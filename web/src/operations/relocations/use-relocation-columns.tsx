@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { nameOrDash } from "../../lookups/use-reference-names";
 import { RelocationStatus } from "./RelocationStatus";
 import type { DataTableColumn } from "../../data-table/table-types";
+import { PEEK_PARAM } from "../../data-table/table-state";
 import type { Relocation } from "./relocations-query";
 import { relocationReasonLabel } from "./relocation-snapshot";
 export function useRelocationColumns(): DataTableColumn<Relocation>[] {
@@ -13,7 +14,7 @@ export function useRelocationColumns(): DataTableColumn<Relocation>[] {
       id: "ovitrap__sampling_point__code",
       headerKey: "relocations.workspace.point",
       cell: (row) => row.point_code,
-      link: (row) => ({ to: ".", search: (previous) => ({ ...previous, relocation: row.code }) }),
+      link: (row) => ({ to: ".", search: (previous) => ({ ...previous, [PEEK_PARAM]: row.code }) }),
     },
     {
       id: "reason",

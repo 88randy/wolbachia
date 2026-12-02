@@ -19632,9 +19632,19 @@ export interface components {
          *     * `shipment` - shipment
          *     * `sample` - sample
          *     * `bag` - bag
+         *     * `shift` - shift
+         *     * `lot` - lot
+         *     * `supply` - supply
+         *     * `location` - location
+         *     * `transfer` - transfer
+         *     * `discrepancy` - discrepancy
+         *     * `permit` - permit
+         *     * `release` - release
+         *     * `pcr` - pcr
+         *     * `center` - center
          * @enum {string}
          */
-        TypeEnum: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag";
+        TypeEnum: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag" | "shift" | "lot" | "supply" | "location" | "transfer" | "discrepancy" | "permit" | "release" | "pcr" | "center";
         /**
          * @description * `rule_context_unavailable` - rule_context_unavailable
          *     * `organization_context_unavailable` - organization_context_unavailable
@@ -33435,8 +33445,18 @@ export interface operations {
                  *     * `shipment` - shipment
                  *     * `sample` - sample
                  *     * `bag` - bag
+                 *     * `shift` - shift
+                 *     * `lot` - lot
+                 *     * `supply` - supply
+                 *     * `location` - location
+                 *     * `transfer` - transfer
+                 *     * `discrepancy` - discrepancy
+                 *     * `permit` - permit
+                 *     * `release` - release
+                 *     * `pcr` - pcr
+                 *     * `center` - center
                  */
-                type?: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag";
+                type?: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag" | "shift" | "lot" | "supply" | "location" | "transfer" | "discrepancy" | "permit" | "release" | "pcr" | "center";
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
