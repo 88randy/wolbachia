@@ -28,7 +28,18 @@ function assignment() {
     version_id: id(4),
     planning_proof: {},
     lines: [
-      { id: id(5), lot_id: id(6), piece_id: null, unit_version_id: id(7), quantity: "2.000000" },
+      {
+        id: id(5),
+        lot_id: id(6),
+        piece_id: null,
+        unit_version_id: id(7),
+        quantity: "2.000000",
+        lot_code: "L-SYN-6",
+        supply_name: "Synthetic supply",
+        unit_version_label: "Synthetic unit",
+        expiry_date: null,
+        expiry_state: "unknown",
+      },
     ],
     reconciliation: null,
     releases: [

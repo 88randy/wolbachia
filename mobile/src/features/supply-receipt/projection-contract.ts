@@ -1,5 +1,6 @@
 import type { Schemas } from "@wolbachia/api-client";
 import {
+  choice,
   CourierContractError,
   nullable,
   readBoolean,
@@ -39,9 +40,32 @@ function line(value: unknown): Schemas["SupplyBundleLine"] {
     quantity: readSupplyQuantity(row.quantity),
     // The bundle's optional supply label; dropping it here made the count step show "Insumo 1".
     ...(typeof row.name === "string" && row.name.trim() ? { name: row.name } : {}),
+    ...lineMetadata(row),
   };
 }
-function assignment(value: unknown): Schemas["SupplyAssignmentRead"] {
+const EXPIRY_STATES = ["known", "unknown", "not_applicable"] as const;
+const optionalLabel = (value: unknown) =>
+  value === undefined ? null : nullable(readNonempty)(value);
+/**
+ * supplies2 metadata. An absent field (older stored row) reads as not recorded: a missing expiry
+ * stays `unknown` and never becomes `not_applicable`. A known state requires its date.
+ */
+function lineMetadata(row: Record<string, unknown>) {
+  const expiryDate = row.expiry_date === undefined ? null : nullable(readDate)(row.expiry_date);
+  const expiryState =
+    row.expiry_state === undefined ? "unknown" : choice(EXPIRY_STATES)(row.expiry_state);
+  if ((expiryState === "known") !== (expiryDate !== null)) throw new CourierContractError();
+  return {
+    lot_code: optionalLabel(row.lot_code),
+    supply_name: optionalLabel(row.supply_name),
+    unit_version_label: optionalLabel(row.unit_version_label),
+    expiry_date: expiryDate,
+    expiry_state: expiryState,
+  };
+}
+function assignment(
+  value: unknown,
+): Omit<Schemas["SupplyAssignmentRead"], "lines"> & { lines: Schemas["SupplyBundleLine"][] } {
   const row = readRecord(value),
     lines = rows(row.lines, line);
   distinct(lines);

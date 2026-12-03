@@ -22,7 +22,7 @@ feedback. Storage failure rolls the whole transaction back. One existing SyncEng
 uploads the signature and verifies it before claiming the JSON event; unrelated
 events remain eligible. Final-sync JSON retains the existing documented exception.
 
-P8 uses the generated supplies1/schema1 contract: command/assignment/release UUIDs,
+P8 uses the generated supplies2/schema1 contract (#332 only adds read-only line metadata): command/assignment/release UUIDs,
 plan_revision, reconciliation expected_revision, actual line UUIDs and signature.
 Server verdicts remain distinct from later canonical review decisions. Review
 outcomes join the exact original source UUID and highest authored decision revision;

@@ -56,10 +56,23 @@ function resolveManual(input: ScannerInput, resources: readonly ScannerResource[
   return chooseResource(
     resources.filter(
       (resource) =>
-        (resource.code === code || isSameShortCode(resource.shortCode, code)) &&
+        (resource.code === code ||
+          isSameLotCode(resource, code) ||
+          isSameShortCode(resource.shortCode, code)) &&
         (!input.expected || resource.kind === input.expected),
     ),
     true,
+  );
+}
+/**
+ * A typed lot code ignores case (`l-12` is `L-12`). Two downloaded lots that differ only by case
+ * both match, so the lookup stays ambiguous and unavailable instead of picking one.
+ */
+function isSameLotCode(resource: ScannerResource, typed: string): boolean {
+  return (
+    resource.kind === "lot" &&
+    !!resource.code &&
+    resource.code.toUpperCase() === typed.toUpperCase()
   );
 }
 /** `ovt1`, `OVT-01` and `OVT-0001` are the same printed label. */

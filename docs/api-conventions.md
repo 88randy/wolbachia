@@ -2336,6 +2336,32 @@ under current complete supply authority; null without private supply read contex
 It grants no actor PII and leaves source_transfer unchanged. Page-level relation
 lookup/prefetch avoids one metadata query per movement or Assignment.
 
+### Offline supply metadata: supplies2 (#332)
+
+The `supplies` bundle producer advances 1 → 2. Each `SupplyBundleLine` (bootstrap row
+and `supplies` change payload) adds, from real source records only:
+
+| Field | Source | Missing |
+| --- | --- | --- |
+| `lot_code` | `Lot.code` of the line's lot | null |
+| `supply_name` | label of the lot's current `LotVersion.supply_version` | null |
+| `unit_version_label` | label of the line's declared `unit_version_id` | null |
+| `expiry_date` | current `LotVersion.expiry_date`, else the last valid local day of `expires_at` in the lot's captured time zone | null |
+| `expiry_state` | `known` (date present), `not_applicable` (supply version explicitly `expiry_required=false` and not biological), else `unknown` | `unknown` |
+
+`unknown` is never a dispatch clearance and never reads as "does not expire". The
+optional `name` stays for older clients. No stock, remaining quantity or packaging
+conversion is derived from the plan quantity. Isolation is unchanged: the same
+own-courier, organization and whole paired-scope assignment filter selects the rows,
+and metadata exists only on those rows. The producer version is part of
+`scope_revision` and the bootstrap ETag, so a supplies1 cursor gets 400
+`invalid_cursor` and a supplies1 ETag gets a full 200 body: the phone re-bootstraps
+and commits the new rows with the cursor atomically. The mobile store additionally
+requires its `supplies2` readiness marker, so rows an older app saved without the
+fields stay unreadable until that full bootstrap, even under a still-valid ETag.
+Metadata is a snapshot at publication: a later lot revision appears with the next
+bootstrap or supplies change for that assignment.
+
 ### Allocation follow-ups (W15-W17, W39; #357)
 
 Piece identity already belongs to the allocation and lot-write-off commands:

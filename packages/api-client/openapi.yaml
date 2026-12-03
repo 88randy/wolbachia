@@ -46109,8 +46109,8 @@ components:
       - version_id
     SupplyBundleLine:
       type: object
-      description: A courier bundle line also carries the supply name, so the phone
-        never shows a number.
+      description: 'supplies2 line: real lot code, supply/unit labels and expiry;
+        null means not recorded.'
       properties:
         id:
           type: string
@@ -46131,11 +46131,31 @@ components:
           pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
         name:
           type: string
+        lot_code:
+          type: string
+          nullable: true
+        supply_name:
+          type: string
+          nullable: true
+        unit_version_label:
+          type: string
+          nullable: true
+        expiry_date:
+          type: string
+          format: date
+          nullable: true
+        expiry_state:
+          $ref: '#/components/schemas/SupplyExpiryStateEnum'
       required:
+      - expiry_date
+      - expiry_state
       - id
+      - lot_code
       - lot_id
       - quantity
+      - supply_name
       - unit_version_id
+      - unit_version_label
     SupplyCancellation:
       type: object
       properties:
@@ -46281,6 +46301,12 @@ components:
           $ref: '#/components/schemas/SupplyJustification'
         write_off:
           $ref: '#/components/schemas/WriteOffRead'
+    SupplyExpiryStateEnum:
+      type: string
+      enum:
+      - known
+      - unknown
+      - not_applicable
     SupplyFrame:
       type: object
       properties:

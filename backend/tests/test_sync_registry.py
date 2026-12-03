@@ -88,7 +88,7 @@ def test_record_void_is_registered_by_the_app_itself() -> None:
         )
     } == {
         "history": 7,
-        "supplies": 1,
+        "supplies": 2,
         "assignments": 7,
         "quadrants": 2,
         "sampling_points": 1,
