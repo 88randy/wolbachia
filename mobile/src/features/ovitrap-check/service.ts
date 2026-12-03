@@ -15,6 +15,7 @@ import {
   CatalogUnavailableError,
 } from "./ports.ts";
 import { hasCaptureConfig } from "./capture-config.ts";
+import { warnCaptureRecovery } from "./assignment-diagnostics.ts";
 import { RemoteSessionEnded } from "../../auth/session-requests.ts";
 import { eventInsertStatement } from "../../outbox/outbox-repository.ts";
 import type { SyncEngine } from "../../sync/sync-engine.ts";
@@ -269,7 +270,7 @@ export class OvitrapService {
    */
   async refreshInBackground(): Promise<void> {
     // Offline keeps the phone copy; a save outside a current context stays refused by the trigger.
-    await this.#deps.recoverCapture?.().catch(() => undefined);
+    await this.#deps.recoverCapture?.().catch(warnCaptureRecovery);
     if ((await this.#deps.store.read()).draft) return this.#deps.refreshLabels?.();
     await this.refresh(null);
   }

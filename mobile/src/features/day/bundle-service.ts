@@ -42,6 +42,9 @@ type SyncHooks = Pick<
   "serializeProjectionPass" | "applyProjectionChanges" | "recoverProjections" | "revokeProjections"
 >;
 
+/** A server that keeps answering an incomplete bundle must not cost a full download per screen open. */
+export const CAPTURE_RECOVERY_MIN_INTERVAL_MS = 60_000;
+
 /** Network turns serialize sync against bootstrap. Auth end acquires ONLY the short projection
  * gate: SessionRequests can await it while the network turn is held. Scope is rechecked there. */
 export class DayBundleService {
@@ -51,6 +54,7 @@ export class DayBundleService {
   readonly #listeners = new Set<(event: "updated" | "revoked") => void>();
   #isRevoked = false;
   #revocation = 0;
+  #lastRecoveryAt: number | null = null;
   constructor(deps: Dependencies) {
     this.#deps = deps;
   }
@@ -166,13 +170,22 @@ export class DayBundleService {
   /**
    * Screen-open recovery: when the capture context does not match the current authority (stale
    * revision, not ready or bootstrap pending), ask for one full body. The server's context is the
-   * only source of grants; nothing is widened locally. No request when the context is current.
+   * only source of grants; nothing is widened locally. No request when the context is current,
+   * and at most one attempt per CAPTURE_RECOVERY_MIN_INTERVAL_MS per session (a failure counts).
    */
   recoverCaptureContext = (): Promise<void> =>
     this.#network.run(async () => {
       await this.retryCleanup();
       if (this.#deps.getCaptureIdentity === undefined) return;
-      if (await this.#deps.store.needsBootstrap(true)) await this.#refresh(false);
+      if (!(await this.#deps.store.needsBootstrap(true))) return;
+      const at = this.#deps.now().getTime();
+      if (
+        this.#lastRecoveryAt !== null &&
+        at - this.#lastRecoveryAt < CAPTURE_RECOVERY_MIN_INTERVAL_MS
+      )
+        return;
+      this.#lastRecoveryAt = at;
+      await this.#refresh(false);
     });
   async #refresh(force: boolean, original?: ProjectionTurn): Promise<ProjectionTurn | null> {
     const turn = original ?? (await this.#captureTurn());
@@ -243,6 +256,7 @@ export class DayBundleService {
     hasFinalReceipt ? this.deferCleanup() : this.clearSessionData();
   /** Auth may own #network: only brief local writes acquire the projection gate. */
   clearSessionData = (): Promise<void> => {
+    this.#lastRecoveryAt = null;
     this.#invalidate();
     return this.#projections.run(async () => {
       await this.#deps.store.markCleanupPending();
