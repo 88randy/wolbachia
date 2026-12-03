@@ -1070,7 +1070,7 @@ A label is unused while no `Bag` points to it. Another organization's labels are
 
 `ovitrap.check` keeps `bag_code` and adds the optional `bag_label_id` (UUID, only with a `bag_code`). Binding rules and result codes (`ovitrap_bag_label_unknown`, `ovitrap_bag_label_mismatch`, `ovitrap_bag_label_used`): `docs/sync.md` (Ovitrap placement/check) and `backend/ovitraps/README.md`. `Bag.label` is a nullable unique link; bags without label stay valid.
 
-`ovitrap.place` and `ovitrap.check` add the optional `early_reason_code` (catalog `early-capture-reason`) and `early_reason_note` (#391, schema 1). The server derives an early capture from the schedule and answers `in_review` `capture_before_due` with `params {due_date, reason_code}`; clients translate a null `reason_code` as "Sin motivo". Review items already expose `code` + `params`, so the OpenAPI schema is unchanged. Rules: `docs/sync.md` (Ovitrap placement/check) and ADR 195.
+`ovitrap.place` and `ovitrap.check` add the optional `early_reason_code` (catalog `early-capture-reason`) and `early_reason_note` (#391, schema 1). The server derives an early capture from the schedule and answers `in_review` `capture_before_due` with `params {due_date, reason_code}`; clients translate a null `reason_code` as "Sin motivo". Review items already expose `code` + `params`, so the OpenAPI schema is unchanged. Rules: `docs/sync.md` (Ovitrap placement/check) and ADR 200.
 
 ## QR label PDFs (#121, B-25 partial delivery)
 

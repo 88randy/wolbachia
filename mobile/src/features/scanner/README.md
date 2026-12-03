@@ -70,7 +70,7 @@ unverified by these Node tests.
   origin are selected from authentic downloaded facts before Save. Human sample
   code is entered in P20 and is independent from the canonical QR UUID. This route
   does not read, flush or mutate an unrelated ovitrap draft.
-- Supplies2 ([#332](https://github.com/88randy/wolbachia/issues/332), ADR194) adds per line
+- Supplies2 ([#332](https://github.com/88randy/wolbachia/issues/332), ADR199) adds per line
   `lot_code`, `supply_name`, `unit_version_label`, `expiry_date` and `expiry_state`
   from real records. P12 shows the lot code, supply/unit labels, the planned quantity
   and day, and the expiry with its source ("from the lot record"), or "does not expire"
