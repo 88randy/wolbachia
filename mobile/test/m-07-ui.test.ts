@@ -26,7 +26,7 @@ function scannerModel(read: (code: string, isManual: boolean) => Promise<void>) 
     start: () => Promise.resolve(),
     settings: noop,
     retry: noop,
-    future: { warning: null, continue: noop, cancel: noop },
+    future: { warning: null, reason: null, setReason: noop, continue: noop, cancel: noop },
   };
 }
 void test("P11 future warning gives only localized Continue and Cancel at 130 percent in both themes", () => {
@@ -36,7 +36,9 @@ void test("P11 future warning gives only localized Continue and Cancel at 130 pe
       `${FEATURE}FutureTaskNotice.tsx`,
       "FutureTaskNotice",
       {
-        warning: { taskId: "future-task", dueDate: "2026-12-02" },
+        warning: { taskId: "future-task", dueDate: "2026-12-02", reasons: [] },
+        reason: { earlyReasonCode: null, earlyReasonNote: "" },
+        onReasonChange: noop,
         onContinue: () => choices.push(true),
         onCancel: () => choices.push(false),
       },
@@ -59,6 +61,57 @@ void test("P11 future warning gives only localized Continue and Cancel at 130 pe
       nodes.some(({ type }) => type === "TextInput"),
       false,
     );
+  }
+});
+void test("P11 early warning lists catalog reasons; Continue waits for one, and Other for its note (#391)", () => {
+  const item = (code: string, is_other = false) => ({
+    code,
+    label_es: `${code} es`,
+    label_en: `${code} en`,
+    is_other,
+    requires_photo: false,
+  });
+  const warning = {
+    taskId: "future-task",
+    dueDate: "2026-12-02",
+    reasons: [item("flooded"), item("other", true)],
+  };
+  for (const config of UI_CASES) {
+    const render = (reason: { earlyReasonCode: string | null; earlyReasonNote: string }) => {
+      const changes: unknown[] = [];
+      const nodes = componentHarness(config).render(
+        `${FEATURE}FutureTaskNotice.tsx`,
+        "FutureTaskNotice",
+        {
+          warning,
+          reason,
+          onReasonChange: (next: unknown) => changes.push(next),
+          onContinue: noop,
+          onCancel: noop,
+        },
+      );
+      const proceed = nodes.find(
+        ({ props }) => props.accessibilityLabel === messages[config.locale]["field.scan.continue"],
+      );
+      return { nodes, changes, isBlocked: Boolean(proceed?.props.disabled) };
+    };
+    const empty = render({ earlyReasonCode: null, earlyReasonNote: "" });
+    assert.ok(texts(empty.nodes).includes(messages[config.locale]["field.scan.earlyReasonLabel"]));
+    assert.equal(empty.isBlocked, true);
+    const label = config.locale === "en" ? "flooded en" : "flooded es";
+    const option = empty.nodes.find(({ props }) => props.accessibilityLabel === label);
+    assert.ok(option);
+    (option.props.onPress as () => void)();
+    // The render harness evaluates the component in its own realm: compare plain JSON.
+    assert.equal(
+      JSON.stringify(empty.changes),
+      JSON.stringify([{ earlyReasonCode: "flooded", earlyReasonNote: "" }]),
+    );
+    assert.equal(render({ earlyReasonCode: "flooded", earlyReasonNote: "" }).isBlocked, false);
+    const other = render({ earlyReasonCode: "other", earlyReasonNote: "" });
+    assert.equal(other.isBlocked, true);
+    assert.ok(other.nodes.some(({ type }) => type === "TextInput"));
+    assert.equal(render({ earlyReasonCode: "other", earlyReasonNote: "Gate" }).isBlocked, false);
   }
 });
 void test("P11 a typed code is always offered, and a camera problem opens it by itself across locales/themes at 130 percent", () => {

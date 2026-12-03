@@ -42,9 +42,14 @@ Continue rechecks the current task/date, physical identity and interaction lease
 Cancel returns to the scanner's origin without changing local work. Lock, token
 changes, backgrounding and unmount settle any outstanding choice as cancelled.
 Both camera and typed-code entry use this path; label binding and lifecycle flows
-retain their existing behavior. The warning adds no draft or event payload fields
-and promises no office review. The reason picker and server review are tracked
-separately in [#391](https://github.com/88randy/wolbachia/issues/391).
+retain their existing behavior.
+
+Early reason (#391): the warning lists the downloaded `early-capture-reason` items.
+Continue needs one (Other also needs its note); a catalog stored before #391 offers
+none, so Continue proceeds without a reason. The choice is written into the new (or
+the pending same-target) check draft as `earlyReasonCode`/`earlyReasonNote` and the
+check payload sends `early_reason_code`/`early_reason_note`. The server alone decides
+whether the capture is early and sends it to office review.
 
 `test/m-07-wiring.test.ts` covers warning/cancel, Continue with the unchanged
 payload, today's-task precedence and retirement/reprogramming while choosing.
