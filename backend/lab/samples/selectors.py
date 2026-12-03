@@ -76,31 +76,13 @@ def sample_contexts(sample: WolbachiaSample) -> list[dict[str, str | None]]:
 def scoped_samples(
     actor: UploadActor, permission: str = "sample.read"
 ) -> QuerySet[WolbachiaSample]:
-    allowed = Q(pk__in=[])
-    for codes, scope in current_scope(actor).grants:
-        if permission not in codes:
-            continue
-        grant = Q(pk__isnull=False)
-        if scope["centers"]["mode"] != "all":
-            grant &= Q(
-                center_id__in=scope["centers"]["ids"]
-                if scope["centers"]["mode"] == "selected"
-                else []
-            )
-        if scope["quadrants"]["mode"] != "all":
-            grant &= Q(quadrant_id__isnull=True) | Q(
-                quadrant_id__in=scope["quadrants"]["ids"]
-                if scope["quadrants"]["mode"] == "selected"
-                else []
-            )
-        allowed |= grant
+    """The list rule is the discovery rule: one grant covers the sample and its source context."""
     attempts = WolbachiaResultAttempt.objects.select_related(
         "method_version", "method_verification"
     ).order_by("revision")
     return (
-        WolbachiaSample.objects.filter(organization=actor.organization)
-        .filter(allowed)
-        .select_related("event", "method_version", "receipt", "reading__bag")
+        sample_rows(actor, permission)
+        .select_related("receipt")
         .prefetch_related(Prefetch("attempts", queryset=attempts))
     )
 

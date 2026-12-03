@@ -346,7 +346,9 @@ def sources_for(  # noqa: PLR0913 -- record, visible rows and the permission pro
     """`can_read` answers whether the caller holds a permission for this record's center/quadrant."""
     from discovery import lab_timeline, timeline_extra
 
-    if record_type == "bag" and actor is not None:
+    if record_type == "bag":
+        if actor is None:
+            raise ValueError("A bag history requires the acting member.")
         return lab_timeline.bag_sources(record, actor)
 
     builders: dict[str, Callable[[], Sequence[RowSource | EntrySource]]] = {

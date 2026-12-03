@@ -118,6 +118,8 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["discovery.home.support", ["contact"]],
   ["discovery.kind.fuel.load", ["litres"]],
   ["discovery.kind.lab.count", ["value"]],
+  ["discovery.kind.labAdjudication", ["value"]],
+  ["discovery.kind.labRecount", ["value"]],
   ["discovery.search.empty", ["q"]],
   ["discovery.search.page", ["page"]],
   ["discovery.search.paletteAll", ["q"]],

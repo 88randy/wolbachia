@@ -1,5 +1,6 @@
 """Thin views: validate the query, delegate to selectors, answer with codes and params."""
 
+from dataclasses import replace
 from typing import Any, cast
 
 from django.db.models import Q
@@ -24,7 +25,7 @@ from discovery.serializers import (
 from discovery.timeline import decode_cursor, sources_for, timeline_page
 from organizations.models import Center, Membership
 from organizations.services import effective_scope
-from uploads.access import actor_from_request
+from uploads.access import actor_from_request, current_scope
 
 
 def _record_scope(record_type: str, record: Any) -> tuple[str | None, str | None]:  # noqa: ANN401
@@ -111,7 +112,7 @@ class DiscoveryViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
                 record,
                 visible,
                 lambda code: effective.allows(code, center_id, quadrant_id),
-                actor=actor,
+                actor=None if actor is None else replace(actor, pinned_scope=current_scope(actor)),
             ),
             cursor,
             values["page_size"],

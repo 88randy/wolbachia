@@ -99,6 +99,8 @@ export const discovery: Record<keyof typeof spanish, string> = {
   "discovery.kind.reading.withEggs": "Inspection: the paddle has eggs",
   "discovery.kind.reading.noEggs": "Inspection: the paddle has no eggs",
   "discovery.kind.lab.count": "Lab count: {value} eggs",
+  "discovery.kind.labRecount": "Independent recount: {value} eggs",
+  "discovery.kind.labAdjudication": "Recount adjudicated: {value} eggs",
   "discovery.kind.relocation.decision": "Relocation decision",
   "discovery.kind.record.void": "Record voided",
   "discovery.kind.quadrant.closed": "Quadrant closed",

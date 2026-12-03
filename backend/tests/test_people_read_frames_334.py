@@ -455,7 +455,7 @@ def test_notice_outcome_query_count_is_constant_and_only_the_current_cause_has_e
         listed = client.get(f"{url}?page_size=1")
     assert listed.data["count"] == 2
     assert len(listed.data["results"]) == 1
-    assert len(two) == len(one) <= 7
+    assert len(two) == len(one) <= 9  # 7 + the route and intent history reads of #413
     second = client.get(f"{url}?page_size=1&page=2")
     rows = {
         row["trigger"]["completion_sequence"]: row

@@ -29,6 +29,8 @@ class UploadActor:
     session_id: UUID | None = None
     pair_id: UUID | None = None
     web_session_key: str | None = field(default=None, repr=False)
+    # A read that opts in pins the scope once; writes never set it and always read it fresh.
+    pinned_scope: EffectiveScope | None = field(default=None, repr=False, compare=False)
 
 
 def actor_from_request(request: Request) -> UploadActor:
@@ -58,6 +60,8 @@ def actor_from_request(request: Request) -> UploadActor:
 
 
 def current_scope(actor: UploadActor) -> EffectiveScope:
+    if actor.pinned_scope is not None:
+        return actor.pinned_scope
     member = membership_snapshots(actor.organization).filter(user_id=actor.user.pk).first()
     if member is None:
         raise PermissionDenied

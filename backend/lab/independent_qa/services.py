@@ -3,7 +3,7 @@
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 from uuid import UUID
 
@@ -206,6 +206,8 @@ def publish_history_batch(actor: UploadActor, payloads: list[dict[str, Any]]) ->
     if not identifiers:
         return
     with numeric_read_transaction(actor):
+        # Fresh under the lock, then reused by the two scoped subqueries below.
+        actor = replace(actor, pinned_scope=current_scope(actor))
         visible = blind_visible_counts(
             actor,
             EggCountAttempt.objects.filter(

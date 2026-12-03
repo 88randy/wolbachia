@@ -48,6 +48,12 @@ export function historyText(kind: string, params: Record<string, unknown>): Hist
   if (kind === "lab.count") {
     return { key: "discovery.kind.lab.count", params: { value: plainText(params["value"]) } };
   }
+  if (kind === "lab.recount") {
+    return { key: "discovery.kind.labRecount", params: { value: plainText(params["value"]) } };
+  }
+  if (kind === "lab.adjudication") {
+    return { key: "discovery.kind.labAdjudication", params: { value: plainText(params["value"]) } };
+  }
   if (kind === "fuel.load") {
     return { key: "discovery.kind.fuel.load", params: { litres: plainText(params["litres"]) } };
   }
