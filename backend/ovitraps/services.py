@@ -128,7 +128,7 @@ def check_ovitrap(ctx: EventContext, payload: dict[str, Any]) -> None:
         payload["bag_code"] is not None
         and Bag.objects.filter(organization=ctx.organization, code=payload["bag_code"]).exists()
     ):
-        raise EventRejected(codes.BAG_CODE_USED)
+        raise EventNeedsReview(codes.BAG_CODE_USED)
     capture = capture_context(ctx, ovitrap.sampling_point)
     with fanout_courier_changes(point_fanout_scope(ovitrap.sampling_point)) as emit:
         if any(
@@ -210,7 +210,7 @@ def _create_bag(ctx: EventContext, reading: OvitrapReading, bag: BagBinding) -> 
     except IntegrityError as error:
         constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", "")
         if constraint == "ovitrap_bag_org_code":
-            raise EventRejected(codes.BAG_CODE_USED) from None
+            raise EventNeedsReview(codes.BAG_CODE_USED) from None
         if constraint == "ovitrap_bag_label_uniq":
             raise EventNeedsReview(codes.BAG_LABEL_USED) from None
         raise

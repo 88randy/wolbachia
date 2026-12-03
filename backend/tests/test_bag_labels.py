@@ -257,14 +257,16 @@ def test_a_label_identity_needs_a_bag_code(field):
 
 
 @pytest.mark.django_db
-def test_a_free_code_of_an_existing_bag_is_still_rejected(field):
+def test_a_repeated_free_code_goes_to_review_and_keeps_the_first_bag(field):
     place(field)
     other = second_phone(field)
     assert check(field, bag_code="B-MER-001").status == "accepted"
 
     result = check(other, bag_code="B-MER-001")
 
-    assert (result.status, result.code) == ("rejected", "ovitrap_bag_code_used")
+    assert (result.status, result.code) == ("in_review", "ovitrap_bag_code_used")
+    assert Bag.objects.get().collector_id == field.batch.user.pk
+    assert not OvitrapReading.objects.filter(ovitrap__client_uuid=other.identity).exists()
 
 
 def bind_label_in_database(label, bag):

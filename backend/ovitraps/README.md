@@ -319,7 +319,7 @@ minting skips it when a bag already uses it.
 - `bag_label_id` given: it must be a label of the organization (`ovitrap_bag_label_unknown`, rejected,
   also for a foreign organization) and its `code` must equal `bag_code` (`ovitrap_bag_label_mismatch`, rejected).
 - no `bag_label_id`: a `bag_code` equal to a label code of the organization binds that label; any other
-  code is a free code of a bag without label (unchanged; a repeated free code is still `ovitrap_bag_code_used`).
+  code is a free code of a bag without label (a repeated free code also goes to `in_review` as `ovitrap_bag_code_used`, no operational effects).
 - the label already has a bag: `ovitrap_bag_label_used`, `in_review`, no operational effects (the paddle
   record is retained). A race that gets past the check ends on `UNIQUE (label_id)` and maps to the same result.
 - accepted: `Bag.label` is set, so the label leaves the pool.

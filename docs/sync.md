@@ -691,7 +691,7 @@ sample. Full decisions and assumptions: backend/ovitraps/README.md and ADR 99.
 | `ovitrap_identity_used` | rejected, no operational effects |
 | `ovitrap_point_occupied` | rejected, no operational effects |
 | `ovitrap_reading_exists` | rejected, no operational effects |
-| `ovitrap_bag_code_used` | rejected, no operational effects |
+| `ovitrap_bag_code_used` | in_review, no operational effects: a free bag code already carried by another bag (typo or duplicate across phones); the paddle record is retained for the supervisor |
 | `ovitrap_bag_label_unknown` | rejected, no operational effects: `bag_label_id` is not a label of the organization (never minted, or another organization's) |
 | `ovitrap_bag_label_mismatch` | rejected, no operational effects: `bag_label_id` and `bag_code` belong to different labels |
 | `ovitrap_bag_label_used` | in_review, no operational effects: the label already has a bag (two phones offline, or a reused sticker); not phone-acknowledgeable, a supervisor reconciles it like `ovitrap_stale_identity` |
