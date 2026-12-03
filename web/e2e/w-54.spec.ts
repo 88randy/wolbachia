@@ -83,7 +83,7 @@ test("W54 reaches the exact positive sample cohort and restores its dashboard fi
     page_size: "25",
   });
   await expect(page).toHaveURL(/\/samples\/?\?/);
-  const code = page.getByRole("button", { name: SAMPLE_CODE, exact: true });
+  const code = page.getByRole("link", { name: SAMPLE_CODE, exact: true });
   await expect(code).toBeVisible();
   await code.focus();
   await page.keyboard.press("Enter");

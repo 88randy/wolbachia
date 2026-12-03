@@ -41,6 +41,8 @@ test("the W6 quick view lives in the URL, follows the selected row and closes wi
     expect(screen.queryByRole("dialog")).toBeNull();
   });
   expect(app.router.state.location.search).not.toHaveProperty("peek");
+  // Esc steps back over the entries the panel pushed: Back afterwards leaves the list.
+  expect(app.router.history.location.state.__TSR_index).toBe(0);
 });
 
 test("the browser Back closes the quick view before leaving the list", async () => {
