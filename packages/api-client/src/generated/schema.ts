@@ -18784,7 +18784,7 @@ export interface components {
             releases: components["schemas"]["SupplyReleaseBundle"][];
             receipts: components["schemas"]["SupplyReceiptBundle"][];
         };
-        /** @description A courier bundle line also carries the supply name, so the phone never shows a number. */
+        /** @description supplies2 line: real lot code, supply/unit labels and expiry; null means not recorded. */
         SupplyBundleLine: {
             /** Format: uuid */
             id: string;
@@ -18797,6 +18797,12 @@ export interface components {
             /** Format: decimal */
             quantity: string;
             name?: string;
+            lot_code: string | null;
+            supply_name: string | null;
+            unit_version_label: string | null;
+            /** Format: date */
+            expiry_date: string | null;
+            expiry_state: components["schemas"]["SupplyExpiryStateEnum"];
         };
         SupplyCancellation: {
             /** Format: uuid */
@@ -18860,6 +18866,8 @@ export interface components {
             justification?: components["schemas"]["SupplyJustification"];
             write_off?: components["schemas"]["WriteOffRead"];
         };
+        /** @enum {string} */
+        SupplyExpiryStateEnum: "known" | "unknown" | "not_applicable";
         SupplyFrame: {
             /** Format: uuid */
             assignment_id: string;

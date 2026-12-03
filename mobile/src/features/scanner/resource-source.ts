@@ -23,6 +23,11 @@ export interface ScannerResource {
     readonly lineId: string;
     readonly unitId: string;
     readonly expected: string;
+    /** supplies2 labels from the real lot/unit records; null when the server did not record one. */
+    readonly supplyName: string | null;
+    readonly unitLabel: string | null;
+    readonly expiryDate: string | null;
+    readonly expiryState: "known" | "unknown" | "not_applicable";
   };
 }
 
@@ -64,7 +69,7 @@ async function lotResources(db: SqlExecutor, turn: LifecycleSourceTurn) {
       assignment.lines.map((line): ScannerResource => ({
         kind: "lot",
         id: line.lot_id,
-        code: null,
+        code: line.lot_code,
         supply: {
           assignmentId: assignment.id,
           revision: assignment.revision,
@@ -72,6 +77,10 @@ async function lotResources(db: SqlExecutor, turn: LifecycleSourceTurn) {
           lineId: line.id,
           unitId: line.unit_version_id,
           expected: line.quantity,
+          supplyName: line.supply_name,
+          unitLabel: line.unit_version_label,
+          expiryDate: line.expiry_date,
+          expiryState: line.expiry_state,
         },
       })),
     );

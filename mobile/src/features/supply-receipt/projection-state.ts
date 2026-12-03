@@ -21,6 +21,12 @@ import type {
 import { SupplyProjectionUnavailable } from "./projection-types.ts";
 
 const STATE_KEY = "supply_receipt_projection";
+/**
+ * Local rows hold supplies2 metadata only after a full bootstrap wrote them with this marker.
+ * Rows stored by an older app (which dropped the fields) stay unreadable until that bootstrap,
+ * even while the server's cursor/ETag are still valid (#221, #332).
+ */
+const CONTRACT = "supplies2";
 const ROW_PREFIX = "supply_receipt_assignment:";
 const ROWS_JSON = `(SELECT json_group_array(json_object('key',key,'value',value)) FROM
   (SELECT key,value FROM kv WHERE key GLOB '${ROW_PREFIX}*' ORDER BY key))`;
@@ -71,7 +77,9 @@ export function supplyBundleStatements(
     setStatement(
       STATE_KEY,
       JSON.stringify(
-        Array.isArray(row.supplies) ? binding(body, handle, "bootstrap") : { ready: false },
+        Array.isArray(row.supplies)
+          ? { ...binding(body, handle, "bootstrap"), contract: CONTRACT }
+          : { ready: false },
       ),
     ),
   ];
@@ -115,9 +123,10 @@ export const clearSupplyProjection: readonly SqlStatement[] = [
   removeStatement(STATE_KEY),
 ];
 export async function needsSupplyBootstrap(db: SqlExecutor): Promise<boolean> {
-  const rows = await db.query("SELECT 1 FROM kv WHERE key=? AND json_extract(value,'$.ready')=1", [
-    STATE_KEY,
-  ]);
+  const rows = await db.query(
+    "SELECT 1 FROM kv WHERE key=? AND json_extract(value,'$.ready')=1 AND json_extract(value,'$.contract')=?",
+    [STATE_KEY, CONTRACT],
+  );
   return rows.length === 0;
 }
 function dimensionMatches(value: unknown, id: string | null): boolean {
@@ -153,6 +162,7 @@ function permitted(
 const READ_SOURCE = `SELECT metadata.value AS metadata,context.value AS context,profile.value AS profile,${ROWS_JSON} AS rows
   FROM kv metadata JOIN (${CURRENT_CAPTURE_CONTEXT}) context JOIN kv profile ON profile.key='session_profile'
   WHERE metadata.key='${STATE_KEY}' AND json_extract(metadata.value,'$.ready')=1
+    AND json_extract(metadata.value,'$.contract')='${CONTRACT}'
     AND json_extract(metadata.value,'$.ownerKey')=? AND json_extract(metadata.value,'$.sessionId')=?
     AND json_extract(metadata.value,'$.scopeRevision')=?
     AND json_extract(context.value,'$.ownerKey')=? AND json_extract(context.value,'$.sessionId')=?
