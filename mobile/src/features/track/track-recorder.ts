@@ -121,6 +121,8 @@ interface Active {
   readonly openedAt: number;
   last: TrackFix | null;
   lastCutAt: number;
+  /** A fix was kept sooner than a heartbeat after its predecessor (the phone moved) since the last cut. */
+  moved: boolean;
 }
 
 /**
@@ -224,9 +226,12 @@ export class TrackRecorder {
     if (first === undefined) return false;
     const heartbeatMs = rules.stillHeartbeatSeconds * 1000;
     // The filter keeps a fix sooner than a heartbeat only when it moved.
-    const hasMoved = unsent.some(
-      (point, index) => index > 0 && point.at - (unsent[index - 1]?.at ?? 0) < heartbeatMs,
-    );
+    // `active.moved` also covers a first point whose predecessor was already cut.
+    const hasMoved =
+      active.moved ||
+      unsent.some(
+        (point, index) => index > 0 && point.at - (unsent[index - 1]?.at ?? 0) < heartbeatMs,
+      );
     return hasMoved || now - first.at >= IDLE_CUT_MS;
   }
 
@@ -237,7 +242,7 @@ export class TrackRecorder {
     if (shiftId === null) return;
     const closedAt = await store.closedAt(shiftId);
     if (!Number.isFinite(closedAt)) return;
-    const late = { last: await store.lastKept(owner, shiftId) };
+    const late = { last: await store.lastKept(owner, shiftId), moved: false };
     const inShift = fixes.filter((fix) => fix.at <= closedAt);
     const kept = this.#filter(late, inShift, await this.#deps.rules());
     if (kept.length === 0) return;
@@ -245,10 +250,16 @@ export class TrackRecorder {
     await this.#cut(owner);
   }
 
-  #filter(active: Pick<Active, "last">, fixes: readonly RawFix[], rules: TrackRules): TrackFix[] {
+  #filter(
+    active: Pick<Active, "last" | "moved">,
+    fixes: readonly RawFix[],
+    rules: TrackRules,
+  ): TrackFix[] {
     const kept: TrackFix[] = [];
     for (const fix of [...fixes].sort((a, b) => a.at - b.at)) {
       if (!keepFix(active.last, fix, rules)) continue;
+      if (active.last !== null && fix.at - active.last.at < rules.stillHeartbeatSeconds * 1000)
+        active.moved = true;
       kept.push(fix);
       active.last = fix;
     }
@@ -290,12 +301,19 @@ export class TrackRecorder {
 
   async #activate(owner: string, shiftId: string): Promise<Active> {
     const { store } = this.#deps;
+    let openedAt = await store.openedAt(shiftId);
+    if (openedAt === null) {
+      // Fail safe: keep recording; the day end counts from now.
+      this.#deps.report("track.shift_open_missing", new Error(`No shift.open for ${shiftId}.`));
+      openedAt = this.#deps.now();
+    }
     const active: Active = {
       owner,
       shiftId,
-      openedAt: await store.openedAt(shiftId),
+      openedAt,
       last: await store.lastKept(owner, shiftId),
       lastCutAt: this.#deps.now(),
+      moved: false,
     };
     this.#active = active;
     this.#publish({ revision: this.#snapshot.revision + 1 });
@@ -343,7 +361,10 @@ export class TrackRecorder {
       now: this.#deps.now,
       versions: await this.#deps.versions(),
     });
-    if (this.#active !== null) this.#active.lastCutAt = this.#deps.now();
+    if (this.#active !== null) {
+      this.#active.lastCutAt = this.#deps.now();
+      this.#active.moved = false;
+    }
     if (count > 0) this.#deps.requestSync();
   }
 

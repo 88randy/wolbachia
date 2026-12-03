@@ -210,14 +210,15 @@ export class TrackStore {
     return rows.map(toFix);
   }
 
-  /** Device time of the local opening of shiftId. */
-  async openedAt(shiftId: string): Promise<number> {
+  /** Device time of the local opening of shiftId; null when its `shift.open` row is missing. */
+  async openedAt(shiftId: string): Promise<number | null> {
     const [opening] = await this.#db.query(
       "SELECT device_time FROM outbox_event WHERE type='shift.open' AND shift_id=? ORDER BY seq LIMIT 1",
       [shiftId],
     );
-    if (opening === undefined) throw new Error("Shift opening not found.");
-    return Date.parse(readText(opening, "device_time"));
+    if (opening === undefined) return null;
+    const at = Date.parse(readText(opening, "device_time"));
+    return Number.isFinite(at) ? at : null;
   }
 
   /**
