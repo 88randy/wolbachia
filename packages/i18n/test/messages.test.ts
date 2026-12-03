@@ -260,6 +260,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["live.description", ["count"]],
   ["live.legend.recent", ["minutes"]],
   ["live.legend.stale", ["minutes"]],
+  ["live.position.exact", ["time"]],
   ["live.position.recent", ["minutes"]],
   ["live.position.stale", ["minutes"]],
   ["live.position.staleLabel", ["minutes", "name"]],
