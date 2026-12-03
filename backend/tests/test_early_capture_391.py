@@ -166,7 +166,6 @@ def test_another_organizations_schedule_is_never_read(clock):
         ({"early_reason_code": "other"}, "invalid_payload"),
         ({"early_reason_code": "flooded", "early_reason_note": "x"}, "invalid_payload"),
         ({"early_reason_note": "no code"}, "invalid_payload"),
-        ({"early_reason_code": "made-up"}, "ovitrap_catalog_item_unknown"),
         ({"early_reason_code": "x" * 65}, "invalid_payload"),
     ],
 )
@@ -177,6 +176,23 @@ def test_reason_validation(clock, reason, outcome):
     assert result.code == outcome
     if outcome == "capture_before_due":
         assert result.params["reason_code"] == "other"
+
+
+@pytest.mark.django_db
+def test_unknown_reason_on_an_early_capture_goes_to_review_not_rejection(clock):
+    """The snapshot of the envelope may predate the reason list: the reviewer sees no code."""
+    field = week_field("mmwr")
+    owned_task(field, second_courier(field), "place", THURSDAY)
+    _sent, result = send(field, clock, "place", WEDNESDAY, early_reason_code="made-up")
+    assert (result.status, result.code) == ("in_review", "capture_before_due")
+    assert result.params == {"due_date": "2026-02-05", "reason_code": None}
+
+
+@pytest.mark.django_db
+def test_on_time_capture_ignores_an_unresolvable_reason(clock):
+    field = week_field("mmwr")
+    _sent, result = send(field, clock, "place", WEDNESDAY, early_reason_code="made-up")
+    assert result.status == "accepted"
 
 
 @pytest.mark.django_db

@@ -59,6 +59,11 @@ def _grace() -> timedelta:
     return timedelta(seconds=settings.AUTH_REFRESH_REUSE_GRACE_SECONDS)
 
 
+def _absolute_end(session: DeviceSession) -> datetime:
+    """The session never yields a token valid past this instant, however often it refreshes."""
+    return session.created_at + timedelta(days=settings.AUTH_REFRESH_ABSOLUTE_TTL_DAYS)
+
+
 def _adopted() -> Q:
     """A pair that was used: its access token used or its refresh token exchanged."""
     return Q(access_used_at__isnull=False) | Q(consumed_at__isnull=False)
@@ -78,11 +83,13 @@ def issue_pair(session: DeviceSession, parent: TokenPair | None = None) -> Issue
             session=session,
             parent=parent,
             access_hash=hash_token(access),
-            access_expires_at=now + timedelta(seconds=settings.AUTH_ACCESS_TOKEN_TTL_SECONDS),
+            access_expires_at=min(
+                now + timedelta(seconds=settings.AUTH_ACCESS_TOKEN_TTL_SECONDS),
+                _absolute_end(session),
+            ),
             refresh_hash=hash_token(refresh),
             refresh_expires_at=min(
-                now + timedelta(days=settings.AUTH_REFRESH_TOKEN_TTL_DAYS),
-                session.created_at + timedelta(days=settings.AUTH_REFRESH_ABSOLUTE_TTL_DAYS),
+                now + timedelta(days=settings.AUTH_REFRESH_TOKEN_TTL_DAYS), _absolute_end(session)
             ),
         )
     return IssuedTokens(access=access, refresh=refresh, session=session, pair=pair)
@@ -211,6 +218,8 @@ def _refresh_failure(pair: TokenPair, now: datetime) -> Exception | None:
     failure = _session_failure(pair.session)
     if failure is not None:
         return failure
+    if _absolute_end(pair.session) <= now:
+        return TokenExpiredError()  # no new pair may be issued past the absolute cap
     if pair.consumed_at is not None:
         return _consumed_failure(pair, pair.consumed_at, now)
     if pair.refresh_expires_at <= now:

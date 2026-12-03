@@ -26,7 +26,7 @@ from privacy.exports import (
     to_csv,
     to_xlsx,
 )
-from privacy.models import ExportJob
+from privacy.models import DataTransferRevocation, ExportJob
 from privacy.permissions import EXPORT_RUN
 from tests.export_support import (
     decoded_export,
@@ -327,3 +327,89 @@ def test_the_query_count_of_an_export_does_not_grow_with_its_rows(monkeypatch):
 
     assert (few_rows, many_rows) == (2, 8)
     assert many_queries == few_queries
+
+
+def _ready_rfc_job(context, monkeypatch, settings):
+    """A ready job whose artifact holds decrypted RFC under a live grant."""
+    _readings(context, 3)
+    protected_rfc(context, monkeypatch, settings)
+    grant = transfer_grant(context)
+    client, response, _queued = _large_export(
+        context, monkeypatch, recipient_institution="Synthetic recipient", purpose="uieb_shipment"
+    )
+    run_export_job(UUID(response.json()["job_id"]))
+    job = ExportJob.objects.get()
+    assert job.status == "ready"
+    return client, response.json(), job, grant
+
+
+def _revoke_after_ready(context, job, grant):
+    DataTransferRevocation.objects.create(
+        organization=context.actor.organization,
+        created_by=context.actor.user,
+        authorization=grant,
+        reason="Synthetic withdrawal after the artifact was built",
+    )
+    # Pin the order: the artifact was built before the withdrawal.
+    ExportJob.objects.filter(pk=job.pk).update(finished_at=job.finished_at - timedelta(minutes=1))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_revoked_grant_expires_the_ready_artifact_on_download(
+    monkeypatch, settings, small_sync_limit, private_root, make_member
+):
+    context = export_context(monkeypatch)
+    client, body, job, grant = _ready_rfc_job(context, monkeypatch, settings)
+    url = f"{body['status_url']}download/"
+    assert client.get(url).status_code == 200
+    _revoke_after_ready(context, job, grant)
+
+    denied = client.get(url)
+    assert (denied.status_code, denied.json()["code"]) == (409, "export_expired")
+    job.refresh_from_db()
+    assert job.status == "expired"
+    assert not (private_root / job.object_key).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_revoked_grant_never_reuses_the_ready_job_for_an_identical_request(
+    monkeypatch, settings, small_sync_limit, private_root
+):
+    context = export_context(monkeypatch)
+    client, body, job, grant = _ready_rfc_job(context, monkeypatch, settings)
+    _revoke_after_ready(context, job, grant)
+    again = client.get(
+        "/api/v1/export/",
+        export_query(
+            "readings", recipient_institution="Synthetic recipient", purpose="uieb_shipment"
+        ),
+    )
+    assert again.status_code == 202
+    assert again.json()["job_id"] != body["job_id"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_grant_that_ran_out_after_ready_expires_the_artifact(
+    monkeypatch, settings, small_sync_limit, private_root
+):
+    context = export_context(monkeypatch)
+    client, body, job, grant = _ready_rfc_job(context, monkeypatch, settings)
+    monkeypatch.setattr("privacy.export_jobs.server_now", lambda: grant.valid_until)
+    ExportJob.objects.filter(pk=job.pk).update(finished_at=grant.valid_until - timedelta(hours=1))
+    denied = client.get(f"{body['status_url']}download/")
+    assert (denied.status_code, denied.json()["code"]) == (409, "export_expired")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_another_organization_is_a_404_after_a_revocation_and_cannot_expire_the_job(
+    monkeypatch, settings, small_sync_limit, private_root, make_member
+):
+    context = export_context(monkeypatch)
+    _client, body, job, grant = _ready_rfc_job(context, monkeypatch, settings)
+    _revoke_after_ready(context, job, grant)
+    other = OrganizationFactory()
+    other_user, _member = make_member(other, (EXPORT_RUN,))
+    stranger = export_client(UploadActor(other_user, other))
+    assert stranger.get(f"{body['status_url']}download/").status_code == 404
+    job.refresh_from_db()
+    assert job.status == "ready"

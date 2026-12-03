@@ -148,6 +148,42 @@ void test("M07 the reason picked on the early warning fills the check payload (#
   );
 });
 
+void test("M07 a pending draft offers the reasons of its own catalog, not the newer download (#391)", async () => {
+  const local = await scannerHarness({}, () => new Date("2026-11-30T12:00:00Z"));
+  await scheduleCheck(local, "2026-12-02");
+  const open = (
+    eventId: string | null,
+    confirmFuture: NonNullable<Parameters<typeof local.scanner.open>[0]["confirmFuture"]>,
+  ) =>
+    local.scanner.open({
+      input: { value: "OV-1", isManual: true },
+      eventId,
+      isCurrent: () => true,
+      confirmFuture,
+    });
+  // The draft is created with a catalog that has no early reasons.
+  await open(null, () => Promise.resolve(NO_EARLY_REASON));
+  const pending = (await local.store.read()).draft;
+  assert.ok(pending);
+  const item = {
+    code: "other",
+    label_es: "Otro",
+    label_en: "Other",
+    is_other: true,
+    requires_photo: false,
+  };
+  await local.db.query(
+    "UPDATE kv SET value=json_set(value,'$.catalog.earlyReasons',json(?)) WHERE key='ovitrap_snapshots'",
+    [JSON.stringify([item])],
+  );
+  let offered: FutureTaskWarning | null = null;
+  await open(pending.eventId, (next) => {
+    offered = next;
+    return Promise.resolve(NO_EARLY_REASON);
+  });
+  assert.deepEqual((offered as FutureTaskWarning | null)?.reasons, []);
+});
+
 void test("M07 today's pending task takes precedence over the future check for the same point", async () => {
   const local = await scannerHarness({}, () => new Date("2026-11-30T12:00:00Z"));
   await scheduleCheck(local, "2026-12-02");

@@ -13,7 +13,7 @@ from typing import BinaryIO, cast
 from uuid import UUID
 
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied
 
@@ -22,7 +22,7 @@ from core.exceptions import FieldValidationError
 from core.time import server_now
 from privacy.exceptions import ExportExpiredError, ExportFailedError, ExportNotReadyError
 from privacy.exports import EXPORT_MAX_ROWS, ExportRequest, build_export, to_csv, to_xlsx
-from privacy.models import ExportJob
+from privacy.models import DataTransferAuthorization, ExportJob
 from privacy.permissions import EXPORT_RUN
 from uploads.access import UploadActor, current_scope
 from uploads.exceptions import UploadStorageError
@@ -47,7 +47,7 @@ def require_export_authority(actor: UploadActor) -> None:
 
 
 def create_export_job(actor: UploadActor, request: ExportRequest, file_format: str) -> ExportJob:
-    """Idempotent: an identical live job of the requester is returned instead of a duplicate."""
+    """Idempotent while queued/running; a ready artifact is never reused (its grant may be gone)."""
     filters = {
         "dataset": request.dataset,
         "file_format": file_format,
@@ -61,7 +61,7 @@ def create_export_job(actor: UploadActor, request: ExportRequest, file_format: s
         live = (
             job_rows(actor)
             .select_for_update()
-            .filter(**filters, status__in=["queued", "running", "ready"])
+            .filter(**filters, status__in=["queued", "running"])
             .filter(created_at__gt=server_now() - ARTIFACT_RETENTION)
             .first()
         )
@@ -154,6 +154,38 @@ def _expired(job: ExportJob) -> bool:
     )
 
 
+def _transfer_ended_since_ready(job: ExportJob) -> bool:
+    """A grant for the job's recipient was revoked or ran out after the artifact was built.
+
+    shortcut: any job naming a recipient may hold decrypted RFC (rows released are not stored on
+    the job); add a released-rows column if expiring RFC-free jobs becomes a nuisance.
+    """
+    if not job.recipient_institution or job.finished_at is None:
+        return False
+    return (
+        DataTransferAuthorization.objects.filter(
+            organization_id=job.organization_id,
+            recipient_institution=job.recipient_institution,
+            purpose=job.purpose,
+            fields=["rfc"],
+        )
+        .filter(
+            Q(revocation__created_at__gt=job.finished_at)
+            | Q(valid_until__gt=job.finished_at, valid_until__lte=server_now())
+        )
+        .exists()
+    )
+
+
+def _expire_artifact(job: ExportJob) -> None:
+    try:
+        discard_dataset_export(job.object_key)
+    except UploadStorageError:
+        logger.exception("Export artifact expiry failed.", extra={"job_id": str(job.pk)})
+        return
+    ExportJob.objects.filter(pk=job.pk, status="ready").update(status="expired")
+
+
 def open_export_artifact(actor: UploadActor, identifier: UUID) -> tuple[ExportJob, BinaryIO]:
     require_export_authority(actor)
     job = get_object_or_404(job_rows(actor), pk=identifier)
@@ -163,6 +195,9 @@ def open_export_artifact(actor: UploadActor, identifier: UUID) -> tuple[ExportJo
         raise ExportFailedError
     if job.status != "ready":
         raise ExportNotReadyError
+    if _transfer_ended_since_ready(job):
+        _expire_artifact(job)
+        raise ExportExpiredError
     try:
         stream = open_dataset_export(job.object_key)
     except UploadStorageError as error:

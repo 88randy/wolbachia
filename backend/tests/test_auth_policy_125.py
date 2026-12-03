@@ -73,6 +73,53 @@ def test_refresh_after_the_absolute_maximum_is_refused_even_if_used_recently(
         rotate_refresh_token(issued.refresh, issued.session.device_id)
 
 
+def _clock_at(monkeypatch: pytest.MonkeyPatch, issued: IssuedTokens, offset: timedelta):
+    """Fake clock `offset` from the session's absolute end; returns that end."""
+    limit = issued.session.created_at + timedelta(days=settings.AUTH_REFRESH_ABSOLUTE_TTL_DAYS)
+    monkeypatch.setattr("accounts.token_pairs.server_now", lambda: limit + offset)
+    # The idle window of the login pair has not run out: only the absolute cap is under test.
+    TokenPair.objects.filter(pk=issued.pair.pk).update(refresh_expires_at=limit + timedelta(days=1))
+    return limit
+
+
+def test_refresh_just_before_the_cap_caps_access_and_refresh_at_the_cap(
+    org_a: Organization, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    issued = _login(org_a)
+    limit = _clock_at(monkeypatch, issued, -timedelta(minutes=5))
+
+    rotated = rotate_refresh_token(issued.refresh, issued.session.device_id)
+
+    pair = TokenPair.objects.get(pk=rotated.pair.pk)
+    assert (pair.access_expires_at, pair.refresh_expires_at) == (limit, limit)
+
+
+@pytest.mark.parametrize("offset", [timedelta(0), timedelta(seconds=1), timedelta(days=3)])
+def test_refresh_at_or_past_the_cap_is_refused_and_issues_nothing(
+    org_a: Organization, monkeypatch: pytest.MonkeyPatch, offset: timedelta
+) -> None:
+    issued = _login(org_a)
+    _clock_at(monkeypatch, issued, offset)
+    pairs = TokenPair.objects.count()
+
+    with pytest.raises(TokenExpiredError):
+        rotate_refresh_token(issued.refresh, issued.session.device_id)
+
+    assert TokenPair.objects.count() == pairs
+    assert TokenPair.objects.get(pk=issued.pair.pk).consumed_at is None
+
+
+def test_one_microsecond_before_the_cap_still_refreshes(
+    org_a: Organization, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    issued = _login(org_a)
+    limit = _clock_at(monkeypatch, issued, -timedelta(microseconds=1))
+
+    rotated = rotate_refresh_token(issued.refresh, issued.session.device_id)
+
+    assert TokenPair.objects.get(pk=rotated.pair.pk).access_expires_at == limit
+
+
 def test_a_young_session_keeps_the_idle_window(org_a: Organization) -> None:
     issued = _login(org_a)
 
