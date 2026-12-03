@@ -88,12 +88,15 @@ export function breadcrumbsOf(pathname: string, source?: CrumbSource) {
     const key = area
       ? (`shell.nav.${area.id}` as MessageKey)
       : (resourceKey(parts, index) ?? source?.crumbOf(path));
+    const isCurrent = index === parts.length - 1;
+    // A record code above the current page links back to that record when it has a page.
+    const isRoute = key !== undefined || !isCurrent ? source?.isRoute(path) : false;
     return {
       path,
       label: part,
       key,
-      isLinked: key !== undefined && part !== "versions" && (source?.isRoute(path) ?? true),
-      isCurrent: index === parts.length - 1,
+      isLinked: part !== "versions" && (isRoute ?? key !== undefined),
+      isCurrent,
     };
   });
 }

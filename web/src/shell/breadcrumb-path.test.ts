@@ -39,6 +39,16 @@ test("photo counting translates its last segment and preserves the bag code", ()
   expect(entries[3]).toMatchObject({ key: "labAnnotation.editor.action", isCurrent: true });
 });
 
+test("a record code above the current page links back to its record page", () => {
+  const source = {
+    crumbOf: () => undefined,
+    isRoute: (path: string) => path === "/inventory/lots/LOT-01" || path === "/inventory/lots",
+  };
+  const entries = breadcrumbsOf("/inventory/lots/LOT-01/conditions", source);
+  expect(entries[2]).toMatchObject({ label: "LOT-01", isLinked: true, isCurrent: false });
+  expect(breadcrumbsOf("/inventory/lots/LOT-01", source)[2]).toMatchObject({ isLinked: false });
+});
+
 test("every static segment of a registered route has a breadcrumb label", () => {
   const router = createAppRouter({
     client: {} as ApiClient,
