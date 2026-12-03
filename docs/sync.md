@@ -686,7 +686,7 @@ Original ingest status remains. QR parsing requires ASCII wbf:1:<kind>:<UUID>;
 manual_capture is the explicit fallback. Kinds: lot, ovitrap, bag, release-device,
 sample. Full decisions and assumptions: backend/ovitraps/README.md and ADR 99.
 
-Early capture (#391, ADR 194): the server, never the phone, decides it. Take the
+Early capture (#391, ADR 195): the server, never the phone, decides it. Take the
 capture's organization-local date `d` and its organization epi week. When that week
 has a task for the point and the action (`place`/`check`) and every such task is due
 after `d`, the capture lands in_review `capture_before_due` with
