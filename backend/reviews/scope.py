@@ -90,6 +90,7 @@ def subject_facts(organization: Organization, envelope: EventEnvelope) -> Subjec
             "community.activity": _community_subject,
             "sample.collect": sample_subjects,
             "shift.motorcycle_change": _motorcycle_change_subject,
+            "incident.comment": _comment_subject,
         }
         if selector := selectors.get(envelope.type):
             return selector(organization, data)
@@ -379,6 +380,22 @@ def _void_subject(organization: Organization, envelope: EventEnvelope) -> Subjec
     if declaration is not None and target.created_by_id != declaration.created_by_id:
         return SubjectFacts()
     return subject_facts(organization, original_source_envelope(target))
+
+
+def _comment_subject(organization: Organization, values: dict[str, Any]) -> SubjectFacts:
+    """A reply is reviewed in the center/quadrant of the incident it answers (#327)."""
+    from incidents.models import Incident
+
+    incident = Incident.objects.filter(organization=organization, pk=values["incident_id"]).first()
+    if incident is None:
+        return SubjectFacts()
+    quadrant = None if incident.quadrant_id is None else str(incident.quadrant_id)
+    return SubjectFacts(
+        True,
+        ({"center_id": str(incident.center_id), "quadrant_id": quadrant},),
+        "incident",
+        incident.pk,
+    )
 
 
 def _incident_subject(organization: Organization, envelope: EventEnvelope) -> SubjectFacts:

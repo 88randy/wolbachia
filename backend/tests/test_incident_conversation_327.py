@@ -1,6 +1,7 @@
 """#327: own-incident feed, offline replies, call configuration and delivery receipts (§9)."""
 
 from dataclasses import replace
+from datetime import timedelta
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -9,6 +10,7 @@ from rest_framework.test import APIClient
 
 from field_sync.envelope import describe_payload
 from field_sync.models import FieldEvent
+from field_sync.services import sync_batch
 from incidents.models import (
     Incident,
     IncidentCommentSource,
@@ -262,3 +264,51 @@ def test_receipts_come_only_from_delivery_rows_not_ingestion_or_outbox(case):
     )
     receipts = client.get(MINE).data["results"][0]["receipts"]
     assert receipts[0]["outcome"] == "read"
+
+
+@pytest.mark.django_db
+def test_held_reply_is_applied_once_on_acceptance_and_voided_on_rejection(case):
+    from django.utils import timezone
+
+    from reviews.actions import ReviewDecisionRequest, decide_review
+    from reviews.models import ReviewItem
+    from tests.factories import RuleParameterFactory, RuleParameterVersionFactory
+    from tests.review_support import audit_current_membership
+
+    case.field.profile.permission_codes += ["review_item.decide"]
+    case.field.profile.save(update_fields=["permission_codes"])
+    parameter = RuleParameterFactory(
+        organization=case.actor.organization, key="clock_skew_review_seconds"
+    )
+    RuleParameterVersionFactory(
+        parameter=parameter, value=300, effective_from=CAPTURED - timedelta(days=1)
+    )
+    incident = report(case.actor, case.data)
+    # Review needs authority history recorded before the held capture.
+    audit_current_membership(Membership.objects.get(user=case.actor.user))
+    now = timezone.now()
+    skewed = replace(case.field.batch, sent_at=now - timedelta(hours=1), received_at=now)
+    reviewer = _colleague(case).actor
+
+    held = _comment(case, incident, device_time=now)
+    first = sync_batch(skewed, [held], None).results[0]
+    assert (first.status, first.code) == ("in_review", "clock_skew")
+    assert not IncidentEvent.objects.filter(action="comment").exists()
+    item = ReviewItem.objects.get(field_event_id=held.id)
+    decide_review(
+        reviewer, item.pk, ReviewDecisionRequest("accept", 0, "Synthetic reviewed reply clock")
+    )
+    assert IncidentCommentSource.objects.get().source_event_id == held.id
+    # A replay of the held UUID returns its stored verdict and never adds a second comment.
+    assert ingest(case.field, held).status == "in_review"
+    assert IncidentEvent.objects.filter(action="comment").count() == 1
+
+    rejected = _comment(case, incident, id=uuid4(), device_time=now)
+    assert sync_batch(skewed, [rejected], None).results[0].status == "in_review"
+    item = ReviewItem.objects.get(field_event_id=rejected.id)
+    decision = decide_review(
+        reviewer, item.pk, ReviewDecisionRequest("void", 0, "Synthetic rejected reply reason")
+    )
+    assert (decision.kind, decision.reason) == ("void", "Synthetic rejected reply reason")
+    assert not IncidentCommentSource.objects.filter(source_event_id=rejected.id).exists()
+    assert IncidentEvent.objects.filter(action="comment").count() == 1

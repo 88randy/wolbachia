@@ -17,7 +17,7 @@ class IncidentsConfig(AppConfig):
             IncidentCommentPayload,
             IncidentReportPayload,
         )
-        from incidents.review import IncidentReviewAdapter
+        from incidents.review import IncidentCommentReviewAdapter, IncidentReviewAdapter
 
         register(
             EventHandler(
@@ -38,6 +38,7 @@ class IncidentsConfig(AppConfig):
                 apply_incident_comment,
                 codes=COMMENT_CODES,
                 checks_shift=False,
+                review_adapter=IncidentCommentReviewAdapter(),
             )
         )
         register(
