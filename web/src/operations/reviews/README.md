@@ -7,7 +7,9 @@ Only a fresh exact nonplaceholder detail and current action/scope hints enable
 commands; the backend rechecks the paired grant. The session controller remains
 the only identity writer (decision 92).
 
-Filters, ordering, paging and the selected `item` belong to the URL. Reviews have
+Filters, ordering, paging and the selected `item` belong to the URL. The queue
+lists `decision_state=pending` by default (a visible default chip; "all" sends no
+filter) and every row shows its decision badge (`reviewDecision`). Reviews have
 no unique human code: `code` is a repeatable cause, so the selection retains the
 returned opaque review UUID. Original envelope, provenance, evidence references,
 author references and exact known effect receipts stay separate from decisions.

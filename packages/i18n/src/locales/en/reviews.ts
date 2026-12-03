@@ -10,6 +10,8 @@ export const reviews = {
   "reviews.workspace.inReview": "In review",
   "reviews.workspace.rejected": "Rejected",
   "reviews.workspace.pending": "Pending",
+  "reviews.workspace.decision": "Decision",
+  "reviews.workspace.all": "All",
   "reviews.workspace.accepted": "Accepted",
   "reviews.workspace.event": "Event type",
   "reviews.workspace.courier": "Courier reference",
