@@ -12,8 +12,9 @@ import { OvitrapService } from "./service.ts";
 import { readCatalog, readRules } from "./snapshots.ts";
 import { OvitrapStore } from "./store.ts";
 import { publishAssignment } from "./publish-assignment.ts";
-import { LabelPoolStore, readLabelPool } from "./label-pool.ts";
-import { RemoteSessionEnded } from "../../auth/session-requests.ts";
+import { downloadLabels } from "./label-download.ts";
+import type { LabelPools } from "./label-download.ts";
+import { LabelPoolStore } from "./label-pool.ts";
 import type { Assignment, EvidencePort, GpsPort, ScannerPort } from "./types.ts";
 import type { Attachments } from "../../attachments/create-attachments.ts";
 import { captureConfiguration } from "../../attachments/capture-configuration.ts";
@@ -33,7 +34,7 @@ interface Dependencies {
 async function download(
   deps: Dependencies,
   store: OvitrapStore,
-  labels: LabelPoolStore,
+  labels: LabelPools,
 ): Promise<void> {
   await publishAssignment(deps.assignments, store);
   const baseUrl = deps.tokens.getOrigin();
@@ -50,31 +51,17 @@ async function download(
   );
   requireSession(deps.tokens, session);
   await store.saveSnapshots({ catalog, rules });
-  await downloadLabels(deps, client, labels);
+  await downloadLabels(deps.requests, client, labels);
 }
 /** Label pool only: it never touches the catalog, rules or any draft. */
-async function downloadLabelsOnly(deps: Dependencies, labels: LabelPoolStore): Promise<void> {
+async function downloadLabelsOnly(deps: Dependencies, labels: LabelPools): Promise<void> {
   const baseUrl = deps.tokens.getOrigin();
   if (baseUrl === null || deps.tokens.getAccessToken() === undefined) return;
-  await downloadLabels(deps, createMobileApiClient({ baseUrl, tokens: deps.tokens }), labels);
-}
-/** The pool is a convenience for typed codes: a failed download keeps the previous pool and never blocks the rest. */
-async function downloadLabels(
-  deps: Dependencies,
-  client: ReturnType<typeof createMobileApiClient>,
-  labels: LabelPoolStore,
-): Promise<void> {
-  try {
-    const signal = AbortSignal.timeout(30_000);
-    const pool = readLabelPool(
-      unwrap(
-        await deps.requests.run(() => client.GET("/api/v1/field/ovitrap-labels/", { signal })),
-      ),
-    );
-    await labels.save(pool);
-  } catch (error) {
-    if (error instanceof RemoteSessionEnded) throw error;
-  }
+  await downloadLabels(
+    deps.requests,
+    createMobileApiClient({ baseUrl, tokens: deps.tokens }),
+    labels,
+  );
 }
 function requireSession(tokens: Dependencies["tokens"], session: Credentials): void {
   const current = tokens.getSnapshot();
@@ -88,7 +75,10 @@ function requireSession(tokens: Dependencies["tokens"], session: Credentials): v
 /** Evidence acquisition is explicit; unsupported scanner/GPS retain their existing unavailable ports. */
 export function createOvitrapCheck(deps: Dependencies): OvitrapService {
   const store = new OvitrapStore(deps.db);
-  const labels = new LabelPoolStore(deps.db);
+  const labels: LabelPools = {
+    ovitrap: new LabelPoolStore(deps.db),
+    bag: new LabelPoolStore(deps.db, "bag"),
+  };
   return new OvitrapService({
     store,
     engine: deps.engine,
@@ -101,7 +91,7 @@ export function createOvitrapCheck(deps: Dependencies): OvitrapService {
     evidenceShift: () => readCaptureShift(deps.shiftOpen),
     refresh: () => download(deps, store, labels),
     refreshLabels: () => downloadLabelsOnly(deps, labels),
-    labelPool: () => labels.read(),
+    labelPool: () => labels.ovitrap.read(),
     publishAssignment: () => publishAssignment(deps.assignments, store),
     recoverCapture: deps.recoverCapture,
   });

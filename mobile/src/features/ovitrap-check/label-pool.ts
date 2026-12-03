@@ -8,6 +8,12 @@ export interface PoolLabel {
   readonly code: string;
 }
 
+/** Which printed-label pool: ovitrap labels (`OVT-NNNN`) or bag labels (`B-NNNN`). */
+export type LabelKind = "ovitrap" | "bag";
+
+/** Same human bag code the backend accepts (`bag_code` in `ovitrap.check`). */
+export const BAG_CODE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$/;
+
 const SHORT_CODE = /^OVT-?0*([0-9]{1,9})$/i;
 const CODE_PADDING = 4;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,6 +28,17 @@ export function normalizeLabelCode(value: string): string | null {
   if (!match?.[1]) return null;
   const number = Number(match[1]);
   return number > 0 ? `OVT-${String(number).padStart(CODE_PADDING, "0")}` : null;
+}
+
+/** The server compares bag codes exactly, so typed input is trimmed and uppercased before it is used or sent. */
+export function normalizeBagCode(value: string): string {
+  return value.trim().toUpperCase();
+}
+
+/** The bag label of a typed short code; null when the code is not in this phone's pool. */
+export function findBagLabel(pool: readonly PoolLabel[], value: string): PoolLabel | null {
+  const code = normalizeBagCode(value);
+  return pool.find((label) => label.code === code) ?? null;
 }
 
 /** The label of a typed short code; null when the code is unknown to this phone. */
@@ -60,7 +77,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** The pool as the server sends it; a malformed row fails the whole read, never half a pool. */
-export function readLabelPool(value: unknown): readonly PoolLabel[] {
+export function readLabelPool(value: unknown, kind: LabelKind = "ovitrap"): readonly PoolLabel[] {
   if (!isRecord(value) || !Array.isArray(value.labels)) throw new Error("Malformed label pool.");
   return value.labels.map((row: unknown) => {
     if (
@@ -68,7 +85,7 @@ export function readLabelPool(value: unknown): readonly PoolLabel[] {
       typeof row.id !== "string" ||
       !UUID.test(row.id) ||
       typeof row.code !== "string" ||
-      normalizeLabelCode(row.code) !== row.code
+      !(kind === "bag" ? BAG_CODE.test(row.code) : normalizeLabelCode(row.code) === row.code)
     )
       throw new Error("Malformed label pool.");
     return { id: row.id.toLowerCase(), code: row.code };
@@ -78,18 +95,22 @@ export function readLabelPool(value: unknown): readonly PoolLabel[] {
 /** The pool kept on the phone so a typed code resolves without a network. */
 export class LabelPoolStore {
   readonly #kv: KvStore;
-  constructor(db: SqlExecutor) {
+  readonly #kind: LabelKind;
+  readonly #key: string;
+  constructor(db: SqlExecutor, kind: LabelKind = "ovitrap") {
     this.#kv = new KvStore(db);
+    this.#kind = kind;
+    this.#key = kind === "bag" ? KV_KEYS.bagLabels : KV_KEYS.ovitrapLabels;
   }
   async save(pool: readonly PoolLabel[]): Promise<void> {
-    await this.#kv.set(KV_KEYS.ovitrapLabels, JSON.stringify(pool));
+    await this.#kv.set(this.#key, JSON.stringify(pool));
   }
   async read(): Promise<readonly PoolLabel[]> {
-    const raw = await this.#kv.get(KV_KEYS.ovitrapLabels);
+    const raw = await this.#kv.get(this.#key);
     if (raw === null) return [];
     try {
       const stored: unknown = JSON.parse(raw);
-      return readLabelPool({ labels: stored });
+      return readLabelPool({ labels: stored }, this.#kind);
     } catch {
       return [];
     }

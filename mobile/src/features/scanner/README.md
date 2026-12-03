@@ -77,6 +77,12 @@ unverified by these Node tests.
   at large text sizes; full-camera visual/device qualification remains unrun.
 - Bags still require the explicitly downloaded M08 assignment seam; no new bag
   bundle producer is fabricated. The production seam's existing readiness limits apply.
+- Bag labels (#372): the pool of unused bag labels (`GET /field/bag-labels/`) is downloaded with
+  the ovitrap pool (`label-download.ts`), also while a capture is open, and kept in its own KV
+  key. At the bag step a scanned `wbf:1:bag:<uuid>` in the pool, or a typed short code in the pool
+  (trimmed, uppercased), fills the code and the check sends `bag_code` + `bag_label_id`. A typed code
+  outside the pool sends `bag_code` only and the server decides; a scanned uuid outside the pool asks
+  for the printed code. Works offline.
 
 ## Acceptance criterion to test
 
