@@ -11,6 +11,7 @@ import { useDocumentTitle } from "../../shell/use-document-title";
 import { Button } from "../../ui/Button";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { ExportHistory } from "./ExportHistory";
+import { ExportJobPanel } from "./ExportJobPanel";
 import { ExportStep } from "./ExportStep";
 import { EXPORT_STEPS, useExportWizard } from "./use-export-wizard";
 import type { ExportWizard } from "./use-export-wizard";
@@ -76,6 +77,8 @@ function ExportForm({ wizard }: { wizard: ExportWizard }) {
       notices={
         status.kind === "failed" ? (
           <InlineNotice tone="critical">{t(FAILURE_KEYS[status.reason])}</InlineNotice>
+        ) : status.kind === "job" ? (
+          <ExportJobPanel key={status.jobId} jobId={status.jobId} onRetry={wizard.retry} />
         ) : undefined
       }
       footer={<ExportFooter wizard={wizard} />}

@@ -396,6 +396,14 @@ export const STATUS_REGISTRY = {
     expired: { tone: "warning", labelKey: "regulatory.transfers.status.expired" },
     revoked: { tone: "critical", labelKey: "regulatory.transfers.status.revoked" },
   },
+  /** W57: `ExportJob.status` of an export too large for one response. */
+  exportJob: {
+    queued: { tone: "neutral", labelKey: "regulatory.exports.jobStatusQueued" },
+    running: { tone: "info", labelKey: "regulatory.exports.jobStatusRunning" },
+    ready: { tone: "success", labelKey: "regulatory.exports.jobStatusReady" },
+    failed: { tone: "critical", labelKey: "regulatory.exports.jobStatusFailed" },
+    expired: { tone: "warning", labelKey: "regulatory.exports.jobStatusExpired" },
+  },
   /** `ArcoStatusEnum`. */
   arcoRequest: {
     // Intake state, not a completed one: an ARCO request that just arrived still needs work.
