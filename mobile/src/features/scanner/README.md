@@ -46,7 +46,8 @@ retain their existing behavior.
 
 Early reason (#391): the warning lists the downloaded `early-capture-reason` items.
 Continue needs one (Other also needs its note); a catalog stored before #391 offers
-none, so Continue proceeds without a reason. The choice is written into the new (or
+none, so Continue proceeds without a reason. A pending draft of the same ovitrap offers the list of
+its own catalog (its envelope sends that `catalog_version`), not the newer download. The choice is written into the new (or
 the pending same-target) check draft as `earlyReasonCode`/`earlyReasonNote` and the
 check payload sends `early_reason_code`/`early_reason_note`. The server alone decides
 whether the capture is early and sends it to office review.

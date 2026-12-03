@@ -15,17 +15,32 @@ export interface FutureTaskWarning {
   readonly reasons: readonly ChecklistItem[];
 }
 
-/** The stored catalog's `early-capture-reason` items; none before the catalog has them. */
+/**
+ * The `early-capture-reason` items of the catalog the capture will send. A pending draft of
+ * this ovitrap keeps its own catalog (its envelope sends that `catalog_version`), so its list
+ * wins over the newer download; a catalog without the list offers none (#391).
+ */
 async function readEarlyReasons(
   db: SqlExecutor,
   turn: LifecycleSourceTurn,
+  ovitrapId: string,
 ): Promise<readonly ChecklistItem[]> {
-  const [stored] = await turn.write(() =>
+  const [draft] = await turn.write(() =>
     db.query(
-      "SELECT json_extract(value,'$.catalog.earlyReasons') AS reasons FROM kv WHERE key='ovitrap_snapshots'",
+      `SELECT json_extract(draft,'$.catalog.earlyReasons') AS reasons FROM ovitrap_draft
+      WHERE slot=1 AND event_id IS NULL AND json_extract(draft,'$.mode')='check'
+      AND json_extract(draft,'$.ovitrapId')=? AND json_type(draft,'$.catalog')='object'`,
+      [ovitrapId],
     ),
   );
-  const reasons = stored?.reasons;
+  const [snapshot] = draft
+    ? [draft]
+    : await turn.write(() =>
+        db.query(
+          "SELECT json_extract(value,'$.catalog.earlyReasons') AS reasons FROM kv WHERE key='ovitrap_snapshots'",
+        ),
+      );
+  const reasons = snapshot?.reasons;
   return typeof reasons === "string" ? readItemList(JSON.parse(reasons)) : [];
 }
 
@@ -56,5 +71,9 @@ export async function readFutureTask(input: {
     .filter((task) => task.date > today)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   if (!future) return null;
-  return { taskId: future.id, dueDate: future.date, reasons: await readEarlyReasons(db, turn) };
+  return {
+    taskId: future.id,
+    dueDate: future.date,
+    reasons: await readEarlyReasons(db, turn, resource.id),
+  };
 }

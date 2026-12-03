@@ -24,7 +24,6 @@ from ovitraps.findings import (
     CatalogChoice,
     check_capture_due,
     validate_choices,
-    validate_early_reason,
 )
 from ovitraps.labels import code_for_new_ovitrap
 from ovitraps.models import Bag, BagLabel, Ovitrap, OvitrapReading, OvitrapVoid, PlacementAttempt
@@ -66,7 +65,6 @@ def place_ovitrap(ctx: EventContext, payload: dict[str, Any]) -> None:
         organization=ctx.organization, client_uuid=payload["ovitrap_id"]
     ).exists():
         raise EventRejected(codes.IDENTITY_USED)
-    validate_early_reason(ctx, payload)
     capture = capture_context(ctx, point)
     from ovitraps.lifecycle.selectors import active_ovitraps
 
@@ -121,7 +119,6 @@ def check_ovitrap(ctx: EventContext, payload: dict[str, Any]) -> None:
     if ctx.envelope.device_time < ovitrap.event.device_time:
         raise EventRejected(codes.OVITRAP_INACCESSIBLE)
     finding, paddle = validate_choices(ctx, payload)
-    validate_early_reason(ctx, payload)
     week = epi_week(ctx)
     if OvitrapReading.objects.filter(
         ovitrap=ovitrap, epi_week=week, event__voided_at__isnull=True
