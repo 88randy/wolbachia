@@ -6,13 +6,7 @@ import styles from "./ui.module.css";
  * `content` empty (null, undefined or "") keeps the same element tree but never opens, so a
  * control that is only sometimes explained keeps its DOM node (and focus) when that changes.
  */
-export function Tooltip({
-  content,
-  children,
-}: {
-  content?: ReactNode;
-  children: ReactElement;
-}) {
+export function Tooltip({ content, children }: { content?: ReactNode; children: ReactElement }) {
   const [isOpen, setOpen] = useState(false);
   const hasContent = content !== null && content !== undefined && content !== "";
   return (

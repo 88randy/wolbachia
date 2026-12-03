@@ -60,7 +60,7 @@ test("W63: add, edit, keyboard reorder, cancel a drag, deactivate with Undo", as
   const [cancelBox, saveBox] = await dialog.evaluate((root) => {
     const box = (label: string) => {
       const button = [...root.querySelectorAll("button")].find(
-        (candidate) => candidate.textContent?.trim() === label,
+        (candidate) => candidate.textContent.trim() === label,
       );
       const { x, width, height } = (button ?? root).getBoundingClientRect();
       return { x, width, height };

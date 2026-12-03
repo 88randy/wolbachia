@@ -170,9 +170,11 @@ for (const theme of THEMES) {
       ).toHaveAttribute("href", "/lab/egg-counts");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(page.locator("html")).toHaveAttribute("lang", language);
-      const noPaddle = page
-        .locator("summary")
-        .filter({ hasText: text("labReception.action.receiveNoPaddle") });
+      // A popover trigger button (header action), not a <details> summary.
+      const noPaddle = page.getByRole("button", {
+        name: text("labReception.action.receiveNoPaddle"),
+        exact: true,
+      });
       await noPaddle.focus();
       await page.keyboard.press("Enter");
       await expect(
