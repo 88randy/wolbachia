@@ -28,6 +28,7 @@ export const kit: Record<keyof typeof source, string> = {
     "What you typed in this form is not saved yet. If you close it, it is lost.",
   "kit.formSheet.discard": "Discard changes",
   "kit.formSheet.keep": "Keep editing",
+  "kit.formSheet.close": "Close panel",
   "kit.area.screens": "Screens of this area",
   "kit.area.sections": "Sections",
   "kit.gallery.title": "UI kit",

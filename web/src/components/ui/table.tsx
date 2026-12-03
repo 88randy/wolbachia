@@ -1,15 +1,17 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { ScrollRegion } from "../../ui/ScrollRegion";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    // A scrolling container must be reachable with the keyboard (WCAG 2.1.1, axe scrollable-region-focusable).
+    <ScrollRegion label={props["aria-label"] ?? ""} className="relative w-full overflow-x-auto">
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
+    </ScrollRegion>
   );
 }
 

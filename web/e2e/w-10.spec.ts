@@ -61,7 +61,10 @@ test("R1 W12–W14: signed dispatch, missing receipt evidence, scanner focus and
   await expect(
     page.getByRole("region", { name: "Confirmar recepción", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Volver a la lista", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Ruta de navegación", exact: true })
+    .getByRole("link", { name: "Mover entre almacenes", exact: true })
+    .click();
   await page.getByRole("link", { name: TRANSFER_CODE, exact: true }).click();
   // Expected quantities stay separate until the operator captures a physical observation.
   const received = page.getByRole("textbox", { name: "Llegaron", exact: true });

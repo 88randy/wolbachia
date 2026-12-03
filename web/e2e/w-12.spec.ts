@@ -66,6 +66,22 @@ async function expandStaticText(page: Page) {
   });
 }
 
+/** The chart has its equivalent table behind a keyboard disclosure; it holds the same readings. */
+async function expectChartTable(page: Page, language: (typeof LANGUAGES)[number]) {
+  const showTable = page.getByRole("button", {
+    name: language === "en" ? "Show data table" : "Mostrar tabla de datos",
+  });
+  await showTable.focus();
+  await page.keyboard.press("Enter");
+  const chartTable = page.getByRole("table", {
+    name: language === "en" ? "Humidity (%)" : "Humedad (%)",
+    exact: true,
+  });
+  await expect(chartTable).toBeVisible();
+  await expect(chartTable.getByRole("row")).toHaveCount(4);
+  await expect(chartTable.getByRole("cell", { name: "65%", exact: true }).first()).toBeVisible();
+}
+
 for (const language of LANGUAGES)
   for (const theme of THEMES) {
     test(`W18 capture, historical chart/table and blocker navigation ${language} ${theme}`, async ({
@@ -129,19 +145,31 @@ for (const language of LANGUAGES)
         }
         return route.fulfill({ json: inventoryPage(history) });
       });
+      // The day defaults to today on the organization clock: pin it to the fixture day.
+      await page.clock.setFixedTime(new Date("2026-11-06T20:00:00Z"));
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto("/inventory/lots/LOT-01/conditions");
       const instant = page.getByRole("textbox", {
-        name: language === "en" ? "Date and time with zone" : "Fecha y hora con zona",
+        name: language === "en" ? "Time" : "Hora",
       });
       await instant.focus();
       await expect(instant).toBeFocused();
-      await instant.fill("2026-11-06T08:15:00-06:00");
-      await page.keyboard.press("Tab");
+      await instant.fill("08:15");
+      // The native time control has one tab stop per segment, so each field is focused by name.
+      await page
+        .getByRole("spinbutton", {
+          name: language === "en" ? "Temperature (°C)" : "Temperatura (°C)",
+        })
+        .focus();
       await page.keyboard.type("23");
       await page.keyboard.press("Tab");
       await page.keyboard.type("65");
       await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", {
+          name: language === "en" ? "Record reading" : "Registrar lectura",
+        }),
+      ).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(
         page.getByRole("status").filter({
@@ -149,7 +177,7 @@ for (const language of LANGUAGES)
         }),
       ).toBeVisible();
       expect(writes).toEqual([
-        { device_time: "2026-11-06T08:15:00-06:00", temperature_c: "23", humidity_pct: "65" },
+        { device_time: "2026-11-06T14:15:00.000Z", temperature_c: "23", humidity_pct: "65" },
       ]);
       await expect(
         page.getByText(language === "en" ? /Reading missing/ : /Lectura pendiente/),
@@ -160,12 +188,7 @@ for (const language of LANGUAGES)
           exact: true,
         })
         .click();
-      const range = page.getByRole("slider");
-      await range.focus();
-      await range.press("Home");
-      await range.press("ArrowRight");
-      await expect(range).toBeFocused();
-      await expect(range).toHaveValue("1");
+      await expectChartTable(page, language);
       const readingTable = page.getByRole("table", {
         name: language === "en" ? "Condition history" : "Historial de condiciones",
       });
