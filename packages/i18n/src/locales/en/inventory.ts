@@ -205,7 +205,9 @@ export const inventory = {
   "inventory.labels.rowSelect": "Tick {code}",
   "inventory.labels.empty": "There are no records of this type.",
   "inventory.labels.newTitle": "New labels",
-  "inventory.labels.newHelp":
+  "inventory.labels.newHelpBag":
+    "Generate labels with their code (B-0001) to stick on new bags. They are ticked and ready to print. Labels not used yet can be printed again.",
+  "inventory.labels.newHelpOvitrap":
     "Generate labels with their code (OVT-0001) to stick on new ovitraps. They are ticked and ready to print. Labels not placed yet can be printed again.",
   "inventory.labels.newCount": "How many labels (1 to {max})",
   "inventory.labels.newCountInvalid": "Type a whole number from 1 to {max}.",
@@ -213,6 +215,7 @@ export const inventory = {
   "inventory.labels.newCreated": "{count} labels generated. They are ticked and ready to print.",
   "inventory.labels.newError": "The labels could not be generated. Try again.",
   "inventory.labels.unplacedTag": "Not placed yet",
+  "inventory.labels.unusedTag": "Not used yet",
   "inventory.labels.loadError": "The records could not be loaded.",
   "inventory.labels.truncated": "Showing the first {count}. Search by code to narrow down.",
   "inventory.labels.card": "QR labels",

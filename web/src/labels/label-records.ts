@@ -1,6 +1,7 @@
 import type { Schemas } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
 import type { LabelRecord } from "./label-record";
+import type { PoolKind } from "./label-kinds";
 
 /** The translator and date formatters a mapper needs (the hook below supplies the real ones). */
 export interface LabelText {
@@ -85,9 +86,12 @@ export function ovitrapLabel(
   };
 }
 
-/** A registered sticker whose ovitrap is not placed yet: the QR carries its id, the label its code. */
-export function newOvitrapLabel(label: Pick<Schemas["OvitrapLabel"], "id" | "code">): LabelRecord {
-  return { kind: "ovitrap", id: label.id, code: label.code, lines: [] };
+/** A registered sticker not in use yet (ovitrap not placed, bag not used): the QR carries its id, the label its code. */
+export function poolLabel(
+  kind: PoolKind,
+  label: Pick<Schemas["OvitrapLabel"], "id" | "code">,
+): LabelRecord {
+  return { kind, id: label.id, code: label.code, lines: [] };
 }
 
 /** Egg paddle: only its code. */
@@ -102,8 +106,14 @@ export type LabelSource =
   | { kind: "paddle"; row: Schemas["Paddle"] }
   | { kind: "ovitrap"; row: Schemas["Ovitrap"] }
   | { kind: "ovitrap_label"; row: Schemas["OvitrapLabel"] }
+  | { kind: "bag_label"; row: Schemas["BagLabel"] }
   | { kind: "motorcycle"; row: Schemas["Motorcycle"] }
   | { kind: "location"; row: Schemas["Location"] };
+
+/** A pool sticker as a picker row. Both pools return the same row shape. */
+export function poolSource(kind: PoolKind, row: Schemas["BagLabel"]): LabelSource {
+  return kind === "bag" ? { kind: "bag_label", row } : { kind: "ovitrap_label", row };
+}
 
 /** The label of any source row. */
 export function toLabelRecord(source: LabelSource, text: LabelText): LabelRecord {
@@ -117,7 +127,9 @@ export function toLabelRecord(source: LabelSource, text: LabelText): LabelRecord
     case "ovitrap":
       return ovitrapLabel(source.row, text);
     case "ovitrap_label":
-      return newOvitrapLabel(source.row);
+      return poolLabel("ovitrap", source.row);
+    case "bag_label":
+      return poolLabel("bag", source.row);
     case "motorcycle":
       return motorcycleLabel(source.row, text);
     case "location":
