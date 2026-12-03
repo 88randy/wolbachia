@@ -229,9 +229,10 @@ All routes have /api/v1/ prefix. No organization input field is accepted as scop
 | POST risk-category-imports/{uuid}/apply/ | expected_revision -> stable application id, risk_import, applied_at, applied_by |
 | GET risk-categories/ | required week; optional block,quadrant,code,ordering=block__code/category/created_at (minus for descending) |
 | GET quadrant-assignments/ | current rows, optional courier,quadrant,center,code; ordering=code/load with optional minus |
+| GET quadrant-assignments/history/ | optional quadrant,center,courier; page-number paging, newest first -> id, quadrant, code, center_id, courier, previous_courier, revision, valid_from, created_by (#419) |
 | PUT quadrant-assignments/ | quadrant_id,courier_id (nullable),expected_revision -> exact assignment and schedule_revision |
 | POST schedule/generate/ | week -> created,revision |
-| GET schedule/ | required week; optional courier,day,quadrant,code; paged results plus schedule revision, scoped load and daily target |
+| GET schedule/ | required week; optional courier,day,quadrant,center,code; paged results plus schedule revision, scoped load and daily target |
 | POST schedule/reassign-pending/ | task_ids,courier,expected_revision -> schedule revision, exact new owner revisions |
 
 Example CSV:
