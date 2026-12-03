@@ -1,5 +1,5 @@
 import { Link, useSearch } from "@tanstack/react-router";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useCan } from "../session/use-can";
 import type { W53Block, W53Dashboard } from "./w53-query";
 import { drillOriginSearch } from "./drilldown-search";
@@ -9,7 +9,6 @@ interface W53FigureLinkProps {
   totals?: W53Dashboard["totals"];
   children: ReactNode;
   className?: string;
-  style?: CSSProperties;
 }
 
 /** Links carry server-provided filters; a block opens the side panel over the dashboard. */

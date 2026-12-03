@@ -1,3 +1,5 @@
+import styles from "./heat-levels.module.css";
+
 /**
  * Heat map levels of the block average, relative to the highest block shown: one hue from light
  * to dark, and a pattern per level so the level is never told by color alone. They are a reading
@@ -20,12 +22,10 @@ export function heatMax(values: readonly (number | null)[]): number {
   return values.reduce<number>((max, value) => Math.max(max, value ?? 0), 0);
 }
 
-/** Token colors only (CSS variables), so both themes repaint the same patterns. */
-export const HEAT_BACKGROUND: Readonly<Record<HeatLevel, string>> = {
-  unavailable:
-    "repeating-linear-gradient(90deg, var(--color-line-strong) 0 1px, transparent 1px 8px), var(--color-surface-muted)",
-  low: "radial-gradient(var(--color-action) 1.5px, transparent 1.6px) 0 0 / 8px 8px, var(--color-tint)",
-  medium:
-    "repeating-linear-gradient(45deg, var(--color-action) 0 2px, transparent 2px 7px), var(--color-tint)",
-  high: "repeating-linear-gradient(45deg, var(--color-navy) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, var(--color-navy) 0 2px, transparent 2px 6px), var(--color-action)",
+/** Pattern class per level (`heat-levels.module.css`), token colors only. */
+export const HEAT_CLASS: Readonly<Record<HeatLevel, string>> = {
+  unavailable: styles.unavailable ?? "",
+  low: styles.low ?? "",
+  medium: styles.medium ?? "",
+  high: styles.high ?? "",
 };

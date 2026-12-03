@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { HEAT_LABELS } from "./w53-labels";
-import { heatLevel, HEAT_BACKGROUND } from "./heat-levels";
+import { heatLevel, HEAT_CLASS } from "./heat-levels";
 import { W53FigureLink } from "./W53FigureLink";
 import { W53MetricValue } from "./W53MetricValue";
 import type { W53Block } from "./w53-query";
@@ -15,7 +15,7 @@ export function W53HeatTile({ block, max }: { block: W53Block; max: number }) {
   const level = heatLevel(block.eggs_per_counted.value, max);
   return (
     <li>
-      <W53FigureLink block={block} className={TILE} style={{ background: HEAT_BACKGROUND[level] }}>
+      <W53FigureLink block={block} className={`${TILE} ${HEAT_CLASS[level]}`}>
         <span className={`${CHIP} font-semibold`}>{block.block_code}</span>
         <span className={CHIP}>
           <W53MetricValue metric={block.eggs_per_counted} />
