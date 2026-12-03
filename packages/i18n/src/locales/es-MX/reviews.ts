@@ -99,7 +99,7 @@ export const reviews = {
   "reviews.changeReason.unknown": "Motivo no reconocido",
   "reviews.event.other": "Registro del teléfono",
   "reviews.reason.captureContextChanged":
-    "Cambiaron las reglas o el punto desde la captura; pide a un administrador que la revise.",
+    "Las reglas o el punto cambiaron desde la captura y ya no se puede aceptar tal como se hizo. Puedes anularla con motivo.",
   "reviews.reason.reviewRevisionConflict":
     "Alguien más cambió esta revisión; actualiza antes de decidir",
   "reviews.reason.unknown": "Requiere revisión",

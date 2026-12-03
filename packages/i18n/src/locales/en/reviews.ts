@@ -98,7 +98,7 @@ export const reviews = {
   "reviews.changeReason.unknown": "Unrecognized reason",
   "reviews.event.other": "Phone record",
   "reviews.reason.captureContextChanged":
-    "The rules or the point changed since the capture; ask an administrator to review it.",
+    "The rules or the point changed since the capture, so it can no longer be accepted as recorded. You can void it with a reason.",
   "reviews.reason.reviewRevisionConflict":
     "Someone else changed this review; refresh before deciding",
   "reviews.reason.unknown": "Needs review",

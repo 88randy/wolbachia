@@ -124,15 +124,26 @@ export async function loadMe(queryClient: QueryClient, client: ApiClient): Promi
   }
 }
 
-/** Resolves once no session operation is in flight (the state left `reconciling`). */
-function sessionSettled(): Promise<void> {
+/** A session operation that outlasts this never holds a route guard: it asks `/me/` again instead. */
+export const SESSION_SETTLE_CAP_MS = 10_000;
+
+/**
+ * Resolves once no session operation is in flight (the state left `reconciling`), or after
+ * `SESSION_SETTLE_CAP_MS`. The cap only ends the wait: the caller's attempt limit still ends in
+ * the error, so a flow stuck in `reconciling` can never hang the guard silently.
+ */
+export function sessionSettled(capMs = SESSION_SETTLE_CAP_MS): Promise<void> {
   if (sessionState() !== "reconciling") return Promise.resolve();
   return new Promise((resolve) => {
-    const stop = subscribeToRevision(() => {
-      if (sessionState() === "reconciling") return;
+    const finish = () => {
       stop();
+      window.clearTimeout(timer);
       resolve();
+    };
+    const stop = subscribeToRevision(() => {
+      if (sessionState() !== "reconciling") finish();
     });
+    const timer = window.setTimeout(finish, capMs);
   });
 }
 

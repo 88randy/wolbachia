@@ -1,11 +1,12 @@
 import { expect, test } from "vitest";
-import { positionAge, STALE_AFTER_MINUTES, trackLines } from "./track-model";
+import { positionAge, staleAfterMinutes, trackLines } from "./track-model";
 
 const RECORDED = "2026-11-24T15:00:00Z";
 const at = (seconds: number) => Date.parse(RECORDED) + seconds * 1000;
 
 test("a position turns stale only after two upload intervals (10 min by default)", () => {
-  expect(STALE_AFTER_MINUTES).toBe(10);
+  expect(staleAfterMinutes(300)).toBe(10);
+  expect(positionAge(RECORDED, at(121), staleAfterMinutes(60)).isStale).toBe(true);
   expect(positionAge(RECORDED, at(600))).toEqual({ minutes: 10, isStale: false });
   expect(positionAge(RECORDED, at(601))).toEqual({ minutes: 10, isStale: true });
   // A phone clock ahead of ours never shows a negative age.

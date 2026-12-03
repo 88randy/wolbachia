@@ -7,13 +7,13 @@ import { Section } from "../../components/kit/Section";
 import { CourierDot } from "../../quadrants/geography/CourierDot";
 import { EmptyState } from "../../ui/EmptyState";
 import { InlineNotice } from "../../ui/InlineNotice";
-import { STALE_AFTER_MINUTES } from "../track/track-model";
 import type { LngLat } from "../track/track-model";
 
 interface Props {
   quadrants: readonly Schemas["Quadrant"][];
   couriers: readonly MapCourier[];
   track: readonly LngLat[][];
+  staleAfterMinutes: number;
   /** Error keys of the position and track reads, already filtered by permission. */
   errors: readonly ("live.position.error" | "live.track.error")[];
 }
@@ -28,7 +28,7 @@ function MapErrors({ errors }: Pick<Props, "errors">) {
 }
 
 /** W28 map: work areas, couriers' last positions and the focused courier's track. */
-export function LiveMapCard({ quadrants, couriers, track, errors }: Props) {
+export function LiveMapCard({ quadrants, couriers, track, errors, staleAfterMinutes }: Props) {
   const { t } = useTranslation();
   const hasContent = quadrants.length > 0 || couriers.length > 0 || track.length > 0;
   return (
@@ -50,15 +50,14 @@ export function LiveMapCard({ quadrants, couriers, track, errors }: Props) {
             <EmptyState kind="noData" message={t("live.noMap")} />
           </div>
         )}
-        {couriers.length > 0 && <PositionLegend />}
+        {couriers.length > 0 && <PositionLegend minutes={staleAfterMinutes} />}
       </div>
     </Section>
   );
 }
 
-function PositionLegend() {
+function PositionLegend({ minutes }: { minutes: number }) {
   const { t } = useTranslation();
-  const minutes = STALE_AFTER_MINUTES;
   return (
     <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 border-t border-line px-5 py-3 text-label text-ink-2">
       <li className="flex items-center gap-2">

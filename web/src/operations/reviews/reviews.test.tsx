@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import type { Schemas } from "@wolbachia/api-client";
-import { createFakeApi, makeMe, apiError } from "../../test/fake-api";
+import { createFakeApi, makeMe, makeVoidReasonItems, apiError } from "../../test/fake-api";
 import type { FakeApiRoutes } from "../../test/fake-api";
 import { renderApp } from "../../test/render-app";
 import { invalidateOrgScoped } from "../../session/org-scoped-query";
@@ -146,7 +146,7 @@ test("a blocked accept shows the first blocked_by reason, not the generic review
   await userEvent.click(screen.getByRole("button", { name: "Aceptar" }));
   await userEvent.click(screen.getAllByRole("button", { name: "Aceptar" }).at(-1) as HTMLElement);
   await screen.findByText(
-    "Cambiaron las reglas o el punto desde la captura; pide a un administrador que la revise.",
+    "Las reglas o el punto cambiaron desde la captura y ya no se puede aceptar tal como se hizo. Puedes anularla con motivo.",
   );
 });
 
@@ -440,4 +440,38 @@ test("a motorcycle change in review shows both motorcycles, the reason and the s
   expect(screen.getByText("Avería mecánica")).toBeDefined();
   expect(screen.getByText("Fallas graves: 1")).toBeDefined();
   expect(screen.getByText("Revisión con falla grave")).toBeDefined();
+});
+
+test("a void decision shows the catalog label of its reason, not the stored code", async () => {
+  const decision = { ...finalDecision("void"), reason: "No procede\nduplicate: dos veces" };
+  await open({
+    "GET /api/v1/catalogs/void-reason/items/": Response.json({
+      count: 3,
+      next: null,
+      previous: null,
+      results: makeVoidReasonItems(),
+    }),
+    [DETAIL]: Response.json(
+      review({
+        decision_state: {
+          revision: 1,
+          kind: "voided",
+          latest_kind: "void",
+          audit_only: false,
+          terminal: true,
+        },
+        timeline: [decision],
+      }),
+    ),
+  });
+  expect(await screen.findByText(/Capturado dos veces: dos veces/)).toBeDefined();
+  expect(screen.queryByText(/duplicate:/)).toBeNull();
+});
+
+test("the void dialog names the event in words, never the UUID", async () => {
+  await open({ [DETAIL]: Response.json(review({ event_type: "ovitrap.replace" })) });
+  await userEvent.type(await screen.findByLabelText("Motivo de la decisión"), "Wrong record");
+  await userEvent.click(screen.getByRole("button", { name: "Anular con motivo" }));
+  const dialog = await screen.findByRole("dialog", { name: "Anular Ovitrampa reemplazada" });
+  expect(dialog.textContent).not.toContain(ID);
 });

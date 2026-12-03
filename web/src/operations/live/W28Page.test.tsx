@@ -263,3 +263,46 @@ test("a failed track read keeps the board and explains the retry", async () => {
   ).toBeDefined();
   expect(screen.getByText("Última posición: hace 2 min")).toBeDefined();
 });
+
+test("a failed positions refetch does not keep a dot fresh: age follows the wall clock", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let reads = 0;
+  await openLive({
+    permissions: TRACKING,
+    routes: {
+      [POSITIONS]: () => {
+        reads += 1;
+        return reads === 1
+          ? Response.json([position(LUIS, 8), position(ROSA, 15)])
+          : apiError(500, "server_error");
+      },
+    },
+  });
+  expect(await screen.findByText("Última posición: hace 8 min")).toBeDefined();
+  await vi.advanceTimersByTimeAsync(180_000);
+  expect(await screen.findByText(/Sin posición nueva: hace 11 min/)).toBeDefined();
+});
+
+test("the stale threshold follows track_upload_interval_seconds when the rule is readable", async () => {
+  const parameter = {
+    key: "track_upload_interval_seconds",
+    value_type: "integer",
+    unit: "seconds",
+    min_value: 60,
+    max_value: 3600,
+    value: 60,
+    effective_from: null,
+    version_id: null,
+    next_change_at: null,
+  };
+  await openLive({
+    permissions: [...TRACKING, "rule_parameter.read"],
+    routes: {
+      "GET /api/v1/rule-parameters/track_upload_interval_seconds/": () => Response.json(parameter),
+    },
+  });
+  expect(await screen.findByText(/Sin posición nueva: hace 2 min/)).toBeDefined();
+  expect(
+    screen.getByText("Punto hueco y punteado: sin posición nueva en más de 2 min."),
+  ).toBeDefined();
+});

@@ -16,7 +16,8 @@ const NO_AREAS = [] as const;
 export function ShiftTrackCard({ shiftId }: { shiftId: string }) {
   const { query } = useShiftTrack(shiftId);
   if (query.isError) return <ErrorState onRetry={() => void query.refetch()} />;
-  if (!query.data) return <CardSkeleton />;
+  // A reused card never shows another shift's track while this one loads (kept-previous data).
+  if (!query.data || query.isPlaceholderData) return <CardSkeleton />;
   return <ShiftTrack track={query.data} />;
 }
 

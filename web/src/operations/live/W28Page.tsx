@@ -73,6 +73,7 @@ function LiveBoard({ live, courier }: { live: Live; courier: string | undefined 
         quadrants={live.mapQuadrants}
         couriers={tracking.mapCouriers(nameOf)}
         track={tracking.track}
+        staleAfterMinutes={tracking.staleAfterMinutes}
         errors={tracking.errors}
       />
     </div>
