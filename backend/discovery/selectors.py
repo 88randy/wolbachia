@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, TypedDict
 
-from django.db.models import BooleanField, Case, QuerySet, Value, When
+from django.db.models import BooleanField, Case, Q, QuerySet, Value, When
 from django.http import Http404
 
 from discovery.sources import SOURCE_BY_TYPE, SOURCES, RecordSource
@@ -67,7 +67,7 @@ def search_records(member: Membership, request: SearchRequest) -> list[SearchGro
     for source in readable_sources(effective):
         if request.only_type is not None and source.type != request.only_type:
             continue
-        rows = source.rows(member, effective).filter(code__istartswith=request.query)
+        rows = source.rows(member, effective, Q(code__istartswith=request.query))
         if source.voided is not None and not request.include_voided:
             rows = rows.exclude(source.voided)
         groups.append(
@@ -106,7 +106,7 @@ def resolve_record(member: Membership, record_type: str, code: str) -> tuple[Rec
     effective = effective_scope(member)
     if source is None or source.permission not in effective.permissions:
         raise Http404
-    record = source.rows(member, effective).filter(code=code).first()
+    record = source.rows(member, effective, Q(code=code)).first()
     if record is None:
         raise Http404
     return source, record

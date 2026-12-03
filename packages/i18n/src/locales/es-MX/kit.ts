@@ -23,6 +23,11 @@ export const kit = {
   "kit.area.scanNotFound":
     "No encontramos ese código. Revísalo y vuelve a intentar, o búscalo en todos los registros.",
   "kit.area.scanFailed": "No pudimos buscar el código. Inténtalo de nuevo.",
+  "kit.formSheet.discardTitle": "¿Descartar los cambios?",
+  "kit.formSheet.discardBody":
+    "Lo que escribiste en este formulario todavía no se guarda. Si cierras, se pierde.",
+  "kit.formSheet.discard": "Descartar cambios",
+  "kit.formSheet.keep": "Seguir editando",
   "kit.area.screens": "Pantallas del área",
   "kit.area.sections": "Secciones",
   "kit.gallery.title": "Kit de interfaz",

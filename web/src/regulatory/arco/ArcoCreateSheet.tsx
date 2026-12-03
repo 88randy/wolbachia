@@ -6,6 +6,7 @@ import { FieldGrid } from "../../components/kit/FieldGrid";
 import { FormSection } from "../../components/kit/FormSection";
 import { SheetForm } from "../../components/kit/SheetForm";
 import { TextField } from "../../forms/TextField";
+import { useChangedFrom } from "../../forms/use-changed-from";
 import { useMe } from "../../session/use-me";
 import { Button } from "../../ui/Button";
 import { SelectMenu } from "../../ui/SelectMenu";
@@ -110,6 +111,7 @@ export function ArcoCreateSheet() {
   const { t } = useTranslation();
   const form = useArcoForm();
   const { draft } = form;
+  const isDirty = useChangedFrom(draft);
   return (
     <SheetForm
       trigger={
@@ -122,6 +124,7 @@ export function ArcoCreateSheet() {
       blockedReason={t("regulatory.arco.formIncomplete")}
       isBusy={form.action.isBusy}
       failure={form.action.hasFailed ? t("regulatory.common.failed") : undefined}
+      isDirty={isDirty}
       onReset={form.reset}
       onSubmit={(close) => {
         if (draft.type !== "") form.action.submit({ ...draft, type: draft.type }, close);

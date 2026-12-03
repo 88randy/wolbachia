@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { FormFooter } from "../components/kit/FormFooter";
 import { FormLayout } from "../components/kit/FormLayout";
 import { FormSection } from "../components/kit/FormSection";
-import { FormSheet } from "../components/kit/FormSheet";
+import { FormSheet, useFormSheetClose, useFormSheetDirty } from "../components/kit/FormSheet";
 import { FormAlert } from "../forms/FormAlert";
 import { Button } from "../ui/Button";
 import { CatalogFormFields } from "./CatalogFormFields";
@@ -40,6 +40,8 @@ function ItemForm({ editor, item, title, onCancel }: ItemFormProps) {
   const { t } = useTranslation();
   const state = useCatalogForm(editor, item);
   const isBusy = editor.write.isBusy;
+  useFormSheetDirty(state.form.formState.isDirty);
+  const close = useFormSheetClose(onCancel);
   return (
     <FormLayout
       label={title}
@@ -54,7 +56,7 @@ function ItemForm({ editor, item, title, onCancel }: ItemFormProps) {
           />
         )
       }
-      footer={<ItemFooter isBusy={isBusy} onCancel={onCancel} />}
+      footer={<ItemFooter isBusy={isBusy} onCancel={close} />}
     >
       <FormSection title={title}>
         <CatalogFormFields form={state.form} isCreate={item === undefined} isBusy={isBusy} />

@@ -2,7 +2,8 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { FormFooter } from "../../components/kit/FormFooter";
 import { FormLayout } from "../../components/kit/FormLayout";
-import { FormSheet } from "../../components/kit/FormSheet";
+import { FormSheet, useFormSheetClose } from "../../components/kit/FormSheet";
+import { useChangedFrom } from "../../forms/use-changed-from";
 import { FormAlert } from "../../forms/FormAlert";
 import { SubmitButton } from "../../forms/SubmitButton";
 import { Button } from "../../ui/Button";
@@ -26,13 +27,14 @@ function PermitSheetFooter({
   onClose,
 }: { form: Form } & Props & { isVersion: boolean }) {
   const { t } = useTranslation();
+  const close = useFormSheetClose(onClose);
   return (
     <FormFooter>
       <Button
         variant="secondary"
         aria-disabled={form.isBusy}
         onClick={() => {
-          if (!form.isBusy) onClose();
+          if (!form.isBusy) close();
         }}
       >
         {t("common.actions.cancel")}
@@ -59,6 +61,7 @@ export function PermitDialog(props: Props) {
   const { permit, onClose, onSaved } = props;
   const { t } = useTranslation();
   const form = usePermitForm(permit, onSaved);
+  const isDirty = useChangedFrom(form.draft) || form.document.file !== undefined;
   const title = permit
     ? t("permits.form.titleVersion", { code: permit.code })
     : t("permits.form.titleCreate");
@@ -67,6 +70,7 @@ export function PermitDialog(props: Props) {
       open
       size="wide"
       title={title}
+      isDirty={isDirty}
       onOpenChange={(open) => {
         if (!open && !form.isBusy) onClose();
       }}

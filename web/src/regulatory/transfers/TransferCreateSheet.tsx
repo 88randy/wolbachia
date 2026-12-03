@@ -4,6 +4,7 @@ import { FieldGrid } from "../../components/kit/FieldGrid";
 import { FormSection } from "../../components/kit/FormSection";
 import { SheetForm } from "../../components/kit/SheetForm";
 import { TextField } from "../../forms/TextField";
+import { useChangedFrom } from "../../forms/use-changed-from";
 import { Button } from "../../ui/Button";
 import { CenterQuadrantFields } from "../CenterQuadrantFields";
 import { DateRangeField } from "../toolbar/DateRangeField";
@@ -96,6 +97,7 @@ function TermsSection({ form }: { form: TransferForm }) {
 export function TransferCreateSheet() {
   const { t } = useTranslation();
   const form = useTransferForm();
+  const isDirty = useChangedFrom(form.draft);
   return (
     <SheetForm
       trigger={
@@ -108,6 +110,7 @@ export function TransferCreateSheet() {
       blockedReason={t("regulatory.transfers.formIncomplete")}
       isBusy={form.action.isBusy}
       failure={form.action.hasFailed ? t("regulatory.common.failed") : undefined}
+      isDirty={isDirty}
       onReset={form.reset}
       onSubmit={(close) => {
         form.action.submit(null, close);

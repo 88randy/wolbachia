@@ -12,16 +12,18 @@ from django.db.models import (
     DecimalField,
     Exists,
     F,
+    Func,
     OuterRef,
     Prefetch,
     Q,
     QuerySet,
     Subquery,
     Sum,
+    UUIDField,
     Value,
     When,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Least
 from django.http import Http404
 
 from inventory.allocations.models import (
@@ -39,6 +41,8 @@ from inventory.allocations.models import (
     SupplyDiscrepancyDecision,
     SupplyEvent,
     SupplyReceiptLine,
+    SupplyShrinkage,
+    SupplyUse,
 )
 from inventory.allocations.permissions import (
     ALLOCATE,
@@ -50,7 +54,7 @@ from inventory.allocations.permissions import (
 )
 from inventory.allocations.scope import scoped_assignments
 from inventory.allocations.services import assignment_data
-from inventory.models import StockMovement
+from inventory.models import StockMovement, StockOperation
 from lab.access import scoped_bags
 from organizations.scope import EffectiveScope
 from uploads.access import UploadActor, current_scope
@@ -142,8 +146,60 @@ def reconciliation_rows(actor: UploadActor, values: dict[str, Any]) -> QuerySet[
     )
 
 
+NIL_PIECE = UUID(int=0)
+LINE = "receipt_line__release_line__line__"
+
+
+def _total(rows: QuerySet[Any], field: str = "quantity") -> Coalesce:
+    """SUM over a correlated subquery, 0 when it has no rows."""
+    summed = rows.order_by().annotate(total=Func(F(field), function="SUM")).values("total")
+    return Coalesce(Subquery(summed), Value(Decimal(0)), output_field=DecimalField())
+
+
+def _receipt_remaining() -> Any:  # noqa: ANN401 -- a Django expression
+    """SQL twin of `reconciliation.receipt_remaining`; a voided receipt has nothing left."""
+    line = OuterRef("receipt_line_id")
+    remaining = (
+        F("receipt_line__quantity")
+        - _total(SupplyUse.objects.filter(receipt_line_id=line, event__void_audit__isnull=True))
+        - _total(StockOperation.objects.filter(release_receipt_line_id=line), "release__quantity")
+        - _total(
+            SupplyShrinkage.objects.filter(receipt_line_id=line, event__void_audit__isnull=True)
+        )
+        - _total(ReturnAcceptance.objects.filter(declaration__receipt_line_id=line))
+    )
+    return Case(
+        When(receipt_line__receipt__event__void_audit__isnull=False, then=Value(Decimal(0))),
+        default=remaining,
+        output_field=DecimalField(),
+    )
+
+
+def _assignment_balance() -> Coalesce:
+    """SQL twin of `stock.assignment_balance` for the declaration's receipt line."""
+    movements = (
+        StockMovement.objects.filter(
+            organization_id=OuterRef("organization_id"),
+            assignment_id=OuterRef("receipt_line__receipt__event__assignment_id"),
+            lot_id=OuterRef(f"{LINE}lot_id"),
+            unit_version_id=OuterRef(f"{LINE}unit_version_id"),
+        )
+        .alias(piece_key=Coalesce("piece_id", Value(NIL_PIECE), output_field=UUIDField()))
+        .filter(
+            piece_key=Coalesce(
+                OuterRef(f"{LINE}piece_id"), Value(NIL_PIECE), output_field=UUIDField()
+            )
+        )
+    )
+    return _total(movements)
+
+
 def _pending_declarations() -> QuerySet[ReturnDeclaration]:
-    """Returns declared on a live (not voided) event that the warehouse has not fully accepted."""
+    """Returns declared on a live (not voided) event that the warehouse can still accept.
+
+    `remaining` applies the same caps as `_accept_return`: what is left of the declaration, of
+    its receipt line and of the assignment's custody balance, so the read never offers more.
+    """
     accepted = (
         ReturnAcceptance.objects.filter(declaration_id=OuterRef("pk"))
         .values("declaration_id")
@@ -157,7 +213,15 @@ def _pending_declarations() -> QuerySet[ReturnDeclaration]:
                 Subquery(accepted), Value(Decimal(0)), output_field=DecimalField()
             )
         )
-        .filter(quantity__gt=F("accepted_quantity"))
+        .annotate(
+            remaining=Least(
+                F("quantity") - F("accepted_quantity"),
+                _receipt_remaining(),
+                _assignment_balance(),
+                output_field=DecimalField(),
+            )
+        )
+        .filter(remaining__gt=0)
         .select_related("receipt_line__release_line__line")
         .order_by("created_at", "pk")
     )
@@ -182,7 +246,7 @@ def pending_returns(reconciliation: Reconciliation) -> list[dict[str, Any]]:
             if row.receipt_line.release_line.line.piece_id is None
             else str(row.receipt_line.release_line.line.piece_id),
             "declared": str(row.quantity),
-            "remaining": str(row.quantity - row.accepted_quantity),  # type: ignore[attr-defined]
+            "remaining": str(row.remaining),  # type: ignore[attr-defined]
             "declared_at": row.created_at.isoformat(),
         }
         for row in declarations

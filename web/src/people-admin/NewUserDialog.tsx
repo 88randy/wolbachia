@@ -2,6 +2,8 @@ import type { SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { FormFooter } from "../components/kit/FormFooter";
 import { FormLayout } from "../components/kit/FormLayout";
+import { useFormSheetClose, useFormSheetDirty } from "../components/kit/FormSheet";
+import { useChangedFrom } from "../forms/use-changed-from";
 import { Button } from "../ui/Button";
 import { InlineNotice } from "../ui/InlineNotice";
 import { NewUserFields } from "./NewUserFields";
@@ -76,6 +78,9 @@ function NewUserFooter({ flow, onClose }: { flow: Flow; onClose: () => void }) {
 export function NewUserDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const flow = useNewUser();
+  const isChanged = useChangedFrom(flow.form.values);
+  useFormSheetDirty(isChanged && !flow.created);
+  const close = useFormSheetClose(onClose);
   if (flow.created) return <NewUserResult flow={flow} />;
   const { form, writer } = flow;
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -89,7 +94,7 @@ export function NewUserDialog({ onClose }: { onClose: () => void }) {
       surface="plain"
       onSubmit={submit}
       notices={writer.error && <InlineNotice tone="critical">{t(writer.error)}</InlineNotice>}
-      footer={<NewUserFooter flow={flow} onClose={onClose} />}
+      footer={<NewUserFooter flow={flow} onClose={close} />}
     >
       <NewUserFields form={form} />
     </FormLayout>

@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { FormFooter } from "../../../components/kit/FormFooter";
 import { FormLayout } from "../../../components/kit/FormLayout";
 import { FormSection } from "../../../components/kit/FormSection";
-import { FormSheet } from "../../../components/kit/FormSheet";
+import { FormSheet, useFormSheetClose, useFormSheetDirty } from "../../../components/kit/FormSheet";
+import { useChangedFrom } from "../../../forms/use-changed-from";
 import { Button } from "../../../ui/Button";
 import type { CenterRow } from "./centers-api";
 import { CenterFormFields } from "./CenterFormFields";
@@ -45,9 +46,25 @@ export function CenterFormDialog({ trigger, center, ...control }: CenterFormDial
   );
 }
 
+function CenterFooter(props: { isEdit: boolean; isPending: boolean; onCancel: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <FormFooter>
+      <Button variant="secondary" onClick={props.onCancel}>
+        {t("common.actions.cancel")}
+      </Button>
+      <Button type="submit" loading={props.isPending}>
+        {t(props.isEdit ? "centersAdmin.form.save" : "centersAdmin.form.create")}
+      </Button>
+    </FormFooter>
+  );
+}
+
 function CenterForm({ center, onClose }: { center: CenterRow | undefined; onClose: () => void }) {
   const { t } = useTranslation();
   const form = useCenterForm(center, onClose);
+  useFormSheetDirty(useChangedFrom({ name: form.name, code: form.code }));
+  const close = useFormSheetClose(onClose);
   const title = t(center ? "centersAdmin.form.editTitle" : "centersAdmin.form.title");
   return (
     <FormLayout
@@ -58,14 +75,7 @@ function CenterForm({ center, onClose }: { center: CenterRow | undefined; onClos
         form.submit();
       }}
       footer={
-        <FormFooter>
-          <Button variant="secondary" onClick={onClose}>
-            {t("common.actions.cancel")}
-          </Button>
-          <Button type="submit" loading={form.isPending}>
-            {t(center ? "centersAdmin.form.save" : "centersAdmin.form.create")}
-          </Button>
-        </FormFooter>
+        <CenterFooter isEdit={center !== undefined} isPending={form.isPending} onCancel={close} />
       }
     >
       <FormSection title={title}>

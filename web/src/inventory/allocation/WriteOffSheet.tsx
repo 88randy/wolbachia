@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { FormSheet } from "../../components/kit/FormSheet";
+import { FormSheet, useFormSheetClose, useFormSheetDirty } from "../../components/kit/FormSheet";
+import { useChangedFrom } from "../../forms/use-changed-from";
 import { Button } from "../../ui/Button";
 import { WriteOffForm } from "./WriteOffForm";
 import { useWriteOffForm } from "./use-write-off-form";
@@ -16,7 +17,21 @@ interface SheetProps {
 
 function SheetBody(props: SheetProps & { onClose: () => void }) {
   const form = useWriteOffForm(props.scope, props.route, props.kind);
-  return <WriteOffForm scope={props.scope} form={form} onClose={props.onClose} />;
+  const { kind, code, quantity, locationId, date, rpbiUploadId, pieceId } = form;
+  const isChanged = useChangedFrom({
+    kind,
+    code,
+    quantity,
+    locationId,
+    date,
+    rpbiUploadId,
+    pieceId,
+  });
+  // A registered write-off is saved: closing after it loses nothing.
+  useFormSheetDirty(isChanged && form.command.result === undefined);
+  return (
+    <WriteOffForm scope={props.scope} form={form} onClose={useFormSheetClose(props.onClose)} />
+  );
 }
 
 /** The W17/W39 write-off form in the kit side panel; the list keeps its filters and scroll. */

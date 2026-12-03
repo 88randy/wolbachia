@@ -5,7 +5,7 @@ import { Button } from "../../ui/Button";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { FormFooter } from "./FormFooter";
 import { FormLayout } from "./FormLayout";
-import { FormSheet } from "./FormSheet";
+import { FormSheet, useFormSheetClose } from "./FormSheet";
 
 export interface SheetFormProps {
   /** The list's "Nuevo …" button. */
@@ -23,15 +23,18 @@ export interface SheetFormProps {
   failure?: string;
   destructive?: boolean;
   onReset?: () => void;
+  /** Unsaved input: closing the panel asks before it is lost (see `FormSheet`). */
+  isDirty?: boolean;
   /** `FormSection`s. */
   children: ReactNode;
 }
 
 function SheetFooter(props: SheetFormProps & { close: () => void }) {
   const { t } = useTranslation();
+  const cancel = useFormSheetClose(props.close);
   return (
     <FormFooter status={props.canSubmit ? undefined : props.blockedReason}>
-      <Button variant="secondary" onClick={props.close}>
+      <Button variant="secondary" onClick={cancel}>
         {t("common.actions.cancel")}
       </Button>
       <Button
@@ -71,6 +74,7 @@ export function SheetForm(props: SheetFormProps) {
       title={props.title}
       description={props.description}
       open={isOpen}
+      isDirty={props.isDirty}
       onOpenChange={(next) => {
         setIsOpen(next);
         if (!next) props.onReset?.();

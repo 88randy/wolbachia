@@ -4,6 +4,7 @@ import { FieldGrid } from "../../components/kit/FieldGrid";
 import { FormSection } from "../../components/kit/FormSection";
 import { SheetForm } from "../../components/kit/SheetForm";
 import { TextField } from "../../forms/TextField";
+import { useChangedFrom } from "../../forms/use-changed-from";
 import { CenterQuadrantFields } from "../../regulatory/CenterQuadrantFields";
 import { DateRangeField } from "../../regulatory/toolbar/DateRangeField";
 import { Button } from "../../ui/Button";
@@ -111,6 +112,7 @@ function AccessSection({ form }: { form: ApiKeyForm }) {
 export function ApiKeyCreateSheet({ onCreated }: { onCreated: (created: CreatedKey) => void }) {
   const { t } = useTranslation();
   const form = useApiKeyForm(onCreated);
+  const isDirty = useChangedFrom(form.draft);
   return (
     <SheetForm
       trigger={<Button leadingIcon={<Plus aria-hidden="true" />}>{t("apiKeys.new")}</Button>}
@@ -121,6 +123,7 @@ export function ApiKeyCreateSheet({ onCreated }: { onCreated: (created: CreatedK
       blockedReason={t("apiKeys.form.incomplete")}
       isBusy={form.mutation.isPending}
       failure={form.mutation.isError ? t("regulatory.common.failed") : undefined}
+      isDirty={isDirty}
       onReset={() => {
         form.reset();
         form.mutation.reset();

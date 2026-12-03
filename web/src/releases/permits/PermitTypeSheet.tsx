@@ -5,7 +5,8 @@ import { FieldGrid } from "../../components/kit/FieldGrid";
 import { FormFooter } from "../../components/kit/FormFooter";
 import { FormLayout } from "../../components/kit/FormLayout";
 import { FormSection } from "../../components/kit/FormSection";
-import { FormSheet, FormSheetCancel } from "../../components/kit/FormSheet";
+import { FormSheet, FormSheetCancel, useFormSheetDirty } from "../../components/kit/FormSheet";
+import { useChangedFrom } from "../../forms/use-changed-from";
 import { FormAlert } from "../../forms/FormAlert";
 import { Button } from "../../ui/Button";
 import { PermitTypeFields } from "./PermitTypeFields";
@@ -34,6 +35,7 @@ function PermitTypeForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
   const id = useId();
   const form = usePermitTypeForm(onDone);
+  useFormSheetDirty(useChangedFrom(form.draft));
   const title = t("permits.typeForm.title");
   const alert = form.alert !== undefined && (
     <FormAlert id={id} title={t("permits.typeForm.failure")} text={t(form.alert)} />

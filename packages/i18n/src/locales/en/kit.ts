@@ -23,6 +23,11 @@ export const kit: Record<keyof typeof source, string> = {
   "kit.area.scanNotFound":
     "We could not find that code. Check it and try again, or search all records.",
   "kit.area.scanFailed": "We could not search the code. Try again.",
+  "kit.formSheet.discardTitle": "Discard your changes?",
+  "kit.formSheet.discardBody":
+    "What you typed in this form is not saved yet. If you close it, it is lost.",
+  "kit.formSheet.discard": "Discard changes",
+  "kit.formSheet.keep": "Keep editing",
   "kit.area.screens": "Screens of this area",
   "kit.area.sections": "Sections",
   "kit.gallery.title": "UI kit",
