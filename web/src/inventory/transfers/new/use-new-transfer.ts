@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@wolbachia/api-client";
 import { useInventoryContext } from "../../use-inventory-context";
-import { choiceKey, draftBlockers, newLine } from "./transfer-draft";
+import { choiceKey, draftBlockers, newLine, withChoice } from "./transfer-draft";
 import type { DraftLine, StockChoice, TransferDraft } from "./transfer-draft";
 import { usePreparationStock } from "./use-preparation-stock";
 import { usePrepareTransfer } from "./use-prepare-transfer";
 import { usePreparationMemory } from "./preparation-memory";
 import type { PreparationMemory } from "./preparation-memory";
 
+/** `live` lets rapid scans see each other before React renders between them. */
 function useDraft(memory: PreparationMemory) {
   const [draft, setDraft] = useState<TransferDraft>(memory.draft);
   const [selected, setSelected] = useState<ReadonlyMap<string, StockChoice>>(memory.choices);
+  const live = useRef(draft);
+  live.current = draft;
   useEffect(() => {
     memory.draft = draft;
     memory.choices = selected;
@@ -25,11 +28,15 @@ function useDraft(memory: PreparationMemory) {
       lines: current.lines.map((line) => (line.key === key ? { ...line, ...next } : line)),
     }));
   };
-  const select = (key: string, choice: StockChoice) => {
-    setSelected((current) => new Map(current).set(choiceKey(choice), choice));
-    setLine(key, { choiceId: choiceKey(choice), quantity: choice.piece_id ? "1" : "" });
+  const addChoice = (choice: StockChoice) => {
+    const next = withChoice(live.current, choice);
+    if (next === undefined) return false;
+    live.current = next;
+    setDraft(next);
+    setSelected((all) => new Map(all).set(choiceKey(choice), choice));
+    return true;
   };
-  return { draft, setDraft, selected, setRoute, setLine, select };
+  return { draft, setDraft, selected, setRoute, setLine, addChoice };
 }
 
 /** Scope changes remount this model; server choices never hydrate a different action context. */
@@ -75,9 +82,6 @@ function draftActions(draft: ReturnType<typeof useDraft>) {
     },
     setDestination: (destinationId: string) => {
       draft.setRoute({ destinationId });
-    },
-    addLine: () => {
-      draft.setDraft((current) => ({ ...current, lines: [...current.lines, newLine()] }));
     },
     removeLine: (key: string) => {
       draft.setDraft((current) => ({

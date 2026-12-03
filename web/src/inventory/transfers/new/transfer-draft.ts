@@ -29,6 +29,32 @@ export function toMicro(value: string): bigint | undefined {
   return BigInt(match[1] ?? "0") * 10n ** BigInt(MICRO) + BigInt(fraction);
 }
 
+/** A piece goes whole; a lot starts at everything that is available (the person can lower it). */
+export function defaultQuantity(choice: StockChoice): string {
+  if (choice.piece_id) return "1";
+  const available = toMicro(choice.available);
+  if (available === undefined || available <= 0n) return "";
+  return choice.available.includes(".") ? choice.available.replace(/\.?0+$/, "") : choice.available;
+}
+
+/** The draft with the choice listed (the empty starter row is filled first); undefined if already listed. */
+export function withChoice(draft: TransferDraft, choice: StockChoice): TransferDraft | undefined {
+  const id = choiceKey(choice);
+  if (draft.lines.some((line) => line.choiceId === id)) return undefined;
+  const empty = draft.lines.find((line) => !line.choiceId);
+  const filled = {
+    key: empty?.key ?? crypto.randomUUID(),
+    choiceId: id,
+    quantity: defaultQuantity(choice),
+  };
+  return {
+    ...draft,
+    lines: empty
+      ? draft.lines.map((line) => (line === empty ? filled : line))
+      : [...draft.lines, filled],
+  };
+}
+
 export function newLine(): DraftLine {
   return { key: crypto.randomUUID(), choiceId: "", quantity: "" };
 }

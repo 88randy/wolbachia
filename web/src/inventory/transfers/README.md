@@ -43,9 +43,25 @@ No HTTP transfer void action or client-authoritative custody state is added.
 The operational status remains visible alongside a separate record review/void
 badge; retained void reasons include the translated reason code and free text.
 
-W12's scan-first preparation from the design remains a declared deviation for
-the orchestrator's follow-up issue. This delivery retains the real-place/material
-selection flow; W13 provides manifest-only physical scanning.
+W12 is scan-first (#405). The "Escanea piezas o lotes" bar (the shared `ScanField`: USB or
+Bluetooth wedge, camera, or typing plus Enter) adds lot and piece lines; "Elegir de la lista" is
+the Combobox fallback over the same endpoints. No new endpoint: a code is looked up with
+`GET /transfers/preparation-stock/?search=<code>` (the server lists only stock at the origin),
+and only an exact lot or piece code counts (case-insensitive; printed `wbf:1:<kind>:<code>`
+labels are reduced to their code, id-form labels are not resolved and read as unknown).
+
+- Enter captures and clears the input synchronously. Codes resolve one at a time in reading
+  order through `scan-queue.ts` (one request each); a failed code reports and the next one still
+  resolves; leaving the screen or changing the route aborts and clears the queue.
+- Unknown or not-at-origin: one neutral "No reconocido". Several matches (a lot of pieces):
+  explicit choice of the exact piece or unit. A repeated choice is not added twice.
+- A choice with blockers or without availability is listed in red with its translated reason and
+  blocks the submit (as in the design); a lot starts at its full available quantity, a piece at 1.
+- The origin is fixed (read-only) when the authorization offers exactly one place to send
+  from; otherwise it is a Combobox. Assumption: the API lists no center per place, so the
+  authorized places stand for the operator's context.
+- Limits: only the first server page (100) of a code search is read; the results are ordered by
+  lot code, so an exact code sorts before the longer codes that contain it.
 
 Signatures are uploaded PNG/JPEG images rather than a drawing canvas. B-04
 authorization, same-buffer authenticated PUT and finalization happen **without a
