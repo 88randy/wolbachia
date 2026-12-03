@@ -17,10 +17,23 @@ Query parameters:
 | `purpose` | Optional authorization purpose (currently `uieb_shipment`); omitted/blank leaves RFC cells empty |
 | `include_voided` | Boolean, default false; affects readings and laboratory results |
 
-The existing 20,000-row ceiling applies after authorization, effective-source and
-blind-visibility filtering. Exceeding it returns the coded `too_many_rows` field
-error, with `max_rows`. These synchronous private responses carry `Cache-Control:
-no-store`; they create no retained download artifact.
+Up to 10,000 rows (after authorization, effective-source and blind-visibility filtering) the
+response is the file itself, `Cache-Control: no-store`, no retained artifact. One more row returns
+`202 {job_id, status_url}` and runs the same export as an `ExportJob` (decisions 212, 213). A job
+above 50,000 rows fails with the coded field error `too_many_rows` (`max_rows`).
+
+## Large exports (jobs)
+
+- `GET /api/v1/export-jobs/{id}/` returns `status` (`queued`, `running`, `ready`, `failed`,
+  `expired`), `error_code`, `row_count` and `expires_at`; `GET .../download/` returns the file.
+- Only the requester sees a job; another user or organization gets 404. Run and every download
+  re-check the current `export.run` scope: a revoked permission is 403 and a job that never ran
+  fails with `export_requester_unauthorized`.
+- Artifacts are private, kept 24 h, then expire (`409 export_expired`); a new request
+  regenerates them. `409 export_not_ready` while queued/running, `409 export_failed` after a
+  failure (retry = repeat the request). An identical live request returns the same job.
+- The RFC omission note, voided/in-review exclusion and blind-QA filters are the synchronous
+  ones: the job calls the same `build_export`.
 
 ## Effective facts and explicit voids
 
