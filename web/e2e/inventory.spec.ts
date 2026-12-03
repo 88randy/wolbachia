@@ -4,6 +4,7 @@ import type { InventoryMock } from "./fixtures/inventory-mock";
 import {
   LANGUAGES,
   THEMES,
+  animationsSettled,
   rememberPreferences,
   expectNoAxeViolations,
   expectNoHorizontalScroll,
@@ -44,6 +45,8 @@ async function expectInventoryFooter(page: Page, language: string, kind: string)
     exact: true,
   });
   await expect(cancel).toBeEnabled();
+  // The dialog zooms in: measure the settled footer, not a scaled frame of the animation.
+  await page.waitForFunction(animationsSettled);
   const boxes = await Promise.all([cancel.boundingBox(), submit.boundingBox()]);
   if (!boxes[0] || !boxes[1]) throw new Error("Inventory footer controls must be visible");
   expect(Math.abs(boxes[0].width - boxes[1].width)).toBeLessThanOrEqual(1);

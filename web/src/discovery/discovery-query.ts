@@ -1,4 +1,3 @@
-/* eslint-disable max-lines-per-function -- presentational/composition unit; splitting it into one-use fragments would hurt readability. */
 import { unwrap } from "@wolbachia/api-client";
 import type { ApiClient, Schemas } from "@wolbachia/api-client";
 import { orgScopedInfiniteQueryOptions, orgScopedQueryOptions } from "../session/org-scoped-query";
