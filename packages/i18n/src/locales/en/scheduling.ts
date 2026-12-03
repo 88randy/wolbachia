@@ -30,10 +30,14 @@ export const scheduling: Record<keyof typeof source, string> = {
   "scheduling.import.manualRetry":
     "The session changed during submission. Review the data and try again.",
   "scheduling.import.previewProvenance": "Preview {id}, revision {revision} · {day}",
+  "scheduling.history.moved": "{from} → {to}",
+  "scheduling.history.byRevision": "By {name} · revision {revision}",
+  "scheduling.history.revision": "Revision {revision}",
+  "scheduling.history.current": "Now: {name} · revision {revision}",
+  "scheduling.history.title": "Assignment history",
+  "scheduling.history.empty": "This quadrant has not been assigned yet.",
   "scheduling.plan.taskCode": "Exact task code",
   "scheduling.plan.serverOrder": "Server order: risk, due date, point code and action.",
-  "scheduling.plan.centerGap":
-    "Scheduling cannot filter by center yet. View all your authorized centers to continue, or ask the scheduling manager for the center filter.",
   "scheduling.reassign.owners": "Current ownership",
   "scheduling.reassign.review":
     "Ownership changed. Review each task's current owner and confirm again; your destination is retained.",
@@ -280,7 +284,6 @@ export const scheduling: Record<keyof typeof source, string> = {
   "scheduling.assign.saving": "Saving…",
   "scheduling.assign.move": "Move to…",
   "scheduling.assign.moveAria": "Move to… (quadrant {code})",
-  "scheduling.plan.allCenters": "View all my centers",
   "scheduling.assign.unassign": "Leave without courier",
   "scheduling.assign.moved":
     "{code} now belongs to {name}. Points already scheduled this week stay with their previous courier.",
