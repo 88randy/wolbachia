@@ -23,7 +23,7 @@ const FIELDS: Definition[] = [
   { field: "timezone", key: "orgAdmin.organization.timezone", max: 64 },
   { field: "label_phone", key: "orgAdmin.organization.phone", max: 40 },
   { field: "support_contact", key: "orgAdmin.organization.support", max: 200 },
-  // Typed numbers the phone dials (#327); the backend validates E.164.
+  // Typed numbers the phone dials (issue 327); the backend validates E.164.
   {
     field: "work_phone",
     key: "orgAdmin.organization.workPhone",
