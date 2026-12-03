@@ -2685,3 +2685,23 @@ the idle window and the 90-day absolute maximum from the initial login. The web 
 the caller acknowledged it; `POST /privacy-notice/acknowledgments/` `{version, channel,
 optional_purpose_consents}` records the receipt once (optional consents stored separately).
 `GET /me/` adds `auth_policy`, `support` and `notice`.
+
+## Larval EA-1 surveys and indices (#119, B-23)
+
+Optional per-organization module (decisions 206-207). Session cookie + CSRF; the organization comes from the membership.
+
+| Route | Permission | Behavior |
+|-------|------------|----------|
+| `GET /larval-module/` | `larval_survey.read` | `{enabled, adopted_metrics, since}`; no setting yet is `enabled:false`, `adopted_metrics:["ipp","icpp"]`. |
+| `POST /larval-module/` | `larval_module.enable` | `{enabled, adopted_metrics?}` appends a setting (`201`). Unknown metric is `400 unknown_metric`. |
+| `GET /larval-protocols/` | `larval_survey.read` | Named versions: `{code, species[], metrics[{code, numerator, denominator, unit, aliases, adopted, banded}]}`. |
+| `GET /larval-surveys/` | `larval_survey.read` | Page-number paging; filters `center`, `quadrant`, `species`, `protocol`, `date_from`, `date_to`, `include_voided`, `ordering` (`-surveyed_on` default, `surveyed_on`, `code`, `-code`), scoped `?code=`. |
+| `GET /larval-surveys/{id}/` | `larval_survey.read` | Raw counts, `calculations[]`, status. |
+| `POST /larval-surveys/` | `larval_survey.create` | `{quadrant, surveyed_on, species, protocol?, houses_inspected, houses_positive, containers_inspected, containers_positive, total_pupae, houses_positive_pupae}`; `201`. |
+| `POST /larval-surveys/{id}/void/` | `larval_survey.void` | `{reason}`; `204`, `409 already_voided`. |
+
+Each `calculations[]` item is `{metric, numerator, denominator, value|null, unit, protocol, reason|null, band}`;
+`reason` is `zero_denominator` or `protocol_not_verified`; `band` is `{status: classified|unconfigured|not_applicable, code, protocol}`.
+Writes while the module is disabled return `409 module_disabled` (safe `blocked_by`); reads keep working. Field errors
+(`400 validation_error`): `exceeds_inspected`, `below_houses_positive_pupae`, `species_protocol_mismatch`,
+`unknown_protocol`, `future_date`, `source_mixing_not_allowed`, `min_value`. A foreign or out-of-scope quadrant or survey is `404`.

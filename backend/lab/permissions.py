@@ -1,5 +1,8 @@
 """Action codes; profile names never authorize a lab operation."""
 
+from lab.larval.permissions import ADMIN_CODES as LARVAL_ADMIN_CODES
+from lab.larval.permissions import ENTOMOLOGIST_CODES as LARVAL_ENTOMOLOGIST_CODES
+
 SAMPLE_READ = "sample.read"
 BAG_RECEIVE = "bag.receive"
 COUNT_CREATE = "egg_count.create"
@@ -23,6 +26,7 @@ ENTOMOLOGIST_CODES = (
     REJECTION_CREATE,
     METHOD_READ,
     RECOUNT_CREATE,
+    *LARVAL_ENTOMOLOGIST_CODES,
 )
 ADMIN_CODES = (
     "sample.collect",
@@ -34,4 +38,5 @@ ADMIN_CODES = (
     RECOUNT_ADJUDICATE,
     PADDLE_REUSE,
     ANNOTATION_EXPORT,
+    *LARVAL_ADMIN_CODES,
 )
