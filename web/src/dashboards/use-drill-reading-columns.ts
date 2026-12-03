@@ -17,10 +17,10 @@ export function useDrillReadingColumns(
       headerKey: "analytics.w53.reading",
       cell: (reading) => format(reading.device_time),
       link: (reading) => ({
-        to: "/dashboards/entomology/blocks/$blockCode",
-        params: { blockCode },
+        to: "/dashboards/entomology",
         search: {
           ...search,
+          peek: blockCode,
           point: pointCode,
           reading: reading.id,
           reading_time: reading.device_time,

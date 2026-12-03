@@ -24,7 +24,6 @@ const W54SamplesPage = lazyRouteComponent(
   "W54SamplesPage",
 );
 const W55Page = lazyRouteComponent(() => import("./figures/W55Page"), "W55Page");
-const W53BlockPage = lazyRouteComponent(() => import("./W53BlockPage"), "W53BlockPage");
 const W53CountsPage = lazyRouteComponent(() => import("./W53CountsPage"), "W53CountsPage");
 
 function entomologyDrillRoute<const Path extends string>(
@@ -86,10 +85,20 @@ function prevalenceRoute<const Path extends string>(
 /** Analysis area: home, W55 operations, W53 entomology, W54 prevalence and W56 comparison. */
 export const dashboardsRoutes = [
   areaHomeRoute("dashboards", DashboardsHome),
-  entomologyDrillRoute("/dashboards/entomology/blocks/$blockCode", W53BlockPage, [
-    "reading.read",
-    "quadrant.read",
-  ]),
+  // Old block pages: the block drill-down now opens in W53's side panel (`?peek=<block code>`).
+  createRoute({
+    getParentRoute: () => authenticatedRoute,
+    path: "/dashboards/entomology/blocks/$blockCode",
+    validateSearch: tableSearchSchema,
+    beforeLoad: ({ params, search }) => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- router redirects are thrown by design.
+      throw redirect({
+        to: "/dashboards/entomology",
+        search: { ...search, peek: params.blockCode },
+        replace: true,
+      });
+    },
+  }),
   entomologyDrillRoute("/dashboards/entomology/counts", W53CountsPage, ["egg_count.read"]),
   dashboardRoute(
     "/dashboards/operations/sources",

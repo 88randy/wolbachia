@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useSearch } from "@tanstack/react-router";
+import { useSearch } from "@tanstack/react-router";
 import { useApiClient } from "../api/ApiClientProvider";
 import { useOrganizationTimeZone } from "../format/use-time-zone";
 import { useMe } from "../session/use-me";
@@ -15,10 +15,13 @@ export function useDrillWeek() {
   return search["week"] ?? currentW53Week(timeZone, organization?.epi_week ?? "iso");
 }
 
-/** Resolve route identities in order; dependent queries never consume an earlier route's rows. */
+/**
+ * The side panel's block (`?peek=<block code>`), point and reading, resolved in order; dependent
+ * queries never consume an earlier selection's rows.
+ */
 export function useDrillContext() {
-  const { blockCode = "" } = useParams({ strict: false });
   const search = useSearch({ strict: false });
+  const blockCode = search["peek"] ?? "";
   const scope = { client: useApiClient(), identity: useSessionIdentity() };
   const week = useDrillWeek();
   const block = useQuery(drillBlockOptions(scope, blockCode));

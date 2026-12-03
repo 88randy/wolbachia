@@ -1,4 +1,4 @@
-import { useParams, useSearch } from "@tanstack/react-router";
+import { useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { drillOriginSearch } from "./drilldown-search";
@@ -32,7 +32,8 @@ function breadcrumbEntries(selection: TrailSelection) {
 /** Codes identify ancestors; readings use their recorded time because they have no human code. */
 export function useDrillBreadcrumbs(week: string) {
   const search = useSearch({ strict: false });
-  const { blockCode: routeBlock } = useParams({ strict: false });
+  // In the side panel the block is `?peek=`; on the counts page it travels as `block_code`.
+  const routeBlock = search["peek"];
   const { t } = useTranslation();
   const format = useFormatDateTime();
   const blockCode = routeBlock ?? search["block_code"] ?? "";

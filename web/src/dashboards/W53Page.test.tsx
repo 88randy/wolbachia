@@ -1,12 +1,13 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { apiError, createFakeApi, makeMe } from "../test/fake-api";
 import { pinToday } from "../test/pin-today";
 import { renderApp } from "../test/render-app";
 
 pinToday("2026-11-09T12:00:00Z");
 const BLOCK = "00000000-0000-4000-8000-000000000038";
+const QUADRANT = "00000000-0000-4000-8000-000000000039";
 const ratio = (value: number | null) => ({
   value,
   numerator: value === null ? 0 : 24,
@@ -46,6 +47,36 @@ function dashboard(overrides: Record<string, unknown> = {}) {
         },
       ],
     },
+    trend: [
+      {
+        ...totals,
+        counted: 0,
+        positive: 0,
+        eggs: 0,
+        excluded: 0,
+        missing_count: 0,
+        eggs_per_counted: ratio(null),
+        week: "2026-W45",
+        partial_week: false,
+        readings: 0,
+        link_filters: { week: "2026-W45" },
+      },
+      { ...totals, week: "2026-W46", partial_week: true, readings: 3 },
+    ],
+    breakdown: {
+      group_by: "quadrant",
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          ...totals,
+          group_id: QUADRANT,
+          group_code: "Q-38",
+          link_filters: { week: "2026-W46", quadrant: QUADRANT },
+        },
+      ],
+    },
     ...overrides,
   };
 }
@@ -55,6 +86,7 @@ async function openDashboard(
     permissions?: string[];
     path?: string;
     quadrants?: (page: string | null) => object;
+    routes?: Parameters<typeof createFakeApi>[0];
   } = {},
 ) {
   const me = makeMe({
@@ -80,6 +112,7 @@ async function openDashboard(
             )
           : emptyChoices()
         : apiError(403, "permission_denied"),
+    ...options.routes,
   });
   const app = await renderApp({
     path: options.path ?? "/dashboards/entomology",
@@ -142,9 +175,16 @@ test("a quadrant on the second names-only page can filter the dashboard by its U
   });
 });
 
+function blocksSection() {
+  const section = document.getElementById("entomology-blocks");
+  if (section === null) throw new Error("The block section was not rendered");
+  return within(section);
+}
+
 test("the keyboard table exposes every block figure as a drill-down link", async () => {
   await openDashboard();
-  const toggle = await screen.findByRole("button", { name: "Show data table" });
+  await screen.findByRole("list", { name: "Laboratory summary" });
+  const toggle = blocksSection().getByRole("button", { name: "Show data table" });
   toggle.focus();
   await userEvent.keyboard("{Enter}");
   const table = await screen.findByRole("table", { name: "Laboratory results by block" });
@@ -153,7 +193,8 @@ test("the keyboard table exposes every block figure as a drill-down link", async
   const links = within(row).getAllByRole("link");
   expect(links).toHaveLength(5);
   for (const link of links) {
-    expect(link.getAttribute("href")).toContain("/dashboards/entomology/blocks/M-38");
+    expect(link.getAttribute("href")).toContain("/dashboards/entomology?");
+    expect(link.getAttribute("href")).toContain("peek=M-38");
     expect(link.getAttribute("href")).toContain("week=2026-W46");
     expect(link.getAttribute("href")).not.toContain("block=");
   }
@@ -263,16 +304,85 @@ test("each KPI compares the same previous epi week, preserving real zero and sig
   }
 });
 
-test("the block chart draws the same average as its table, from the server rows", async () => {
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-    new DOMRect(0, 0, 640, 76),
-  );
+test("the heat map writes the same average as its table, with a level beyond color", async () => {
   await openDashboard({ path: "/dashboards/entomology?view=table" });
-  const chart = await screen.findByRole("img", { name: "Eggs per counted paddle by block" });
+  const map = await screen.findByRole("list", { name: "Heat map by block" });
+  const tile = within(map).getByRole("link", { name: /^M-38/ });
+  expect(tile.textContent).toContain("12");
+  expect(tile.textContent).toContain("High");
   const table = screen.getByRole("table", { name: "Laboratory results by block" });
   const row = within(table).getAllByRole("row")[1];
   if (row === undefined) throw new Error("The block row was not rendered");
   expect(row.lastElementChild?.textContent).toBe("12");
-  expect(await within(chart).findAllByText("12")).not.toHaveLength(0);
-  expect(within(chart).getAllByText("M-38")).not.toHaveLength(0);
+});
+
+test("the trend keeps empty weeks as gaps, marks the partial week and links each week", async () => {
+  const { api } = await openDashboard();
+  const section = await screen.findByRole("heading", { name: /Weekly trend/ });
+  const trend = section.closest("[id='entomology-trend']");
+  if (!(trend instanceof HTMLElement)) throw new Error("The trend section was not rendered");
+  await userEvent.click(within(trend).getByRole("button", { name: "Show data table" }));
+  const table = within(trend).getByRole("table", { name: "Trend by week" });
+  const [, gap, partial] = within(table).getAllByRole("row");
+  if (!gap || !partial) throw new Error("The trend rows were not rendered");
+  expect(gap.textContent).toContain("No readings this week.");
+  expect(within(gap).queryAllByRole("link")).toHaveLength(0);
+  expect(partial.textContent).toContain("Partial week: figures may change.");
+  expect(within(partial).getAllByRole("link")[0]?.getAttribute("href")).toContain("week=2026-W46");
+  const request = api.requests.find(({ path }) =>
+    path.startsWith("/api/v1/dashboards/entomology/"),
+  );
+  expect(request?.path).toContain("weeks=8");
+});
+
+test.each([false, true])(
+  "the breakdown offers centers only with center.read from /me: %s",
+  async (canReadCenters) => {
+    const { api, app } = await openDashboard({
+      permissions: [
+        "analytics.entomology.read",
+        "quadrant.read",
+        ...(canReadCenters ? ["center.read"] : []),
+      ],
+    });
+    await screen.findByRole("heading", { name: /by quadrant/ });
+    const toggle = screen.queryByRole("radiogroup", { name: "Break down by" });
+    expect(Boolean(toggle)).toBe(canReadCenters);
+    if (!toggle) return;
+    await userEvent.click(within(toggle).getByRole("radio", { name: "Center" }));
+    expect(app.router.state.location.search).toMatchObject({ group_by: "center" });
+    await waitFor(() => {
+      expect(api.requests.some(({ path }) => path.includes("group_by=center"))).toBe(true);
+    });
+  },
+);
+
+test("a block opens the side panel over the dashboard, which keeps its filters", async () => {
+  const point = { id: BLOCK, code: "OV-38", block: BLOCK, block_code: "M-38" };
+  const block = { id: BLOCK, code: "M-38", quadrant: QUADRANT };
+  const page = (results: object[]) =>
+    Response.json({ count: results.length, next: null, previous: null, results });
+  const { app } = await openDashboard({
+    path: `/dashboards/entomology?week=2026-W46&quadrant=${QUADRANT}`,
+    routes: {
+      "GET /api/v1/blocks/": () => page([block]),
+      "GET /api/v1/sampling-points/": () => page([point]),
+    },
+  });
+  const map = await screen.findByRole("list", { name: "Heat map by block" });
+  await userEvent.click(within(map).getByRole("link", { name: /^M-38/ }));
+  const panel = await screen.findByRole("dialog");
+  expect(within(panel).getByText("M-38")).toBeDefined();
+  const pointLink = await within(panel).findByRole("link", { name: "OV-38" });
+  expect(pointLink.getAttribute("href")).toContain("peek=M-38");
+  expect(pointLink.getAttribute("href")).toContain("point=OV-38");
+  expect(app.router.state.location.search).toMatchObject({ quadrant: QUADRANT, peek: "M-38" });
+  expect(screen.getByRole("list", { name: "Laboratory summary" })).toBeDefined();
+});
+
+test("the lab IPO stays unavailable and marked pending until its formula is confirmed", async () => {
+  await openDashboard();
+  const missing = await screen.findByRole("list", { name: "Figures without a value" });
+  expect(within(missing).getByText("Lab IPO")).toBeDefined();
+  expect(within(missing).getByText("—")).toBeDefined();
 });

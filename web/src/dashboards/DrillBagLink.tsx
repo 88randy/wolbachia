@@ -1,4 +1,4 @@
-import { Link, useParams, useSearch } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import { useCan } from "../session/use-can";
@@ -14,8 +14,9 @@ interface BagLinkProps {
 export function DrillBagLink({ reading, point, pointCode, week }: BagLinkProps) {
   const { t } = useTranslation();
   const canReadCount = useCan()("egg_count.read");
-  const { blockCode = "" } = useParams({ strict: false });
-  const search = drillOriginSearch(useSearch({ strict: false }), week);
+  const current = useSearch({ strict: false });
+  const blockCode = current["peek"] ?? "";
+  const search = drillOriginSearch(current, week);
   const bag = reading.bag_code;
   if (!bag || !canReadCount) return t(bag ? "analytics.w53.permissionHint" : "analytics.w53.noBag");
   return (

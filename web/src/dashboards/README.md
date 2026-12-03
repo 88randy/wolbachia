@@ -25,22 +25,34 @@ weeks are marked partial. Historical cohorts follow the source's retained epi
 week, so changing the organization's convention or time zone cannot disconnect
 a figure from its reading or bag.
 
-The Recharts bar chart (eggs per counted paddle) and its keyboard table share the same
-paged block rows; the drill-down links live in the table (`?view=table` opens it). Totals link to
-that block breakdown; using the raw lab count list would lose reading-exclusion
-semantics. A block figure opens
-`/dashboards/entomology/blocks/<human-code>?week=`. The block code resolves
-through the existing scoped list; no redundant block UUID is carried in the URL.
-Point codes and reading selection stay in the query string. Existing point and
-reading endpoints perform paging and filtering. A bag link preserves the selected
-point and week in `/dashboards/entomology/counts?code=<bag-code>&point=&week=`;
-this final laboratory list uses the existing independently authorized count API.
-The dashboard's center, quadrant, page and view remain in each drill URL and the
-Back link restores them. Drill table paging uses `drill_page` independently.
+Layout (#414): figures, then the trend (Recharts line, eggs per counted paddle over
+the 8 epi weeks ending at the selected one; a week without readings is a gap, the
+partial week is marked `S48*`) beside the block heat map, then the quadrant/center
+breakdown (ranked bars; centers only with `center.read` from `/me`, `?group_by=`,
+paged by `?breakdown_page=`). Every chart has its `ChartDataTable`; every count links
+to the dashboard narrowed to its week or group with the block table open.
+
+The heat map is a tile grid of the current block page (no geographic map: block
+polygons are not in this read model and tiles need no tile server). Levels are thirds
+of the highest block average on the page, with a pattern per level (dots, diagonal,
+cross-hatch, stripes for "no average") and the written value on each tile: a reading
+aid, not a risk category. Its table is the block table (`?view=table` opens it).
+
+The block drill-down opens in the kit `QuickView` side panel (`?peek=<block code>`):
+points, then readings (`?point=`), then the reading with its bag link (`?reading=`),
+with the breadcrumb in the panel; the dashboard and its filters stay visible. R8:
+block tile, point, reading, bag = 4 clicks. The old `/dashboards/entomology/blocks/<code>`
+address redirects to the panel. The bag link preserves the selected point and week in
+`/dashboards/entomology/counts?code=<bag-code>&point=&week=`; this final laboratory
+list uses the existing independently authorized count API, and its breadcrumb returns
+to the panel. Drill table paging uses `drill_page` independently.
 Breadcrumbs use human block/point/bag codes; readings use their recorded time.
 Count history marks the current result with a pill and puts it first within the
 returned page. The existing lab endpoint orders by creation time and does not
 support global current-result ordering across history pages.
+
+The lab IPO is shown as an unavailable figure marked [PENDING] in the title-row meta
+until the client confirms its formula.
 
 Excluded and missing-count figures remain plain text: reading/count lists do not
 support these exact cohort filters. Bag `lab_status` describes a different cohort
@@ -59,19 +71,21 @@ absent from these ovitrap readings; the lab IPO formula is still pending.
 
 ## Verification
 
-- `W53Page.test.tsx`: weekly filter/history, linked figures, keyboard table, chart = table,
+- `W53Page.test.tsx`: weekly filter/history, linked figures, keyboard table, heat map = table,
+  trend gaps/partial, breakdown dimensions by `/me`, side panel, pending IPO,
   missing thresholds/permissions, empty/partial week and zero denominator.
+- `heat-levels.test.ts`: relative heat levels.
 - `drilldown-query.test.ts`: server point/week/bag filters and no implicit shell
   center substitution.
 - `W53Drill.test.tsx`: original/recount current status, null bag code, reading
   title, ancestor links and restoration of origin filters.
-- `e2e/w-53.spec.ts`: R8 reaches B-4471 in four activations, and W53's es-MX/en,
+- `e2e/w-53.spec.ts`: R8 reaches B-4471 in four activations through the side panel, and W53's es-MX/en,
   light/dark, 1280/1440 keyboard/axe/overflow matrix.
 - `backend/tests/test_analytics_entomology_38.py`: lab provenance, exclusions,
   organization scope, QA disclosure, paged totals, bounded queries and epi weeks.
 
 Design adjustments: real lab counts replace sample field counts; observational
-metrics replace unconfirmed sample indices; the paged block chart/table replaces
-the sample map because no risk-band protocol is configured. No new dependency.
-The multi-week trend, heat map, side-panel drill-down, center/quadrant breakdown
-and lab IPO remain follow-ups owned by the orchestrator.
+metrics replace unconfirmed sample indices; the trend plots eggs per counted paddle
+instead of the design's IPO (pending); the heat map is a block tile grid with relative
+levels instead of a geographic map with risk letters. No new dependency.
+Screenshots: `docs/ui-kit/screens/414/`.
