@@ -193,5 +193,6 @@ describe("org-scoped queries", () => {
     );
 
     expect(offenders).toEqual([]);
-  });
+    // Parses every source file; under a loaded machine it outruns the 30 s default (2026-12-03).
+  }, 120_000);
 });
