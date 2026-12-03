@@ -44,6 +44,23 @@ async function readEarlyReasons(
   return typeof reasons === "string" ? readItemList(JSON.parse(reasons)) : [];
 }
 
+/** This courier's open `check` tasks of the point, as downloaded. */
+async function readOpenChecks(
+  db: SqlExecutor,
+  turn: LifecycleSourceTurn,
+  pointId: string,
+): Promise<AssignedTask[]> {
+  const rows = await turn.write(() =>
+    db.query(
+      `SELECT payload FROM day_assignment WHERE removed=0
+      AND json_extract(payload,'$.point_id')=? AND json_extract(payload,'$.courier')=?
+      AND json_extract(payload,'$.action')='check' AND json_type(payload,'$.isCompleted')='false'`,
+      [pointId, turn.handle.owner.userId],
+    ),
+  );
+  return rows.map((row) => JSON.parse(readText(row, "payload")) as AssignedTask);
+}
+
 /** Current downloaded tasks supply a warning only, never capture permission; the server decides review. */
 export async function readFutureTask(input: {
   readonly db: SqlExecutor;
@@ -54,15 +71,7 @@ export async function readFutureTask(input: {
   const { db, turn, resource, now } = input;
   if (resource.kind !== "ovitrap") return null;
   const source = await turn.resolve({ kind: "new", ovitrapId: resource.id });
-  const rows = await turn.write(() =>
-    db.query(
-      `SELECT payload FROM day_assignment WHERE removed=0
-      AND json_extract(payload,'$.point_id')=? AND json_extract(payload,'$.courier')=?
-      AND json_extract(payload,'$.action')='check' AND json_type(payload,'$.isCompleted')='false'`,
-      [source.point.id, turn.handle.owner.userId],
-    ),
-  );
-  const tasks = rows.map((row) => JSON.parse(readText(row, "payload")) as AssignedTask);
+  const tasks = await readOpenChecks(db, turn, source.point.id);
   const today = captureLocalDate(now.toISOString(), source.organization.timezone);
   if (today === null) return null;
   if (tasks.some((task) => isWithinTaskWeek(task.date, today, source.organization.epi_week)))
