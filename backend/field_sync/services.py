@@ -101,7 +101,7 @@ from field_sync.selectors import (
 )
 from organizations.models import Organization
 from reviews.contracts import HandlerPreparation
-from reviews.dependencies import BatchCandidates, classify_dependencies
+from reviews.dependencies import BatchCandidates, classify_dependencies, pending_change_index
 from reviews.services import create_review_item
 
 logger = logging.getLogger(__name__)
@@ -315,7 +315,8 @@ def sync_batch(
                 revision = scope_revision(ctx)
                 if cursor.scope_revision is not None and cursor.scope_revision != revision:
                     raise InvalidCursorError
-            results = ingest_batch(batch, envelopes)
+            with pending_change_index(batch.organization, batch.user, envelopes):
+                results = ingest_batch(batch, envelopes)
             if cursor is not None and ctx is not None:
                 from people.projections import prepare_eligibility_publication
 

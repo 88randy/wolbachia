@@ -440,6 +440,10 @@ def _motorcycle_subject(
             )
         )
         motorcycle = None if use is None else use.motorcycle
+        if shift is None and envelope.type == "track.segment":
+            motorcycle = pending_opening_motorcycles(organization, [envelope.shift_id]).get(
+                envelope.shift_id
+            )
     if motorcycle is None:
         return SubjectFacts()
     return SubjectFacts(
@@ -453,6 +457,32 @@ def _motorcycle_subject(
         "motorcycle",
         motorcycle.pk,
     )
+
+
+def pending_opening_motorcycles(
+    organization: Organization, shift_ids: list[UUID]
+) -> dict[UUID, Any]:
+    """Motorcycle named by a `shift.open` still in review, for segments of a shift with no row yet.
+
+    The courier's center is the motorcycle's center, the same subject the opened shift would give.
+    """
+    from reviews.models import ReviewParentClaim
+    from shifts.models import Motorcycle
+
+    claims = ReviewParentClaim.objects.filter(
+        kind="shift",
+        identity__in=shift_ids,
+        source_event__organization=organization,
+        source_event__type="shift.open",
+    ).select_related("source_event")
+    codes = {claim.identity: claim.source_event.payload.get("motorcycle_code") for claim in claims}
+    motorcycles = {
+        row.code: row
+        for row in Motorcycle.objects.filter(
+            organization=organization, code__in=set(codes.values())
+        )
+    }
+    return {identity: motorcycles[code] for identity, code in codes.items() if code in motorcycles}
 
 
 def _motorcycle_change_subject(organization: Organization, data: dict[str, Any]) -> SubjectFacts:

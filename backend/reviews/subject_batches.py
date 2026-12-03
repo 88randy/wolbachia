@@ -18,6 +18,7 @@ from reviews.scope import (
     _payload,
     _release_subjects_many,
     motorcycle_change_facts,
+    pending_opening_motorcycles,
     subject_facts,
 )
 from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse
@@ -232,6 +233,14 @@ def _motorcycle_subjects_many(
             {row.shift_id for row in sources if row.type in SHIFT_SUBJECT_TYPES and row.shift_id}
         )
     )
+    pending = pending_opening_motorcycles(
+        organization,
+        [
+            row.shift_id
+            for row in sources
+            if row.type == "track.segment" and row.shift_id and row.shift_id not in shifts
+        ],
+    )
     facts = {}
     for envelope in sources:
         values = payloads[envelope.id]
@@ -250,6 +259,8 @@ def _motorcycle_subjects_many(
                 )
             )
             motorcycle = None if use is None else use.motorcycle
+            if shift is None and envelope.type == "track.segment":
+                motorcycle = pending.get(envelope.shift_id) if envelope.shift_id else None
         else:
             motorcycle = motorcycles.get(values.get("motorcycle_code", values.get("motorcycle_id")))
         facts[envelope.id] = _motorcycle_facts(motorcycle)

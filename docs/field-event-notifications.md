@@ -59,6 +59,16 @@ belong to `critical`. Existing reference redaction remains authoritative.
 The PR records the current round's test counts and static verification. Local
 locmem-mail checks do not establish production SMTP delivery.
 
+## Login race (#424)
+
+`start_device_session` takes the courier try-lock (after the User row, never waiting: a
+busy lock is `429 sync_in_progress`) that generation holds while it looks for an active
+phone session. The two orders are therefore the only outcomes: login first (the notice is
+published as a phone change) or generation first (login is refused and retried, and its
+first bootstrap reads the committed notice). An active session means `revoked_at` null,
+`end_basis` empty and `dissociated_at` null, the same definition as session revocation.
+Evidence: `test_notification_login_race_424.py`.
+
 ## Critical policy and delivery
 
 Exact `emergency.accident`, `release.record` rejected with the existing critical
@@ -82,7 +92,8 @@ rule: neither dimension may be `none` or an empty `selected` bound. This also ap
 when the source has no quadrant. Email rechecks that same rule under its existing
 delivery lock, so revoking either dimension after generation skips dispatch.
 Coordinators receive the critical reason only, including when the same event also
-has a rejected or in-review reason.
+has a rejected or in-review reason. So does the incident-type terminal (OP18
+critical-only backup) unless it also holds the supervisor role (#424).
 Existing incident-type named terminals supply the configured duty-manager route;
 no account or contact is fabricated when configuration is absent.
 
@@ -92,10 +103,17 @@ WEB_BASE_URL only. No event, location, reason, address or provider response appe
 in its body/logs/outcome records. Per-locale Django templates follow decision 53.
 The recipient User model has no language field, so email uses the organization's
 first language (`en` prefix selects English; otherwise es-MX).
-Transport failure retry waits from the last attempt's `created_at`: a 60-second
-base doubles after each failure, with at most three attempts and terminal
-`failed_final`. A missing address records one coded outcome and stays paused until
-the contact is corrected. Revoked recipients are skipped. Successful and final
+Transport failure retry waits from the last attempt's `created_at`: the base
+(`NOTIFICATION_EMAIL_RETRY_BASE_SECONDS`, default 60) doubles after each failure up to
+`NOTIFICATION_EMAIL_RETRY_MAX_SECONDS` (default 1800), with at most
+`NOTIFICATION_EMAIL_MAX_ATTEMPTS` attempts (default 6, about 31 minutes of retries) and
+terminal `failed_final` (#424: three attempts in about three minutes ended a five-minute
+SMTP outage as `failed_final`). A missing address records one coded outcome and stays
+paused until the contact is corrected; the next recovery tick retries it at once, still
+within the attempt cap. [DEFAULT, owner may change] Contact-correction policy after
+`failed_final`: the outcome is immutable (nothing is deleted or reopened), so correcting
+the address does not resend a past alert; the in-app notice stays and a manual resend is
+out of scope until the owner asks for it. Revoked recipients are skipped. Successful and final
 outcomes suppress normal duplicate task delivery. SMTP cannot prove exactly-once
 delivery across a worker crash after provider acceptance: retries use a stable
 Message-ID and may repeat the generic email in that ambiguity window.

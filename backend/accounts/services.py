@@ -177,6 +177,18 @@ def _lock_authenticated_user(user: User) -> User:
     return locked
 
 
+def _lock_courier_feed(user: User, organization: Organization) -> None:
+    """Try-lock the courier batch lock (after the User row, never waiting: `429 sync_in_progress`).
+
+    Notification generation checks for an active session while holding it, so a login that
+    races the generation is ordered before or after it, never in between (#424).
+    """
+    from field_sync.envelope import CourierContext
+    from field_sync.services import lock_courier_batches
+
+    lock_courier_batches(CourierContext(organization, user))
+
+
 def start_device_session(user: User, organization: Organization, info: DeviceInfo) -> IssuedTokens:
     """Register the device and open a session for the user in the organization.
 
@@ -184,7 +196,8 @@ def start_device_session(user: User, organization: Organization, info: DeviceInf
     active with the authenticated password hash (`InvalidCredentialsError` otherwise), the same
     lock `reset_password` takes. The user's earlier active sessions on the same device are
     superseded (revoked as `superseded`, no final upload), so one phone holds at most one live
-    session per user.
+    session per user. It also takes the courier try-lock (`SyncInProgressError` when a sync or a
+    notification publication of this user is running), see `_lock_courier_feed`.
     """
     with transaction.atomic():
         _lock_authenticated_user(user)
@@ -194,6 +207,7 @@ def start_device_session(user: User, organization: Organization, info: DeviceInf
             user=user, organization=organization, is_active=True, organization__is_active=True
         ).exists():
             raise NoActiveMembershipError
+        _lock_courier_feed(user, organization)
         device = _register_device(user, organization, info)
         superseded = revoke_active(
             DeviceSession.objects.filter(user=user, device=device),

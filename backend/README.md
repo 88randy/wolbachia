@@ -265,6 +265,9 @@ It adds no FieldEvent or sync result code.
 | `THROTTLE_FIELD_SYNC_RATE` | `60/min` | Sync rate limit per device [ASSUMPTION] |
 | `SYNC_CURSOR_MAX_AGE_SECONDS` | `2592000` | Lifetime of a `changes.cursor` (30 days) |
 | `SYNC_LOCK_TIMEOUT_MS` | `3000` | Longest wait for any lock in a batch transaction (then `429 sync_in_progress`) |
+| `NOTIFICATION_EMAIL_MAX_ATTEMPTS` | `6` | Attempts of a critical notification email before `failed_final` (#424) |
+| `NOTIFICATION_EMAIL_RETRY_BASE_SECONDS` | `60` | First retry delay; doubles after each failure (#424) |
+| `NOTIFICATION_EMAIL_RETRY_MAX_SECONDS` | `1800` | Cap of the retry delay (#424) |
 | `SYNC_RETRY_AFTER_SECONDS` | `2` | `Retry-After` of `sync_in_progress` |
 | `SYNC_MAX_REJECTIONS_PER_DEVICE_PER_DAY` | `1000` | New stored rejections per device/organization-local day; env integer in 100..10000, fail fast (#56, SA09) |
 | `SYNC_REJECTION_ALERT_PERCENTS` | `80,100` | Nonempty env list of percentages in 1..100; warning once per crossing on commit (#56) |

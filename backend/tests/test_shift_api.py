@@ -283,13 +283,13 @@ def test_a_scoped_reader_runs_the_exact_check_only_on_shifts_of_their_centers(
         profile.scope = scope
         profile.save(update_fields=["scope"])
     checked: list[str] = []
-    exact = validation.shift_scope_allows
+    exact = validation._work_subjects
 
-    def counting(scope_: Any, shift: Any, permission: str) -> bool:  # noqa: ANN401
+    def counting(shift: Any, *args: Any) -> Any:  # noqa: ANN401
         checked.append(str(shift.pk))
-        return exact(scope_, shift, permission)
+        return exact(shift, *args)
 
-    monkeypatch.setattr(validation, "shift_scope_allows", counting)
+    monkeypatch.setattr(validation, "_work_subjects", counting)
     client = APIClient()
     client.force_authenticate(user)
 

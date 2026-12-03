@@ -12,7 +12,12 @@ from field_sync.models import FieldEvent
 from field_sync.registry import EventContext, EventHandler
 from organizations.models import Organization
 from reviews.contracts import HandlerPreparation
-from reviews.dependencies import BatchCandidates, classify_dependencies, pending_shift_change
+from reviews.dependencies import (
+    BatchCandidates,
+    classify_dependencies,
+    pending_change_index,
+    pending_shift_change,
+)
 from reviews.scope import SubjectFacts, subject_facts, vector_allows
 
 if TYPE_CHECKING:
@@ -53,12 +58,13 @@ def prepare_batch_participants(
 
     identifiers: set[UUID] = set()
     users = {batch.user.pk}
-    for envelope in envelopes:
-        context = EventContext(
-            batch.organization, batch.user, batch.device, envelope, batch.received_at
-        )
-        identifiers.update(_batch_source_ids(context))
-        users.update(_domain_users(context))
+    with pending_change_index(batch.organization, batch.user, envelopes):
+        for envelope in envelopes:
+            context = EventContext(
+                batch.organization, batch.user, batch.device, envelope, batch.received_at
+            )
+            identifiers.update(_batch_source_ids(context))
+            users.update(_domain_users(context))
     rows = list(FieldEvent.objects.filter(organization=batch.organization, pk__in=identifiers))
     if any(row.created_by_id is None for row in rows):
         from field_sync.exceptions import SyncInProgressError
