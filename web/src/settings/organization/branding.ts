@@ -62,5 +62,7 @@ export function organizationBody(
     ),
     label_phone: settings.label_phone,
     support_contact: settings.support_contact,
+    work_phone: settings.work_phone,
+    emergency_phone: settings.emergency_phone,
   };
 }
