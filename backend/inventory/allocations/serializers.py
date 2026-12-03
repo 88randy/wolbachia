@@ -661,10 +661,25 @@ class SupplyReceiptBundleSerializer(serializers.Serializer[Any]):
     lines = ActualSupplyLineSerializer(many=True)
 
 
+@extend_schema_field(
+    {"type": "string", "enum": ["known", "unknown", "not_applicable"]},
+    component_name="SupplyExpiryStateEnum",
+)
+class SupplyExpiryStateField(serializers.ChoiceField):
+    def __init__(self, **kwargs: Any) -> None:  # noqa: ANN401 -- DRF field options
+        super().__init__(choices=["known", "unknown", "not_applicable"], **kwargs)
+
+
 class SupplyBundleLineSerializer(AssignmentLineSerializer):
-    """A courier bundle line also carries the supply name, so the phone never shows a number."""
+    """supplies2 line: real lot code, supply/unit labels and expiry; null means not recorded."""
 
     name = serializers.CharField(required=False)
+    lot_code = serializers.CharField(allow_null=True)
+    supply_name = serializers.CharField(allow_null=True)
+    unit_version_label = serializers.CharField(allow_null=True)
+    expiry_date = serializers.DateField(allow_null=True)
+    # `unknown` is never a clearance; only an explicitly non-expiring supply is `not_applicable`.
+    expiry_state = SupplyExpiryStateField()
 
 
 class SupplyBundleSerializer(SupplyAssignmentReadSerializer):
