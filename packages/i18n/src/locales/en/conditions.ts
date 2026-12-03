@@ -10,6 +10,7 @@ export const conditions = {
   "conditions.section.observation": "Observed conditions",
   "conditions.field.day": "Date",
   "conditions.field.time": "Time",
+  "conditions.field.timeFormat": "Hour and minute of the reading, in the organization's time zone.",
   "conditions.field.deviceTime": "Observed at",
   "conditions.field.receivedTime": "Received at",
   "conditions.field.newest": "Newest reading first",

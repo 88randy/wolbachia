@@ -91,3 +91,15 @@ export function zonedDayStart(day: string, timeZone: string): string | null {
   const absolute = Math.abs(minutes);
   return `${day}T00:00:00${sign}${pad(Math.floor(absolute / 60))}:${pad(absolute % 60)}`;
 }
+
+/** The zone as people read it ("Central Standard Time"), not its IANA id; the id if unknown. */
+export function timeZoneLongName(timeZone: string, locale: string, at: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "long" }).formatToParts(
+      at,
+    );
+    return parts.find((part) => part.type === "timeZoneName")?.value ?? timeZone;
+  } catch {
+    return timeZone;
+  }
+}

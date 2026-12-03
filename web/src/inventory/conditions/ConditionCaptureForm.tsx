@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FormFooter } from "../../components/kit/FormFooter";
 import { FormLayout } from "../../components/kit/FormLayout";
 import { FormSection } from "../../components/kit/FormSection";
+import { timeZoneLongName } from "../../format/time-zone";
 import { Button } from "../../ui/Button";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { ConditionCaptureFields } from "./ConditionCaptureFields";
@@ -33,7 +34,7 @@ function CaptureFooter(props: Pick<Props, "capture" | "ready"> & { disabled: boo
 }
 /** W18 capture on the form template: one section, the sticky footer with the save action. */
 export function ConditionCaptureForm({ capture, status, ready, online }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const disabled = !online || !ready || capture.state.busy || capture.state.uncertain;
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,7 +53,7 @@ export function ConditionCaptureForm({ capture, status, ready, online }: Props) 
     >
       <FormSection
         title={t("conditions.section.observation")}
-        description={`${status.timezone} · ${t("conditions.field.timeHint")}`}
+        description={`${timeZoneLongName(status.timezone, i18n.language)} · ${t("conditions.field.timeHint")}`}
       >
         <ConditionCaptureFields capture={capture} timeZone={status.timezone} />
       </FormSection>

@@ -10,6 +10,7 @@ export const conditions = {
   "conditions.section.observation": "Condiciones observadas",
   "conditions.field.day": "Fecha",
   "conditions.field.time": "Hora",
+  "conditions.field.timeFormat": "Hora y minutos de la lectura, en la zona de la organización.",
   "conditions.field.deviceTime": "Hora de observación",
   "conditions.field.receivedTime": "Hora de recepción",
   "conditions.field.newest": "Lectura más reciente primero",

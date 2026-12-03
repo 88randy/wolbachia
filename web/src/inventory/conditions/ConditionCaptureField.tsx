@@ -24,6 +24,8 @@ export function ConditionCaptureField({
       label={t(LABELS[field])}
       type={isTime ? "time" : "number"}
       step={isTime ? undefined : "any"}
+      // The browser draws the time control; the hint says what it holds.
+      hint={isTime ? t("conditions.field.timeFormat") : undefined}
       required
       disabled={capture.state.busy || capture.state.uncertain}
       value={capture.values[field]}
