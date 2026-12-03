@@ -29,6 +29,8 @@ export const kit: Record<keyof typeof source, string> = {
   "kit.formSheet.discard": "Discard changes",
   "kit.formSheet.keep": "Keep editing",
   "kit.formSheet.close": "Close panel",
+  "kit.table.scroll": "Scroll table: {{name}}",
+  "kit.table.scrollUnnamed": "Scroll table",
   "kit.area.screens": "Screens of this area",
   "kit.area.sections": "Sections",
   "kit.gallery.title": "UI kit",

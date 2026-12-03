@@ -1,11 +1,16 @@
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { ScrollRegion } from "../../ui/ScrollRegion";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const { t } = useTranslation();
+  const name = props["aria-label"];
+  // A scrolling container must be reachable with the keyboard (WCAG 2.1.1, axe scrollable-region-focusable).
+  // Its name differs from the table's so it never duplicates the section region that holds the table.
+  const label = name ? t("kit.table.scroll", { name }) : t("kit.table.scrollUnnamed");
   return (
-    // A scrolling container must be reachable with the keyboard (WCAG 2.1.1, axe scrollable-region-focusable).
-    <ScrollRegion label={props["aria-label"] ?? ""} className="relative w-full overflow-x-auto">
+    <ScrollRegion label={label} className="relative w-full overflow-x-auto">
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}

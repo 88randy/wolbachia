@@ -139,7 +139,7 @@ describe("W48 new user", () => {
       "Temp-Secret-123",
     );
     expect(within(dialog).getByText(/Se muestra una sola vez/)).toBeDefined();
-    await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+    await user.click(within(dialog).getByRole("button", { name: "Cerrar panel" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });

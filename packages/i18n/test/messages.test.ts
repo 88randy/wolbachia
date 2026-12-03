@@ -217,6 +217,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["inventory.map.pin", ["code", "kind", "name"]],
   ["inventory.unit.days", ["count"]],
   ["kit.numberCell.label", ["count", "filter"]],
+  ["kit.table.scroll", ["name"]],
   ["lab.count.countedToday", ["count"]],
   ["lab.count.remaining", ["count"]],
   ["lab.paddles.usesValue", ["count"]],
