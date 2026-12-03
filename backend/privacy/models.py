@@ -214,3 +214,42 @@ class ApiKeyEvent(ImmutableMixin, OrgScopedModel):
                 name="privacy_apikeyevent_context",
             ),
         ]
+
+
+class NoticeVersion(ImmutableMixin, OrgScopedModel):
+    """A published privacy notice (one row per version and locale; a change is a new version).
+
+    `purposes` lists the optional purpose codes a user may consent to separately; work access
+    never depends on them.
+    """
+
+    version = models.CharField(max_length=40)
+    locale = models.CharField(max_length=5)
+    effective_from = models.DateTimeField()
+    body = models.TextField()
+    purposes = models.JSONField(default=list)
+
+    class Meta(ImmutableMixin.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "version", "locale"], name="privacy_notice_version_unique"
+            )
+        ]
+
+
+class NoticeReceipt(ImmutableMixin, OrgScopedModel):
+    """A user acknowledged a notice version. `created_at` is the receipt time.
+
+    Receipt is not consent: `consents` records the optional purposes separately, and a user who
+    refuses them still holds a receipt.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    notice = models.ForeignKey(NoticeVersion, on_delete=models.PROTECT, related_name="+")
+    channel = models.CharField(max_length=10, choices=[("web", "web"), ("mobile", "mobile")])
+    consents = models.JSONField(default=dict)
+
+    class Meta(ImmutableMixin.Meta):
+        constraints = [
+            models.UniqueConstraint(fields=["user", "notice"], name="privacy_notice_receipt_unique")
+        ]
