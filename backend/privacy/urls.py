@@ -8,6 +8,7 @@ from privacy.notice_views import PrivacyNoticeAcknowledgmentView, PrivacyNoticeV
 from privacy.views import (
     ApiKeyViewSet,
     ArcoRequestViewSet,
+    ExportJobViewSet,
     ExportLogViewSet,
     ExportViewSet,
     PortalCoverageView,
@@ -22,6 +23,7 @@ from privacy.views import (
 router = SimpleRouter()
 router.register("data-transfers", TransferAuthorizationViewSet, basename="data-transfer")
 router.register("export", ExportViewSet, basename="export")
+router.register("export-jobs", ExportJobViewSet, basename="export-job")
 router.register("export-log", ExportLogViewSet, basename="export-log")
 router.register("arco-requests", ArcoRequestViewSet, basename="arco-request")
 router.register("portal-settings", PortalSettingsViewSet, basename="portal-settings")

@@ -418,6 +418,14 @@ CELERY_BEAT_SCHEDULE = {
         "task": "lab.tasks.expire_annotation_exports",
         "schedule": 3600.0,
     },
+    "recover-export-jobs": {
+        "task": "privacy.tasks.recover_export_jobs",
+        "schedule": 300.0,
+    },
+    "expire-export-jobs": {
+        "task": "privacy.tasks.expire_export_jobs",
+        "schedule": 3600.0,
+    },
     "maintain-training-notices": {
         "task": "people.tasks.maintain_training_notices",
         "schedule": 300.0,

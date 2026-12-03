@@ -36,7 +36,8 @@ from releases.models import Release
 from reviews.effect_receipts import effective_effects
 from uploads.access import UploadActor
 
-EXPORT_MAX_ROWS = 20_000
+SYNC_MAX_ROWS = 10_000  # one response; more rows run as an ExportJob (ADR 212)
+EXPORT_MAX_ROWS = 50_000  # absolute ceiling of a background job
 NOTE_RFC_NOT_AUTHORIZED = "rfc_not_authorized"
 RFC_COLUMN = "operator_rfc"
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
@@ -55,6 +56,11 @@ class ExportRequest:
     recipient_institution: str = ""
     include_voided: bool = False
     purpose: str = ""
+    max_rows: int = SYNC_MAX_ROWS
+
+
+class ExportTooLargeError(FieldValidationError):
+    """More rows than one synchronous response carries; the caller may run it as a job."""
 
 
 @dataclass(frozen=True)
@@ -104,7 +110,7 @@ def _releases(
             "created_by_id",
             _RELEASE_CENTER,
             _RELEASE_QUADRANT,
-        )[: EXPORT_MAX_ROWS + 1]
+        )[: request.max_rows + 1]
     ]
 
 
@@ -142,7 +148,7 @@ def _readings(
             "created_by_id",
             _READING_CENTER,
             _READING_QUADRANT,
-        )[: EXPORT_MAX_ROWS + 1]
+        )[: request.max_rows + 1]
     ]
 
 
@@ -192,7 +198,7 @@ def _lab_results(
             "created_by_id",
             center,
             quadrant,
-        )[: EXPORT_MAX_ROWS + 1]
+        )[: request.max_rows + 1]
     ]
 
 
@@ -310,8 +316,9 @@ def build_export(
 ) -> tuple[tuple[str, ...], list[list[object]]]:
     spec = DATASETS[request.dataset]
     raw = spec.rows(actor, request, None)
-    if len(raw) > EXPORT_MAX_ROWS:
-        raise FieldValidationError("date_to", "too_many_rows", {"max_rows": EXPORT_MAX_ROWS})
+    if len(raw) > request.max_rows:
+        error = ExportTooLargeError if request.max_rows < EXPORT_MAX_ROWS else FieldValidationError
+        raise error("date_to", "too_many_rows", {"max_rows": request.max_rows})
     resolver = _RfcResolver(actor, request.recipient_institution, request.purpose)
     resolver.prime(raw)
     identifiers = {row["id"] for row in raw}
@@ -432,4 +439,4 @@ def to_xlsx(header: Iterable[str], table: list[list[object]]) -> bytes:
     return buffer.getvalue()
 
 
-__all__ = ["DATASETS", "build_export", "to_csv", "to_xlsx"]
+__all__ = ["DATASETS", "ExportTooLargeError", "build_export", "to_csv", "to_xlsx"]

@@ -17,7 +17,7 @@ from uploads.exceptions import UploadStorageError
 from uploads.limits import MAX_UPLOAD_BYTES, UPLOAD_CHUNK_BYTES, max_upload_bytes
 
 KEY_PATTERN = re.compile(r"(?:source|verified)/[0-9a-f]{32}\.bin", re.ASCII)
-DATASET_KEY_PATTERN = re.compile(r"dataset/[0-9a-f]{32}\.zip", re.ASCII)
+DATASET_KEY_PATTERN = re.compile(r"dataset/[0-9a-f]{32}\.(?:zip|csv|xlsx)", re.ASCII)
 logger = logging.getLogger(__name__)
 
 
@@ -116,9 +116,9 @@ def read_object(key: str) -> bytes:
     return content
 
 
-def store_dataset_export(stream: IO[bytes]) -> StoredObject:
-    """Publish only a complete ZIP via an atomic rename within its private directory."""
-    key = f"dataset/{uuid4().hex}.zip"
+def store_dataset_export(stream: IO[bytes], extension: str = "zip") -> StoredObject:
+    """Publish only a complete file (zip, csv or xlsx) via an atomic rename in its private directory."""
+    key = f"dataset/{uuid4().hex}.{extension}"
     target = _private_path(key, pattern=DATASET_KEY_PATTERN)
     candidate = target.with_suffix(".tmp")
     created = False

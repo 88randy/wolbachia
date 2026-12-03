@@ -51,6 +51,10 @@ recipient, fields, live interval, no revocation and exact center/quadrant pair.
 A null grant quadrant is not a wildcard. Both preparation and final delivery
 recheck these facts. Unknown HTTP choice values return coded validation errors.
 
+Above 10,000 rows the same request answers `202 {job_id, status_url}` and `export_jobs.py` runs
+it as a Celery `ExportJob` (private 24 h artifact, requester only, authority re-checked at run and
+at every download; decisions 212 and 213). Tests: `tests/test_export_jobs_121.py`.
+
 Contract, two-phase boundary and criterion-to-test map:
 [`docs/official-exports.md`](../../docs/official-exports.md).
 
