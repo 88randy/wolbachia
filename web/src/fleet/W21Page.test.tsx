@@ -160,9 +160,6 @@ describe("W21 motorcycle record", () => {
         page: "2",
       });
     });
-    expect(screen.getByRole("link", { name: "Volver a motos" }).getAttribute("href")).toBe(
-      `${LIST}?is_blocked=true&page=2`,
-    );
     await waitFor(() => {
       expect(
         reads
@@ -428,7 +425,8 @@ describe("W21 motorcycle record", () => {
     known = true;
     await chooseMenuAction("Actualizar ficha");
     await screen.findByText("44.00 km/L");
-    await userEvent.click(screen.getByRole("link", { name: source }));
+    expect(screen.queryByText(source)).toBeNull();
+    await userEvent.click(screen.getByRole("link", { name: "Ver servicio" }));
     await screen.findByRole("table", { name: "Servicios" });
     expect(screen.getByText("Mostrando el registro seleccionado.")).toBeDefined();
     expect(

@@ -19,8 +19,6 @@ export function EntomologyBoundFields({ state }: { state: BandFormState }) {
   };
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0" disabled={isBusy}>
-      <legend className="mb-2 text-sm font-semibold">{t("rules.bands.ranges")}</legend>
-      <p className="m-0 text-xs text-ink-2">{t("rules.bands.boundsHint")}</p>
       {draft.bounds.map(
         // eslint-disable-next-line max-lines-per-function -- One declarative range row.
         (bound, index) => (

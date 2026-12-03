@@ -1056,6 +1056,20 @@ and [Django queryset ordering](https://docs.djangoproject.com/en/5.2/ref/models/
 
 `Shift.code` (`JOR-0128`) and `Release.code` (`LIB-0042`) are read-only, sequential per organization and kind (4 digits, growing past 9999). They are allocated when the record is stored, by `organizations.codes.allocate_code`: a `CodeCounter` row per (organization, kind) locked with `FOR UPDATE NOWAIT` and held until the transaction ends, so numbers are gapless, a rolled back or replayed event consumes none, and a busy counter is the same retryable `429 sync_in_progress` as any other sync lock (leaf lock: taken after every other lock of the writer). `GET /shifts/` and `GET /releases/` accept `?code=`; `GET /shifts/{id}/` and `GET /releases/{id}/` keep working with the id (old links). Existing rows were numbered by creation time in the migrations `shifts.0005_readable_codes` and `releases.0007_readable_codes`.
 
+## Bag labels (#372)
+
+Pre-printed bag stickers, mirroring the ovitrap label pool. `BagLabel` is org-scoped and insert-only: `id` (the UUID the QR carries, `wbf:1:bag:<id>`), `code` (`B-0001`, sequential per organization from the `bag_label` `CodeCounter`; existing bag codes such as `B-MER-001` or `B-2026W45-0846` never match `B-` plus only digits, and minting skips any code an existing bag already carries), `created_at`.
+
+| Endpoint | Permission | Response |
+| --- | --- | --- |
+| `POST /api/v1/bag-labels/` `{count: 1..200}` | `lot.create` (same grant as ovitrap labels) | `201 {labels: [{id, code, created_at}]}`; bad count `400` |
+| `GET /api/v1/bag-labels/unused/` | `lot.create` | `{labels: [...]}`, oldest first, max 5000, for reprinting |
+| `GET /api/v1/field/bag-labels/` | `field.bootstrap` | same shape: the unused pool of the courier's organization that the phone keeps to resolve a scan or a typed code offline |
+
+A label is unused while no `Bag` points to it. Another organization's labels are never listed or accepted. The API returns codes and ids only, never text for the user.
+
+`ovitrap.check` keeps `bag_code` and adds the optional `bag_label_id` (UUID, only with a `bag_code`). Binding rules and result codes (`ovitrap_bag_label_unknown`, `ovitrap_bag_label_mismatch`, `ovitrap_bag_label_used`): `docs/sync.md` (Ovitrap placement/check) and `backend/ovitraps/README.md`. `Bag.label` is a nullable unique link; bags without label stay valid.
+
 ## QR label PDFs (#121, B-25 partial delivery)
 
 `GET /{lots|ovitraps|bags|release-devices|wolbachia-samples}/{id}/labels/`
@@ -1876,8 +1890,9 @@ expiry_from/expiry_before instant; inverted resolved bounds are refused. Existin
 instant facets/orders/status remain; no implicit expires-soon threshold exists.
 ## Append-only reviews (#113)
 
-GET /review-items/ uses StandardPagination (count/next/previous/results), kind/code
-filters, server search and explicit ordering. Detail separates immutable original
+GET /review-items/ uses StandardPagination (count/next/previous/results), kind/code/
+decision_state filters, server search and explicit ordering. Each row carries the read-only
+decision_state (pending until a terminal decision, then accepted or voided). Detail separates immutable original
 source/provenance from current state/evaluation and revision-ordered decisions.
 POST {id}/accept/, void/ or open-incident/ requires review_item.decide and
 {expected_revision,reason,evidence_ids?}; returns 201 immutable ReviewDecision.
@@ -2488,8 +2503,22 @@ never a parameter.
 | Endpoint | Contract |
 | --- | --- |
 | `GET /home/summary/` | `{cutoff, cards[{key, value, resource, filters, cutoff}], critical[], attention[], link_filters{critical, attention}, support}`. Card values use the same function and filters as the incident list they link to (`kind=reported` plus `state`, `severity`, `overdue`, `escalated`), so card and list cannot differ. `critical` is open critical incidents, `attention` is overdue ones (5 each, `{type, code, severity, deadline}`). A member with `home.read` but no readable type gets empty lists and `support: {contact}` (the organization `support_contact`); everyone else gets `support: null`. |
-| `GET /search/?q=&include_voided=&type=&page=&page_size=` | `q` is a case-insensitive code prefix (1-50 chars, no NUL; else `400 validation_error` on `fields.q`). Groups per readable type: `{type, count, hits[{type, id, code, is_voided}]}`; `count` covers only accessible records; `page`/`page_size` (default 5, max 50) slice every group, `type` limits to one. Voided records are excluded unless `include_voided=true`, then flagged `is_voided`. Types: `incident`, `motorcycle`, `quadrant`, `sampling_point`, `shipment`, `sample`, `bag`. |
+| `GET /search/?q=&include_voided=&type=&page=&page_size=` | `q` is a case-insensitive code prefix (1-50 chars, no NUL; else `400 validation_error` on `fields.q`). Groups per readable type: `{type, count, hits[{type, id, code, is_voided}]}`; `count` covers only accessible records; `page`/`page_size` (default 5, max 50) slice every group, `type` limits to one. Voided records are excluded unless `include_voided=true`, then flagged `is_voided`. Types: `incident`, `motorcycle`, `quadrant`, `sampling_point`, `shipment`, `sample`, `bag`, and since #449 `shift`, `lot`, `supply`, `location`, `transfer`, `discrepancy`, `permit`, `release`, `pcr`, `center`. |
 | `GET /records/{type}/{code}/history/?cursor=&page_size=` | The path segment is the human code, never a database id. `{record, results[], next_cursor}`, newest first (default 25, max 100). Entry: `{source_type, source_id, occurred_at, kind, author{username} or null, reason or null, refs[{type, code}], params}`; `kind` is a code, never text. The cursor is opaque and keyed by (time, source type, row id), so it stays stable while rows are appended; a malformed one, or one whose time has no UTC offset, is `400` with `fields.cursor` code `invalid_cursor`. Voided provenance (reason, author, time) is always included. Sources: incident events, its field event and that event void; motorcycle block events and void; quadrant and sampling-point versions and point decisions; shipment creation, revisions (`supersedes`) and void. A related shipment is listed only when the caller can read it. |
+
+### Record jump for every record page (#449)
+
+The palette (Ctrl+K) opens any record page by its human code, so search covers
+every type that has one. Each added type reuses the read rule of its own API:
+`shift` (`shift.read`, the paired filter then `shifts.validation.readable_shifts`),
+`lot` / `supply` / `location` (`lot.read` / `supply_type.read` / `location.read`
+through `inventory.access.scoped_inventory`), `transfer` and `discrepancy`
+(`transfer.read` / `discrepancy.read` through `inventory.transfers.scope.visible_transfers`),
+`permit` (`permit.manage`, `scoped_permits`), `release` (`release.read`,
+`scoped_releases`), `pcr` (`pcr.read`, every batch of the organization, as the PCR
+list) and `center` (`center.read`, the paired filter). Only `pcr` has a void
+(`void` batch event). These types have no unified history yet: their history is
+empty and their record pages keep showing their own.
 
 ### Laboratory sample and bag discovery (#363)
 

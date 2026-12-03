@@ -301,3 +301,28 @@ code; an unregistered QR gets a fresh code at placement. A label is unplaced whi
 carries its UUID. `GET /field/ovitrap-labels/` (`field.bootstrap`) returns the unplaced pool
 (oldest first, at most 5000) that the phone stores, so a typed code resolves offline.
 `GET /ovitraps/?code=` accepts the short code or the identity UUID.
+
+## Bag label pool (#372)
+
+`BagLabel` (`id` = QR identity, `code` = `B-0001`, insert-only like `OvitrapLabel`, guard trigger
+in `ovitraps.0008`) is minted by `POST /bag-labels/ {count}` (`lot.create`); `GET /bag-labels/unused/`
+and `GET /field/bag-labels/` (`field.bootstrap`) list the labels no `Bag` points to. `Bag.label` is a
+nullable FK with `UNIQUE (label_id)` and a same-organization composite FK (`ovitraps_bag_label_same_org`).
+
+Short code `B-NNNN`: the `bag_label` `CodeCounter` (4 digits, grows past 9999). Existing codes are
+`B-MER-001` (demo) and `B-<week>-NNNN` (`B-2026W45-0846`); neither is `B-` plus only digits, and
+minting also skips a code an existing bag carries. The regex of `bag_code` is free, so a courier can
+still type `B-0007` before it is minted: the typed code then binds the label when it exists, and
+minting skips it when a bag already uses it.
+
+`ovitrap.check` binding (after the organization lock, so two phones are serialized):
+- `bag_label_id` given: it must be a label of the organization (`ovitrap_bag_label_unknown`, rejected,
+  also for a foreign organization) and its `code` must equal `bag_code` (`ovitrap_bag_label_mismatch`, rejected).
+- no `bag_label_id`: a `bag_code` equal to a label code of the organization binds that label; any other
+  code is a free code of a bag without label (a repeated free code also goes to `in_review` as `ovitrap_bag_code_used`, no operational effects).
+- the label already has a bag: `ovitrap_bag_label_used`, `in_review`, no operational effects (the paddle
+  record is retained). A race that gets past the check ends on `UNIQUE (label_id)` and maps to the same result.
+- accepted: `Bag.label` is set, so the label leaves the pool.
+
+Labels have no void flow (nothing is deleted and no event needs one): a label stays minted forever.
+Tests: `tests/test_bag_labels.py`.

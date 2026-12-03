@@ -22,8 +22,6 @@ export const common: Record<keyof typeof source, string> = {
   "common.actions.finish": "Done",
   "common.actions.rowActions": "Row actions",
   "common.wizard.step": "Step {current} of {total}",
-  "common.pending.title": "Your pending work",
-  "common.pending.empty": "Nothing pending. Nice work!",
   "common.table.searchPlaceholder": "Search…",
   "common.table.pageOf": "Page {page} of {pages}",
   "common.table.rows": "{count} records",

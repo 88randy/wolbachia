@@ -8,7 +8,7 @@ const LEGAL_DAYS = 20;
 const WARNING_DAYS = 7;
 const CRITICAL_DAYS = 3;
 
-const BAR_TONES: Readonly<Record<string, string>> = {
+const BAR_CLASS: Readonly<Record<string, string>> = {
   success: "bg-success-fg",
   warning: "bg-warning-fg",
   critical: "bg-critical-fg",
@@ -37,7 +37,7 @@ export function ArcoDeadline({ remainingDays }: { remainingDays: number | null |
       <StatusPill tone={tone}>{text}</StatusPill>
       <span aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-line">
         <span
-          className={cn("block h-full rounded-full", BAR_TONES[tone] ?? "bg-ink-3")}
+          className={cn("block h-full rounded-full", BAR_CLASS[tone] ?? "bg-ink-3")}
           style={{ width: `${String(used)}%` }}
         />
       </span>

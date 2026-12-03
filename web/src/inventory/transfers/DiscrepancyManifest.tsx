@@ -1,10 +1,10 @@
-﻿import { useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import type { TFunction } from "i18next";
 import { manifestLineLabel } from "./transfer-identities";
 import { NO_NAME } from "../../lookups/use-reference-names";
 import { useQuantityText } from "../use-quantity-text";
-import styles from "../inventory.module.css";
+import { FactList } from "../../components/kit/FactList";
 
 type Lines = readonly Schemas["TransferLine"][];
 
@@ -47,13 +47,12 @@ export function DiscrepancyManifest({
   const rows = useManifestRows(manifest, lines);
   const quantityText = useQuantityText();
   return (
-    <dl className={styles.summary}>
-      {rows.map((row) => (
-        <div key={row.id}>
-          <dt>{row.label}</dt>
-          <dd>{quantityText(row.quantity)}</dd>
-        </div>
-      ))}
-    </dl>
+    <FactList
+      facts={rows.map((row) => ({
+        id: row.id,
+        label: row.label,
+        value: quantityText(row.quantity),
+      }))}
+    />
   );
 }

@@ -20,7 +20,6 @@ export const community = {
   "community.column.incident": "Queja ligada",
   "community.column.status": "Estado",
   "community.status.active": "Vigente",
-  "community.status.voided": "Anulada",
   "community.void.action": "Anular",
   "community.void.noPermission": "Anular requiere permiso de anulación; pídelo a un administrador.",
   "community.author.unknown": "Un integrante del equipo",
@@ -43,4 +42,6 @@ export const community = {
   "community.form.saved": "Actividad guardada.",
   "community.empty.title": "Aún no hay actividades",
   "community.empty.body": "Registra la primera plática, reunión o aviso con la comunidad.",
+  "community.quickView.kind": "Actividad comunitaria",
+  "community.quickView.author": "Registró",
 } as const satisfies AreaCatalog<"community">;

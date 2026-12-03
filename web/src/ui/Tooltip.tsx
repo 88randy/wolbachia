@@ -1,10 +1,17 @@
 import * as Primitive from "@radix-ui/react-tooltip";
+import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import styles from "./ui.module.css";
-export function Tooltip({ content, children }: { content: ReactNode; children: ReactElement }) {
+/**
+ * `content` empty (null, undefined or "") keeps the same element tree but never opens, so a
+ * control that is only sometimes explained keeps its DOM node (and focus) when that changes.
+ */
+export function Tooltip({ content, children }: { content?: ReactNode; children: ReactElement }) {
+  const [isOpen, setOpen] = useState(false);
+  const hasContent = content !== null && content !== undefined && content !== "";
   return (
     <Primitive.Provider delayDuration={150}>
-      <Primitive.Root>
+      <Primitive.Root open={hasContent && isOpen} onOpenChange={setOpen}>
         <Primitive.Trigger asChild>{children}</Primitive.Trigger>
         <Primitive.Portal>
           <Primitive.Content className={styles.tooltip} sideOffset={4}>

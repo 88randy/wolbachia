@@ -1,6 +1,7 @@
 import { CloudOff, RotateCw } from "lucide-react-native";
 import { View } from "react-native";
 import { EmptyState } from "../../ui/EmptyState.tsx";
+import { Skeleton } from "../../ui/Skeleton.tsx";
 import { useLocale, useT } from "../../i18n/I18nProvider.tsx";
 import { ChoiceRow } from "../field-ui/ChoiceRow.tsx";
 import { StepQuestion } from "../field-ui/StepQuestion.tsx";
@@ -21,9 +22,23 @@ function NoReasons({ model, draft }: LifecycleProps) {
       actionLabel={t("field.action.retry")}
       actionIcon={RotateCw}
       onAction={() => {
-        void model.run(() => model.service.updateConfiguration(draft.eventId), draft.eventId);
+        void model.run(() => model.service.updateConfiguration(draft.eventId, true), draft.eventId);
       }}
     />
+  );
+}
+
+/** The list may still be downloading: a placeholder, not a "no reasons" flash. */
+function LoadingReasons({ draft }: LifecycleProps) {
+  const t = useT();
+  return (
+    <>
+      <StepQuestion title={t(`field.lifecycle.reason.${draft.kind}`)} />
+      <View className="gap-3">
+        <Skeleton />
+        <Skeleton isShort />
+      </View>
+    </>
   );
 }
 
@@ -49,7 +64,12 @@ function ReasonRows({ model, draft }: LifecycleProps) {
 /** "¿Por qué?": the reasons of the downloaded list as big rows; "Otro" asks for a few words. */
 export function LifecycleReasonPage({ model, draft }: LifecycleProps) {
   const t = useT();
-  if (!draft.catalog?.[draft.kind].length) return <NoReasons model={model} draft={draft} />;
+  if (!draft.catalog?.[draft.kind].length)
+    return model.isBusy ? (
+      <LoadingReasons model={model} draft={draft} />
+    ) : (
+      <NoReasons model={model} draft={draft} />
+    );
   return (
     <>
       <StepQuestion title={t(`field.lifecycle.reason.${draft.kind}`)} />

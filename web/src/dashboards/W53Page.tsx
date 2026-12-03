@@ -1,8 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { PageFrame } from "../components/templates/PageFrame";
-import { PageHeader } from "../components/templates/PageHeader";
-import { useFormatDateTime } from "../format/use-format-date-time";
-import { useDocumentTitle } from "../shell/use-document-title";
+import { DashboardMeta } from "@/components/kit/DashboardMeta";
+import { DashboardPage } from "@/components/kit/DashboardPage";
 import { useW53Page } from "./use-w53-page";
 import { W53FilterBar } from "./W53FilterBar";
 import { W53Results } from "./W53Results";
@@ -11,18 +9,14 @@ import { W53Results } from "./W53Results";
 export function W53Page() {
   const { t } = useTranslation();
   const page = useW53Page();
-  const format = useFormatDateTime();
-  const title = t("analytics.dashboards.entomology.title");
-  useDocumentTitle(title);
-  const cutoff = page.query.data?.cutoff;
-  const actions = cutoff ? (
-    <span className="text-xs text-ink-2">{t("analytics.cutoff", { date: format(cutoff) })}</span>
-  ) : undefined;
   return (
-    <PageFrame>
-      <PageHeader title={title} description={t("analytics.w53.description")} actions={actions} />
-      <W53FilterBar filters={page.filters} onChange={page.change} />
+    <DashboardPage
+      title={t("analytics.dashboards.entomology.title")}
+      description={t("analytics.w53.description")}
+      meta={<DashboardMeta cutoff={page.query.data?.cutoff} />}
+      filters={<W53FilterBar filters={page.filters} onChange={page.change} />}
+    >
       <W53Results {...page} />
-    </PageFrame>
+    </DashboardPage>
   );
 }

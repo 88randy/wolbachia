@@ -4,7 +4,7 @@ import type { MessageKey } from "@wolbachia/i18n";
 import { TextField } from "../forms/TextField";
 import { Select } from "../forms/Select";
 import { FieldNotes } from "../forms/FieldNotes";
-import { FormField, FormGrid } from "../components/templates/FormGrid";
+import { FieldGrid } from "../components/kit/FieldGrid";
 import { DateField } from "../ui/DateField";
 import type { FleetDraft } from "./fleet-drafts";
 import styles from "./fleet.module.css";
@@ -25,19 +25,17 @@ export function FleetServiceFields(props: FieldsProps) {
   const { disabled } = props;
   return (
     <fieldset disabled={disabled} className={styles.formFields}>
-      <FormGrid>
-        <FormField>
+      <FieldGrid>
+        <div className="col-span-full">
           <ServiceKind {...props} />
-        </FormField>
+        </div>
         {fields.map((field) => (
-          <FormField key={field.name} width="short">
-            <ServiceField field={field} {...props} />
-          </FormField>
+          <ServiceField key={field.name} field={field} {...props} />
         ))}
-        <FormField width="full">
+        <div className="col-span-full">
           <ServiceNotes {...props} />
-        </FormField>
-      </FormGrid>
+        </div>
+      </FieldGrid>
     </fieldset>
   );
 }
@@ -45,7 +43,7 @@ function ServiceKind({ draft, change, blur }: FieldsProps) {
   const { t } = useTranslation();
   const id = useId();
   const options = [
-    { value: "", label: t("fleet.summary.unknown") },
+    { value: "", label: t("fleet.service.chooseKind") },
     ...(["routine", "repair", "inspection"] as const).map((value) => ({
       value,
       label: t(`fleet.service.${value}`),

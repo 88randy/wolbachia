@@ -6,6 +6,9 @@ IDENTITY_USED = "ovitrap_identity_used"
 POINT_OCCUPIED = "ovitrap_point_occupied"
 READING_EXISTS = "ovitrap_reading_exists"
 BAG_CODE_USED = "ovitrap_bag_code_used"
+BAG_LABEL_USED = "ovitrap_bag_label_used"
+BAG_LABEL_UNKNOWN = "ovitrap_bag_label_unknown"
+BAG_LABEL_MISMATCH = "ovitrap_bag_label_mismatch"
 CATALOG_UNKNOWN = "ovitrap_catalog_item_unknown"
 CATALOG_VERSION_UNAVAILABLE = "ovitrap_catalog_version_unavailable"
 CATALOG_DEACTIVATED = "ovitrap_catalog_item_deactivated"
@@ -30,6 +33,9 @@ CODES = (
     POINT_OCCUPIED,
     READING_EXISTS,
     BAG_CODE_USED,
+    BAG_LABEL_USED,
+    BAG_LABEL_UNKNOWN,
+    BAG_LABEL_MISMATCH,
     CATALOG_UNKNOWN,
     CATALOG_DEACTIVATED,
     CATALOG_VERSION_UNAVAILABLE,

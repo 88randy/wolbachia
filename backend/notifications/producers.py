@@ -213,11 +213,18 @@ def publish_changes(items: list[tuple[Membership, Notification]]) -> None:
 def _phone_publications(
     items: list[tuple[Membership, Notification]],
 ) -> list[tuple[Membership, Notification]]:
+    """Keep notices of recipients with an active phone session (same definition as revocation).
+
+    The caller holds every recipient courier lock and `start_device_session` takes the same lock,
+    so a login either commits before this check (the notice is published as a change) or starts
+    after the notice committed (its first bootstrap reads it): never lost in between.
+    """
     phones = DeviceSession.objects.filter(
         organization_id=OuterRef("organization_id"),
         user_id=OuterRef("recipient__user_id"),
         revoked_at__isnull=True,
-        ended_at__isnull=True,
+        end_basis="",
+        dissociated_at__isnull=True,
         device__organization_id=OuterRef("organization_id"),
         device__is_revoked=False,
     )

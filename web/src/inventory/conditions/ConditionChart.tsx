@@ -1,7 +1,7 @@
 import type { Schemas } from "@wolbachia/api-client";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { ErrorState } from "../../ui/ErrorState";
 import { Refreshing } from "../../ui/Refreshing";
@@ -13,7 +13,7 @@ export function ConditionChart({
 }) {
   const { t } = useTranslation();
   return (
-    <Card title={t("conditions.section.chart")}>
+    <Section title={t("conditions.section.chart")}>
       {query.error && (
         <ErrorState
           onRetry={() => {
@@ -29,6 +29,6 @@ export function ConditionChart({
       ) : (
         !query.error && <CardSkeleton />
       )}
-    </Card>
+    </Section>
   );
 }

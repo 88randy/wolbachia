@@ -17,7 +17,6 @@ export const platform = {
   "platform.filter.status": "Estado",
   "platform.status.active": "Activa",
   "platform.status.suspended": "Suspendida",
-  "platform.action.open": "Abrir",
 
   "platform.wizard.title": "Nueva organización",
   "platform.wizard.create": "Crear organización",
@@ -116,7 +115,6 @@ export const platform = {
   "platform.detail.epiWeek": "Semana epidemiológica",
   "platform.detail.languages": "Idiomas",
   "platform.detail.created": "Creada",
-  "platform.detail.address": "Dirección corta",
   "platform.detail.centers": "Centros de trabajo",
   "platform.detail.admins": "Administradores",
   "platform.detail.logo": "Logotipo",
@@ -168,4 +166,9 @@ export const platform = {
   "platform.history.center.create": "Agregó un centro",
   "platform.history.admin.create": "Agregó un administrador",
   "platform.history.platform_admin.grant": "Dio acceso de plataforma",
+  "platform.col.slug": "Código",
+  "platform.col.admin": "Administrador",
+  "platform.col.account": "Cuenta",
+  "platform.detail.kind": "Organización",
+  "platform.done.nextTitle": "Siguientes pasos",
 } as const satisfies AreaCatalog<"platform">;

@@ -44,7 +44,7 @@ export const DELIVERY_TABLE: TableQueryConfig = {
         { value: "planned", labelKey: "allocation.delivery.status.planned" },
         { value: "released", labelKey: "allocation.delivery.status.released" },
         { value: "received", labelKey: "allocation.delivery.status.received" },
-        { value: "cancelled", labelKey: "allocation.delivery.status.cancelled" },
+        { value: "cancelled", labelKey: "status.label.voided" },
       ],
     },
     createdFrom,
@@ -52,7 +52,19 @@ export const DELIVERY_TABLE: TableQueryConfig = {
   ],
 };
 
-export const RECONCILIATION_TABLE: TableQueryConfig = { ...base, filters: [date] };
+export const RECONCILIATION_TABLE: TableQueryConfig = {
+  ...base,
+  filters: [
+    {
+      key: "pending_returns",
+      labelKey: "allocation.return.filter",
+      kind: "select",
+      presentation: "segmented",
+      options: [{ value: "true", labelKey: "allocation.return.title" }],
+    },
+    date,
+  ],
+};
 
 export const WRITE_OFF_TABLE: TableQueryConfig = {
   ...base,

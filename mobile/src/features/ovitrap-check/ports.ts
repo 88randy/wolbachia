@@ -1,5 +1,7 @@
 import { parseQr } from "./domain.ts";
 import type { FieldEventEnvelope } from "../../outbox/outbox-event.ts";
+import { BAG_CODE, normalizeBagCode } from "./label-pool.ts";
+import type { PoolLabel } from "./label-pool.ts";
 import type { Draft } from "./types.ts";
 /** No catalog and rules on the phone and none could be downloaded: no draft is created. */
 export class CatalogUnavailableError extends Error {
@@ -37,20 +39,37 @@ export function normalizeGps(gps: FieldEventEnvelope["gps"]): FieldEventEnvelope
   };
 }
 
+type BagIdentity = Pick<Draft, "bagCode" | "bagUuid" | "bagQrHistory" | "bagLabelId">;
+
+/** `label` is the pool label the scanner resolved for this scan or typed code, if the phone knows it. */
 export function bagIdentity(
   value: string,
   draft: Draft,
-): Pick<Draft, "bagCode" | "bagUuid" | "bagQrHistory"> {
+  label: PoolLabel | null = null,
+): BagIdentity {
   const parsed = parseQr(value.trim(), "bag");
-  if (parsed)
-    return {
-      bagCode: draft.assignment?.bags.find((bag) => bag.id === parsed.id)?.code ?? "",
-      bagUuid: parsed.id,
-      bagQrHistory: [...new Set([...draft.bagQrHistory, parsed.id])],
-    };
-  const code = value.trim();
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$/.test(code)) throw new Error("Invalid manual bag code.");
-  return { bagCode: code, bagUuid: null, bagQrHistory: draft.bagQrHistory };
+  return parsed ? scannedBag(parsed.id, draft, label) : typedBag(value, draft, label);
+}
+
+function scannedBag(id: string, draft: Draft, label: PoolLabel | null): BagIdentity {
+  const assigned = draft.assignment?.bags.find((bag) => bag.id === id)?.code;
+  return {
+    bagCode: label?.code ?? assigned ?? "",
+    bagUuid: id,
+    bagLabelId: label?.id ?? null,
+    bagQrHistory: [...new Set([...draft.bagQrHistory, id])],
+  };
+}
+
+function typedBag(value: string, draft: Draft, label: PoolLabel | null): BagIdentity {
+  const code = normalizeBagCode(value);
+  if (!BAG_CODE.test(code)) throw new Error("Invalid manual bag code.");
+  return {
+    bagCode: code,
+    bagUuid: null,
+    bagLabelId: label?.id ?? null,
+    bagQrHistory: draft.bagQrHistory,
+  };
 }
 
 /** Saving was refused for a known reason; the screen shows that reason, never a generic text. */

@@ -1,7 +1,8 @@
+import type { MessageKey } from "@wolbachia/i18n";
 import { SrLabel } from "./sr-label";
 
 import * as React from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Dialog as SheetPrimitive } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
@@ -44,10 +45,13 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  closeLabel = "common.actions.close",
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
   showCloseButton?: boolean;
+  /** Accessible name of the X: a form inside may have its own "Close" button. */
+  closeLabel?: MessageKey;
 }) {
   return (
     <SheetPortal>
@@ -66,7 +70,7 @@ function SheetContent({
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
             <Button variant="ghost" className="absolute top-3 right-3" size="icon-sm">
               <XIcon />
-              <SrLabel k="common.actions.close" />
+              <SrLabel k={closeLabel} />
             </Button>
           </SheetPrimitive.Close>
         )}

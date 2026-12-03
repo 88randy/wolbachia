@@ -25,6 +25,7 @@ export function CertificateList({ scope, context }: Props) {
   const columns = useCertificateColumns();
   return (
     <DataTable
+      density="compact"
       embedded
       caption={t("trainings.person.certificates")}
       columns={columns}

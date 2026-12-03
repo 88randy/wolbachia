@@ -1,16 +1,6 @@
+import { statusLabelKey } from "@wolbachia/i18n";
 import type { MessageKey } from "@wolbachia/i18n";
-import type { Tone } from "../../ui/tone";
 import type { PcrStatus } from "./pcr-api";
-
-export const STATUS_TONE: Record<PcrStatus, Tone> = {
-  preparing: "neutral",
-  ready_to_ship: "info",
-  shipped: "warning",
-  received_by_lab: "warning",
-  results_received: "info",
-  closed: "success",
-  voided: "critical",
-};
 
 /** The flow in order (the stepper); `voided` is shown apart. */
 export const FLOW: readonly PcrStatus[] = [
@@ -34,7 +24,7 @@ export const NEXT_ACTION: Partial<Record<PcrStatus, NextAction>> = {
 };
 
 export function statusKey(status: PcrStatus): MessageKey {
-  return `pcr.status.${status}` as MessageKey;
+  return statusLabelKey("pcrBatch", status);
 }
 
 export function targetKey(target: string): MessageKey {
@@ -43,11 +33,4 @@ export function targetKey(target: string): MessageKey {
 
 export function outcomeKey(outcome: string): MessageKey {
   return `pcr.outcome.${outcome}` as MessageKey;
-}
-
-/** Wolbachia present is the goal (green); dengue present is an alert (red). */
-export function outcomeTone(target: string, outcome: string): Tone {
-  if (outcome === "invalid") return "warning";
-  if (outcome === "positive") return target === "dengue" ? "critical" : "success";
-  return target === "dengue" ? "success" : "neutral";
 }

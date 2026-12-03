@@ -1,13 +1,13 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
-import { DetailPage } from "../../components/templates/DetailPage";
-import { DescriptionGrid } from "../../components/templates/DescriptionGrid";
+import { FactList } from "../../components/kit/FactList";
+import { RecordPage } from "../../components/kit/RecordPage";
+import { Section } from "../../components/kit/Section";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { useBreadcrumbLabel } from "../../shell/breadcrumb-labels";
-import { Card } from "../../ui/Card";
 import { InlineNotice } from "../../ui/InlineNotice";
-import { StatusPill } from "../../ui/StatusPill";
 
 function reasonKey(value: unknown): MessageKey {
   const reason =
@@ -21,38 +21,40 @@ function useSupplyDiscrepancyFacts(record: Schemas["SupplyDiscrepancyRead"]) {
   const { t } = useTranslation();
   const format = useFormatDateTime();
   return [
-    { label: t("discrepancies.field.code"), value: record.code },
-    { label: t("allocation.discrepancy.created"), value: format(record.created_at) },
+    { id: "created", label: t("allocation.discrepancy.created"), value: format(record.created_at) },
     {
+      id: "closed",
       label: t("allocation.discrepancy.closed"),
-      value: record.closed_at ? format(record.closed_at) : null,
+      value: record.closed_at ? format(record.closed_at) : "—",
     },
   ];
 }
+
+/** A reconciliation (supply) discrepancy, read-only: what differs and when it opened/closed. */
 export function SupplyDiscrepancyDetail({ record }: { record: Schemas["SupplyDiscrepancyRead"] }) {
   const { t } = useTranslation();
   const facts = useSupplyDiscrepancyFacts(record);
   useBreadcrumbLabel(`/inventory/discrepancies/${record.code}`, record.code);
   return (
-    <DetailPage
-      title={record.code}
+    <RecordPage
+      kind={t("discovery.typeOne.discrepancy")}
+      code={record.code}
       subtitle={t("allocation.discrepancy.subtitle")}
-      status={
-        <StatusPill tone={record.status === "open" ? "warning" : "success"}>
-          {t(`discrepancies.status.${record.status}`)}
-        </StatusPill>
+      status={<StatusBadge domain="discrepancy" state={record.status} />}
+      notices={<InlineNotice tone="info">{t("allocation.discrepancy.readOnly")}</InlineNotice>}
+      rail={
+        <Section title={t("kit.record.summary")}>
+          <FactList facts={facts} />
+        </Section>
       }
-      back={{ label: t("allocation.discrepancy.back"), link: { to: "/inventory/reconciliations" } }}
     >
-      <InlineNotice tone="info">{t("allocation.discrepancy.readOnly")}</InlineNotice>
-      <Card title={t("discrepancies.page.title")}>
-        <DescriptionGrid items={facts} />
-        <ul className="m-0 mt-4 flex flex-col gap-2 pl-5 text-sm text-ink">
+      <Section title={t("allocation.reconciliation.difference")}>
+        <ul className="m-0 flex list-none flex-col gap-2 p-0 text-label text-ink">
           {record.reasons.map((reason) => (
             <li key={reason.assignment_line_id}>{t(reasonKey(reason))}</li>
           ))}
         </ul>
-      </Card>
-    </DetailPage>
+      </Section>
+    </RecordPage>
   );
 }

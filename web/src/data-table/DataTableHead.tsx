@@ -37,7 +37,8 @@ export function DataTableHead<Row>({
         ))}
         {hasActions && (
           <th scope="col" className={styles.head}>
-            {t("refresh.table.actions")}
+            {/* Icon buttons need no visible header; the long name only widened the table. */}
+            <span className="sr-only">{t("refresh.table.actions")}</span>
           </th>
         )}
       </tr>

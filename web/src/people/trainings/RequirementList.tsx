@@ -29,6 +29,7 @@ export function RequirementList({ scope, context }: Props) {
     <>
       {canManage && <RequirementPublish scope={scope} context={context} isFresh={isFresh} />}
       <DataTable
+        density="compact"
         embedded
         caption={t("trainings.requirement.title")}
         columns={columns}

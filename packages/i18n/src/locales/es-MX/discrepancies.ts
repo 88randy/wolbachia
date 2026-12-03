@@ -18,7 +18,6 @@ export const discrepancies = {
     "Se muestran únicamente los bloqueos de esta discrepancia. Cerrarla conserva los bloqueos de otros registros; la disponibilidad se confirma al guardar.",
   "discrepancies.holds.active": "Bloqueo pendiente",
   "discrepancies.holds.released": "Bloqueo resuelto por esta discrepancia",
-  "discrepancies.actions.back": "Volver a diferencias",
   "discrepancies.history.title": "Manifiestos e historial firmados",
   "discrepancies.history.hash": "Huella del manifiesto original",
   "discrepancies.history.bulk": "Por lote",
@@ -66,4 +65,5 @@ export const discrepancies = {
     "Se verifica el mismo destino, el material y la cantidad recibida disponible de la corrección. Vincularla no genera otro ingreso.",
   "discrepancies.history.piece": "Pieza",
   "discrepancies.record.subtitle": "Del envío {transfer}",
+  "discrepancies.page.purpose": "Diferencias entre lo enviado y lo recibido, hasta resolverlas.",
 } as const satisfies AreaCatalog<"discrepancies">;

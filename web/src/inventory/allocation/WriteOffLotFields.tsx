@@ -1,3 +1,4 @@
+import { unitLabel } from "../unit-label";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { TextField } from "../../forms/TextField";
@@ -57,11 +58,7 @@ export function WriteOffLotFields({ form }: { form: WriteOffForm }) {
             inputMode="decimal"
             required
             value={form.quantity}
-            trailing={
-              <span className="pr-3 text-[13px] text-ink-2">
-                {unit === "piece" ? t("transfers.new.unit.piece") : unit}
-              </span>
-            }
+            trailing={<span className="pr-3 text-[13px] text-ink-2">{unitLabel(t, unit)}</span>}
             onChange={(event) => {
               form.setQuantity(event.target.value);
             }}

@@ -1,40 +1,37 @@
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { FigureRow } from "../src/components/kit/FigureRow";
+import { FigureTile } from "../src/components/kit/FigureTile";
 import { useLanguage } from "../src/i18n/use-language";
-import { KpiStrip } from "../src/analytics/KpiStrip";
-import { KpiCell } from "../src/analytics/KpiCell";
+
+const FIGURES = [
+  { key: "refresh.preview.readings", value: 1284, delta: "+6.2 %", to: "/operations" },
+  { key: "refresh.preview.eggs", value: 38, delta: "-2.1 %", to: "/operations" },
+  { key: "refresh.preview.bags", value: 46, delta: "+4", to: "/lab" },
+  { key: "refresh.preview.incidents", value: 12, delta: "-3", to: "/incidents" },
+  { key: "refresh.preview.releases", value: 18500, delta: "+9 %", to: "/releases" },
+] as const;
+
+/** The kit figure row with sample numbers (dashboard template, part 1). */
 export function PreviewMetrics() {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const number = new Intl.NumberFormat(language);
   return (
-    <KpiStrip>
-      <KpiCell
-        label={t("refresh.preview.readings")}
-        value={number.format(1284)}
-        delta={6.2}
-        href="/operations"
-      />
-      <KpiCell label={t("refresh.preview.eggs")} value="38%" delta={-2.1} href="/operations" />
-      <KpiCell
-        label={t("refresh.preview.bags")}
-        value={number.format(46)}
-        delta={4}
-        deltaUnit=""
-        href="/lab"
-      />
-      <KpiCell
-        label={t("refresh.preview.incidents")}
-        value={number.format(12)}
-        delta={-3}
-        deltaUnit=""
-        href="/incidents"
-      />
-      <KpiCell
-        label={t("refresh.preview.releases")}
-        value={number.format(18500)}
-        delta={9}
-        href="/releases"
-      />
-    </KpiStrip>
+    <FigureRow label={t("analytics.dashboards.operations.title")}>
+      {FIGURES.map((figure) => (
+        <FigureTile
+          key={figure.key}
+          label={t(figure.key)}
+          value={number.format(figure.value)}
+          delta={<span className="font-mono text-caption text-ink-2">{figure.delta}</span>}
+          link={(body, className) => (
+            <Link to={figure.to} className={className}>
+              {body}
+            </Link>
+          )}
+        />
+      ))}
+    </FigureRow>
   );
 }

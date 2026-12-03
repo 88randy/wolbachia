@@ -4,11 +4,11 @@ import { cva } from "class-variance-authority";
 export const buttonVariants = cva(
   [
     "relative inline-flex max-w-full min-w-0 items-center justify-center gap-2 self-start justify-self-start rounded-lg border border-transparent",
-    "px-4 text-[13px] leading-5 font-semibold whitespace-normal no-underline [overflow-wrap:break-word]",
+    "px-4 text-label leading-5 font-semibold whitespace-normal no-underline [overflow-wrap:break-word]",
     "transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out select-none",
     "active:not-disabled:not-aria-disabled:translate-y-px",
-    "disabled:cursor-not-allowed disabled:bg-[var(--color-disabled-background)] disabled:text-ink-2 disabled:shadow-none",
-    "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-busy:cursor-progress",
+    "disabled:cursor-not-allowed disabled:border-line disabled:bg-disabled disabled:text-ink-2 disabled:shadow-none",
+    "aria-disabled:cursor-not-allowed aria-disabled:border-line aria-disabled:bg-disabled aria-disabled:text-ink-2 aria-disabled:shadow-none aria-busy:cursor-progress",
     "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   ],
   {

@@ -222,7 +222,7 @@ void test("P33 rows: voided is struck through with Anulado; problems link to the
     });
     const title = voided.find((node) => node.type === "Text");
     assert.equal(title?.props.className, "line-through");
-    assert.ok(texts(voided).includes(m["mobile.history.voided"]));
+    assert.ok(texts(voided).includes(m["status.label.voided"]));
     assert.ok(texts(voided).includes("OV-1"));
     assert.equal(pressables(voided).length, 0);
     let opened = 0;

@@ -22,6 +22,16 @@ export const RECORD_TYPES: readonly RecordType[] = [
   "shipment",
   "sample",
   "bag",
+  "shift",
+  "lot",
+  "supply",
+  "location",
+  "transfer",
+  "discrepancy",
+  "permit",
+  "release",
+  "pcr",
+  "center",
 ];
 
 export function isRecordType(value: string | undefined): value is RecordType {

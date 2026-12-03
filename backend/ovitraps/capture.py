@@ -29,6 +29,16 @@ class Capture:
     rules: dict[str, int | float | None]
     version_ids: dict[str, str]
 
+    @property
+    def consumed_rules(self) -> dict[str, int | float | None]:
+        """Placement and reading store only what the gates consume, so voiding another rule
+        version cannot invalidate them; lifecycle records keep the full snapshot as evidence."""
+        return {key: self.rules.get(key) for key in REQUIRED_RULES}
+
+    @property
+    def consumed_version_ids(self) -> dict[str, str]:
+        return {key: self.version_ids[key] for key in REQUIRED_RULES if key in self.version_ids}
+
 
 def _usable_rules(values: dict[str, int | float | None]) -> None:
     seeds = {seed.key: seed for seed in DEFAULT_PARAMETER_SEEDS}

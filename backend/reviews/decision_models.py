@@ -4,6 +4,9 @@ from django.db import models
 
 from reviews.base import ReviewAudit
 
+DECISION_STATES = ("pending", "accepted", "voided")
+"""A review item's outcome: no terminal decision yet, or the terminal decision's kind."""
+
 
 class ReviewDecision(ReviewAudit):
     review_item = models.ForeignKey(

@@ -29,7 +29,9 @@ async function reviewCurrentState(user: ReturnType<typeof userEvent.setup>) {
 async function waitForReceptionReads() {
   await screen.findByText("There are no records here yet");
   await vi.waitFor(() => {
-    expect(screen.getAllByRole("link", { name: "0" })).toHaveLength(2);
+    // The view tabs carry the totals of "received" and "expected".
+    expect(screen.getByRole("button", { name: /^Recorded receptions\s*0$/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^Expected bags\s*0$/ })).toBeDefined();
   });
 }
 
@@ -49,7 +51,7 @@ test("20 keyboard scans normalize framing, retain focus and never show a field e
     review: vi.fn(),
   };
   await renderWithI18n(<ReceptionScanner actions={actions} />, "en");
-  const scan = await screen.findByRole("textbox", { name: "Bag code" });
+  const scan = await screen.findByRole("textbox", { name: "Scan or type a code" });
   for (let index = 1; index <= 20; index++) {
     fireEvent.change(scan, { target: { value: `  B-${String(index)}\t` } });
     const form = scan.closest("form");
@@ -95,7 +97,7 @@ test("an unadmitted scan keeps its code and command UUID until the live gate acc
     review: vi.fn(),
   };
   await renderWithI18n(<ReceptionScanner actions={actions} />, "en");
-  const scan = screen.getByRole("textbox", { name: "Bag code" });
+  const scan = screen.getByRole("textbox", { name: "Scan or type a code" });
   fireEvent.change(scan, { target: { value: "B-030" } });
   const form = scan.closest("form");
   if (!form) throw new Error("Scanner form missing");
@@ -130,7 +132,7 @@ test("duplicate scans, unknown codes and no-reading incidents stay keyboard usab
   api.setRoute(`GET /api/v1/incidents/${ID}/`, () => Response.json(incident()));
   await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
   const user = userEvent.setup();
-  const scan = await screen.findByRole("textbox", { name: "Bag code" });
+  const scan = await screen.findByRole("textbox", { name: "Scan or type a code" });
   await user.type(scan, "B-030{Enter}");
   await screen.findByText(/No additional receipt was created/);
   await user.type(scan, "FOREIGN{Enter}");
@@ -163,7 +165,7 @@ test("Enter-delimited scans remain serialized and pause on uncertainty until exp
   );
   await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
   const user = userEvent.setup();
-  const scan = await screen.findByRole("textbox", { name: "Bag code" });
+  const scan = await screen.findByRole("textbox", { name: "Scan or type a code" });
   await user.type(scan, "B-030{Enter}");
   await user.type(scan, "B-031{Enter}");
   await user.type(scan, "B-032{Enter}draft");
@@ -214,7 +216,7 @@ test("an old-session response cannot overwrite a queued scan resumed after expli
   const app = await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
   await waitForReceptionReads();
   const user = userEvent.setup();
-  const scan = await screen.findByRole("textbox", { name: "Bag code" });
+  const scan = await screen.findByRole("textbox", { name: "Scan or type a code" });
   await user.type(scan, "B-030{Enter}");
   await user.type(scan, "B-031{Enter}");
   const readsBefore = api.requests.filter((request) => request.method === "GET").length;
@@ -308,9 +310,13 @@ test("received details show boolean field facts and no-paddle receipts never req
   expect(await screen.findByText("Has eggs?")).toBeDefined();
   expect(await screen.findByText("Yes", { exact: true })).toBeDefined();
   expect(await screen.findByText("No", { exact: true })).toBeDefined();
-  await user.click(screen.getByText("Receive reading without egg paddle", { selector: "summary" }));
-  await user.type(screen.getByRole("textbox", { name: "Reading" }), READING_ID);
+  // The no-paddle form is a header action: its button opens a popover with the form.
   await user.click(screen.getByRole("button", { name: "Receive reading without egg paddle" }));
+  const popover = await screen.findByRole("dialog");
+  await user.type(within(popover).getByRole("textbox", { name: "Reading" }), READING_ID);
+  await user.click(
+    within(popover).getByRole("button", { name: "Receive reading without egg paddle" }),
+  );
   await screen.findByText(/not added to the count queue/);
   const body = api.requests.find((request) => request.method === "POST")?.body as Record<
     string,
@@ -329,7 +335,7 @@ test("partial read errors leave scanning available and retry only the failed lis
   );
   await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
   await screen.findByRole("button", { name: "Try again" });
-  expect(screen.getByRole("textbox", { name: "Bag code" })).toBeDefined();
+  expect(screen.getByRole("textbox", { name: "Scan or type a code" })).toBeDefined();
   api.setRoute("GET /api/v1/lab-receptions/", () => page([]));
   await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
   await screen.findByText("There are no records here yet");
@@ -339,7 +345,7 @@ test("partial read errors leave scanning available and retry only the failed lis
 test("deep links without bag.receive are denied before reception API reads", async () => {
   const api = receptionApi([]);
   await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
-  expect(screen.queryByRole("textbox", { name: "Bag code" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "Scan or type a code" })).toBeNull();
   expect(api.requests.map((request) => request.path)).toEqual(["/api/v1/me/"]);
 });
 
@@ -357,7 +363,7 @@ test("switching to expected never authorizes missing from a received placeholder
   await renderApp({ path: "/lab/bags", fetch: api.fetch, language: "en" });
   await screen.findByText("B-030");
   // The reception views are status tabs (a pressed-button group), not a dropdown.
-  await userEvent.setup().click(screen.getByRole("button", { name: "Expected bags" }));
+  await userEvent.setup().click(screen.getByRole("button", { name: /^Expected bags/ }));
   expect(screen.queryByRole("button", { name: "Mark missing" })).toBeNull();
   expect(screen.getByRole("status", { name: "Loading content" })).toBeDefined();
   await act(async () => {
@@ -369,7 +375,7 @@ test("switching to expected never authorizes missing from a received placeholder
   ).toBe("false");
 });
 
-test("summary links use independent server counts and lists keep exact filters, ordering and paging", async () => {
+test("view tabs show independent server totals and lists keep exact filters, ordering and paging", async () => {
   const api = receptionApi();
   api.setRoute("GET /api/v1/lab-receptions/", (request) =>
     page(
@@ -380,12 +386,11 @@ test("summary links use independent server counts and lists keep exact filters, 
   api.setRoute("GET /api/v1/bags/", () => page([], 13));
   const path = `/lab/bags?point=${READING_ID}&week=2026-W45&code=B-030&page=2&ordering=created_at`;
   await renderApp({ path, fetch: api.fetch, language: "en" });
-  const summary = screen.getByRole("region", { name: /Totals are independent/ });
-  const received = await within(summary).findByRole("link", { name: "47" });
-  const expected = await within(summary).findByRole("link", { name: "13" });
-  expect(received.getAttribute("href")).toContain("view=received");
-  expect(expected.getAttribute("href")).toContain("view=expected");
-  expect(received.getAttribute("href")).not.toContain("page=");
+  const views = screen.getByRole("group", { name: "Laboratory state" });
+  await within(views).findByRole("button", { name: /^Recorded receptions\s*47$/ });
+  await within(views).findByRole("button", { name: /^Expected bags\s*13$/ });
+  const totals = api.requests.filter((request) => request.path.includes("page_size=1&"));
+  expect(totals.every((request) => request.path.includes("code=B-030"))).toBe(true);
   const list = api.requests.find((request) => request.path.includes("page_size=25"));
   const params = new URL(list?.path ?? "", "http://localhost").searchParams;
   expect(Object.fromEntries(params)).toEqual({

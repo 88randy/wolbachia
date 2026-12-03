@@ -27,6 +27,8 @@ class CodeKind:
 RELEASE_CODE = CodeKind("release", "LIB")
 SHIFT_CODE = CodeKind("shift", "JOR")
 OVITRAP_CODE = CodeKind("ovitrap", "OVT")
+# `B-0001`: existing bag codes (`B-MER-001`, `B-2026W45-0846`) never match `B-` plus only digits.
+BAG_LABEL_CODE = CodeKind("bag_label", "B")
 
 
 def format_code(prefix: str, number: int) -> str:

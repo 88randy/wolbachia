@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { PageFrame } from "../../components/templates/PageFrame";
-import { PageHeader } from "../../components/templates/PageHeader";
+import { PageShell } from "../../components/kit/PageShell";
+import { PageHeader } from "../../components/kit/PageHeader";
 import { useMe } from "../../session/use-me";
 import { useDocumentTitle } from "../../shell/use-document-title";
 import { buttonVariants } from "../../ui/button-variants";
@@ -27,7 +27,7 @@ export function W50Page() {
     ["evaluation.read", "evaluation.create"].includes(code),
   );
   return (
-    <PageFrame>
+    <PageShell>
       <PageHeader
         title={t("trainings.workspace.title")}
         actions={
@@ -42,6 +42,6 @@ export function W50Page() {
         }
       />
       <TrainingWorkspace key={owner} scope={scope} />
-    </PageFrame>
+    </PageShell>
   );
 }

@@ -35,6 +35,9 @@ function PickerRow({ model, source }: { model: Model; source: LabelSource }) {
         {source.kind === "ovitrap_label" && (
           <span className="text-xs text-ink-3">{t("inventory.labels.unplacedTag")}</span>
         )}
+        {source.kind === "bag_label" && (
+          <span className="text-xs text-ink-3">{t("inventory.labels.unusedTag")}</span>
+        )}
       </label>
     </li>
   );

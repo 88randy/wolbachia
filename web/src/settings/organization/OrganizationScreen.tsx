@@ -7,8 +7,9 @@ import { useDocumentTitle } from "../../shell/use-document-title";
 import { organizationOptions } from "./use-w-03";
 import { OrganizationForm } from "./OrganizationForm";
 import { PendingState } from "../../states/PendingState";
-import { AdminError } from "./AdminError";
-import styles from "./organization.module.css";
+import { ErrorState } from "../../ui/ErrorState";
+import { PageHeader } from "../../components/kit/PageHeader";
+import { PageShell } from "../../components/kit/PageShell";
 export function OrganizationScreen() {
   const { t } = useTranslation();
   useDocumentTitle(t("orgAdmin.organization.title"));
@@ -17,11 +18,11 @@ export function OrganizationScreen() {
   );
   const seed = useOrganizationSeed(query.data);
   return (
-    <section className={styles.page}>
-      <h1>{t("orgAdmin.organization.title")}</h1>
+    <PageShell>
+      <PageHeader title={t("orgAdmin.organization.title")} />
       {query.isPending && <PendingState />}
       {query.isError && (
-        <AdminError
+        <ErrorState
           error={query.error}
           onRetry={() => {
             void query.refetch();
@@ -29,6 +30,6 @@ export function OrganizationScreen() {
         />
       )}
       {seed && <OrganizationForm initial={seed} />}
-    </section>
+    </PageShell>
   );
 }

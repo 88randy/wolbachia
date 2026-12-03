@@ -69,7 +69,22 @@ function lotResourceKey(parts: string[], index: number): MessageKey | undefined 
   if (index === 3 && parts[index] === "conditions") return "conditions.page.title";
   return undefined;
 }
+/** Areas whose record page lives under the code (`/quadrants/Q-1` → `/quadrants/Q-1/versions`). */
+const RECORD_PAGE_SUFFIX: Readonly<Record<string, string>> = { quadrants: "/versions" };
+/** A sub-page (`/quadrants/Q-1/points/P-1`, `/closure`) links its code back to the parent record. */
+function recordPageOf(parts: string[], index: number): string | undefined {
+  const suffix = RECORD_PAGE_SUFFIX[parts[0] ?? ""];
+  if (suffix === undefined || index !== 1 || resourceKey(parts, index)) return undefined;
+  if (parts.length < 3 || `/${parts[2] ?? ""}` === suffix) return undefined;
+  return `/${parts[0] ?? ""}/${parts[1] ?? ""}${suffix}`;
+}
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Parent records with no page of their own: their code opens the W4 history of the record. */
+const HISTORY_PARENTS: Readonly<Record<string, string>> = { "/lab/egg-counts": "bag" };
+function historyTarget(parts: string[], index: number, isCurrent: boolean) {
+  const type = HISTORY_PARENTS[`/${parts.slice(0, index).join("/")}`];
+  return type && !isCurrent ? `/records/${type}/${parts[index] ?? ""}` : undefined;
+}
 
 /** What the router knows about a path: its declared crumb label, and whether it is a route. */
 export interface CrumbSource {
@@ -82,18 +97,40 @@ export function breadcrumbsOf(pathname: string, source?: CrumbSource) {
   // Records without a human code (UUID routes) end the trail at their list.
   const parts = pathname.split("/").filter((part) => part && !UUID_PATTERN.test(part));
   if (parts.length < 2) return [];
-  return parts.map((part, index) => {
-    const area = index === 0 ? AREAS.find((entry) => entry.path === `/${part}`) : undefined;
-    const path = `/${parts.slice(0, index + 1).join("/")}`;
-    const key = area
-      ? (`shell.nav.${area.id}` as MessageKey)
-      : (resourceKey(parts, index) ?? source?.crumbOf(path));
-    return {
-      path,
-      label: part,
-      key,
-      isLinked: key !== undefined && part !== "versions" && (source?.isRoute(path) ?? true),
-      isCurrent: index === parts.length - 1,
-    };
+  return parts.map((_, index) => crumbOf(parts, index, source));
+}
+
+function keyOf(parts: string[], index: number, source?: CrumbSource) {
+  const path = `/${parts.slice(0, index + 1).join("/")}`;
+  const area = index === 0 ? AREAS.find((entry) => entry.path === `/${parts[0] ?? ""}`) : undefined;
+  if (area) return `shell.nav.${area.id}` as MessageKey;
+  return resourceKey(parts, index) ?? source?.crumbOf(path);
+}
+
+function crumbOf(parts: string[], index: number, source?: CrumbSource) {
+  const part = parts[index] ?? "";
+  const path = `/${parts.slice(0, index + 1).join("/")}`;
+  const key = keyOf(parts, index, source);
+  const isCurrent = index === parts.length - 1;
+  // A record code above the current page links back to that record when it has a page.
+  const isRoute = key !== undefined || !isCurrent ? source?.isRoute(path) : false;
+  const history = historyTarget(parts, index, isCurrent);
+  return {
+    path,
+    /** Where the link goes when it is not the path itself (a bag code opens its W4 history). */
+    to: history ?? path,
+    label: part,
+    key,
+    isLinked: part !== "versions" && (history !== undefined || (isRoute ?? key !== undefined)),
+    isCurrent,
+  };
+}
+
+/** The trail with each entry's link target; a quadrant sub-page links its code to the record. */
+export function breadcrumbTrailOf(pathname: string, source?: CrumbSource) {
+  const parts = pathname.split("/").filter((part) => part && !UUID_PATTERN.test(part));
+  return breadcrumbsOf(pathname, source).map((entry, index) => {
+    const recordPage = recordPageOf(parts, index);
+    return recordPage ? { ...entry, to: recordPage, isLinked: true } : entry;
   });
 }

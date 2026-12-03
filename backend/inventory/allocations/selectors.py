@@ -2,20 +2,28 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
 from django.db.models import (
     Case,
     CharField,
+    DecimalField,
     Exists,
+    F,
+    Func,
     OuterRef,
     Prefetch,
     Q,
     QuerySet,
+    Subquery,
+    Sum,
+    UUIDField,
     Value,
     When,
 )
+from django.db.models.functions import Coalesce, Least
 from django.http import Http404
 
 from inventory.allocations.models import (
@@ -25,12 +33,16 @@ from inventory.allocations.models import (
     Reconciliation,
     ReconciliationVersion,
     ReleaseCancellation,
+    ReturnAcceptance,
+    ReturnDeclaration,
     SupplyAssignment,
     SupplyAssignmentLine,
     SupplyAssignmentVersion,
     SupplyDiscrepancyDecision,
     SupplyEvent,
     SupplyReceiptLine,
+    SupplyShrinkage,
+    SupplyUse,
 )
 from inventory.allocations.permissions import (
     ALLOCATE,
@@ -42,7 +54,7 @@ from inventory.allocations.permissions import (
 )
 from inventory.allocations.scope import scoped_assignments
 from inventory.allocations.services import assignment_data
-from inventory.models import StockMovement
+from inventory.models import StockMovement, StockOperation
 from lab.access import scoped_bags
 from organizations.scope import EffectiveScope
 from uploads.access import UploadActor, current_scope
@@ -106,6 +118,11 @@ def reconciliation_rows(actor: UploadActor, values: dict[str, Any]) -> QuerySet[
         "created_at_from": "created_at__gte",
         "created_at_before": "created_at__lt",
     }
+    if values.get("pending_returns") is not None:
+        pending = Exists(
+            _pending_declarations().filter(event__assignment_id=OuterRef("assignment_id"))
+        )
+        rows = rows.filter(pending if values["pending_returns"] else ~pending)
     return (
         rows.filter(**{lookup: values[key] for key, lookup in facets.items() if key in values})
         .order_by(values.get("ordering", "-created_at"), "id")
@@ -115,10 +132,133 @@ def reconciliation_rows(actor: UploadActor, values: dict[str, Any]) -> QuerySet[
                 "assignment",
                 queryset=projection_assignments(
                     SupplyAssignment.objects.filter(organization=actor.organization)
+                ).prefetch_related(
+                    Prefetch(
+                        "events",
+                        queryset=SupplyEvent.objects.filter(kind="reconcile").prefetch_related(
+                            Prefetch("returns", queryset=_pending_declarations())
+                        ),
+                        to_attr="_supply_return_events",
+                    )
                 ),
             )
         )
     )
+
+
+NIL_PIECE = UUID(int=0)
+LINE = "receipt_line__release_line__line__"
+
+
+def _total(rows: QuerySet[Any], field: str = "quantity") -> Coalesce:
+    """SUM over a correlated subquery, 0 when it has no rows."""
+    summed = rows.order_by().annotate(total=Func(F(field), function="SUM")).values("total")
+    return Coalesce(Subquery(summed), Value(Decimal(0)), output_field=DecimalField())
+
+
+def _receipt_remaining() -> Any:  # noqa: ANN401 -- a Django expression
+    """SQL twin of `reconciliation.receipt_remaining`; a voided receipt has nothing left."""
+    line = OuterRef("receipt_line_id")
+    remaining = (
+        F("receipt_line__quantity")
+        - _total(SupplyUse.objects.filter(receipt_line_id=line, event__void_audit__isnull=True))
+        - _total(StockOperation.objects.filter(release_receipt_line_id=line), "release__quantity")
+        - _total(
+            SupplyShrinkage.objects.filter(receipt_line_id=line, event__void_audit__isnull=True)
+        )
+        - _total(ReturnAcceptance.objects.filter(declaration__receipt_line_id=line))
+    )
+    return Case(
+        When(receipt_line__receipt__event__void_audit__isnull=False, then=Value(Decimal(0))),
+        default=remaining,
+        output_field=DecimalField(),
+    )
+
+
+def _assignment_balance() -> Coalesce:
+    """SQL twin of `stock.assignment_balance` for the declaration's receipt line."""
+    movements = (
+        StockMovement.objects.filter(
+            organization_id=OuterRef("organization_id"),
+            assignment_id=OuterRef("receipt_line__receipt__event__assignment_id"),
+            lot_id=OuterRef(f"{LINE}lot_id"),
+            unit_version_id=OuterRef(f"{LINE}unit_version_id"),
+        )
+        .alias(piece_key=Coalesce("piece_id", Value(NIL_PIECE), output_field=UUIDField()))
+        .filter(
+            piece_key=Coalesce(
+                OuterRef(f"{LINE}piece_id"), Value(NIL_PIECE), output_field=UUIDField()
+            )
+        )
+    )
+    return _total(movements)
+
+
+def _pending_declarations() -> QuerySet[ReturnDeclaration]:
+    """Returns declared on a live (not voided) event that the warehouse can still accept.
+
+    `remaining` applies the same caps as `_accept_return`: what is left of the declaration, of
+    its receipt line and of the assignment's custody balance, so the read never offers more.
+    """
+    accepted = (
+        ReturnAcceptance.objects.filter(declaration_id=OuterRef("pk"))
+        .values("declaration_id")
+        .annotate(total=Sum("quantity"))
+        .values("total")
+    )
+    rows: QuerySet[ReturnDeclaration] = (
+        ReturnDeclaration.objects.filter(event__void_audit__isnull=True)
+        .annotate(
+            accepted_quantity=Coalesce(
+                Subquery(accepted), Value(Decimal(0)), output_field=DecimalField()
+            )
+        )
+        .annotate(
+            remaining=Least(
+                F("quantity") - F("accepted_quantity"),
+                _receipt_remaining(),
+                _assignment_balance(),
+                output_field=DecimalField(),
+            )
+        )
+        .filter(remaining__gt=0)
+        .select_related("receipt_line__release_line__line")
+        .order_by("created_at", "pk")
+    )
+    return rows
+
+
+def pending_returns(reconciliation: Reconciliation) -> list[dict[str, Any]]:
+    """The return declarations still to accept (`POST /reconciliations/{id}/returns/accept/`)."""
+    events = getattr(reconciliation.assignment, "_supply_return_events", None)
+    if events is None:
+        declarations = list(
+            _pending_declarations().filter(event__assignment_id=reconciliation.assignment_id)
+        )
+    else:
+        declarations = [row for event in events for row in event.returns.all()]
+    return [
+        {
+            "declaration_id": str(row.pk),
+            "destination_id": str(row.destination_id),
+            "lot_id": str(row.receipt_line.release_line.line.lot_id),
+            "piece_id": None
+            if row.receipt_line.release_line.line.piece_id is None
+            else str(row.receipt_line.release_line.line.piece_id),
+            "declared": str(row.quantity),
+            "remaining": str(row.remaining),  # type: ignore[attr-defined]
+            "declared_at": row.created_at.isoformat(),
+        }
+        for row in declarations
+    ]
+
+
+def reconciliation_read(reconciliation: Reconciliation) -> dict[str, Any]:
+    """The web read of a reconciliation: the shared projection plus the returns to accept."""
+    return {
+        **reconciliation_projection(reconciliation),
+        "pending_returns": pending_returns(reconciliation),
+    }
 
 
 def projection_assignments(rows: QuerySet[SupplyAssignment]) -> QuerySet[SupplyAssignment]:

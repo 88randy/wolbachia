@@ -6,7 +6,7 @@ export const labReception: Record<keyof typeof source, string> = {
   "labReception.page.subtitle": "Scan each bag and confirm its arrival at the laboratory.",
   "labReception.page.scope":
     "Organization-wide reception. Use the sampling point and epi week to narrow the lists; the selected center does not filter this view.",
-  "labReception.scan.label": "Bag code",
+  "labReception.scan.label": "Scan or type a code",
   "labReception.scan.readingId": "Reading",
   "labReception.scan.noPaddleHint":
     "Use the identifier of a field reading that recorded no egg paddle. It cannot enter the count queue.",
@@ -51,13 +51,11 @@ export const labReception: Record<keyof typeof source, string> = {
   "labReception.table.yes": "Yes",
   "labReception.table.no": "No",
   "labReception.table.unknown": "Unavailable",
-  "labReception.summary.expected": "Awaiting reception",
-  "labReception.summary.received": "Received",
   "labReception.summary.hint":
     "Totals are independent queries using the stated filters. They do not represent a closed delivery.",
   "labReception.filters.week": "Epi week",
   "labReception.filters.point": "Sampling point",
-  "labReception.filters.code": "Exact bag code",
+  "labReception.filters.code": "Search received bag",
   "labReception.filters.status": "Laboratory state",
   "labReception.filters.kind": "Reception type",
   "labReception.action.markMissing": "Mark missing",
@@ -76,7 +74,6 @@ export const labReception: Record<keyof typeof source, string> = {
   "labReception.status.counted": "Counted",
   "labReception.status.awaitingIndependentQa": "Awaiting independent review",
   "labReception.status.rejected": "Rejected",
-  "labReception.status.voided": "Voided",
   "labReception.status.received": "Received",
   "labReception.status.configurationPending": "Configuration pending",
   "labReception.metadata.unavailable": "Details are unavailable with your current access.",

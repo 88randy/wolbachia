@@ -7,7 +7,6 @@ export const portal = {
   "portal.nav.home": "Inicio",
   "portal.nav.trends": "Tendencias",
   "portal.nav.map": "Mapa",
-  "portal.nav.summary": "Resumen",
   "portal.footer.privacy":
     "Este portal solo muestra totales. Nunca muestra datos de personas ni ubicaciones exactas.",
   "portal.footer.source": "Datos de {organization}.",
@@ -16,8 +15,6 @@ export const portal = {
   "portal.home.title": "Así va el control del mosco en {organization}",
   "portal.home.lead":
     "Liberamos mosquitos con Wolbachia para reducir el dengue. Aquí ves el avance con cifras simples.",
-  "portal.home.seeTrends": "Ver tendencias",
-  "portal.home.seeMap": "Ver el mapa",
   "portal.card.releases_total": "Liberaciones realizadas",
   "portal.card.releases_total.hint": "Veces que se liberaron mosquitos en la ciudad.",
   "portal.card.quadrants_covered": "Zonas atendidas",
@@ -32,8 +29,6 @@ export const portal = {
   "portal.trends.lead": "Cada barra suma las liberaciones de una semana en toda la ciudad.",
   "portal.trends.chartLabel": "Gráfica de liberaciones por semana",
   "portal.trends.tableTitle": "Datos de la gráfica",
-  "portal.trends.showTable": "Ver tabla",
-  "portal.trends.hideTable": "Ocultar tabla",
   "portal.trends.week": "Semana del",
   "portal.trends.releases": "Liberaciones",
   "portal.trends.quantity": "Mosquitos liberados",

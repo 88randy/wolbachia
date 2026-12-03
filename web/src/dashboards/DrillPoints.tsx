@@ -46,6 +46,7 @@ export function DrillPoints({
   );
   return (
     <DataTable
+      density="compact"
       caption={t("analytics.w53.pointsTitle", { block: block.code })}
       columns={pointColumns(block, drillOriginSearch(search, week))}
       getRowId={(point) => point.id}

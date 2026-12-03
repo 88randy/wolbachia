@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../../components/templates/ListPage";
-import { DataTable } from "../../data-table/DataTable";
-import { FilterBar } from "../../data-table/FilterBar";
+import { columnFacts } from "../InventoryQuickView";
+import type { InventoryPeekSource } from "../InventoryQuickView";
+import { InventoryListScreen } from "../InventoryListScreen";
 import { useTableUrlState } from "../../data-table/use-table-url-state";
 import { pageTableData } from "../../data-table/table-data";
 import type { DataTableColumn } from "../../data-table/table-types";
@@ -16,7 +16,7 @@ import { transferListOptions, TRANSFER_PAGE_SIZE } from "./transfer-query";
 import type { Transfer, TransferScope } from "./transfer-query";
 import { useTransferCounts } from "../use-status-counts";
 import { transferLocation } from "./transfer-identities";
-import { TransferStatus } from "./TransferStatus";
+import { TransferStates } from "./TransferStates";
 function useColumns(): DataTableColumn<Transfer>[] {
   const format = useFormatDateTime();
   const { t } = useTranslation();
@@ -36,7 +36,7 @@ function useColumns(): DataTableColumn<Transfer>[] {
     {
       id: "state",
       headerKey: "inventory.field.status",
-      cell: (row) => <TransferStatus state={row.state} lifecycle={row.lifecycle} />,
+      cell: (row) => <TransferStates state={row.state} lifecycle={row.lifecycle} />,
     },
     {
       id: "created_at",
@@ -45,33 +45,45 @@ function useColumns(): DataTableColumn<Transfer>[] {
     },
   ];
 }
+function usePeekSource(columns: DataTableColumn<Transfer>[]): InventoryPeekSource<Transfer> {
+  const { t } = useTranslation();
+  return {
+    kind: t("discovery.typeOne.transfer"),
+    codeOf: (row) => row.code,
+    facts: (row) => columnFacts(columns, row, t),
+    status: (row) => <TransferStates state={row.state} lifecycle={row.lifecycle} />,
+    record: (code) => ({ to: "/inventory/transfers/$code", params: { code } }),
+  };
+}
+function NewTransfer() {
+  const { t } = useTranslation();
+  if (!useCan()("transfer.create")) return null;
+  return (
+    <Link to="/inventory/transfers/new" className={buttonVariants({ variant: "primary" })}>
+      <Plus aria-hidden="true" />
+      {t("transfers.new.action")}
+    </Link>
+  );
+}
+/** W12 transfers on the list template: state tabs with counts, server table and quick view. */
 export function TransferList({ scope }: { scope: TransferScope }) {
   const { t } = useTranslation();
   const controller = useTableUrlState(TRANSFER_TABLE);
   const query = useQuery(transferListOptions(scope, controller.state));
   const columns = useColumns();
-  const counts = useTransferCounts();
-  const canCreate = useCan()("transfer.create");
   return (
-    <ListPage
+    <InventoryListScreen
       title={t("transfers.page.title")}
-      actions={
-        canCreate && (
-          <Link to="/inventory/transfers/new" className={buttonVariants({ variant: "primary" })}>
-            <Plus aria-hidden="true" />
-            {t("transfers.new.action")}
-          </Link>
-        )
-      }
-    >
-      <FilterBar controller={controller} quickCounts={counts} />
-      <DataTable
-        caption={t("transfers.page.title")}
-        columns={columns}
-        controller={controller}
-        getRowId={(row) => row.id}
-        data={pageTableData(query, controller.state.page, TRANSFER_PAGE_SIZE)}
-      />
-    </ListPage>
+      description={t("transfers.page.purpose")}
+      actions={<NewTransfer />}
+      source={usePeekSource(columns)}
+      controller={controller}
+      filters={{ quickCounts: useTransferCounts() }}
+      table={{
+        columns,
+        getRowId: (row) => row.id,
+        data: pageTableData(query, controller.state.page, TRANSFER_PAGE_SIZE),
+      }}
+    />
   );
 }

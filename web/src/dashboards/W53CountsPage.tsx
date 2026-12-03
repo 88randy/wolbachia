@@ -65,6 +65,7 @@ export function W53CountsPage() {
   return (
     <DrillFrame title={title} week={week}>
       <DataTable
+        density="compact"
         caption={t("analytics.w53.countsTitle")}
         columns={columns}
         getRowId={(count) => count.id}

@@ -1,28 +1,27 @@
 import { Link } from "@tanstack/react-router";
 import { FlaskConical } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PageHeader } from "../components/templates/PageHeader";
 import { buttonVariants } from "../ui/button-variants";
-import { InfoHint } from "../ui/InfoHint";
+import { ReceptionNoPaddle } from "./ReceptionNoPaddle";
+import type { ReceptionActions } from "./use-reception-command";
 
-export function ReceptionHeader({ canCount }: { canCount: boolean }) {
+interface ReceptionHeaderActionsProps {
+  actions: ReceptionActions;
+  canCount: boolean;
+}
+
+/** Title-row actions: receive a reading without its paddle, then the count queue (primary, last). */
+export function ReceptionHeaderActions({ actions, canCount }: ReceptionHeaderActionsProps) {
   const { t } = useTranslation();
   return (
-    <PageHeader
-      title={t("labReception.page.title")}
-      description={
-        <>
-          {t("labReception.page.subtitle")} <InfoHint text={t("labReception.page.scope")} />
-        </>
-      }
-      actions={
-        canCount && (
-          <Link to="/lab/egg-counts" className={buttonVariants({ variant: "primary" })}>
-            <FlaskConical aria-hidden="true" className="size-4" />
-            {t("labReception.action.countQueue")}
-          </Link>
-        )
-      }
-    />
+    <>
+      <ReceptionNoPaddle actions={actions} />
+      {canCount && (
+        <Link to="/lab/egg-counts" className={buttonVariants({ variant: "primary" })}>
+          <FlaskConical aria-hidden="true" className="size-4" />
+          {t("labReception.action.countQueue")}
+        </Link>
+      )}
+    </>
   );
 }

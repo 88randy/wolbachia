@@ -51,11 +51,9 @@ export const inventory = {
   "inventory.action.save": "Guardar cambios",
   "inventory.action.draft": "Guardar borrador",
   "inventory.action.create": "Crear registro",
-  "inventory.action.back": "Volver a la lista",
   "inventory.action.review": "Revisar versión actual y conservar captura",
   "inventory.action.deactivate": "Desactivar insumo",
   "inventory.action.refresh": "Actualizar estado",
-  "inventory.action.requirements": "Ver requisitos de despacho",
   "inventory.action.adopt": "Adoptar configuración actual del insumo",
   "inventory.action.reconcile": "Consultar el registro guardado",
   "inventory.state.saved": "Guardado",
@@ -209,7 +207,9 @@ export const inventory = {
   "inventory.labels.rowSelect": "Marcar {code}",
   "inventory.labels.empty": "No hay registros de este tipo.",
   "inventory.labels.newTitle": "Etiquetas nuevas",
-  "inventory.labels.newHelp":
+  "inventory.labels.newHelpBag":
+    "Genera etiquetas con su código (B-0001) para pegarlas en bolsas nuevas. Quedan marcadas para imprimir. Las que aún no se usan se pueden volver a imprimir.",
+  "inventory.labels.newHelpOvitrap":
     "Genera etiquetas con su código (OVT-0001) para pegarlas en ovitrampas nuevas. Quedan marcadas para imprimir. Las que aún no se colocan se pueden volver a imprimir.",
   "inventory.labels.newCount": "Cuántas etiquetas (1 a {max})",
   "inventory.labels.newCountInvalid": "Escribe un número entero de 1 a {max}.",
@@ -217,6 +217,7 @@ export const inventory = {
   "inventory.labels.newCreated": "Se generaron {count} etiquetas. Ya están marcadas para imprimir.",
   "inventory.labels.newError": "No se pudieron generar las etiquetas. Intenta de nuevo.",
   "inventory.labels.unplacedTag": "Sin colocar",
+  "inventory.labels.unusedTag": "Sin usar",
   "inventory.labels.loadError": "No se pudieron cargar los registros.",
   "inventory.labels.truncated": "Se muestran los primeros {count}. Busca por código para acotar.",
   "inventory.labels.card": "Etiquetas QR",
@@ -257,4 +258,7 @@ export const inventory = {
     "En esta organización el repartidor firma en su teléfono, no en esta pantalla.",
   "inventory.blocker.alreadyReleased": "Esta entrega ya se entregó y firmó. No se firma dos veces.",
   "inventory.section.supplyData": "Datos del insumo",
+  "inventory.page.suppliesPurpose": "Catálogo de insumos con su unidad y protocolo.",
+  "inventory.page.lotsPurpose": "Lotes recibidos: caducidad, cantidad y si pueden salir.",
+  "inventory.page.locationsPurpose": "Almacenes, bioplantas y centros donde se guarda material.",
 } as const satisfies AreaCatalog<"inventory">;

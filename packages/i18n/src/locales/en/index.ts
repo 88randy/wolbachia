@@ -26,6 +26,7 @@ import { lab } from "./lab.ts";
 import { conditions } from "./conditions.ts";
 import { incidentTypes } from "./incidentTypes.ts";
 import { shift } from "./shift.ts";
+import { kit } from "./kit.ts";
 import { motoChange } from "./motoChange.ts";
 import { scheduling } from "./scheduling.ts";
 import { live } from "./live.ts";
@@ -65,6 +66,7 @@ import { states } from "./states.ts";
 import { sync } from "./sync.ts";
 import { table } from "./table.ts";
 import { voiding } from "./voiding.ts";
+import { status } from "./status.ts";
 
 import { discrepancies } from "./discrepancies.ts";
 export const en: Record<MessageKey, string> = {
@@ -93,6 +95,7 @@ export const en: Record<MessageKey, string> = {
   ...apiKeys,
   ...portal,
   ...shift,
+  ...kit,
   ...motoChange,
   ...scheduling,
   ...live,
@@ -134,4 +137,5 @@ export const en: Record<MessageKey, string> = {
   ...users,
   ...rules,
   ...voiding,
+  ...status,
 };

@@ -4,11 +4,22 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createWebApiClient } from "../api/create-web-api-client";
 import { apiError, createFakeApi, makeMe } from "../test/fake-api";
 import { createAppQueryClient } from "../api/query-client";
-import { fetchMeCommitted, ME_QUERY_KEY, meQueryOptions } from "./me-query";
+import {
+  fetchMeCommitted,
+  ME_QUERY_KEY,
+  meQueryOptions,
+  SESSION_SETTLE_CAP_MS,
+  sessionSettled,
+} from "./me-query";
 import { reconcileSession } from "./session-reconcile";
 import { begin } from "./session-controller";
 import type { Token } from "./session-controller";
-import { bumpEpoch, isSignedOutSession, sessionState } from "./session-revision";
+import {
+  bumpEpoch,
+  isSignedOutSession,
+  resetSessionRevision,
+  sessionState,
+} from "./session-revision";
 import { simulateSignOut } from "../test/simulate-session";
 import { endSessionExpiry, isSessionExpired, reportSessionError } from "./session-events";
 import {
@@ -165,5 +176,26 @@ describe("a verify next to a pending passive read (#82)", () => {
     expect(await verifying).toBe(true);
     expect(sessionState()).toBe("known");
     expect(api.requests.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("sessionSettled", () => {
+  test("a flow stuck in reconciling releases the guard after the cap, not before", async () => {
+    vi.useFakeTimers();
+    try {
+      begin(createAppQueryClient({ retry: false }), "verify");
+      expect(sessionState()).toBe("reconciling");
+      let isDone = false;
+      void sessionSettled().then(() => {
+        isDone = true;
+      });
+      await vi.advanceTimersByTimeAsync(SESSION_SETTLE_CAP_MS - 1);
+      expect(isDone).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(isDone).toBe(true);
+    } finally {
+      vi.useRealTimers();
+      resetSessionRevision();
+    }
   });
 });

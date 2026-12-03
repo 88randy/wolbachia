@@ -1,56 +1,60 @@
-/* eslint-disable max-lines-per-function -- fast mode (demo 2026-11-20): Terra Draw editor, split after the demo. */
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { Map as MapIcon, Plus } from "lucide-react";
+import { ListPage } from "../../components/kit/ListPage";
+import { Section } from "../../components/kit/Section";
 import { DataTable } from "../../data-table/DataTable";
 import { FilterBar } from "../../data-table/FilterBar";
-import { PageFrame } from "../../components/templates/PageFrame";
-import { PageHeader } from "../../components/templates/PageHeader";
 import { buttonVariants } from "../../ui/button-variants";
-import { useDocumentTitle } from "../../shell/use-document-title";
 import type { GeographyScope } from "./use-w-15";
 import { LazyGeographyMap } from "./LazyGeographyMap";
+import { QuadrantQuickView } from "./QuadrantQuickView";
 import { useQuadrantList } from "./use-quadrant-list";
+
+function ListActions({ scope }: { scope: GeographyScope }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {scope.canCreateQuadrant && (
+        <Link
+          to="/quadrants/editor"
+          search={{ tool: "quadrant" }}
+          className={buttonVariants({ variant: "secondary" })}
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          {t("geography.page.create")}
+        </Link>
+      )}
+      {(scope.canPublish || scope.canCreatePoint) && (
+        <Link to="/quadrants/editor" className={buttonVariants({ variant: "primary" })}>
+          <MapIcon aria-hidden="true" className="size-4" />
+          {t("mapEditor.action.open")}
+        </Link>
+      )}
+    </>
+  );
+}
+
+/** W22 on the list template: the quadrant table beside the map of the same page of rows. */
 export function QuadrantList({ scope }: { scope: GeographyScope }) {
   const { t } = useTranslation();
-  useDocumentTitle(t("geography.page.title"));
   const list = useQuadrantList(scope);
-  const canEdit = scope.canPublish || scope.canCreatePoint;
+  const rows = list.query.data?.results ?? [];
   return (
-    <PageFrame>
-      <PageHeader
-        title={t("geography.page.title")}
-        actions={
-          <>
-            {scope.canCreateQuadrant && (
-              <Link
-                to="/quadrants/editor"
-                search={{ tool: "quadrant" }}
-                className={buttonVariants({ variant: "secondary" })}
-              >
-                <Plus aria-hidden="true" className="size-4" />
-                {t("geography.page.create")}
-              </Link>
-            )}
-            {canEdit && (
-              <Link to="/quadrants/editor" className={buttonVariants({ variant: "primary" })}>
-                <MapIcon aria-hidden="true" className="size-4" />
-                {t("mapEditor.action.open")}
-              </Link>
-            )}
-          </>
-        }
-      />
+    <ListPage
+      title={t("geography.page.title")}
+      actions={<ListActions scope={scope} />}
+      quickView={<QuadrantQuickView rows={rows} isLoading={list.query.isLoading} />}
+    >
       <FilterBar controller={list.table.controller} />
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <DataTable caption={t("geography.page.list")} {...list.table} />
-        <section
-          aria-label={t("geography.map.label")}
-          className="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface p-3 shadow-card xl:sticky xl:top-4"
-        >
-          <LazyGeographyMap quadrants={list.query.data?.results ?? []} />
-        </section>
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <DataTable density="compact" caption={t("geography.page.list")} {...list.table} />
+        <div className="min-w-0 xl:sticky xl:top-4">
+          <Section title={t("geography.map.label")} inset="flush">
+            <LazyGeographyMap quadrants={rows} />
+          </Section>
+        </div>
       </div>
-    </PageFrame>
+    </ListPage>
   );
 }

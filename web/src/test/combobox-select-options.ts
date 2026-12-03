@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 /**
@@ -14,13 +14,21 @@ async function pickFromCombobox(user: Clicker, picker: Element, wanted: unknown)
   const values = (Array.isArray(wanted) ? wanted : [wanted]).map(String);
   for (const value of values) {
     await user.click(picker);
-    const options = await screen.findAllByRole("option");
-    const match = options.find(
-      (option) =>
-        option.textContent === value ||
-        (option.getAttribute("data-value") ?? "").toLowerCase().endsWith(` ${value.toLowerCase()}`),
-    );
-    if (match === undefined) throw new Error(`Value "${value}" not found in the dropdown options`);
+    // The list may render before the read behind it: wait for the wanted option, not any option.
+    const match = await waitFor(() => {
+      const found = screen
+        .getAllByRole("option")
+        .find(
+          (option) =>
+            option.textContent === value ||
+            (option.getAttribute("data-value") ?? "")
+              .toLowerCase()
+              .endsWith(` ${value.toLowerCase()}`),
+        );
+      if (found === undefined)
+        throw new Error(`Value "${value}" not found in the dropdown options`);
+      return found;
+    });
     await user.click(match);
   }
 }

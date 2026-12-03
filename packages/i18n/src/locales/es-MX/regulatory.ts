@@ -229,4 +229,12 @@ export const regulatory = {
   "regulatory.retention.note":
     "Aquí aparecen solo los procesos de retención que ya existen. Todavía no hay un plazo por cada tipo de dato personal ni constancia de cada corrida; cuando existan, se verán en esta tabla.",
   "regulatory.retention.error": "No se pudo cargar la retención de datos.",
+  "regulatory.transfers.formRecipient": "Destinatario y zona",
+  "regulatory.transfers.formTerms": "Vigencia y referencia",
+  "regulatory.transfers.formIncomplete": "Completa institución, centro, vigencia y referencia.",
+  "regulatory.arco.formRequest": "Solicitud",
+  "regulatory.arco.formIncomplete": "Elige el tipo y escribe la referencia del solicitante.",
+  "regulatory.portal.aggregatesOnly":
+    "El portal solo muestra cifras agregadas, nunca datos de personas.",
+  "regulatory.exports.allReceipts": "Ver todas",
 } as const satisfies AreaCatalog<"regulatory">;

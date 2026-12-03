@@ -43,12 +43,12 @@ async function record(request: Request): Promise<RecordedRequest> {
  * with no route fails the test loudly instead of returning something plausible.
  */
 export function createFakeApi(initial: FakeApiRoutes = {}): FakeApi {
-  const routes = new Map<string, Reply>(Object.entries(initial));
+  const routes = new Map(Object.entries(initial).map(([key, reply]) => [key, answerOf(reply)]));
   const requests: RecordedRequest[] = [];
   return {
     requests,
     setRoute: (key, reply) => {
-      routes.set(key, reply);
+      routes.set(key, answerOf(reply));
     },
     fetch: async (request) => {
       const recorded = await record(request);
@@ -56,9 +56,28 @@ export function createFakeApi(initial: FakeApiRoutes = {}): FakeApi {
       const key = `${recorded.method} ${recorded.path.split("?")[0] ?? ""}`;
       const reply = routes.get(key);
       if (reply === undefined) throw new Error(`No fake route for ${key}`);
-      const answer = typeof reply === "function" ? await reply(recorded) : reply.clone();
-      return attested(answer);
+      return attested(await reply(recorded));
     },
+  };
+}
+
+/**
+ * A fixed answer is buffered once, when its route is registered, and every request gets a fresh
+ * Response. Cloning the stored Response per request failed intermittently under load with
+ * "Response.clone: Body has already been consumed", which turned a refetch into a network error.
+ */
+function answerOf(reply: Reply): (request: RecordedRequest) => Response | Promise<Response> {
+  if (typeof reply === "function") return reply;
+  const body = reply.clone().arrayBuffer();
+  body.catch(() => undefined);
+  const init = { status: reply.status, statusText: reply.statusText };
+  const headers = [...reply.headers.entries()];
+  return async () => {
+    const bytes = await body;
+    return new Response(bytes.byteLength === 0 ? null : bytes, {
+      ...init,
+      headers: new Headers(headers),
+    });
   };
 }
 

@@ -14,7 +14,7 @@ function OutcomeField({ form, id }: { form: Form; id: string }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-semibold text-ink">
+      <label htmlFor={id} className="text-label font-semibold text-ink">
         {t("closure.resolve.outcome")}
       </label>
       <SelectMenu

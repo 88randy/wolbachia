@@ -76,7 +76,7 @@ void test("P33 a voided in-review replace is one struck-through 'Anulado' row", 
   assert.equal(item.status, "voided");
   const nodes = rowOf(item);
   assert.equal(nodes.find((node) => node.type === "Text")?.props.className, "line-through");
-  assert.ok(texts(nodes).includes(m["mobile.history.voided"]));
+  assert.ok(texts(nodes).includes(m["status.label.voided"]));
   assert.equal(nodes.filter((node) => node.type === "Pressable").length, 0);
 });
 
@@ -93,6 +93,38 @@ void test("P29/P33 with two decisions the later one wins, whatever their order",
       [[SOURCE, "reviewed", "office a", "supervisor"]],
     );
   }
+});
+
+void test("P29/P33 equal decision times break by severity (voided > rejected > observed > reviewed), not by id", () => {
+  const at = "2026-11-25T19:00:00.000Z";
+  // Ids are chosen so the id fallback alone would pick the weaker verdict.
+  const order = ["voided", "rejected", "observed", "reviewed"] as const;
+  const ids = ["a", "b", "c", "d"];
+  const verdicts = order.map((status, index) => decision(ids[index] ?? "", status, at));
+  for (const entries of [
+    [own(), ...verdicts],
+    [own(), ...[...verdicts].reverse()],
+  ]) {
+    assert.equal(foldDecisions(entries)[0]?.status, "voided");
+    assert.equal(
+      foldDecisions(entries.filter((entry) => entry.status !== "voided"))[0]?.status,
+      "rejected",
+    );
+  }
+});
+
+void test("P33 a relocation proposal still in review folds into its own original: one row", () => {
+  const proposal: HistoryEntry = {
+    ...decision("p", "in_review", "2026-11-25T18:00:00.000Z"),
+    kind: "relocation_proposal",
+  };
+  const folded = foldDecisions([own(), proposal]);
+  assert.deepEqual(
+    folded.map((entry) => [entry.id, entry.status]),
+    [[SOURCE, "in_review"]],
+  );
+  // Without its own original it keeps its row.
+  assert.equal(foldDecisions([proposal]).length, 1);
 });
 
 void test("P29/P33 a decision without a visible own original keeps its row, titled by type when known", () => {

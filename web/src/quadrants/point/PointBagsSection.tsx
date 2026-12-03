@@ -1,33 +1,63 @@
-/* eslint-disable max-lines-per-function -- fast mode (demo 2026-11-20): one declarative screen. */
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { DetailSection } from "../../components/templates/DetailSection";
+import { CardTable } from "../../components/kit/CardTable";
+import type { CardTableColumn } from "../../components/kit/CardTable";
+import { Section } from "../../components/kit/Section";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { BagCodeLink } from "../../lab/trace/BagCodeLink";
 import { EmptyValue } from "../../ui/EmptyValue";
 import { pointBags } from "./point-history";
 import type { PointBag } from "./point-history";
 import type { PointPageData } from "./use-point-page";
+import { Struck } from "./Struck";
 import { VoidedMark } from "./VoidedMark";
 
-function BagLine({ bag }: { bag: PointBag }) {
-  const format = useFormatDateTime();
-  const struck = bag.voided ? "line-through" : "";
+const struck = (bag: PointBag, value: ReactNode) => (
+  <Struck isVoided={bag.voided !== null}>{value}</Struck>
+);
+
+function BagCode({ bag }: { bag: PointBag }) {
   return (
-    <tr className="border-t border-line align-top">
-      <td className={`px-3 py-2 ${struck}`}>
+    <>
+      <Struck isVoided={bag.voided !== null}>
         <BagCodeLink code={bag.code} />
-        {bag.voided && <VoidedMark reason={bag.voided.reason} />}
-      </td>
-      <td className={`px-3 py-2 whitespace-nowrap ${struck}`}>
-        <time dateTime={bag.at}>{format(bag.at)}</time>
-      </td>
-      <td className={`px-3 py-2 ${struck}`}>{bag.by ?? <EmptyValue />}</td>
-      <td className={`px-3 py-2 tabular-nums ${struck}`}>{bag.week}</td>
-    </tr>
+      </Struck>
+      {bag.voided && <VoidedMark reason={bag.voided.reason} />}
+    </>
   );
 }
 
-/** The bags that came from this point; each code opens the full origin of the paddle. */
+function useBagColumns(): CardTableColumn<PointBag>[] {
+  const { t } = useTranslation();
+  const format = useFormatDateTime();
+  return [
+    {
+      id: "bag",
+      header: t("pointPage.bags.bag"),
+      fit: "nowrap",
+      cell: (bag) => <BagCode bag={bag} />,
+    },
+    {
+      id: "collected",
+      header: t("pointPage.bags.collected"),
+      fit: "nowrap",
+      cell: (bag) => struck(bag, <time dateTime={bag.at}>{format(bag.at)}</time>),
+    },
+    {
+      id: "by",
+      header: t("pointPage.bags.by"),
+      cell: (bag) => struck(bag, bag.by ?? <EmptyValue />),
+    },
+    {
+      id: "week",
+      header: t("pointPage.bags.week"),
+      align: "end",
+      cell: (bag) => struck(bag, bag.week),
+    },
+  ];
+}
+
+/** Related records: the bags that came from this point; each code opens the paddle's origin. */
 export function PointBagsSection({
   data,
   showVoided,
@@ -36,40 +66,22 @@ export function PointBagsSection({
   showVoided: boolean;
 }) {
   const { t } = useTranslation();
+  const columns = useBagColumns();
   const bags = pointBags(data.readings.data?.results ?? []).filter(
     (bag) => showVoided || bag.voided === null,
   );
   return (
-    <DetailSection title={t("pointPage.bags.title")}>
+    <Section title={t("pointPage.bags.title")} inset="flush">
       {bags.length === 0 && !data.readings.isLoading ? (
-        <p className="m-0 text-sm text-ink-2">{t("pointPage.bags.empty")}</p>
+        <p className="m-0 px-5 py-4 text-label text-ink-2">{t("pointPage.bags.empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead className="text-left text-xs text-ink-2">
-              <tr>
-                <th scope="col" className="px-3 py-2 font-semibold">
-                  {t("pointPage.bags.bag")}
-                </th>
-                <th scope="col" className="px-3 py-2 font-semibold">
-                  {t("pointPage.bags.collected")}
-                </th>
-                <th scope="col" className="px-3 py-2 font-semibold">
-                  {t("pointPage.bags.by")}
-                </th>
-                <th scope="col" className="px-3 py-2 font-semibold">
-                  {t("pointPage.bags.week")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {bags.map((bag) => (
-                <BagLine key={bag.code} bag={bag} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <CardTable
+          label={t("pointPage.bags.title")}
+          columns={columns}
+          rows={bags}
+          rowKey={(bag) => bag.code}
+        />
       )}
-    </DetailSection>
+    </Section>
   );
 }

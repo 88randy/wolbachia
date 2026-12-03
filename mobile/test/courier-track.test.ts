@@ -590,6 +590,36 @@ void test("a still phone sends one segment per idle hour instead of one per uplo
   assert.equal(await unsentOf(db, OWNER), 0);
 });
 
+void test("the first moving point after a cut uploads at the upload interval, not after the idle hour", async () => {
+  const db = await createTestDatabase();
+  const { recorder, state } = fixture(db);
+  await insertShiftEvent(db, "shift.open", T0);
+  await recorder.reconcile();
+  let lastAt = T0;
+  for (let beat = 0; beat <= 12; beat += 1) {
+    lastAt = T0 + 1000 + beat * 300_000;
+    state.now = lastAt;
+    await recorder.onFixes([raw(north(0, lastAt, 8))]);
+  }
+  assert.equal((await segments(db)).length, 1, "the idle hour was cut");
+  // The phone moves 20 s later; the batch arrives one upload interval after the cut.
+  state.now = lastAt + RULES.uploadIntervalSeconds * 1000 + 1000;
+  await recorder.onFixes([raw(north(80, lastAt + 20_000, 8))]);
+  assert.equal((await segments(db)).length, 2, "the moving point is not held back");
+});
+
+void test("a missing shift.open row does not stop tracking: it reports and counts the day from now", async () => {
+  const db = await createTestDatabase();
+  const store = new TrackStore(db);
+  assert.equal(await store.openedAt(SHIFT), null);
+  store.openedAt = () => Promise.resolve(null);
+  const { recorder, calls, reports } = fixture(db, { store });
+  await insertShiftEvent(db, "shift.open", T0);
+  await recorder.reconcile();
+  assert.deepEqual(calls, ["start"]);
+  assert.deepEqual(reports, ["track.shift_open_missing"]);
+});
+
 void test("after 30 days final segments are compacted; the envelope stays immutable otherwise", async () => {
   const db = await createTestDatabase();
   const store = new TrackStore(db);

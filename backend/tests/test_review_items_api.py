@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 
 from core.pagination import StandardPagination
 from organizations.models import Organization
-from reviews.models import ReviewItem
+from reviews.models import ReviewDecision, ReviewEffectReceipt, ReviewItem
 from reviews.permissions import REVIEW_ITEM_READ
 from tests.conftest import MemberFactory
 from tests.factories import ReviewItemFactory
@@ -65,8 +65,10 @@ def test_a_rejection_from_a_phone_is_visible_to_a_supervisor(
         "params",
         "courier",
         "device",
+        "decision_state",
         "created_at",
     }
+    assert item["decision_state"] == "pending"
 
 
 def test_an_in_review_event_is_listed_too(org_a: Organization, make_member: MemberFactory) -> None:
@@ -131,6 +133,70 @@ def test_filters_by_kind_and_by_code(org_a: Organization, make_member: MemberFac
     assert [i["id"] for i in by_kind.data["results"]] == [str(skewed[0].pk)]
     assert {i["id"] for i in by_code.data["results"]} == {str(r.pk) for r in rejected}
     assert both.data["results"] == []
+
+
+def decide(item: ReviewItem, author: Any, kind: str, *, is_terminal: bool = True) -> None:  # noqa: ANN401
+    decision = ReviewDecision.objects.create(
+        organization=item.organization,
+        created_by=author,
+        review_item=item,
+        kind=kind,
+        is_terminal=is_terminal,
+        revision=1,
+        expected_revision=0,
+        reason="Checked against the field photo",
+        evaluation={} if is_terminal else {"scope_resolved": False},
+    )
+    if kind == "accept":  # the database requires an accepted decision's effect receipt
+        ReviewEffectReceipt.objects.create(
+            organization=item.organization,
+            created_by=author,
+            source_event=item.field_event,
+            decision=decision,
+            mode="applied_review",
+            payload_sha256=item.field_event.payload_sha256,
+            handler_version="test",
+            materialization={},
+        )
+
+
+def test_lists_the_decision_state_and_filters_by_it(
+    org_a: Organization, make_member: MemberFactory
+) -> None:
+    pending, accepted, voided, audit_only = items_in(
+        org_a, 4, kind="in_review", field_event__status="in_review"
+    )
+    author, _ = make_member(org_a, ())
+    decide(accepted, author, "accept")
+    decide(voided, author, "void")
+    decide(audit_only, author, "void", is_terminal=False)
+    client = supervisor_client(org_a, make_member)
+
+    listed = {i["id"]: i["decision_state"] for i in client.get(REVIEW_ITEMS).data["results"]}
+    only_pending = client.get(REVIEW_ITEMS, {"decision_state": "pending"}).data["results"]
+    only_voided = client.get(REVIEW_ITEMS, {"decision_state": "voided"}).data["results"]
+    bogus = client.get(REVIEW_ITEMS, {"decision_state": "rejected"})
+
+    assert listed == {
+        str(pending.pk): "pending",
+        str(accepted.pk): "accepted",
+        str(voided.pk): "voided",
+        str(audit_only.pk): "pending",
+    }
+    assert {i["id"] for i in only_pending} == {str(pending.pk), str(audit_only.pk)}
+    assert [i["id"] for i in only_voided] == [str(voided.pk)]
+    assert (bogus.status_code, "decision_state" in bogus.data["fields"]) == (400, True)
+
+
+def test_the_decision_filter_never_lists_another_organization(
+    org_a: Organization, org_b: Organization, make_member: MemberFactory
+) -> None:
+    (foreign,) = items_in(org_b, 1, kind="in_review", field_event__status="in_review")
+    decide(foreign, make_member(org_b, ())[0], "accept")
+    client = supervisor_client(org_a, make_member)
+
+    for state in ("pending", "accepted"):
+        assert client.get(REVIEW_ITEMS, {"decision_state": state}).data["results"] == []
 
 
 def test_an_unknown_kind_is_a_validation_error(

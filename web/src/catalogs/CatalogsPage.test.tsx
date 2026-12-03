@@ -525,6 +525,8 @@ test("an add draft survives a failed catalog refetch and one retry refreshes bot
     within(dialog).getByLabelText<HTMLInputElement>("Etiqueta en español (obligatoria)").value,
   ).toBe("Borrador");
   await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+  // The draft is unsaved input: the panel asks before discarding it.
+  await user.click(await screen.findByRole("button", { name: "Descartar cambios" }));
   api.setRoute("GET /api/v1/catalogs/", () => pageOf([CATALOG]));
   await user.click(screen.getByRole("button", { name: "Reintentar" }));
   await waitFor(() => {

@@ -1,18 +1,59 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { DetailPage } from "../../../components/templates/DetailPage";
+import { FactList } from "../../../components/kit/FactList";
+import { RecordPage } from "../../../components/kit/RecordPage";
+import { Section } from "../../../components/kit/Section";
+import { StatusBadge } from "../../../components/kit/StatusBadge";
 import { useBreadcrumbLabel } from "../../../shell/breadcrumb-labels";
 import { EmptyState } from "../../../ui/EmptyState";
 import { ErrorState } from "../../../ui/ErrorState";
 import { PendingState } from "../../../states/PendingState";
 import { CENTERS_PATH, centerDetailOptions } from "./centers-api";
-import { CenterBelongings } from "./CenterBelongings";
-import { CenterFacts } from "./CenterFacts";
+import type { CenterRow } from "./centers-api";
 import { CenterHeaderActions } from "./CenterHeaderActions";
-import { CenterStatusPill } from "./CenterStatusPill";
+import { useCenterCounts, useCenterFacts } from "./use-center-facts";
 import { useCentersScope } from "./use-centers-scope";
 
-/** Settings → Organización → Centros → one center: data card and what belongs to it. */
+function CenterBelongings({ center }: { center: CenterRow }) {
+  const { t } = useTranslation();
+  const people = {
+    id: "people",
+    label: t("centersAdmin.detail.people"),
+    value: (
+      <Link to="/settings/users" className="text-action underline-offset-2 hover:underline">
+        {t("centersAdmin.detail.peopleLink")}
+      </Link>
+    ),
+  };
+  return (
+    <Section title={t("centersAdmin.detail.belongs")}>
+      <FactList facts={[...useCenterCounts(center), people]} />
+    </Section>
+  );
+}
+
+function CenterRecord({ center }: { center: CenterRow }) {
+  const { t } = useTranslation();
+  return (
+    <RecordPage
+      kind={t("centersAdmin.detail.kind")}
+      code={center.code}
+      status={<StatusBadge domain="center" state={center.is_active ? "active" : "inactive"} />}
+      subtitle={center.name}
+      actions={<CenterHeaderActions center={center} />}
+      rail={
+        <Section title={t("centersAdmin.detail.data")}>
+          <FactList facts={useCenterFacts(center)} />
+        </Section>
+      }
+    >
+      <CenterBelongings center={center} />
+    </RecordPage>
+  );
+}
+
+/** Settings → Organización → Centros → one center: what belongs to it, and its facts. */
 export function CenterDetailPage({ code }: { code: string }) {
   const { t } = useTranslation();
   const query = useQuery(centerDetailOptions(useCentersScope(), code));
@@ -21,16 +62,5 @@ export function CenterDetailPage({ code }: { code: string }) {
   if (query.isPending) return <PendingState />;
   if (query.isError) return <ErrorState onRetry={() => void query.refetch()} />;
   if (!center) return <EmptyState kind="noData" message={t("centersAdmin.detail.notFound")} />;
-  return (
-    <DetailPage
-      title={center.name}
-      code={center.code}
-      status={<CenterStatusPill isActive={center.is_active} />}
-      back={{ label: t("centersAdmin.detail.back"), link: { to: CENTERS_PATH } }}
-      actions={<CenterHeaderActions center={center} />}
-    >
-      <CenterFacts center={center} />
-      <CenterBelongings center={center} />
-    </DetailPage>
-  );
+  return <CenterRecord center={center} />;
 }

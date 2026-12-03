@@ -15,6 +15,7 @@ import {
   CatalogUnavailableError,
 } from "./ports.ts";
 import { hasCaptureConfig } from "./capture-config.ts";
+import { warnCaptureRecovery } from "./assignment-diagnostics.ts";
 import { RemoteSessionEnded } from "../../auth/session-requests.ts";
 import { eventInsertStatement } from "../../outbox/outbox-repository.ts";
 import type { SyncEngine } from "../../sync/sync-engine.ts";
@@ -269,7 +270,7 @@ export class OvitrapService {
    */
   async refreshInBackground(): Promise<void> {
     // Offline keeps the phone copy; a save outside a current context stays refused by the trigger.
-    await this.#deps.recoverCapture?.().catch(() => undefined);
+    await this.#deps.recoverCapture?.().catch(warnCaptureRecovery);
     if ((await this.#deps.store.read()).draft) return this.#deps.refreshLabels?.();
     await this.refresh(null);
   }
@@ -398,7 +399,8 @@ export class OvitrapService {
       const { draft, event } = state;
       if (!draft || event) return { ...state, isUpdateApplied: false };
       if (state.isShiftBlocked) throw new ShiftBlockedError();
-      const manual = patch.bagCode !== undefined ? { manualCapture: true, bagUuid: null } : {};
+      const manual =
+        patch.bagCode !== undefined ? { manualCapture: true, bagUuid: null, bagLabelId: null } : {};
       const isUpdateApplied = await this.#deps.store.update(
         normalizePaddle({ ...draft, ...patch, ...manual }),
         state.draftVersion,
@@ -487,7 +489,12 @@ export class OvitrapService {
     if ((await store.projection(id)) !== null || (await store.isReplacementLabel(id))) return true;
     return (await store.lifecycleSource(id)).physical !== null;
   }
-  enterBag(value: string, eventId: string | null, isManual = true): Promise<Snapshot> {
+  /** `label`: the pool label the scanner resolved for this scan or typed code, if the phone knows it. */
+  enterBag(
+    value: string,
+    eventId: string | null,
+    { isManual = true, label = null }: { isManual?: boolean; label?: PoolLabel | null } = {},
+  ): Promise<Snapshot> {
     return this.#write(async () => {
       const { draft, event, draftVersion } = await this.#readExpected(eventId);
       if (!draft || event) return this.read();
@@ -495,7 +502,7 @@ export class OvitrapService {
       await this.#updateDraft(
         {
           ...draft,
-          ...bagIdentity(value, { ...draft, assignment }),
+          ...bagIdentity(value, { ...draft, assignment }, label),
           manualCapture: draft.manualCapture || isManual,
         },
         draftVersion,

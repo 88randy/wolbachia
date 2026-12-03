@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import type { Schemas } from "@wolbachia/api-client";
-import { createFakeApi, makeMe, apiError } from "../../test/fake-api";
+import { createFakeApi, makeMe, makeVoidReasonItems, apiError } from "../../test/fake-api";
 import type { FakeApiRoutes } from "../../test/fake-api";
 import { renderApp } from "../../test/render-app";
 import { invalidateOrgScoped } from "../../session/org-scoped-query";
@@ -68,15 +68,23 @@ async function open(
     permissions,
     scope: { centers: { mode: "all", ids: [] }, quadrants: { mode: "all", ids: [] } },
   }),
+  path = `/operations/reviews?peek=${ID}`,
 ) {
   const api = createFakeApi({
     "GET /api/v1/me/": () => Response.json(me),
-    [LIST]: () => Response.json({ count: 1, next: null, previous: null, results: [review()] }),
+    [LIST]: () => Response.json({ count: 1, next: null, previous: null, results: [row()] }),
     [DETAIL]: () => Response.json(review()),
     ...routes,
   });
-  const app = await renderApp({ path: `/operations/reviews?item=${ID}`, fetch: api.fetch });
+  const app = await renderApp({ path, fetch: api.fetch });
   return { api, app };
+}
+function listPaths(api: { requests: { method: string; path: string }[] }): string[] {
+  return api.requests
+    .filter(
+      (request) => request.method === "GET" && request.path.startsWith("/api/v1/review-items/?"),
+    )
+    .map((request) => request.path);
 }
 
 test("a rejected release retains original evidence and never offers acceptance past its safety blocker", async () => {
@@ -146,7 +154,7 @@ test("a blocked accept shows the first blocked_by reason, not the generic review
   await userEvent.click(screen.getByRole("button", { name: "Aceptar" }));
   await userEvent.click(screen.getAllByRole("button", { name: "Aceptar" }).at(-1) as HTMLElement);
   await screen.findByText(
-    "Cambiaron las reglas o el punto desde la captura; pide a un administrador que la revise.",
+    "Las reglas o el punto cambiaron desde la captura y ya no se puede aceptar tal como se hizo. Puedes anularla con motivo.",
   );
 });
 
@@ -194,6 +202,30 @@ test("forbidden decisions are hidden and unknown or foreign reviews show the sam
   await screen.findByRole("alert");
   expect(screen.queryByLabelText("Motivo de la decisión")).toBeNull();
   expect(screen.queryByRole("button", { name: "Aceptar" })).toBeNull();
+});
+
+function row(overrides: Partial<Schemas["ReviewItem"]> = {}): Schemas["ReviewItem"] {
+  return { ...review(), decision_state: "pending", ...overrides };
+}
+
+test("the queue shows each decision and lists pending items by default; 'all' drops the filter", async () => {
+  const rows = [row(), row({ id: `${ID.slice(0, -1)}1`, decision_state: "accepted" })];
+  const { api } = await open({
+    [LIST]: () => Response.json({ count: 2, next: null, previous: null, results: rows }),
+  });
+  const table = within(await screen.findByRole("table"));
+  expect(await table.findByText("Pendiente")).toBeDefined();
+  expect(table.getByText("Aceptado")).toBeDefined();
+  expect(table.getByRole("columnheader", { name: "Decisión" })).toBeDefined();
+  expect(screen.getByText("Pendiente (predeterminado)")).toBeDefined();
+  expect(listPaths(api).at(-1)).toContain("decision_state=pending");
+});
+
+test("the 'all' decision filter asks the server for every review item", async () => {
+  const { api } = await open({}, undefined, "/operations/reviews?decision_state=all");
+  await screen.findByRole("table");
+  expect(listPaths(api).length).toBeGreaterThan(0);
+  expect(listPaths(api).some((path) => path.includes("decision_state"))).toBe(false);
 });
 
 test("a definitive list denial hides previously accepted rows during refresh", async () => {
@@ -292,13 +324,13 @@ test("a nonempty scope change purges a denied private reason and old cached evid
     await app.queryClient.invalidateQueries({ queryKey: ["me"] });
   });
   await waitFor(() => {
-    const record = within(screen.getByRole("region", { name: "Registro original y decisiones" }));
+    const record = within(screen.getByRole("dialog", { name: "Registro original y decisiones" }));
     expect(record.getByRole("alert")).toBeDefined();
   });
   expect(screen.queryByLabelText("Motivo de la decisión")).toBeNull();
   api.setRoute(DETAIL, () => Response.json(review()));
   const currentRecord = within(
-    screen.getByRole("region", { name: "Registro original y decisiones" }),
+    screen.getByRole("dialog", { name: "Registro original y decisiones" }),
   );
   await userEvent.click(
     currentRecord.getByRole("button", { name: "Actualizar evidencia vigente" }),
@@ -440,4 +472,38 @@ test("a motorcycle change in review shows both motorcycles, the reason and the s
   expect(screen.getByText("Avería mecánica")).toBeDefined();
   expect(screen.getByText("Fallas graves: 1")).toBeDefined();
   expect(screen.getByText("Revisión con falla grave")).toBeDefined();
+});
+
+test("a void decision shows the catalog label of its reason, not the stored code", async () => {
+  const decision = { ...finalDecision("void"), reason: "No procede\nduplicate: dos veces" };
+  await open({
+    "GET /api/v1/catalogs/void-reason/items/": Response.json({
+      count: 3,
+      next: null,
+      previous: null,
+      results: makeVoidReasonItems(),
+    }),
+    [DETAIL]: Response.json(
+      review({
+        decision_state: {
+          revision: 1,
+          kind: "voided",
+          latest_kind: "void",
+          audit_only: false,
+          terminal: true,
+        },
+        timeline: [decision],
+      }),
+    ),
+  });
+  expect(await screen.findByText(/Capturado dos veces: dos veces/)).toBeDefined();
+  expect(screen.queryByText(/duplicate:/)).toBeNull();
+});
+
+test("the void dialog names the event in words, never the UUID", async () => {
+  await open({ [DETAIL]: Response.json(review({ event_type: "ovitrap.replace" })) });
+  await userEvent.type(await screen.findByLabelText("Motivo de la decisión"), "Wrong record");
+  await userEvent.click(screen.getByRole("button", { name: "Anular con motivo" }));
+  const dialog = await screen.findByRole("dialog", { name: "Anular Ovitrampa reemplazada" });
+  expect(dialog.textContent).not.toContain(ID);
 });

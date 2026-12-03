@@ -51,16 +51,12 @@ export const scheduling = {
     "El alcance de la importación cambió. Carga el archivo otra vez dentro de tu alcance actual.",
   "scheduling.home.description":
     "Cada semana se arma en cinco pasos, en este orden. Aquí ves en qué paso vas y qué sigue.",
-  "scheduling.home.hint":
-    "Primero se carga qué manzanas son más urgentes, luego se reparten los cuadrantes entre los repartidores, se revisa lo programado y, si alguien no alcanza a visitar sus puntos, se pasan a otro repartidor.",
   "scheduling.home.week": "Semana {week} · del {from} al {to}",
   "scheduling.home.next": "Sigue: {step}",
-  "scheduling.home.nextBadge": "Sigue este paso",
   "scheduling.home.waiting":
     "Los pasos que faltan los hacen otras personas de tu equipo. Aquí puedes ver cómo van.",
   "scheduling.home.allDone": "Todo está al día esta semana.",
   "scheduling.home.loading": "Revisando cómo va la semana…",
-  "scheduling.home.stepOf": "Paso {number}",
   "scheduling.home.state.done": "Listo",
   "scheduling.home.state.pending": "Pendiente",
   "scheduling.home.state.attention": "Necesita atención",
@@ -69,41 +65,17 @@ export const scheduling = {
   "scheduling.step.risk.title": "Cargar o confirmar el riesgo de la semana",
   "scheduling.step.risk.text":
     "Dile al sistema qué manzanas son más urgentes esta semana: riesgo alto, medio o bajo.",
-  "scheduling.step.risk.done": "Manzanas con riesgo: {count}.",
-  "scheduling.step.risk.pending": "Todavía no se carga el riesgo de esta semana.",
-  "scheduling.step.risk.noPermission":
-    "Tu perfil no puede cargar la lista: pide a quien administra el riesgo que la suba.",
   "scheduling.step.risk.load": "Cargar lista de riesgo",
-  "scheduling.step.risk.see": "Ver el riesgo",
   "scheduling.step.assign.title": "Repartir los cuadrantes entre repartidores",
   "scheduling.step.assign.text":
     "Decide qué repartidor atiende cada cuadrante. Un cuadrante es una zona de trabajo con varias manzanas.",
-  "scheduling.step.assign.done": "Todos los cuadrantes ({count}) ya tienen repartidor.",
-  "scheduling.step.assign.attention": "Cuadrantes sin repartidor: {count} de {total}.",
-  "scheduling.step.assign.empty": "Todavía no hay cuadrantes para repartir.",
-  "scheduling.step.assign.action": "Repartir cuadrantes",
-  "scheduling.step.assign.see": "Ver el reparto",
   "scheduling.step.review.title": "Revisar la programación de la semana",
   "scheduling.step.review.text":
     "Mira qué puntos visita cada repartidor cada día, de los más urgentes a los menos urgentes.",
-  "scheduling.step.review.done": "Puntos programados: {total} · Por visitar: {pending}.",
-  "scheduling.step.review.pending": "Todavía no se arma la semana: no hay puntos programados.",
-  "scheduling.step.review.build": "Armar la semana",
-  "scheduling.step.review.action": "Ver la programación",
   "scheduling.step.reassign.title": "Reasignar lo que quedó pendiente",
-  "scheduling.step.reassign.text":
-    "Si un repartidor no alcanzó a visitar sus puntos de un día que ya pasó, pásalos a otro repartidor.",
-  "scheduling.step.reassign.done": "No quedan puntos pendientes de días anteriores.",
-  "scheduling.step.reassign.attention": "Puntos de días anteriores sin visitar: {count}.",
-  "scheduling.step.reassign.none": "Se puede hacer cuando haya puntos programados.",
-  "scheduling.step.reassign.action": "Reasignar pendientes",
-  "scheduling.step.reassign.see": "Ver pendientes",
   "scheduling.step.intervention.title": "Anotar lo que hicieron otras instituciones",
   "scheduling.step.intervention.text":
     "Fumigación u otras acciones de terceros: anótalas para no repetir ni contradecir su trabajo.",
-  "scheduling.step.intervention.done": "Intervenciones registradas: {count}.",
-  "scheduling.step.intervention.empty": "Todavía no hay intervenciones registradas.",
-  "scheduling.step.intervention.action": "Ir a intervenciones",
 
   "scheduling.courier.none": "Sin repartidor",
   "scheduling.courier.numbered": "Repartidor {number}",
@@ -127,6 +99,7 @@ export const scheduling = {
   "scheduling.plan.courier": "Repartidor",
   "scheduling.plan.previousWeek": "Semana anterior",
   "scheduling.plan.thisWeek": "Esta semana",
+  "scheduling.plan.dayTabs": "Día de la semana",
   "scheduling.plan.nextWeek": "Semana siguiente",
   "scheduling.plan.noTasks": "Todavía no hay puntos programados esta semana.",
   "scheduling.plan.noTasksHelp":
@@ -199,7 +172,6 @@ export const scheduling = {
     "Sube la lista de la semana para que los puntos se ordenen del más urgente al menos urgente.",
   "scheduling.risk.emptyReadOnly":
     "Cuando alguien cargue la lista de la semana, aquí verás el riesgo de cada manzana.",
-  "scheduling.risk.nextStep": "Siguiente paso: repartir los cuadrantes",
   "scheduling.risk.goAssign": "Repartir cuadrantes",
 
   "scheduling.import.title": "Cargar el riesgo de la semana",
@@ -215,7 +187,6 @@ export const scheduling = {
   "scheduling.import.stepName1": "Origen",
   "scheduling.import.stepName2": "Archivo",
   "scheduling.import.stepName3": "Revisión",
-  "scheduling.import.stepsLabel": "Pasos para cargar el riesgo",
   "scheduling.import.source": "Origen de la lista",
   "scheduling.import.sourceHelp":
     "Lista oficial: la que manda la autoridad de salud. Regla de la empresa: la que define tu equipo.",

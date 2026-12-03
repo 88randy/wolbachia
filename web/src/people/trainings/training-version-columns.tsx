@@ -1,7 +1,7 @@
 import type { DataTableColumn } from "../../data-table/table-types";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import type { TrainingVersion } from "./training-query";
-import { TrainingVersionStatus } from "./TrainingVersionStatus";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 function actionNames(actions: unknown): string {
   return Array.isArray(actions)
     ? actions.filter((value): value is string => typeof value === "string").join(", ")
@@ -37,7 +37,9 @@ export function useTrainingVersionColumns(): DataTableColumn<TrainingVersion>[] 
     {
       id: "is_active",
       headerKey: "trainings.field.status",
-      cell: (row) => <TrainingVersionStatus isActive={row.is_active} />,
+      cell: (row) => (
+        <StatusBadge domain="trainingVersion" state={row.is_active ? "active" : "inactive"} />
+      ),
     },
   ];
 }

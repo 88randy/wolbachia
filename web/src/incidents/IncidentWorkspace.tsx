@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
+import { Section } from "../components/kit/Section";
 import type { Incident, IncidentScope } from "./incidents-query";
 import type { useIncidentCommands } from "./use-incident-commands";
-import { IncidentSummary } from "./IncidentSummary";
-import { IncidentWorkColumns } from "./IncidentWorkColumns";
+import { IncidentActions } from "./IncidentActions";
 import { IncidentCommandNotice } from "./IncidentCommandNotice";
+import { IncidentEvidenceList } from "./IncidentEvidenceList";
 
 interface WorkspaceProps {
   scope: IncidentScope;
@@ -20,19 +22,27 @@ function isWorkspaceBlocked({ scope, incident, commands, isFetching }: Workspace
     incident.action_prerequisites?.is_open !== true
   );
 }
+
+/** Main column of W7: the report, a failed command, evidence and the actions to attend it. */
 export function IncidentWorkspace(props: WorkspaceProps) {
-  const { incident, commands, review } = props;
+  const { t } = useTranslation();
+  const { incident, commands, review, scope } = props;
   return (
     <>
-      <IncidentSummary incident={incident} />
+      <Section title={t("incidents.workspace.report")}>
+        <p className="m-0 text-sm whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
+          {incident.description}
+        </p>
+      </Section>
       <IncidentCommandNotice
         failure={commands.failure}
         onReview={() => {
           void review();
         }}
       />
-      <IncidentWorkColumns
-        scope={props.scope}
+      <IncidentEvidenceList scope={scope} incident={incident} />
+      <IncidentActions
+        scope={scope}
         incident={incident}
         isBlocked={isWorkspaceBlocked(props)}
         isBusy={commands.isBusy}

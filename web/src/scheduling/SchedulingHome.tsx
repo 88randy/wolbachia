@@ -1,80 +1,89 @@
-import { CalendarDays } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PageFrame } from "../components/templates/PageFrame";
-import { PageHeader } from "../components/templates/PageHeader";
+import { AreaHomeView } from "../area-home/AreaHomeView";
+import { shortcut } from "../area-home/shortcut";
+import { useShortcuts } from "../area-home/use-area-home";
 import { useFormatCalendarDate } from "../format/use-formatters";
-import { useDocumentTitle } from "../shell/use-document-title";
-import { CardSkeleton } from "../ui/CardSkeleton";
-import { ErrorState } from "../ui/ErrorState";
-import { InfoHint } from "../ui/InfoHint";
 import { InlineNotice } from "../ui/InlineNotice";
-import { CycleStepCard } from "./CycleStepCard";
-import { useCycleCards } from "./use-cycle-cards";
-import { useCycleStatus } from "./use-cycle-status";
+import { STEP_TITLES, useSchedulingHome } from "./use-scheduling-home";
 import { addDays, weekNumberOf } from "./week-dates";
 
-/** Scheduling home: the weekly cycle in order, with how each step stands this week. */
+const READ = ["schedule.read"];
+
+/** The screens of the weekly cycle, in order. */
+const SHORTCUTS = [
+  shortcut("risk", READ, ["/quadrants/risk", "scheduling.risk.menu", "scheduling.step.risk.text"]),
+  shortcut(
+    "risk-import",
+    ["risk_import.apply"],
+    ["/quadrants/risk/import", "scheduling.import.title", "scheduling.step.risk.text"],
+  ),
+  shortcut("assignments", READ, [
+    "/quadrants/assignments",
+    "scheduling.assign.title",
+    "scheduling.step.assign.text",
+  ]),
+  shortcut("schedule", READ, [
+    "/quadrants/schedule",
+    "scheduling.plan.menu",
+    "scheduling.step.review.text",
+  ]),
+  shortcut(
+    "interventions",
+    ["intervention.read"],
+    [
+      "/scheduling/interventions",
+      "scheduling.intervention.title",
+      "scheduling.step.intervention.text",
+    ],
+  ),
+];
+
+/** What comes next this week, in one line (or who it waits for, or that all is done). */
+function NextStep({ status }: { status: ReturnType<typeof useSchedulingHome>["status"] }) {
+  const { t } = useTranslation();
+  if (status.isLoading || status.isError) return null;
+  if (status.next)
+    return (
+      <InlineNotice tone="info">
+        <p>{t("scheduling.home.next", { step: t(STEP_TITLES[status.next.id]) })}</p>
+      </InlineNotice>
+    );
+  return (
+    <InlineNotice tone={status.isWaiting ? "info" : "success"}>
+      <p>{t(status.isWaiting ? "scheduling.home.waiting" : "scheduling.home.allDone")}</p>
+    </InlineNotice>
+  );
+}
+
+/** Scheduling home (issue 450): the weekly cycle on the area-home template. */
 export function SchedulingHome() {
   const { t } = useTranslation();
   const formatDay = useFormatCalendarDate();
-  const status = useCycleStatus();
-  const cards = useCycleCards(status.steps, status.facts);
-  const title = t("shell.nav.scheduling");
-  useDocumentTitle(title);
+  const { status, stages, items } = useSchedulingHome();
+  const shortcuts = useShortcuts(SHORTCUTS);
   const week = t("scheduling.home.week", {
     week: weekNumberOf(status.week),
     from: formatDay(status.week),
     to: formatDay(addDays(status.week, 6)),
   });
-  const nextCard = cards.find((card) => card.id === status.next?.id);
   return (
-    <PageFrame width="narrow">
-      <PageHeader
-        eyebrow={
-          <span className="inline-flex items-center gap-1.5">
-            <CalendarDays aria-hidden="true" className="size-3.5" />
-            {week}
-          </span>
-        }
-        title={
-          <span className="inline-flex items-center gap-1">
-            {title}
-            <InfoHint text={t("scheduling.home.hint")} />
-          </span>
-        }
-        description={t("scheduling.home.description")}
-      />
-      {status.isError ? (
-        <ErrorState onRetry={status.refetch} />
-      ) : status.isLoading ? (
-        <CardSkeleton />
-      ) : (
-        <>
-          {nextCard ? (
-            <InlineNotice tone="info">
-              <p className="font-semibold">{t("scheduling.home.next", { step: nextCard.title })}</p>
-            </InlineNotice>
-          ) : status.isWaiting ? (
-            <InlineNotice tone="info">
-              <p className="font-semibold">{t("scheduling.home.waiting")}</p>
-            </InlineNotice>
-          ) : (
-            <InlineNotice tone="success">
-              <p className="font-semibold">{t("scheduling.home.allDone")}</p>
-            </InlineNotice>
-          )}
-          <ol aria-label={week} className="m-0 flex list-none flex-col gap-4 p-0">
-            {cards.map(({ id, ...card }, index) => (
-              <CycleStepCard
-                key={id}
-                number={index + 1}
-                isNext={id === status.next?.id}
-                {...card}
-              />
-            ))}
-          </ol>
-        </>
-      )}
-    </PageFrame>
+    <AreaHomeView
+      title={t("shell.nav.scheduling")}
+      description={`${week} · ${t("scheduling.home.description")}`}
+      stripLabel={week}
+      stages={stages}
+      notice={<NextStep status={status} />}
+      inbox={{
+        title: t("hub.schedHome.inbox"),
+        kinds: [{ id: "assign", label: t("hub.schedHome.kindAssign") }],
+        items,
+        isLoading: status.isLoading,
+        error: status.isError
+          ? { label: t("kit.inbox.error"), onRetry: status.refetch }
+          : undefined,
+        viewAll: { to: "/quadrants/assignments" },
+      }}
+      shortcuts={shortcuts}
+    />
   );
 }

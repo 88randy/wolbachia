@@ -31,9 +31,11 @@ function stockSection() {
   return within(screen.getByRole("group", { name: es["transfers.new.section.items"] }));
 }
 async function nextStockPage() {
-  const next = stockSection().getByRole("button", { name: es["table.pager.next"] });
-  await waitFor(() => {
-    expect(next.hasAttribute("disabled")).toBe(false);
+  // The pager shows once the stock read says there is a next page.
+  const next = await waitFor(() => {
+    const button = stockSection().getByRole("button", { name: es["table.pager.next"] });
+    expect(button.hasAttribute("disabled")).toBe(false);
+    return button;
   });
   await userEvent.click(next);
 }

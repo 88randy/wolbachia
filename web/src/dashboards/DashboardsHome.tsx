@@ -1,52 +1,64 @@
-import { Bug, ChartLine, ChartNoAxesColumn, ListChecks } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { HubCardItem } from "../components/templates/HubCard";
-import { HubPage } from "../components/templates/HubPage";
-import { can, canAny } from "../session/can";
-import { useMe } from "../session/use-me";
+import { AreaHomeView } from "../area-home/AreaHomeView";
+import { shortcut } from "../area-home/shortcut";
+import { useShortcuts } from "../area-home/use-area-home";
+import { useHomeModel } from "../home/use-home-model";
 import { ENTOMOLOGY_READ, OPERATIONS_READ, WOLBACHIA_READ } from "./permissions";
+import { useDashboardsHome } from "./use-dashboards-home";
 
-/** Analysis home: one card per dashboard the user may read. */
+/** One row per dashboard the user may read (prevalence also needs `sample.read`, checked by its route). */
+const SHORTCUTS = [
+  shortcut(
+    "operations",
+    [OPERATIONS_READ],
+    [
+      "/dashboards/operations",
+      "analytics.dashboards.operations.title",
+      "analytics.dashboards.operations.description",
+    ],
+  ),
+  shortcut(
+    "entomology",
+    [ENTOMOLOGY_READ],
+    [
+      "/dashboards/entomology",
+      "analytics.dashboards.entomology.title",
+      "analytics.dashboards.entomology.description",
+    ],
+  ),
+  shortcut(
+    "prevalence",
+    [WOLBACHIA_READ],
+    [
+      "/dashboards/prevalence",
+      "analytics.dashboards.prevalence.title",
+      "analytics.dashboards.prevalence.description",
+    ],
+  ),
+  shortcut(
+    "comparison",
+    [OPERATIONS_READ, WOLBACHIA_READ, ENTOMOLOGY_READ],
+    ["/dashboards/comparison", "comparison.title", "comparison.hub"],
+  ),
+];
+
+/**
+ * Dashboards home (issue 450): the headline figures of each dashboard as the strip, the open
+ * critical and overdue records (`GET /home/summary/`) as alerts, and the dashboards as shortcuts.
+ */
 export function DashboardsHome() {
   const { t } = useTranslation();
-  const me = useMe();
-  const candidates: (HubCardItem | false)[] = [
-    can(me, OPERATIONS_READ) && {
-      id: "operations",
-      icon: ListChecks,
-      link: { to: "/dashboards/operations" },
-      title: t("analytics.dashboards.operations.title"),
-      description: t("analytics.dashboards.operations.description"),
-    },
-    can(me, ENTOMOLOGY_READ) && {
-      id: "entomology",
-      icon: Bug,
-      link: { to: "/dashboards/entomology" },
-      title: t("analytics.dashboards.entomology.title"),
-      description: t("analytics.dashboards.entomology.description"),
-    },
-    can(me, WOLBACHIA_READ) &&
-      can(me, "sample.read") && {
-        id: "prevalence",
-        icon: ChartLine,
-        link: { to: "/dashboards/prevalence" },
-        title: t("analytics.dashboards.prevalence.title"),
-        description: t("analytics.dashboards.prevalence.description"),
-      },
-    canAny(me, [OPERATIONS_READ, WOLBACHIA_READ, ENTOMOLOGY_READ]) && {
-      id: "comparison",
-      icon: ChartNoAxesColumn,
-      link: { to: "/dashboards/comparison" },
-      title: t("comparison.title"),
-      description: t("comparison.hub"),
-    },
-  ];
-  const items = candidates.filter((item) => item !== false);
+  const stages = useDashboardsHome();
+  const alerts = useHomeModel();
+  const shortcuts = useShortcuts(SHORTCUTS);
   return (
-    <HubPage
+    <AreaHomeView
       title={t("shell.nav.dashboards")}
       description={t("analytics.dashboards.hubDescription")}
-      items={items}
+      stripLabel={t("hub.dashHome.strip")}
+      stages={stages}
+      inbox={alerts.inbox(t("hub.dashHome.alerts"))}
+      shortcuts={shortcuts}
     />
   );
 }

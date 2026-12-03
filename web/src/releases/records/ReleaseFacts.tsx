@@ -1,32 +1,73 @@
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { FactList } from "../../components/kit/FactList";
+import type { Fact } from "../../components/kit/FactList";
 import { useFormatDateTime } from "../../format/use-format-date-time";
+import { useFormatNumber } from "../../format/use-formatters";
+import { useCan } from "../../session/use-can";
 import type { Release } from "./releases-query";
 
-/** Label and value pairs of one release; codes, never ids. */
-export function ReleaseFacts({ release }: { release: Release }) {
-  const { t, i18n } = useTranslation();
-  const format = useFormatDateTime();
-  const rows: [string, string][] = [
-    [t("releases.column.code"), release.code],
-    [t("releases.column.permit"), release.permit_code],
-    [t("releases.column.lot"), release.lot_code],
-    [t("releases.column.device"), release.release_device_code],
-    [t("releases.column.quadrant"), release.quadrant_code],
-    [
-      t("releases.column.quantity"),
-      new Intl.NumberFormat(i18n.language).format(Number(release.quantity)),
-    ],
-    [t("releases.detail.deviceTime"), format(release.device_time)],
-    [t("releases.detail.received"), format(release.server_received_at)],
-  ];
+const LINK = "text-action underline-offset-2 hover:underline";
+
+function PermitLink({ code }: { code: string }) {
   return (
-    <dl className="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex min-w-0 flex-col gap-0.5">
-          <dt className="text-xs font-semibold text-ink-3">{label}</dt>
-          <dd className="m-0 text-sm text-ink [overflow-wrap:anywhere]">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <Link to="/releases/permits/$code" params={{ code }} className={LINK}>
+      {code}
+    </Link>
   );
+}
+
+/** The lot and quadrant link to their records when the user may read them. */
+function RelatedLink({ kind, code }: { kind: "lot" | "quadrant"; code: string }) {
+  const can = useCan();
+  if (kind === "lot")
+    return can("lot.read") ? (
+      <Link to="/inventory/lots/$code" params={{ code }} className={LINK}>
+        {code}
+      </Link>
+    ) : (
+      code
+    );
+  return can("quadrant.read") ? (
+    <Link to="/quadrants/$code/versions" params={{ code }} className={LINK}>
+      {code}
+    </Link>
+  ) : (
+    code
+  );
+}
+
+/** The facts of one release; codes, never ids. Permit, lot and quadrant link to their records. */
+export function useReleaseFacts(): (release: Release) => Fact[] {
+  const { t } = useTranslation();
+  const format = useFormatDateTime();
+  const formatNumber = useFormatNumber();
+  return (release) =>
+    (
+      [
+        [
+          "permit",
+          "releases.column.permit",
+          <PermitLink key="permit" code={release.permit_code} />,
+        ],
+        [
+          "lot",
+          "releases.column.lot",
+          <RelatedLink key="lot" kind="lot" code={release.lot_code} />,
+        ],
+        ["device", "releases.column.device", release.release_device_code],
+        [
+          "quadrant",
+          "releases.column.quadrant",
+          <RelatedLink key="quadrant" kind="quadrant" code={release.quadrant_code} />,
+        ],
+        ["quantity", "releases.column.quantity", formatNumber(Number(release.quantity))],
+        ["device_time", "releases.detail.deviceTime", format(release.device_time)],
+        ["received", "releases.detail.received", format(release.server_received_at)],
+      ] as const
+    ).map(([id, key, value]) => ({ id, label: t(key), value }));
+}
+
+export function ReleaseFacts({ release }: { release: Release }) {
+  return <FactList facts={useReleaseFacts()(release)} />;
 }

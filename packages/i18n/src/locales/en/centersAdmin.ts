@@ -43,7 +43,6 @@ export const centersAdmin: Record<keyof typeof source, string> = {
   "centersAdmin.error.busy": "Someone is using the center right now. Try again in a few seconds.",
   "centersAdmin.error.generic": "We could not save. Try again.",
   "centersAdmin.detail.notFound": "We could not find this center, or you have no access to it.",
-  "centersAdmin.detail.back": "Centers",
   "centersAdmin.detail.data": "Details",
   "centersAdmin.detail.belongs": "What belongs to the center",
   "centersAdmin.detail.created": "Created",
@@ -120,4 +119,6 @@ export const centersAdmin: Record<keyof typeof source, string> = {
   "centersAdmin.reason.voided": "The motorcycle was voided.",
   "centersAdmin.reason.busy": "It is in use right now. Retry.",
   "centersAdmin.reason.other": "Failed. Try again.",
+  "centersAdmin.detail.kind": "Center",
+  "centersAdmin.close.blockedHint": "First resolve every pending row of the list.",
 };

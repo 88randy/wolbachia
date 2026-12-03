@@ -5,7 +5,7 @@ import type { DataTableColumn } from "../../data-table/table-types";
 import { DataTable } from "../../data-table/DataTable";
 import { useTableUrlState } from "../../data-table/use-table-url-state";
 import { operationTableData } from "../../operations/read-access";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { AttemptFacts } from "./AttemptFacts";
 import { attemptsOptions, PAGE_SIZE } from "./evaluation-query";
@@ -39,10 +39,11 @@ export function EvaluationAttempts({ scope, id }: { scope: EvaluationScope; id: 
   const results = { ...query, data: query.isPlaceholderData ? undefined : query.data };
   const entries = operationTableData(results, table.state.page, PAGE_SIZE);
   return (
-    <Card title={t("evaluations.history.attempts")}>
+    <Section title={t("evaluations.history.attempts")}>
       <p>{id}</p>
       <InlineNotice tone="info">{t("evaluations.history.provenanceGap")}</InlineNotice>
       <DataTable
+        density="compact"
         embedded
         caption={t("evaluations.history.attemptTable")}
         controller={table}
@@ -50,6 +51,6 @@ export function EvaluationAttempts({ scope, id }: { scope: EvaluationScope; id: 
         data={entries}
         columns={ATTEMPT_COLUMNS}
       />
-    </Card>
+    </Section>
   );
 }

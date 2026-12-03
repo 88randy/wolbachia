@@ -88,6 +88,7 @@ export const geography = {
   "geography.map.open": "Open map",
   "geography.map.close": "Close map",
   "geography.map.label": "Interactive map",
+  "geography.map.layers": "Map layers",
   "geography.map.fallback":
     "The map is unavailable. Use the table and coordinate fields to read or edit.",
   "geography.map.hint":

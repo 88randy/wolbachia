@@ -140,6 +140,8 @@ for (const theme of THEMES) {
       await destinationSearch.press("Enter");
       await expect(destinationSearch).not.toBeVisible();
       await expect(destination).toContainText("Courier Beto");
+      // The popover returns focus to its trigger when it closes; move on only after that.
+      await expect(destination).toBeFocused();
       const reassign = page.getByRole("button", {
         name: copy["scheduling.reassign.apply"].replace("{count}", "2"),
         exact: true,

@@ -13,6 +13,12 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
   return error instanceof ApiError && error.status >= FIRST_SERVER_ERROR_STATUS;
 }
 
+/**
+ * How long a list or detail counts as fresh: revisiting it inside this window renders from the
+ * cache with no request. Mutations still invalidate their keys, which ignores freshness.
+ */
+export const LIST_STALE_TIME_MS = 30_000;
+
 interface AppQueryClientOptions {
   /** Tests turn retries off so a failure shows up at once. */
   retry?: boolean;
@@ -40,7 +46,14 @@ export function createAppQueryClient(options: AppQueryClientOptions = {}): Query
       // "always": the browser's online flag is only a hint and the web is not offline-first.
       // With the default ("online") a request made while the flag says offline never starts, and
       // the page would wait forever instead of failing with a retry button.
-      queries: { retry: retry ? shouldRetry : false, networkMode: "always" },
+      // No refetch on window focus: it re-requested every list on each return to the tab. Only
+      // `/me/` asks for it (permissions must follow the server), see `meQueryOptions`.
+      queries: {
+        retry: retry ? shouldRetry : false,
+        networkMode: "always",
+        staleTime: LIST_STALE_TIME_MS,
+        refetchOnWindowFocus: false,
+      },
       mutations: { networkMode: "always" },
     },
   });

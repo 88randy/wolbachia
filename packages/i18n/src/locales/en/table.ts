@@ -57,7 +57,6 @@ export const table: Record<keyof typeof source, string> = {
   "table.selection.clear": "Clear selection",
 
   // Voided rows
-  "table.voided.badge": "Voided",
   "table.voided.reason": "Reason: {reason}",
   "table.voided.author": "Voided by: {author}",
   "table.voided.when": "Date: {when}",

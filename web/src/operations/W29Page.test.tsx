@@ -31,11 +31,12 @@ async function openObservation() {
 
 test("the keyboard timeline exposes real lifecycle events and an explicit GPS gap", async () => {
   await openShift();
-  const timeline = await screen.findByRole("list", { name: "Línea de tiempo disponible" });
+  const timeline = await screen.findByRole("list", { name: "Historial de validación" });
   expect(within(timeline).getAllByRole("listitem")).toHaveLength(2);
   expect(within(timeline).getByText("Synthetic closing")).toBeDefined();
   expect(screen.getByText(/Recorrido GPS no disponible/)).toBeDefined();
-  expect(screen.getByText(/umbral y versión todavía no está disponible/)).toBeDefined();
+  // The rail shows only real facts: no placeholder for the work summary (#444).
+  expect(screen.queryByText(/umbral y versión todavía no está disponible/)).toBeNull();
   const { user, trigger, dialog } = await openObservation();
   expect(dialog.getByRole("textbox", { name: "Motivo (obligatorio)" })).toBeDefined();
   expect(document.activeElement).toBe(dialog.getByRole("button", { name: "Cancelar" }));
@@ -93,9 +94,6 @@ test.each(["approve", "observe"] as const)(
       reason: saved.reason,
       expected_revision: 0,
     });
-    expect(
-      screen.getByText(/historial de los puntos \(W4\) todavía no está disponible/),
-    ).toBeDefined();
   },
 );
 
@@ -287,6 +285,26 @@ test("the W29 entry list sends URL status, page and the day-history filters to t
   expect(params.get("courier")).toBe(COURIER);
   expect(params.get("date_from")).toBe("2026-11-03");
   expect(params.get("date_to")).toBe("2026-11-04");
+});
+
+test("an unfiltered W29 entry list sends no courier or date filter to the server", async () => {
+  const empty = Response.json({ count: 0, next: null, previous: null, results: [] });
+  const { api } = await openShift({
+    path: "/operations/shifts",
+    routes: {
+      "GET /api/v1/shifts/": Response.json({
+        count: 1,
+        next: null,
+        previous: null,
+        results: [shiftDetail()],
+      }),
+      "GET /api/v1/lookups/users/": empty,
+    },
+  });
+  await screen.findByRole("cell", { name: "M-03" });
+  const request = api.requests.find((entry) => entry.path.startsWith("/api/v1/shifts/?"));
+  const params = new URLSearchParams(request?.path.split("?")[1]);
+  expect(["courier", "date_from", "date_to"].filter((key) => params.has(key))).toEqual([]);
 });
 
 test.each([403, 404])("a denied refresh (%s) removes private facts and drafts", async (status) => {

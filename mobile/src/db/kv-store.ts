@@ -15,6 +15,7 @@ export const KV_KEYS = {
   themePreference: "theme_preference",
   locale: "locale",
   ovitrapLabels: "ovitrap_labels",
+  bagLabels: "bag_labels",
   diagnosticLog: "diagnostic_log",
 } as const;
 

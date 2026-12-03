@@ -15,6 +15,7 @@ from shifts.models import Shift
 from tracks.codes import TRACK_SEGMENT_EVENT_TYPE, TRACK_SEGMENT_NOT_VOIDABLE
 from tracks.models import TrackSegment
 from tracks.payloads import TrackSegmentPayloadSerializer
+from tracks.review import TrackReviewAdapter
 
 # Used only when the organization has no clock skew threshold configured (the seed default).
 DEFAULT_FUTURE_TOLERANCE_SECONDS = 300
@@ -37,7 +38,7 @@ def _reviewed_opening(ctx: EventContext, shift_id: UUID) -> bool:
     ).exists()
 
 
-def apply_track_segment(ctx: EventContext, data: dict[str, Any]) -> None:
+def apply_track_segment(ctx: EventContext, data: dict[str, Any]) -> TrackSegment | None:
     """Store the positions of the segment that fall inside the sender's shift window.
 
     Own shift check (`checks_shift=False`): a track is an observation, not an operational effect,
@@ -67,9 +68,9 @@ def apply_track_segment(ctx: EventContext, data: dict[str, Any]) -> None:
         if _in_window(shift, started_at + timedelta(seconds=position[0]), latest)
     ]
     if not kept:
-        return
+        return None
     base = kept[0][0]
-    TrackSegment.objects.create(
+    return TrackSegment.objects.create(
         organization=ctx.organization,
         created_by=ctx.user,
         field_event_id=ctx.envelope.id,
@@ -88,15 +89,20 @@ def refuse_void(ctx: EventContext, voided_event: FieldEvent) -> None:
     raise EventRejected(TRACK_SEGMENT_NOT_VOIDABLE)
 
 
+def _apply(ctx: EventContext, data: dict[str, Any]) -> None:
+    apply_track_segment(ctx, data)
+
+
 def register_track_handlers() -> None:
     register(
         EventHandler(
             TRACK_SEGMENT_EVENT_TYPE,
             1,
             TrackSegmentPayloadSerializer,
-            apply_track_segment,
+            _apply,
             on_void=refuse_void,
             codes=(SHIFT_NOT_OPEN, CAUSAL_PARENT_PENDING, TRACK_SEGMENT_NOT_VOIDABLE),
             checks_shift=False,
+            review_adapter=TrackReviewAdapter(),
         )
     )

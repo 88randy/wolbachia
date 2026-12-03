@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../components/templates/ListPage";
+import { ListPage } from "../components/kit/ListPage";
 import { useCan } from "../session/use-can";
 import { ActivitiesTable } from "./ActivitiesTable";
 import { ActivityVoidDialog } from "./ActivityVoidDialog";
@@ -18,8 +18,8 @@ export function W52Page() {
   const canCreate = useCan()(COMMUNITY_CREATE);
   const [voiding, setVoiding] = useState<CommunityActivity>();
   return (
-    <ListPage title={t("community.title")}>
-      <ActivitiesTable onVoid={setVoiding} actions={<NewActivityDialog canCreate={canCreate} />} />
+    <ListPage title={t("community.title")} actions={<NewActivityDialog canCreate={canCreate} />}>
+      <ActivitiesTable onVoid={setVoiding} />
       {voiding !== undefined && (
         <ActivityVoidDialog
           activity={voiding}

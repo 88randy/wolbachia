@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal
 from typing import Any, cast
+from uuid import UUID
 
 from field_sync.exceptions import EventNeedsReview, EventRejected
 from field_sync.registry import EventContext
@@ -15,6 +16,7 @@ from shifts.access import lock_motorcycle
 from shifts.codes import MOTORCYCLE_UNKNOWN, ODOMETER_DECREASED, SHIFT_NOT_OPEN
 from shifts.models import Motorcycle, Shift, ShiftMotorcycleUse, ShiftStatus
 from shifts.selectors import highest_recorded_km, motorcycle_use_at
+from uploads.models import UploadVerification
 
 MIN_KEY = "fuel_efficiency_min_km_l"
 MAX_KEY = "fuel_efficiency_max_km_l"
@@ -163,7 +165,7 @@ def _insert_fuel(
         shift=use.shift,
         motorcycle=use.motorcycle,
         **{key: value for key, value in values.items() if key != "motorcycle_id"},
-        receipt_pending=values["receipt_upload_id"] is None,
+        receipt_pending=not _receipt_verified(ctx, values["receipt_upload_id"]),
         efficiency_km_l=efficiency,
         efficiency_status=state,
         baseline=baseline,
@@ -185,6 +187,18 @@ def _insert_fuel(
     if outside:
         return EventNeedsReview(FUEL_EFFICIENCY_REVIEW, params)
     return None
+
+
+def _receipt_verified(ctx: EventContext, upload_id: UUID | None) -> bool:
+    """A receipt counts only when the referenced photo exists and passed sanitization."""
+    return (
+        upload_id is not None
+        and UploadVerification.objects.filter(
+            organization=ctx.organization,
+            upload__public_id=upload_id,
+            upload__uploader=ctx.user,
+        ).exists()
+    )
 
 
 def _comparison_readings(

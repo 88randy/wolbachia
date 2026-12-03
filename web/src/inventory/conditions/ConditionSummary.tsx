@@ -1,8 +1,11 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
 import { Disclosure } from "../../ui/Disclosure";
-import { Card } from "../../ui/Card";
-import { StatusPill } from "../../ui/StatusPill";
+import { timeZoneLongName } from "../../format/time-zone";
+import { useFormatCalendarDate } from "../../format/use-formatters";
+import { useLanguage } from "../../i18n/use-language";
+import { Section } from "../../components/kit/Section";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { ProtocolFacts } from "../ProtocolFacts";
 import { ConditionSlots } from "./ConditionSlots";
@@ -12,15 +15,15 @@ import conditionStyles from "./conditions.module.css";
 
 export function ConditionSummary({ status }: { status: Schemas["ConditionStatus"] }) {
   const { t } = useTranslation();
+  const { language } = useLanguage();
+  const formatDay = useFormatCalendarDate();
   return (
-    <Card title={t("conditions.section.today")}>
+    <Section title={t("conditions.section.today")}>
       <div className={[styles.notes, conditionStyles.summary].join(" ")}>
         <p>
-          {status.local_date} · {status.timezone}
+          {formatDay(status.local_date)} · {timeZoneLongName(status.timezone, language)}
         </p>
-        <StatusPill tone={status.status === "available" ? "success" : "warning"}>
-          {t(`inventory.status.${status.status}`)}
-        </StatusPill>
+        <StatusBadge domain="lot" state={status.status} />
         {!status.is_protocol_configured && (
           <InlineNotice tone="warning">{t("conditions.state.unconfigured")}</InlineNotice>
         )}
@@ -30,6 +33,6 @@ export function ConditionSummary({ status }: { status: Schemas["ConditionStatus"
           <ProtocolFacts protocol={status.protocol} />
         </Disclosure>
       </div>
-    </Card>
+    </Section>
   );
 }

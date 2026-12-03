@@ -159,7 +159,8 @@ test("W64 named chain, evidence and blockers roundtrip uses reviewed revision an
     supervisor_sla_seconds: 3600,
   });
   await user.click(screen.getByRole("button", { name: "Historial de configuración" }));
-  const dialog = await screen.findByRole("dialog");
+  // The history dialog opens over the editor panel (also a dialog): find it by its name.
+  const dialog = await screen.findByRole("dialog", { name: "Historial de configuración" });
   expect(within(dialog).getByText("Responsable de guardia")).toBeDefined();
   expect((await axe(dialog)).violations).toEqual([]);
   await user.keyboard("{Escape}");

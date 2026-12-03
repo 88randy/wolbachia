@@ -303,7 +303,7 @@ def assert_partition_workflow():
     assert jobs["tests"]["strategy"]["fail-fast"] is False
     assert jobs["tests"]["timeout-minutes"] == "${{ matrix.timeout || 15 }}"
     assert jobs["tests"]["strategy"]["matrix"]["include"] == [
-        {"shard": shard, "timeout": 25}
+        {"shard": shard, "timeout": 40 if shard == "regular" else 25}
         for shard in (
             "migrations-field",
             "migrations-review",

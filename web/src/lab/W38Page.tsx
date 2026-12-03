@@ -13,7 +13,7 @@ export function W38Page() {
       options={shipmentOptions}
       columns={useShipmentColumns()}
       getRowId={(row) => row.id}
-      detailOf={useShipmentDetail()}
+      detail={useShipmentDetail()}
     />
   );
 }

@@ -48,21 +48,18 @@ describe("W33 authoritative closure readiness", () => {
     expect(within(blockers).getByText("Ovitrampa no recuperada")).toBeDefined();
     expect(within(blockers).getByText("Retiro sin confirmar")).toBeDefined();
     expect(within(blockers).getByText("Incidente que bloquea el cierre")).toBeDefined();
-    expect(within(blockers).getByText("Referencia: OVT-0123")).toBeDefined();
-    expect(within(blockers).queryByRole("link", { name: "Referencia: OVT-0123" })).toBeNull();
-    expect(
-      within(blockers).getByRole("link", { name: "Referencia: I-0236" }).getAttribute("href"),
-    ).toBe("/incidents/I-0236");
-    // Technical permission names are no longer printed: each blocker names who can resolve it.
-    expect(
-      within(blockers).getAllByText(
-        "Lo resuelve la persona de supervisión responsable de este pendiente.",
-      ),
-    ).toHaveLength(3);
+    expect(within(blockers).getByText("OVT-0123")).toBeDefined();
+    expect(within(blockers).queryByRole("link", { name: "OVT-0123" })).toBeNull();
+    expect(within(blockers).getByRole("link", { name: "I-0236" }).getAttribute("href")).toBe(
+      "/incidents/I-0236",
+    );
+    // Technical permission names are never printed; who resolves the blockers is said once, on the button.
     expect(
       within(blockers).queryByText(/removal.resolve|field_event.sync|incident.close/),
     ).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Cerrar cuadrante" }));
+    const close = screen.getByRole("button", { name: "Cerrar cuadrante" });
+    expect(close.getAttribute("aria-description")).toMatch(/persona de supervisión responsable/);
+    await userEvent.click(close);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(api.requests.filter(({ method }) => method === "POST")).toHaveLength(0);
   });

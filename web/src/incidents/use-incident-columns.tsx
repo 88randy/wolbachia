@@ -4,9 +4,9 @@ import { useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "../data-table/table-types";
 import { useFormatDateTime } from "../format/use-format-date-time";
-import { StatusPill } from "../ui/StatusPill";
+import { StatusBadge } from "../components/kit/StatusBadge";
 import type { Incident } from "./incidents-query";
-import { IncidentStatus } from "./IncidentStatus";
+import { incidentState } from "./incident-state";
 import { useCenterColumns } from "../data-table/center-column";
 import { IncidentDeadline } from "./IncidentDeadline";
 type Translate = (key: MessageKey) => string;
@@ -34,11 +34,7 @@ function statusColumns(t: Translate): readonly DataTableColumn<Incident>[] {
     {
       id: "severity",
       headerKey: "incidents.workspace.severity",
-      cell: (row) => (
-        <StatusPill tone={row.severity === "critical" ? "critical" : "warning"}>
-          {t(`incidents.severity.${row.severity}`)}
-        </StatusPill>
-      ),
+      cell: (row) => <StatusBadge domain="incidentSeverity" state={row.severity} />,
     },
     {
       id: "owner",
@@ -69,7 +65,7 @@ function timeColumns(
     {
       id: "state",
       headerKey: "incidents.workspace.state",
-      cell: (row) => <IncidentStatus incident={row} />,
+      cell: (row) => <StatusBadge domain="incident" state={incidentState(row)} />,
     },
   ];
 }

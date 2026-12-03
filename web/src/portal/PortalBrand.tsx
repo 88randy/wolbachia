@@ -12,7 +12,7 @@ export function PortalBrand({ organizationName, logoUrl }: PortalBrandProps) {
     return (
       <span className="flex items-center gap-3">
         <img src={logoUrl} alt="" className="h-11 w-auto max-w-40 object-contain" />
-        <span className="text-lg font-bold tracking-tight text-navy">{organizationName}</span>
+        <span className="text-lg font-bold tracking-tight text-ink">{organizationName}</span>
       </span>
     );
   return (
@@ -23,7 +23,7 @@ export function PortalBrand({ organizationName, logoUrl }: PortalBrandProps) {
       >
         AV
       </span>
-      <span className="text-xl font-bold tracking-tight text-navy">{t("portal.brand")}</span>
+      <span className="text-xl font-bold tracking-tight text-ink">{t("portal.brand")}</span>
     </span>
   );
 }

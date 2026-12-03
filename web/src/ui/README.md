@@ -72,8 +72,8 @@ The shell now mounts the existing ToastProvider so reversible actions can expose
   CSS modules are unlayered and win over Tailwind utilities; when mixing both on one element use `utility!`.
 - Shared controls: `ui/SelectMenu` (the one dropdown; `forms/Select` and the table filters use it),
   native checkboxes/radios/selects get the same look from `styles/global.css`, `ui/StateFrame` for empty/error states.
-- Page templates in `web/src/components/templates`: `ListPage`, `DetailPage`, `WizardPage` ("Paso X de N"),
-  `HomeDashboard` (pending-action cards), plus `HubPage`/`HubGrid`/`HubCard` for area homes and `PageHeader`.
+- Page templates in `web/src/components/templates`: `ListPage`, `DetailPage`, `WizardPage` ("Paso X de N") and
+  `PageHeader`. Area homes use the kit `AreaHome` (see `docs/ui-kit/README.md`, section 5b).
 - Routes: each area owns `web/src/<area>/routes.tsx` exporting `<area>Routes`, parented on `authenticatedRoute`
   (`router/base-routes.tsx`); `router/area-routes.ts` lists the modules once. `hidden: true` in `router/areas.ts`
   keeps an area without screens out of the sidebar and Home.

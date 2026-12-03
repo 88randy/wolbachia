@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Cluster } from "../components/kit/Cluster";
 import { Button } from "../ui/Button";
 import type { Incident } from "./incidents-query";
 import type { IncidentCommand } from "./incident-command";
@@ -16,10 +17,14 @@ export function IncidentComment(props: IncidentActionProps) {
   if (!props.incident.action_permissions.comment) return null;
   return (
     <form onSubmit={form.onSubmit}>
-      <IncidentDraftField {...form.field} />
-      <Button type="submit" aria-disabled={form.isBlocked} loading={props.isBusy}>
-        {t("incidents.workspace.sendComment")}
-      </Button>
+      <Cluster align="end">
+        <div className="min-w-56 flex-1">
+          <IncidentDraftField {...form.field} />
+        </div>
+        <Button type="submit" aria-disabled={form.isBlocked} loading={props.isBusy}>
+          {t("incidents.workspace.sendComment")}
+        </Button>
+      </Cluster>
     </form>
   );
 }

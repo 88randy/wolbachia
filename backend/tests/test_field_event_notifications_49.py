@@ -522,6 +522,39 @@ def test_only_critical_incident_uses_named_terminal_without_scoped_supervisor(
     }
 
 
+def test_terminal_without_supervisor_role_gets_critical_notice_only(recipients):
+    recipients.supervisor.is_active = False
+    recipients.supervisor.save(update_fields=["is_active"])
+    terminal = member(recipients.organization, "warehouse")
+    item = CatalogItemFactory(
+        organization=recipients.organization, catalog__organization=recipients.organization
+    )
+    version = IncidentTypeVersion.objects.create(
+        organization=recipients.organization,
+        created_by=terminal.user,
+        item=item,
+        revision=1,
+        code=item.code,
+        label="Synthetic critical fallback",
+        severity="critical",
+        terminal=terminal,
+        supervisor_sla_seconds=60,
+        coordinator_sla_seconds=120,
+    )
+    event = source(
+        recipients,
+        type="incident.report",
+        status="in_review",
+        payload={"type_id": str(version.pk)},
+    )
+
+    generate(event.pk)
+
+    assert set(
+        FieldEventNotification.objects.filter(recipient=terminal).values_list("reason", flat=True)
+    ) == {"critical_event"}
+
+
 def test_author_supervisor_role_does_not_suppress_critical_terminal_outside_author_scope(
     recipients,
 ):
@@ -565,14 +598,15 @@ def test_author_supervisor_role_does_not_suppress_critical_terminal_outside_auth
         proof={"kind": "synthetic_outside_subject"},
     )
 
-    assert generate(event.pk) == 4
+    # The courier gets both reasons; the terminal is a critical-only backup (#424).
+    assert generate(event.pk) == 3
     assert set(FieldEventNotification.objects.values_list("recipient_id", flat=True)) == {
         recipients.courier.pk,
         terminal.pk,
     }
-    assert FieldEventNotification.objects.filter(
-        recipient=terminal, reason="critical_event"
-    ).exists()
+    assert set(
+        FieldEventNotification.objects.filter(recipient=terminal).values_list("reason", flat=True)
+    ) == {"critical_event"}
 
 
 def test_courier_without_active_supervisor_keeps_own_notification(recipients):

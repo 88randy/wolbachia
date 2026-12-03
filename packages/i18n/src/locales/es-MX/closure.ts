@@ -3,14 +3,17 @@ export const closure = {
   "closure.crumb": "Cierre",
   "closure.page.purpose":
     "Revisa todos los bloqueos antes de cerrar la versión actual del cuadrante.",
+  "closure.steps.resolve": "Resolver lo que bloquea el cierre",
+  "closure.steps.confirm": "Confirmar el cierre",
   "closure.readiness.title": "Preparación para el cierre",
   "closure.blocker.title": "Bloqueos pendientes",
   "closure.readiness.ready": "No quedan bloqueos. Puedes revisar y confirmar el cierre.",
   "closure.readiness.blocked":
     "Cada bloqueo debe resolverlo quien tenga el permiso indicado. Actualiza después de su resolución.",
-  "closure.blocker.unblocker":
-    "Lo resuelve la persona de supervisión responsable de este pendiente.",
-  "closure.blocker.reference": "Referencia: {reference}",
+  "closure.blocker.referenceHeader": "Referencia",
+  "closure.blocker.actionsHeader": "Dónde se resuelve",
+  "closure.actions.blockedByBlockers":
+    "Primero resuelve los bloqueos de la lista; cada uno lo resuelve la persona de supervisión responsable. Después actualiza la preparación.",
   "closure.readiness.version": "Versión: {version} · revisión {revision}",
   "closure.actions.refresh": "Actualizar preparación",
   "closure.actions.close": "Cerrar cuadrante",

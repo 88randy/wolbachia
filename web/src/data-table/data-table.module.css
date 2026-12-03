@@ -52,6 +52,8 @@
   color: inherit;
   font: inherit;
   font-weight: 600;
+  letter-spacing: inherit;
+  text-transform: inherit;
 }
 .sortButton {
   display: inline-flex;
@@ -263,7 +265,12 @@
   height: var(--web-control-lg);
   background: var(--color-surface-muted);
   border-bottom-color: var(--color-border-soft);
+  font-family: var(--font-family-mono);
+  font-size: var(--web-type-mono-label-font-size);
   font-weight: 600;
+  letter-spacing: var(--web-type-mono-letter-spacing);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 .cell:first-child,
 .head:first-child {
@@ -284,8 +291,10 @@
 .table tr:hover > .cell {
   background: var(--color-surface-muted);
 }
+/* Kit rule: a row is one line. Cells never wrap; a wide table scrolls inside its own frame. */
 .cell {
   padding-block: var(--space-1-5);
+  white-space: nowrap;
   transition: background-color var(--web-motion-fast) var(--web-motion-easing);
 }
 .wrap[data-density="compact"] .cell {

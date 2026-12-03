@@ -6,11 +6,19 @@ import { inventoryPage, INVENTORY_LOT } from "../../test/inventory-fixtures";
 import { apiError } from "../../test/fake-api";
 import { conditionStatus, conditionReading } from "./test-fixtures";
 import { reconcileSession } from "../../session/session-reconcile";
+import { conditionInstant } from "./condition-instant";
 import "../../test/slow-app-flows";
 
 const statusPath = `GET /api/v1/lots/${INVENTORY_LOT}/condition-status/`;
 const readingsPath = `GET /api/v1/lots/${INVENTORY_LOT}/conditions/`;
 const path = "/inventory/lots/LOT-01/conditions";
+/** The time of day of the capture (on the organization's clock); the day defaults to today there. */
+async function findTime() {
+  return screen.findByLabelText<HTMLInputElement>("Hora");
+}
+function getTime() {
+  return screen.getByLabelText<HTMLInputElement>("Hora");
+}
 function routes() {
   return {
     [statusPath]: () => Response.json(conditionStatus()),
@@ -57,8 +65,8 @@ describe("W18 biological condition monitoring", () => {
           }),
       },
     });
-    const instant = await screen.findByRole("textbox", { name: "Fecha y hora con zona" });
-    fireEvent.change(instant, { target: { value: "2026-11-06T08:15:00-06:00" } });
+    const instant = await findTime();
+    fireEvent.change(instant, { target: { value: "08:15" } });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Temperatura (°C)" }), {
       target: { value: "23" },
     });
@@ -67,10 +75,10 @@ describe("W18 biological condition monitoring", () => {
     });
     await user.click(screen.getByRole("button", { name: "Registrar lectura" }));
     await screen.findByText("Revisa este valor y vuelve a guardar.");
-    expect((instant as HTMLInputElement).value).toBe("2026-11-06T08:15:00-06:00");
+    expect(instant.value).toBe("08:15");
     expect(api.requests.filter((request) => request.method === "POST")).toHaveLength(1);
     expect(api.requests.find((request) => request.method === "POST")?.body).toEqual({
-      device_time: "2026-11-06T08:15:00-06:00",
+      device_time: conditionInstant({ day: "", time: "08:15" }, conditionStatus().timezone),
       temperature_c: "23",
       humidity_pct: "65",
     });
@@ -128,7 +136,7 @@ describe("W18 biological condition monitoring", () => {
       },
     });
     await screen.findByRole("link", { name: "I-010" });
-    expect(screen.queryByRole("textbox", { name: "Fecha y hora con zona" })).toBeNull();
+    expect(screen.queryByLabelText("Hora")).toBeNull();
     expect(screen.queryByRole("button", { name: "Registrar lectura" })).toBeNull();
   });
   it("refreshes authoritative capability after a denied capture without replaying the command", async () => {
@@ -148,8 +156,8 @@ describe("W18 biological condition monitoring", () => {
         },
       },
     });
-    fireEvent.change(await screen.findByRole("textbox", { name: "Fecha y hora con zona" }), {
-      target: { value: "2026-11-06T08:15:00-06:00" },
+    fireEvent.change(await findTime(), {
+      target: { value: "08:15" },
     });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Temperatura (°C)" }), {
       target: { value: "25" },
@@ -159,7 +167,7 @@ describe("W18 biological condition monitoring", () => {
     });
     await user.click(screen.getByRole("button", { name: "Registrar lectura" }));
     await waitFor(() => {
-      expect(screen.queryByRole("textbox", { name: "Fecha y hora con zona" })).toBeNull();
+      expect(screen.queryByLabelText("Hora")).toBeNull();
     });
     expect(writes).toBe(1);
     expect(
@@ -167,10 +175,7 @@ describe("W18 biological condition monitoring", () => {
     ).toBeGreaterThan(1);
     canCapture = true;
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
-    expect(
-      (await screen.findByRole<HTMLInputElement>("textbox", { name: "Fecha y hora con zona" }))
-        .value,
-    ).toBe("");
+    expect((await findTime()).value).toBe("");
     expect(writes).toBe(1);
   });
   it.each(["read", "capture"] as const)(
@@ -182,17 +187,13 @@ describe("W18 biological condition monitoring", () => {
         me: inventoryMe({ permissions: ["lot.read", "condition.create"] }),
         routes: routes(),
       });
-      const instant = await screen.findByRole<HTMLInputElement>("textbox", {
-        name: "Fecha y hora con zona",
-      });
-      fireEvent.change(instant, { target: { value: "2026-11-06T08:15:00-06:00" } });
+      const instant = await findTime();
+      fireEvent.change(instant, { target: { value: "08:15" } });
       const refresh = screen.getByRole("button", { name: "Reintentar" });
       api.setRoute(statusPath, () => apiError(503, "server_error"));
       await user.click(refresh);
       await screen.findByRole("alert");
-      expect(
-        screen.getByRole<HTMLInputElement>("textbox", { name: "Fecha y hora con zona" }).value,
-      ).toBe("2026-11-06T08:15:00-06:00");
+      expect(getTime().value).toBe("08:15");
       api.setRoute(statusPath, () =>
         kind === "read"
           ? apiError(403, "permission_denied")
@@ -200,15 +201,12 @@ describe("W18 biological condition monitoring", () => {
       );
       await user.click(refresh);
       await waitFor(() => {
-        expect(screen.queryByRole("textbox", { name: "Fecha y hora con zona" })).toBeNull();
+        expect(screen.queryByLabelText("Hora")).toBeNull();
       });
       if (kind === "read") expect(screen.queryByRole("link", { name: "I-010" })).toBeNull();
       api.setRoute(statusPath, () => Response.json(conditionStatus()));
       await user.click(refresh);
-      expect(
-        (await screen.findByRole<HTMLInputElement>("textbox", { name: "Fecha y hora con zona" }))
-          .value,
-      ).toBe("");
+      expect((await findTime()).value).toBe("");
     },
   );
   it("clears old results and ignores a late response when the active center changes", async () => {
@@ -265,8 +263,8 @@ describe("W18 biological condition monitoring", () => {
         [`POST /api/v1/lots/${INVENTORY_LOT}/conditions/`]: () => (++writes === 1 ? old : newer),
       },
     });
-    const instant = await screen.findByRole("textbox", { name: "Fecha y hora con zona" });
-    fireEvent.change(instant, { target: { value: "2026-11-06T08:15:00-06:00" } });
+    const instant = await findTime();
+    fireEvent.change(instant, { target: { value: "08:15" } });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Temperatura (°C)" }), {
       target: { value: "23" },
     });
@@ -281,10 +279,8 @@ describe("W18 biological condition monitoring", () => {
       await reconcileSession(app.queryClient, app.router.options.context.client);
       await app.router.invalidate();
     });
-    const retained = await screen.findByRole<HTMLInputElement>("textbox", {
-      name: "Fecha y hora con zona",
-    });
-    expect(retained.value).toBe("2026-11-06T08:15:00-06:00");
+    const retained = await findTime();
+    expect(retained.value).toBe("08:15");
     expect(writes).toBe(1);
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
     await waitFor(() => {

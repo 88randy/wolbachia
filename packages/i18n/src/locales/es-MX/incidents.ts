@@ -11,6 +11,7 @@ export const incidents = {
   "incidents.workspace.draftRestored": "Borrador restaurado.",
   "incidents.workspace.discardDraft": "Descartar borrador",
   "incidents.evidence.download": "Descargar evidencia {id}",
+  "incidents.evidence.downloadShort": "Descargar",
   "incidents.evidence.downloadFailed":
     "No se pudo descargar. Reintenta para verificar tu permiso actual.",
   "incidents.workspace.title": "Incidentes",
@@ -33,7 +34,6 @@ export const incidents = {
   "incidents.workspace.state": "Estado",
   "incidents.state.open": "Abierto",
   "incidents.state.closed": "Cerrado",
-  "incidents.state.voided": "Anulado",
   "incidents.severity.low": "Baja",
   "incidents.severity.medium": "Media",
   "incidents.severity.high": "Alta",
@@ -60,7 +60,6 @@ export const incidents = {
   "incidents.event.reassign": "Reasignado",
   "incidents.event.changeSeverity": "Severidad modificada",
   "incidents.event.close": "Cerrado",
-  "incidents.event.void": "Anulado",
   "incidents.event.escalate": "Escalamiento automático",
   "incidents.event.reminder": "Recordatorio",
   "incidents.workspace.linked": "Objeto ligado",
@@ -74,6 +73,8 @@ export const incidents = {
   "incidents.workspace.blockCleared": "Bloqueo resuelto",
   "incidents.workspace.report": "Reporte",
   "incidents.workspace.actions": "Atender incidente",
+  "incidents.workspace.notOpen":
+    "Este incidente ya no está abierto: no admite comentarios, cambios ni cierre. Lo que pasó queda en Comentarios y eventos.",
   "incidents.workspace.actionsBlocked":
     "Acciones bloqueadas. Revisa el estado actual; el supervisor o coordinador autorizado puede atenderlo.",
   "incidents.workspace.comment": "Comentario",

@@ -3,7 +3,7 @@ import { InventoryTextField } from "../InventoryTextField";
 import { InventoryOptionSelect } from "../InventoryOptionSelect";
 import { inventoryFieldProps } from "../inventory-field-props";
 import type { InventoryFieldsProps } from "../inventory-form-types";
-import styles from "../inventory.module.css";
+import { FieldGrid } from "../../components/kit/FieldGrid";
 function LotSupplyChoice(props: InventoryFieldsProps) {
   const { t } = useTranslation();
   const previous =
@@ -31,7 +31,7 @@ export function LotIdentityFields(props: InventoryFieldsProps) {
   const previous =
     props.previous && "supply_version" in props.previous ? props.previous : undefined;
   return (
-    <div className={styles.fields}>
+    <FieldGrid>
       <InventoryTextField
         {...inventoryFieldProps(props, "code")}
         required
@@ -44,6 +44,6 @@ export function LotIdentityFields(props: InventoryFieldsProps) {
         disabled={props.disabled || Boolean(previous?.admission_id)}
       />
       <InventoryTextField {...inventoryFieldProps(props, "provenance")} maxLength={2000} />
-    </div>
+    </FieldGrid>
   );
 }

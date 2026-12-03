@@ -93,6 +93,10 @@ test.describe("startup", () => {
 
     // This startup case needs only the Fleet area's exact read grant (#156).
     await mockApi(page, { me: makeMe({ permissions: ["motorcycle.read"] }) });
+    // The area home reads the fleet counts and inbox (kit AreaHome); an empty list is its answer here.
+    await page.route("**/api/v1/motorcycles/**", (route) =>
+      route.fulfill({ json: { count: 0, next: null, previous: null, results: [] } }),
+    );
     await openShell(page);
     await sidebarLink(page, "Flota").click();
     await expect(page.getByRole("heading", { level: 1, name: "Flota" })).toBeVisible();

@@ -5,18 +5,16 @@ import { SelectMenu } from "../ui/SelectMenu";
 import type { Catalog } from "./catalogs-query";
 import { displayLabel } from "./catalog-domain";
 
-/** Catalog picker: one compact dropdown instead of a tab row that wraps over several lines. */
+/** Catalog picker: one compact dropdown that leads the catalogs toolbar row (named, no visible label). */
 export function CatalogTabs({ catalogs, slug }: { catalogs: readonly Catalog[]; slug: string }) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const navigate = useNavigate();
   return (
-    <div className="flex max-w-md flex-col gap-1.5">
-      <label htmlFor="catalog-picker" className="text-xs font-bold text-ink">
-        {t("catalogs.page.tabs")}
-      </label>
+    <div className="w-64 max-w-full">
       <SelectMenu
         id="catalog-picker"
+        ariaLabel={t("catalogs.page.tabs")}
         value={slug}
         options={catalogs.map((catalog) => ({
           value: catalog.slug,

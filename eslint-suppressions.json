@@ -428,9 +428,9 @@
       "count": 1
     }
   },
-  "web/src/community/ActivitiesTable.tsx": {
-    "max-lines-per-function": {
-      "count": 1
+  "web/src/centers/CenterSelector.tsx": {
+    "no-restricted-syntax": {
+      "count": 4
     }
   },
   "web/src/community/ActivityFields.tsx": {
@@ -453,9 +453,94 @@
       "count": 1
     }
   },
+  "web/src/components/templates/DetailPage.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/components/templates/FormSection.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/components/templates/OverflowMenu.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/components/ui/button.tsx": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "web/src/components/ui/calendar.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/components/ui/checkbox.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/components/ui/dropdown-menu.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/components/ui/input-group.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "web/src/components/ui/scroll-area.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/components/ui/select.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/components/ui/switch.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "web/src/components/ui/tabs.tsx": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "web/src/components/ui/toggle-group.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/components/ui/toggle.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/components/ui/tooltip.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "web/src/data-table/DataTableRow.tsx": {
     "max-lines-per-function": {
       "count": 1
+    }
+  },
+  "web/src/data-table/FilterDateRange.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/data-table/QuickFilter.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
     }
   },
   "web/src/data-table/filter-dates.ts": {
@@ -468,22 +553,22 @@
       "count": 1
     }
   },
+  "web/src/fleet/fleet-test-helpers.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
   "web/src/fleet/use-create-motorcycle.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
+  "web/src/fleet/use-fleet-operations.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
   "web/src/forms/OptionPicker.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/incidents/IncidentEvidenceDownload.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/incidents/IncidentEvidenceList.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -530,11 +615,8 @@
     }
   },
   "web/src/inventory/allocation/AssignmentPanel.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
-      "count": 3
+      "count": 2
     }
   },
   "web/src/inventory/allocation/CancelDeliveryDialog.tsx": {
@@ -549,7 +631,7 @@
   },
   "web/src/inventory/allocation/DeliveryList.tsx": {
     "max-lines-per-function": {
-      "count": 3
+      "count": 1
     }
   },
   "web/src/inventory/allocation/DeliveryTimeline.tsx": {
@@ -557,6 +639,9 @@
       "count": 1
     },
     "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -582,6 +667,9 @@
   },
   "web/src/inventory/allocation/WriteOffLotFields.tsx": {
     "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -610,19 +698,6 @@
       "count": 1
     }
   },
-  "web/src/inventory/hub/InventoryStepCard.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/inventory/hub/use-hub-steps.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/inventory/hub/use-inventory-hub.ts": {
     "max-lines-per-function": {
       "count": 1
@@ -634,10 +709,8 @@
     },
     "max-lines-per-function": {
       "count": 2
-    }
-  },
-  "web/src/inventory/lots/LotSafetySummary.tsx": {
-    "max-lines-per-function": {
+    },
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -657,10 +730,16 @@
   "web/src/inventory/transfers/TransferDispatch.tsx": {
     "max-lines-per-function": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "web/src/inventory/transfers/TransferReceiptSignature.tsx": {
     "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -669,48 +748,20 @@
       "count": 1
     }
   },
-  "web/src/lab/pcr/LabDialog.tsx": {
-    "max-lines-per-function": {
+  "web/src/inventory/transfers/TransferSteps.tsx": {
+    "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "web/src/lab/pcr/PcrDetailPage.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 8
     }
   },
   "web/src/lab/pcr/PcrDialogs.tsx": {
+    "max-lines": {
+      "count": 1
+    },
     "max-lines-per-function": {
       "count": 4
-    }
-  },
-  "web/src/lab/pcr/PcrLabsPage.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/lab/pcr/PcrListPage.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "web/src/lab/pcr/PcrNewPage.tsx": {
-    "complexity": {
-      "count": 2
     },
-    "max-lines-per-function": {
+    "no-restricted-syntax": {
       "count": 3
-    }
-  },
-  "web/src/lab/pcr/PcrResultsPage.tsx": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 6
     }
   },
   "web/src/lab/pcr/use-pcr-command.ts": {
@@ -721,20 +772,32 @@
       "count": 2
     }
   },
-  "web/src/operations/ShiftRecord.tsx": {
-    "complexity": {
+  "web/src/lab/use-annotation-pointers.ts": {
+    "max-lines": {
       "count": 1
-    },
+    }
+  },
+  "web/src/labels/LabelPrintPanel.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/map-picker/MapPointPicker.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/map-picker/MapPolygonPicker.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/operations/ShiftRecord.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
   },
   "web/src/operations/live/use-live-shifts.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/operations/relocations/RelocationWorkspace.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -749,23 +812,8 @@
       "count": 1
     }
   },
-  "web/src/operations/reviews/W30Page.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/operations/reviews/use-review-columns.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/operations/shift-summary-facts.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "web/src/operations/use-pending-counts.ts": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -780,10 +828,16 @@
     },
     "max-params": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "web/src/people/trainings/TrainingVersionsField.tsx": {
     "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -797,8 +851,81 @@
       "count": 2
     }
   },
+  "web/src/platform/OrganizationDialogs.tsx": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/portal/PortalCutoff.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/portal/PortalStates.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/quadrants/editor/EditorMap.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "web/src/quadrants/editor/EditorStatusLine.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/quadrants/editor/EditorToolbar.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/quadrants/editor/MapEditorWorkspace.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "web/src/quadrants/editor/OutsideDecisions.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/quadrants/editor/PendingRow.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/quadrants/editor/ShortcutsHelp.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/quadrants/editor/ToolbarButton.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "web/src/quadrants/editor/editor-plan.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "web/src/quadrants/editor/use-map-editor.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
   "web/src/quadrants/geography/BlockTools.tsx": {
     "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/quadrants/geography/QuadrantCreateFields.tsx": {
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -812,6 +939,9 @@
       "count": 1
     },
     "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -849,9 +979,17 @@
       "count": 1
     }
   },
+  "web/src/scheduling/AssignmentBoardContent.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "web/src/scheduling/BlockPicker.tsx": {
     "max-lines-per-function": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
     }
   },
   "web/src/scheduling/ConfirmApply.tsx": {
@@ -862,24 +1000,9 @@
   "web/src/scheduling/CourierColumn.tsx": {
     "max-lines-per-function": {
       "count": 1
-    }
-  },
-  "web/src/scheduling/CycleStepCard.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/scheduling/ImportStepper.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "web/src/scheduling/InterventionForm.tsx": {
-    "complexity": {
-      "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
+    "no-restricted-syntax": {
+      "count": 2
     }
   },
   "web/src/scheduling/LoadMeter.tsx": {
@@ -888,10 +1011,16 @@
     },
     "max-lines-per-function": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "web/src/scheduling/QuadrantCard.tsx": {
     "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -901,36 +1030,46 @@
     },
     "max-lines-per-function": {
       "count": 1
-    }
-  },
-  "web/src/scheduling/RiskImportDone.tsx": {
-    "max-lines-per-function": {
-      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 4
     }
   },
   "web/src/scheduling/RiskImportFileStep.tsx": {
     "max-lines-per-function": {
       "count": 1
-    }
-  },
-  "web/src/scheduling/RiskImportPage.tsx": {
-    "max-lines-per-function": {
+    },
+    "no-restricted-syntax": {
       "count": 1
     }
   },
   "web/src/scheduling/RiskImportPreviewStep.tsx": {
     "max-lines-per-function": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "web/src/scheduling/RiskImportSourceStep.tsx": {
     "max-lines-per-function": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 3
     }
   },
   "web/src/scheduling/ScheduleDayList.tsx": {
     "max-lines-per-function": {
       "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/scheduling/ScheduleLegend.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "web/src/scheduling/ScheduleMatrix.tsx": {
@@ -941,23 +1080,7 @@
       "count": 3
     }
   },
-  "web/src/scheduling/W25Page.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/scheduling/W26Page.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/scheduling/W27Page.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
@@ -987,22 +1110,6 @@
       "count": 2
     }
   },
-  "web/src/scheduling/use-cycle-cards.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/scheduling/use-cycle-status.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/scheduling/use-plan.ts": {
     "complexity": {
       "count": 1
@@ -1014,6 +1121,11 @@
       "count": 1
     }
   },
+  "web/src/settings/api-keys/ApiKeySecretDialog.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
   "web/src/settings/organization/PermissionCells.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -1022,11 +1134,29 @@
   "web/src/settings/organization/PermissionFields.tsx": {
     "max-lines-per-function": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/shell/Wordmark.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
     }
   },
   "web/src/test/fake-api.ts": {
     "max-lines-per-function": {
       "count": 1
+    }
+  },
+  "web/src/tutorials/FlowNodeButton.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/ui/CardHeader.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
     }
   },
   "web/src/ui/Combobox.tsx": {
@@ -1035,15 +1165,31 @@
     },
     "max-lines-per-function": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "web/src/ui/DateField.tsx": {
     "max-lines-per-function": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "web/src/ui/InlineNotice.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
     }
   },
   "web/src/ui/SignaturePad.tsx": {
     "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "web/src/ui/Switch.tsx": {
+    "no-restricted-syntax": {
       "count": 1
     }
   }

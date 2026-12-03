@@ -1,13 +1,9 @@
 import type { pointPage as esPointPage } from "../es-MX/pointPage.ts";
 
 export const pointPage: Record<keyof typeof esPointPage, string> = {
-  "pointPage.title": "Point {code}",
-  "pointPage.subtitle": "Block {block} · quadrant {quadrant}",
-  "pointPage.back": "Back to quadrant {code}",
   "pointPage.loading": "Loading the point…",
   "pointPage.error": "This information could not be loaded.",
   "pointPage.data.title": "Point details",
-  "pointPage.field.point": "Sampling point",
   "pointPage.field.block": "Block",
   "pointPage.field.quadrant": "Quadrant",
   "pointPage.field.center": "Center",
@@ -31,7 +27,6 @@ export const pointPage: Record<keyof typeof esPointPage, string> = {
   "pointPage.event.relocate": "Ovitrap {code} was relocated",
   "pointPage.event.remove": "Ovitrap {code} was removed",
   "pointPage.event.check": "Check of ovitrap {code}",
-  "pointPage.voided": "Voided",
   "pointPage.voidedReason": "Reason: {reason}",
   "pointPage.bags.title": "Bags collected here",
   "pointPage.bags.empty": "No bag has been collected at this point yet.",

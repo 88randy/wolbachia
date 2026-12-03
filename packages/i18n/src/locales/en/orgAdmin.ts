@@ -81,4 +81,5 @@ export const orgAdmin = {
   "orgAdmin.brand.invalid":
     "Choose a PNG, JPEG or WebP image up to 1 MB. Check the file and try again.",
   "orgAdmin.brand.upload": "Save logo",
+  "orgAdmin.brand.title": "Branding",
 } satisfies Record<keyof typeof Spanish, string>;

@@ -15,7 +15,7 @@ export function W53WeekFilter({ week, onChange }: W53WeekFilterProps) {
     <div
       role="group"
       aria-label={t("analytics.w53.week")}
-      className="flex flex-wrap items-center gap-3"
+      className="flex min-h-9 flex-wrap items-center gap-3"
     >
       <W53WeekStep
         label={t("analytics.w53.previousWeek")}
@@ -24,7 +24,7 @@ export function W53WeekFilter({ week, onChange }: W53WeekFilterProps) {
       >
         <ChevronLeft aria-hidden="true" className="size-4" />
       </W53WeekStep>
-      <span aria-live="polite" className="flex flex-col text-sm text-ink-2">
+      <span aria-live="polite" className="flex flex-col text-caption text-ink-2">
         <span className="font-mono font-medium tabular-nums text-ink">{week}</span>
         <span>{dateRange}</span>
       </span>

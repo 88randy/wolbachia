@@ -2,9 +2,24 @@ import { describe, expect, it } from "vitest";
 import { filterValueOfDate } from "../data-table/filter-dates";
 import { isToday } from "../lab/count-side-query";
 import { formatDateTime } from "./format-date-time";
-import { calendarDayOf, todayIn, zonedDayStart, zonedLocalToIso } from "./time-zone";
+import {
+  calendarDayOf,
+  timeZoneLongName,
+  todayIn,
+  zonedDayStart,
+  zonedLocalToIso,
+} from "./time-zone";
 
 const MERIDA = "America/Merida";
+
+describe("time zone names", () => {
+  it("reads as its long name in the user's language, never as the raw id", () => {
+    const at = new Date("2026-12-02T12:00:00Z");
+    expect(timeZoneLongName(MERIDA, "es-MX", at)).not.toContain("America/");
+    expect(timeZoneLongName(MERIDA, "en", at)).toBe("Central Standard Time");
+    expect(timeZoneLongName("Not/AZone", "es-MX", at)).toBe("Not/AZone");
+  });
+});
 // 20:30 on 10 Nov in Mérida (UTC-6): the UTC date is already 11 Nov.
 const EVENING = "2026-11-11T02:30:00Z";
 

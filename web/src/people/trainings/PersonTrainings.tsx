@@ -1,7 +1,7 @@
 import { useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useMe } from "../../session/use-me";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { readPersonContext, canReadPersonContext } from "./person-context";
 import { PersonTrainingSearch } from "./PersonTrainingSearch";
@@ -13,7 +13,7 @@ export function PersonTrainings({ scope }: { scope: TrainingScope }) {
   const context = readPersonContext(useSearch({ strict: false }));
   const isAllowed = canReadPersonContext(me, context);
   return (
-    <Card title={t("trainings.person.title")}>
+    <Section title={t("trainings.person.title")}>
       <PersonTrainingSearch key={`search:${JSON.stringify(context)}`} context={context} />
       {context.subject && !isAllowed && (
         <InlineNotice tone="warning">{t("trainings.course.unavailable")}</InlineNotice>
@@ -25,6 +25,6 @@ export function PersonTrainings({ scope }: { scope: TrainingScope }) {
           context={context}
         />
       )}
-    </Card>
+    </Section>
   );
 }

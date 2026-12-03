@@ -1,10 +1,10 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../../components/templates/ListPage";
-import { StatusPill } from "../../ui/StatusPill";
-import { FilterBar } from "../../data-table/FilterBar";
-import { DataTable } from "../../data-table/DataTable";
+import { columnFacts } from "../InventoryQuickView";
+import type { InventoryPeekSource } from "../InventoryQuickView";
+import { InventoryListScreen } from "../InventoryListScreen";
 import { useTableUrlState } from "../../data-table/use-table-url-state";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { operationTableData } from "../../operations/read-access";
@@ -20,7 +20,6 @@ import type { Discrepancy } from "./discrepancy-query";
 import { discrepancyFolio } from "./discrepancy-labels";
 
 function useColumns(): DataTableColumn<Discrepancy>[] {
-  const { t } = useTranslation();
   const format = useFormatDateTime();
   const search = useSearch({ strict: false });
   return [
@@ -34,11 +33,7 @@ function useColumns(): DataTableColumn<Discrepancy>[] {
     {
       id: "status",
       headerKey: "discrepancies.field.status",
-      cell: (row) => (
-        <StatusPill tone={row.status === "open" ? "warning" : "success"}>
-          {t(`discrepancies.status.${row.status}`)}
-        </StatusPill>
-      ),
+      cell: (row) => <StatusBadge domain="discrepancy" state={row.status} />,
     },
     {
       id: "created_at",
@@ -47,23 +42,35 @@ function useColumns(): DataTableColumn<Discrepancy>[] {
     },
   ];
 }
+function usePeekSource(columns: DataTableColumn<Discrepancy>[]): InventoryPeekSource<Discrepancy> {
+  const { t } = useTranslation();
+  return {
+    kind: t("discovery.typeOne.discrepancy"),
+    codeOf: (row) => row.code,
+    facts: (row) => columnFacts(columns, row, t),
+    status: (row) => <StatusBadge domain="discrepancy" state={row.status} />,
+    record: (code) => ({ to: "/inventory/discrepancies/$code", params: { code } }),
+  };
+}
+/** W14 transfer differences on the list template, with the row's quick view. */
 export function DiscrepancyList() {
   const { t } = useTranslation();
   const scope = useInventoryContext();
   const controller = useTableUrlState(DISCREPANCY_TABLE);
   const query = useQuery(discrepancyListOptions(scope, controller.state));
   const columns = useColumns();
-  const counts = useDiscrepancyCounts();
   return (
-    <ListPage title={t("discrepancies.page.title")}>
-      <FilterBar controller={controller} quickCounts={counts} />
-      <DataTable
-        caption={t("discrepancies.page.title")}
-        columns={columns}
-        controller={controller}
-        getRowId={(row) => row.id}
-        data={operationTableData(query, controller.state.page, DISCREPANCY_PAGE_SIZE)}
-      />
-    </ListPage>
+    <InventoryListScreen
+      title={t("discrepancies.page.title")}
+      description={t("discrepancies.page.purpose")}
+      source={usePeekSource(columns)}
+      controller={controller}
+      filters={{ quickCounts: useDiscrepancyCounts() }}
+      table={{
+        columns,
+        getRowId: (row) => row.id,
+        data: operationTableData(query, controller.state.page, DISCREPANCY_PAGE_SIZE),
+      }}
+    />
   );
 }

@@ -188,7 +188,10 @@ export class ScannerService {
     if ("error" in entry) return entry;
     if (!isCurrent()) return { error: "unavailable" };
     await this.#deps.ovitrap.draftBuffer.persist(this.#deps.ovitrap, eventId);
-    await this.#deps.ovitrap.enterBag(entry.value, eventId, input.isManual);
+    await this.#deps.ovitrap.enterBag(entry.value, eventId, {
+      isManual: input.isManual,
+      label: entry.label,
+    });
     return isCurrent() ? { route: { name: "ovitrapCapture" } } : { error: "unavailable" };
   }
   async #startCapture(
@@ -201,7 +204,9 @@ export class ScannerService {
       return true;
     }
     if (resource.kind !== "bag" || eventId === null) return false;
-    await this.#deps.ovitrap.enterBag(`wbf:1:bag:${resource.id}`, eventId, manualCapture);
+    await this.#deps.ovitrap.enterBag(`wbf:1:bag:${resource.id}`, eventId, {
+      isManual: manualCapture,
+    });
     return true;
   }
 }

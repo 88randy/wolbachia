@@ -1,3 +1,4 @@
+import { unitLabel } from "../unit-label";
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
@@ -58,7 +59,7 @@ function unitColumn(t: Context["t"]): Column {
   return {
     id: "unit",
     headerKey: "inventory.field.unit",
-    cell: (row) => (row.unit === "piece" ? t("transfers.new.unit.piece") : row.unit),
+    cell: (row) => unitLabel(t, row.unit),
   };
 }
 const sourceLabels: Record<string, MessageKey> = {

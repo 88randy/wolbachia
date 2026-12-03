@@ -68,4 +68,7 @@ export const apiKeys = {
   "apiKeys.error": "No se pudo cargar la lista de llaves.",
   "apiKeys.failed": "No se pudo completar la acción. Intenta de nuevo.",
   "apiKeys.alreadyLive": "Esa institución ya tiene una llave activa. Revócala antes de crear otra.",
+  "apiKeys.form.who": "Institución y zona",
+  "apiKeys.form.access": "Datos y vigencia",
+  "apiKeys.form.incomplete": "Completa institución, centro, vigencia, límite y al menos un dato.",
 } as const satisfies AreaCatalog<"apiKeys">;

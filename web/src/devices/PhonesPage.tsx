@@ -6,7 +6,7 @@ import { FilterBar } from "../data-table/FilterBar";
 import { pageTableData } from "../data-table/table-data";
 import { useTableUrlState } from "../data-table/use-table-url-state";
 import { useSessionIdentity } from "../session/use-session-identity";
-import { ListPage } from "../components/templates/ListPage";
+import { ListPage } from "../components/kit/ListPage";
 import { phonesQueryOptions } from "./phones-query";
 import type { Phone } from "./phones-query";
 import { PHONES_PAGE_SIZE, phonesTableFor } from "./phones-table";
@@ -31,6 +31,7 @@ export function PhonesPage() {
     <ListPage title={t("phones.page.title")} description={t("phones.page.hint")}>
       <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("phones.table.caption")}
         columns={columns}
         getRowId={getPhoneId}

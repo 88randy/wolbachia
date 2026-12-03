@@ -15,6 +15,8 @@ interface Chip {
   onRemove?: () => void;
   lookup?: LookupSource;
   raw?: string;
+  /** A default the segmented quick tabs already show on wide screens. */
+  isQuickDefault?: boolean;
 }
 
 function chipValue(
@@ -64,13 +66,24 @@ function useChips(controller: TableController): Chip[] {
       ];
     if (filter.kind === "select" && filter.defaultValue !== undefined) {
       const label = chipValue(filter, filter.defaultValue, { t, language });
-      return [{ id: filter.key, name, value: t("table.filters.default", { value: label }) }];
+      const isQuickDefault = filter.presentation === "segmented";
+      return [
+        {
+          id: filter.key,
+          name,
+          value: t("table.filters.default", { value: label }),
+          isQuickDefault,
+        },
+      ];
     }
     return [];
   });
 }
 
-/** Active filters as small chips under the toolbar, with "Limpiar filtros". Defaults are chips too. */
+/**
+ * Active filters as small chips in the toolbar row, with "Limpiar filtros". Defaults are chips
+ * too, except where the segmented quick tabs already show them (wide screens).
+ */
 export function FilterChips({ controller }: { controller: TableController }) {
   const { t } = useTranslation();
   const chips = useChips(controller);
@@ -83,7 +96,7 @@ export function FilterChips({ controller }: { controller: TableController }) {
         aria-label={t("table.filters.active")}
       >
         {chips.map((chip) => (
-          <li key={chip.id}>
+          <li key={chip.id} className={chip.isQuickDefault ? "md:hidden" : undefined}>
             {chip.lookup && chip.raw ? (
               <LookupChip
                 name={chip.name}

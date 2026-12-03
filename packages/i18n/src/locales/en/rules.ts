@@ -87,7 +87,6 @@ export const rules: Record<keyof typeof source, string> = {
   "rules.unit.kmPerLiter": "km/l",
 
   // Parameter page.
-  "rules.detail.back": "Back to parameters",
   "rules.detail.key": "Key",
   "rules.detail.loading": "Loading the parameter",
   "rules.detail.refreshFailed":
@@ -157,7 +156,6 @@ export const rules: Record<keyof typeof source, string> = {
   "rules.status.scheduled": "Scheduled",
   "rules.status.inForce": "In force",
   "rules.status.superseded": "Superseded",
-  "rules.status.voided": "Voided",
   "rules.param.maxGpsAccuracyM": "Maximum GPS accuracy",
   "rules.param.deliverySignatureMode": "Where the courier signs a delivery",
   "rules.param.dailyTaskTarget": "Daily task target",
@@ -167,4 +165,5 @@ export const rules: Record<keyof typeof source, string> = {
   "rules.option.signatureEither": "Warehouse or phone",
   "rules.option.signatureWarehouse": "Warehouse screen",
   "rules.option.signaturePhone": "Courier's phone",
+  "rules.detail.kind": "Rule parameter",
 };

@@ -1,13 +1,9 @@
-import { useTranslation } from "react-i18next";
-import { StatusPill } from "../ui/StatusPill";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 
 export function W53CountStatus({ isCurrent }: { isCurrent: boolean }) {
-  const { t } = useTranslation();
   return (
     <span className="font-mono uppercase">
-      <StatusPill tone={isCurrent ? "success" : "neutral"}>
-        {t(isCurrent ? "analytics.w53.currentCount" : "analytics.w53.notCurrentCount")}
-      </StatusPill>
+      <StatusBadge domain="countCurrency" state={isCurrent ? "current" : "not_current"} />
     </span>
   );
 }

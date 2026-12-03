@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { FormActions } from "../../components/templates/FormGrid";
+import { Cluster } from "../../components/kit/Cluster";
 import { Button } from "../../ui/Button";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { InlineNotice } from "../../ui/InlineNotice";
@@ -13,7 +13,7 @@ export function DiscrepancySubmit({ state }: { state: DiscrepancyRecordState }) 
       <InlineNotice>
         {t(state.isOnline ? "discrepancies.close.requirements" : "discrepancies.close.offline")}
       </InlineNotice>
-      <FormActions>
+      <Cluster justify="end">
         <ConfirmDialog
           key={frame}
           title={t("discrepancies.close.confirmTitle")}
@@ -28,7 +28,7 @@ export function DiscrepancySubmit({ state }: { state: DiscrepancyRecordState }) 
             </Button>
           }
         />
-      </FormActions>
+      </Cluster>
     </>
   );
 }

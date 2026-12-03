@@ -66,7 +66,10 @@ test.describe("rule parameters (W62), journey R9", () => {
     expect(sent?.path).toBe("/api/v1/rule-parameters/revisit_interval_days/versions/");
     expect(sent?.body).toEqual({ value: "6", effective_from: "2026-11-10", reason: REASON });
 
-    await page.getByRole("link", { name: "Volver a parámetros" }).click();
+    await page
+      .getByRole("navigation", { name: "Ruta de navegación" })
+      .getByRole("link", { name: "Parámetros de reglas" })
+      .click();
     await expect(page.getByRole("row", { name: /Intervalo entre revisitas/ })).toContainText(
       "10 nov 2026",
     );

@@ -5,6 +5,7 @@ import { uploadTransferEvidence } from "../transfers/transfer-evidence";
 export type PrepareBody = Schemas["PrepareInventoryIntentRequest"];
 export type IntentTarget =
   | { kind: "justify"; reconciliationId: string }
+  | { kind: "return_accept"; reconciliationId: string }
   | { kind: "write_off" }
   | { kind: "release"; assignmentId: string }
   | { kind: "cancel"; assignmentId: string };
@@ -31,6 +32,7 @@ export type IntentResult =
   | { kind: "revise"; assignment: Schemas["SupplyAssignmentRead"] }
   | { kind: "cancel" }
   | { kind: "justify"; justification: Schemas["SupplyJustification"] }
+  | { kind: "return_accept"; acceptance: Schemas["SupplyReturnAcceptance"] }
   | { kind: "write_off"; writeOff: Schemas["WriteOffRead"] }
   | { kind: "release"; release: Schemas["ReleaseOutcome"] };
 export interface IntentCall {
@@ -72,6 +74,17 @@ async function executeJustify(run: Execution, reconciliationId: string): Promise
   return { kind: "justify", justification: answer.justification };
 }
 
+async function executeReturn(run: Execution, reconciliationId: string): Promise<IntentResult> {
+  const answer = unwrap(
+    await run.call.client.POST("/api/v1/reconciliations/{id}/returns/accept/", {
+      params: { path: { id: reconciliationId } },
+      body: { intent_id: run.intentId },
+      signal: run.call.signal,
+    }),
+  );
+  return { kind: "return_accept", acceptance: answer.acceptance };
+}
+
 async function executeRelease(run: Execution, assignmentId: string): Promise<IntentResult> {
   const release = unwrap(
     await run.call.client.POST("/api/v1/courier-assignments/{id}/release/", {
@@ -86,6 +99,7 @@ async function executeRelease(run: Execution, assignmentId: string): Promise<Int
 async function execute(run: Execution): Promise<IntentResult> {
   const target = run.target;
   if (target.kind === "justify") return executeJustify(run, target.reconciliationId);
+  if (target.kind === "return_accept") return executeReturn(run, target.reconciliationId);
   if (target.kind === "release") return executeRelease(run, target.assignmentId);
   if (target.kind === "cancel") return executeCancel(run, target.assignmentId);
   const answer = unwrap(

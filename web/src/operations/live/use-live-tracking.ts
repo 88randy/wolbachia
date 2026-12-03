@@ -3,7 +3,8 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { MapCourier } from "../../quadrants/geography/map-types";
 import { positionAge, trackLines } from "../track/track-model";
-import { useCourierPositions, useShiftTrack } from "../track/track-queries";
+import { useRelativeClock } from "../../analytics/use-relative-clock";
+import { useCourierPositions, useShiftTrack, useStaleAfterMinutes } from "../track/track-queries";
 
 /** A focused courier's track is loaded once and refreshed every 2 minutes. */
 const TRACK_REFRESH_MS = 120_000;
@@ -35,13 +36,17 @@ export function useLiveTracking(shifts: readonly Schemas["Shift"][], courier: st
   const { canTrack, query } = useCourierPositions();
   const focused = courier ? shifts.find((shift) => shift.courier === courier) : undefined;
   const track = useShiftTrack(focused?.id, TRACK_REFRESH_MS);
+  const staleAfter = useStaleAfterMinutes();
+  // Wall clock, not `dataUpdatedAt`: a failed refetch must not make a stale dot look fresh.
+  const now = useRelativeClock();
   const positions: LivePosition[] = (query.data ?? []).map((position) => ({
     ...position,
-    ...positionAge(position.recorded_at, query.dataUpdatedAt),
+    ...positionAge(position.recorded_at, now, staleAfter),
   }));
   const shown = positions.filter((position) => !courier || position.courier === courier);
   return {
     canTrack,
+    staleAfterMinutes: staleAfter,
     positionOf: (shiftId: string) => positions.find((position) => position.shift_id === shiftId),
     mapCouriers: (nameOf: (id: string) => string) => courierDots(shown, nameOf, t),
     // Another courier's track is never shown as a placeholder for this one.

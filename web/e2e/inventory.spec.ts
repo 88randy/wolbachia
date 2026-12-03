@@ -192,6 +192,12 @@ function arrangeEdgeLocations(server: InventoryMock, path: string) {
   ];
 }
 
+/** Inventory setup pages live in the hub's "Configuración del inventario" menu. */
+async function openInventorySetup(page: Page, name: string | RegExp) {
+  await page.getByRole("button", { name: "Configuración del inventario" }).click();
+  await page.getByRole("menuitem", { name }).click();
+}
+
 test("W8–W11 router, incomplete draft, completion, ledger links and real MapLibre worker", async ({
   page,
   baseURL,
@@ -201,7 +207,7 @@ test("W8–W11 router, incomplete draft, completion, ledger links and real MapLi
   const tiles = await interceptSyntheticTiles(page, baseURL ?? "http://127.0.0.1:4173");
   await observeMapWorkers(page);
   await page.goto("/inventory");
-  await page.getByRole("link", { name: /^Catálogo de insumos/ }).click();
+  await openInventorySetup(page, "Catálogo de insumos");
   await sortInventoryBy(page, {
     path: "/api/v1/supply-types/",
     column: "Código",
@@ -213,15 +219,12 @@ test("W8–W11 router, incomplete draft, completion, ledger links and real MapLi
   await expect
     .poll(() => server.reads.some((url) => new URL(url).searchParams.get("is_active") === "false"))
     .toBe(true);
-  await availability.getByRole("button", { name: "Todos", exact: true }).click();
-  await expect
-    .poll(() =>
-      new URL(
-        server.reads.filter((url) => new URL(url).pathname === "/api/v1/supply-types/").at(-1) ??
-          "http://127.0.0.1/?is_active=not-read",
-      ).searchParams.has("is_active"),
-    )
-    .toBe(false);
+  const all = availability.getByRole("button", { name: "Todos", exact: true });
+  await all.click();
+  // "Todos" returns to a query the table already cached, so it needs no new read: the URL and
+  // the pressed segment are the observable result.
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL((url) => !url.searchParams.has("is_active"));
   await page.getByRole("link", { name: "SUP-01", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Nombre del protocolo" })).toHaveValue(
     "Synthetic protocol",
@@ -258,13 +261,18 @@ test("W8–W11 router, incomplete draft, completion, ledger links and real MapLi
   await page.getByRole("textbox", { name: "Cantidad inicial", exact: true }).fill("2");
   await page.getByRole("button", { name: "Guardar borrador" }).click();
   await expect(page.getByRole("heading", { name: "LOT-NEW", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Ver requisitos de despacho" }).click();
+  // The dispatch requirements are always shown on the record (no toggle).
+  await expect(page.getByRole("heading", { name: "Estado y requisitos" })).toBeVisible();
   await expect(page.getByText("Borrador · no despachable", { exact: true }).first()).toBeVisible();
   await page.getByRole("textbox", { name: "Especie", exact: true }).fill("Authored species");
   await page.getByRole("button", { name: "Guardar cambios", exact: true }).click();
   await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Cantidad inicial", exact: true })).toBeDisabled();
-  await page.getByRole("link", { name: "Volver a la lista", exact: true }).click();
+  // Record pages have no back link: the shell breadcrumb returns to the list.
+  await page
+    .getByRole("navigation", { name: "Ruta de navegación" })
+    .getByRole("link", { name: "Lotes", exact: true })
+    .click();
   await page.getByRole("link", { name: "2", exact: true }).click();
   await expect(page).toHaveURL(
     (url) =>
@@ -323,7 +331,7 @@ test("W8–W11 router, incomplete draft, completion, ledger links and real MapLi
     .getByRole("textbox", { name: "Observaciones", exact: true })
     .fill("Private admission browser draft");
   await page.locator('a[href="/inventory"]').first().click();
-  await page.getByRole("link", { name: /^Almacenes/ }).click();
+  await openInventorySetup(page, /^Almacenes/);
   await page.getByRole("link", { name: custody.code, exact: true }).click();
   await page.getByRole("link", { name: "LOT-NEW", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`custody_location=${custody.id}`));
@@ -334,14 +342,14 @@ test("W8–W11 router, incomplete draft, completion, ledger links and real MapLi
   await expectNoAxeViolations(page);
   // The hub links to the lots list.
   await page.locator('a[href="/inventory"]').first().click();
-  await page.getByRole("link", { name: /^Lotes/ }).click();
+  await page.locator(`a[href^="/inventory/lots"]`).first().click();
   await page.getByRole("link", { name: "LOT-NEW", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Observaciones", exact: true })).toHaveValue(
     "Private admission browser draft",
   );
   server.emptyStockLocations.add(custody.id);
   await page.locator('a[href="/inventory"]').first().click();
-  await page.getByRole("link", { name: /^Almacenes/ }).click();
+  await openInventorySetup(page, /^Almacenes/);
   await page.getByRole("link", { name: custody.code, exact: true }).click();
   const beforeHistory = server.reads.length;
   await page.getByRole("tab", { name: "Movimientos", exact: true }).click();

@@ -1,3 +1,6 @@
+import { NumberCell } from "@/components/kit/NumberCell";
+import { StatusBadge } from "@/components/kit/StatusBadge";
+import { usePeek } from "@/components/kit/use-peek";
 import { useCenterColumns } from "../data-table/center-column";
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
@@ -5,7 +8,6 @@ import type { DataTableColumn } from "../data-table/table-types";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { useLanguage } from "../i18n/use-language";
 import { StatusPill } from "../ui/StatusPill";
-import type { Tone } from "../ui/tone";
 import { LabName } from "./LabName";
 import { SampleCode } from "./SampleCode";
 import { BagCodeLink } from "./trace/BagCodeLink";
@@ -13,43 +15,8 @@ import { SampleOrigin } from "./trace/SampleOrigin";
 import { otherOriginKey } from "./trace/sample-origin";
 import type { MaterialRow, PaddleRow, RecountRow, SampleRow, ShipmentRow } from "./lab-lists";
 
-export const RECOUNT_TONE: Record<RecountRow["state"], Tone> = {
-  awaiting_second: "warning",
-  awaiting_third: "warning",
-  awaiting_selection: "warning",
-  resolved: "success",
-  superseded: "neutral",
-  awaiting_configuration: "critical",
-  awaiting_material: "critical",
-};
-export const RESULT_TONE: Record<SampleRow["result_status"], Tone> = {
-  missing: "neutral",
-  invalid: "warning",
-  disputed: "critical",
-  positive: "success",
-  negative: "info",
-};
-
 function date(format: (iso: string) => string, iso: string) {
   return <time dateTime={iso}>{format(iso)}</time>;
-}
-
-export function RecountState({ state }: { state: RecountRow["state"] }) {
-  const { t } = useTranslation();
-  return (
-    <StatusPill tone={RECOUNT_TONE[state]}>
-      {t(`lab.recounts.state.${state}` as MessageKey)}
-    </StatusPill>
-  );
-}
-
-export function ResultState({ status }: { status: SampleRow["result_status"] }) {
-  const { t } = useTranslation();
-  return (
-    <StatusPill tone={RESULT_TONE[status]}>
-      {t(`lab.results.status.${status}` as MessageKey)}
-    </StatusPill>
-  );
 }
 
 export function useRecountColumns(): DataTableColumn<RecountRow>[] {
@@ -59,7 +26,11 @@ export function useRecountColumns(): DataTableColumn<RecountRow>[] {
       headerKey: "lab.col.bag",
       cell: (row) => <BagCodeLink code={row.bag_code} />,
     },
-    { id: "state", headerKey: "lab.col.state", cell: (row) => <RecountState state={row.state} /> },
+    {
+      id: "state",
+      headerKey: "lab.col.state",
+      cell: (row) => <StatusBadge domain="recount" state={row.state} />,
+    },
   ];
 }
 
@@ -91,19 +62,17 @@ function useShipmentStatusColumns(): DataTableColumn<ShipmentRow>[] {
     {
       id: "state",
       headerKey: "lab.col.state",
-      cell: (row) =>
-        row.is_superseded ? (
-          <StatusPill tone="neutral">{t("lab.shipments.superseded")}</StatusPill>
-        ) : (
-          <StatusPill tone="success">{t("lab.shipments.current")}</StatusPill>
-        ),
+      cell: (row) => (
+        <StatusBadge domain="shipment" state={row.is_superseded ? "superseded" : "current"} />
+      ),
     },
   ];
 }
 
+/** The results list cannot filter by shipment: the count opens the shipment's quick view. */
 export function useShipmentColumns(): DataTableColumn<ShipmentRow>[] {
   const format = useFormatDateTime();
-  const { language } = useLanguage();
+  const peek = usePeek();
   return [
     { id: "code", headerKey: "lab.col.code", cell: (row) => row.code },
     { id: "recipient", headerKey: "lab.col.recipient", cell: (row) => row.recipient_institution },
@@ -112,20 +81,30 @@ export function useShipmentColumns(): DataTableColumn<ShipmentRow>[] {
       id: "samples",
       headerKey: "lab.shipments.samples",
       align: "end",
-      cell: (row) => new Intl.NumberFormat(language).format(row.source_snapshot.length),
+      cell: (row) => (
+        <NumberCell
+          value={row.source_snapshot.length}
+          link={peek.linkFor(row.code)}
+          filter={row.code}
+        />
+      ),
     },
     ...useShipmentStatusColumns(),
   ];
 }
 
+/** The attempts behind the count are listed in the sample's quick view. */
 function useSampleTailColumns(): DataTableColumn<SampleRow>[] {
   const format = useFormatDateTime();
+  const peek = usePeek();
   return [
     {
       id: "attempts",
       headerKey: "lab.col.attempts",
       align: "end",
-      cell: (row) => row.attempts.length,
+      cell: (row) => (
+        <NumberCell value={row.attempts.length} link={peek.linkFor(row.code)} filter={row.code} />
+      ),
     },
     { id: "created_at", headerKey: "lab.col.date", cell: (row) => date(format, row.created_at) },
   ];
@@ -166,7 +145,7 @@ export function useSampleColumns(): DataTableColumn<SampleRow>[] {
     {
       id: "result",
       headerKey: "lab.col.result",
-      cell: (row) => <ResultState status={row.result_status} />,
+      cell: (row) => <StatusBadge domain="sampleResult" state={row.result_status} />,
     },
     ...useSampleTailColumns(),
   ];
@@ -174,22 +153,22 @@ export function useSampleColumns(): DataTableColumn<SampleRow>[] {
 }
 
 export function MaterialNotice({ row }: { row: MaterialRow }) {
-  const { t } = useTranslation();
-  return row.notifications.length > 0 ? (
-    <StatusPill tone="success">{t("lab.materials.noticeDone")}</StatusPill>
-  ) : (
-    <StatusPill tone="warning">{t("lab.materials.noticePending")}</StatusPill>
+  return (
+    <StatusBadge
+      domain="materialNotice"
+      state={row.notifications.length > 0 ? "recorded" : "pending"}
+    />
   );
 }
 
+function materialState(row: MaterialRow) {
+  if (row.is_voided) return "voided";
+  if (row.delivery_id) return "delivered";
+  return row.notifications.length === 0 ? "blocked" : "not_delivered";
+}
+
 export function MaterialDelivery({ row }: { row: MaterialRow }) {
-  const { t } = useTranslation();
-  if (row.is_voided) return <StatusPill tone="neutral">{t("lab.materials.voided")}</StatusPill>;
-  if (row.delivery_id)
-    return <StatusPill tone="success">{t("lab.materials.delivered")}</StatusPill>;
-  if (row.notifications.length === 0)
-    return <StatusPill tone="critical">{t("lab.materials.blocked")}</StatusPill>;
-  return <StatusPill tone="info">{t("lab.materials.notDelivered")}</StatusPill>;
+  return <StatusBadge domain="materialRequest" state={materialState(row)} />;
 }
 
 export function useMaterialColumns(): DataTableColumn<MaterialRow>[] {

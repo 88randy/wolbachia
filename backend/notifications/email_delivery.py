@@ -25,14 +25,22 @@ from notifications.models import Notification
 
 logger = logging.getLogger(__name__)
 EMAIL_TIMEOUT_SECONDS = 10
-EMAIL_MAX_ATTEMPTS = 3
-EMAIL_RETRY_BASE_SECONDS = 60
 TERMINAL_STATUSES = (
     EmailDeliveryStatus.SENT,
     EmailDeliveryStatus.SKIPPED,
     EmailDeliveryStatus.FAILED_FINAL,
 )
 TEMPLATE_PREFIX = "notifications/email/critical_alert"
+
+
+def max_attempts() -> int:
+    return int(settings.NOTIFICATION_EMAIL_MAX_ATTEMPTS)
+
+
+def _retry_delay(attempt_count: int) -> timedelta:
+    """Exponential backoff from the configured base, capped so a long outage keeps probing."""
+    seconds = settings.NOTIFICATION_EMAIL_RETRY_BASE_SECONDS * 2 ** (attempt_count - 1)
+    return timedelta(seconds=min(seconds, settings.NOTIFICATION_EMAIL_RETRY_MAX_SECONDS))
 
 
 @contextmanager
@@ -65,7 +73,7 @@ def deliver_email(notification_id: UUID) -> bool:
         terminal = notice.email_attempts.filter(status__in=TERMINAL_STATUSES).first()
         if terminal is not None:
             return terminal.status == EmailDeliveryStatus.SENT
-        attempts = list(notice.email_attempts.order_by("-created_at", "-pk")[:EMAIL_MAX_ATTEMPTS])
+        attempts = list(notice.email_attempts.order_by("-created_at", "-pk")[: max_attempts()])
         if not _retry_due(attempts, bool(notice.recipient.user.email)):
             return False
         return _deliver_current(notice, len(attempts))
@@ -75,12 +83,11 @@ def _retry_due(attempts: list[EmailDeliveryAttempt], has_address: bool) -> bool:
     if not attempts:
         return True
     last = attempts[0]
-    if len(attempts) >= EMAIL_MAX_ATTEMPTS or last.status in TERMINAL_STATUSES:
+    if len(attempts) >= max_attempts() or last.status in TERMINAL_STATUSES:
         return False
     if last.code == "email_address_missing":
         return has_address
-    delay = timedelta(seconds=EMAIL_RETRY_BASE_SECONDS * 2 ** (len(attempts) - 1))
-    return timezone.now() >= last.created_at + delay
+    return timezone.now() >= last.created_at + _retry_delay(len(attempts))
 
 
 def _deliver_current(notice: Notification, attempt_count: int) -> bool:
@@ -110,7 +117,7 @@ def _deliver_current(notice: Notification, attempt_count: int) -> bool:
 def _record_failure(notice: Notification, code: str, attempt_count: int) -> bool:
     status = (
         EmailDeliveryStatus.FAILED_FINAL
-        if attempt_count + 1 >= EMAIL_MAX_ATTEMPTS
+        if attempt_count + 1 >= max_attempts()
         else EmailDeliveryStatus.FAILED
     )
     return _record(notice, status, code)
@@ -168,7 +175,7 @@ def recover_email_page(after: tuple[datetime, UUID] | None = None, limit: int = 
             Prefetch(
                 "notification__email_attempts",
                 queryset=EmailDeliveryAttempt.objects.order_by("-created_at", "-pk")[
-                    :EMAIL_MAX_ATTEMPTS
+                    : max_attempts()
                 ],
                 to_attr="recent_email_attempts",
             )

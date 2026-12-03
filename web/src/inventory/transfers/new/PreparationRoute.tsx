@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { FormGrid, FormField } from "../../../components/templates/FormGrid";
-import { FormSection } from "../../../components/templates/FormSection";
+import { FieldGrid } from "../../../components/kit/FieldGrid";
+import { FormSection } from "../../../components/kit/FormSection";
 import type { NewTransfer } from "./use-new-transfer";
 import { PreparationLocationField } from "./PreparationLocationField";
 function useRouteFields(form: NewTransfer) {
@@ -30,13 +30,11 @@ export function PreparationRoute({ form }: { form: NewTransfer }) {
   const fields = useRouteFields(form);
   return (
     <FormSection title={t("transfers.new.section.route")}>
-      <FormGrid>
+      <FieldGrid>
         {fields.map((field) => (
-          <FormField key={field.id}>
-            <PreparationLocationField {...field} />
-          </FormField>
+          <PreparationLocationField key={field.id} {...field} />
         ))}
-      </FormGrid>
+      </FieldGrid>
     </FormSection>
   );
 }

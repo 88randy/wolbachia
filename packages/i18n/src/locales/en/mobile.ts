@@ -1214,7 +1214,6 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.history.unknownTime": "Date unavailable",
   "mobile.history.shift": "Shift",
   "mobile.history.openShift": "View events and observations",
-  "mobile.history.voided": "Voided",
   "mobile.history.observed": "Observed",
   "mobile.history.received": "Received by office",
   "mobile.history.serverFact": "Office observation",

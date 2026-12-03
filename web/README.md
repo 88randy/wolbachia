@@ -6,7 +6,7 @@ replace a protected quadrant with zero or a partial sum. See
 [the disclosure contract](../docs/portal-privacy.md).
 
 Issue #169 connects W54 at `/dashboards/prevalence` to authoritative prevalence
-figures and the exact server-paged `/samples` cohort. W55/W56 consume the uniform figure contract ([figures](src/dashboards/figures/README.md)). See [the audit](../docs/dashboards-169.md)
+figures and the exact server-paged `/dashboards/prevalence/samples` cohort. W55/W56 consume the uniform figure contract ([figures](src/dashboards/figures/README.md)). See [the audit](../docs/dashboards-169.md)
 and [prevalence workflow](src/dashboards/prevalence/README.md) for criteria,
 contract gaps and design deviations; this is a partial delivery.
 
@@ -58,22 +58,22 @@ React web client of the Wolbachia platform. It talks only to the single Django +
 
 The mobile app (`mobile/`) is for the courier in the field. The web is where everything else happens:
 
-| Area | What it covers | Screens |
-|---|---|---|
-| Core | Sign-in, home with "needs your attention", universal search, universal record with full history, notifications | W1–W5 |
-| Incidents | Incident tray, detail, escalation, closing with evidence | W6–W7 |
-| Inventory | Supply catalog, lots, locations, transfers, reception, discrepancies, courier assignment, daily reconciliation, write-offs, biological lot conditions, QR labels | W8–W19 |
-| Fleet | Motorcycles, services, responsibility letters, fuel | W20–W21 |
-| Quadrants & sampling | Quadrant map and versioned editor, blocks and sampling points, assignment, scheduling, risk categories | W22–W27 |
-| Operations / supervision | Live shifts, shift validation, review queue, relocations, third-party interventions, quadrant closure | W28–W33 |
-| Entomology lab | Bag reception, **egg counting** (only here, never in mobile), recounts, recycled egg paddles, UIEB shipment, biological write-offs, Wolbachia results, third-party material requests, larval studies (optional module) | W34–W42 |
-| Releases & permits | Permit types, permits, suspension, releases (with block reason), release devices | W43–W47 |
-| People | Users, person record (masked RFC), trainings, evaluation sheet | W48–W51 |
-| Community | Community activities and complaints, never with neighbors' personal data | W52 |
-| Dashboards | Entomology, Wolbachia prevalence, operations, comparison, official exports | W53–W57 |
-| Regulatory / privacy | ARCO requests, data transfer authorizations, access log, retention | W58–W61 |
-| Configuration | Versioned rule parameters, catalogs, incident types, roles & permissions, API keys, mobile app versions, organization | W62–W68 |
-| Public portal | Read-only, aggregated view for government users | W69–W71 |
+| Area                     | What it covers                                                                                                                                                                                                         | Screens |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Core                     | Sign-in, home with "needs your attention", universal search, universal record with full history, notifications                                                                                                         | W1–W5   |
+| Incidents                | Incident tray, detail, escalation, closing with evidence                                                                                                                                                               | W6–W7   |
+| Inventory                | Supply catalog, lots, locations, transfers, reception, discrepancies, courier assignment, daily reconciliation, write-offs, biological lot conditions, QR labels                                                       | W8–W19  |
+| Fleet                    | Motorcycles, services, responsibility letters, fuel                                                                                                                                                                    | W20–W21 |
+| Quadrants & sampling     | Quadrant map and versioned editor, blocks and sampling points, assignment, scheduling, risk categories                                                                                                                 | W22–W27 |
+| Operations / supervision | Live shifts, shift validation, review queue, relocations, third-party interventions, quadrant closure                                                                                                                  | W28–W33 |
+| Entomology lab           | Bag reception, **egg counting** (only here, never in mobile), recounts, recycled egg paddles, UIEB shipment, biological write-offs, Wolbachia results, third-party material requests, larval studies (optional module) | W34–W42 |
+| Releases & permits       | Permit types, permits, suspension, releases (with block reason), release devices                                                                                                                                       | W43–W47 |
+| People                   | Users, person record (masked RFC), trainings, evaluation sheet                                                                                                                                                         | W48–W51 |
+| Community                | Community activities and complaints, never with neighbors' personal data                                                                                                                                               | W52     |
+| Dashboards               | Entomology, Wolbachia prevalence, operations, comparison, official exports                                                                                                                                             | W53–W57 |
+| Regulatory / privacy     | ARCO requests, data transfer authorizations, access log, retention                                                                                                                                                     | W58–W61 |
+| Configuration            | Versioned rule parameters, catalogs, incident types, roles & permissions, API keys, mobile app versions, organization                                                                                                  | W62–W68 |
+| Public portal            | Read-only, aggregated view for government users                                                                                                                                                                        | W69–W71 |
 
 Full inventory with states: [`docs/web-screens.md`](../docs/web-screens.md). Endpoints the web needs: [`docs/web-api-needs.md`](../docs/web-api-needs.md).
 
@@ -120,45 +120,61 @@ docker compose up web
 
 The web port is bound to `127.0.0.1:${WEB_PORT:-5173}`. Start the stack **only from the repo root**: `backend/compose.yaml` has its own project name, so `-f backend/compose.yaml` creates a second, separate stack. `compose.yaml` includes `backend/compose.yaml` (issue #2), so `docker compose up` starts the whole stack and `docker compose up web` only this service. The Django service is `api` on port 8000; `API_PROXY_TARGET` in `compose.yaml` and `vite.config.ts` point to it.
 
-| Command (root) | What it does |
-|---|---|
-| `npm run dev -w @wolbachia/web` | Generates `packages/tokens/dist/tokens.css`, starts Vite |
-| `npm run build -w @wolbachia/web` | Same CSS step, then `vite build` into `web/dist/` (needs `VITE_API_BASE_URL`) |
-| `npm run preview -w @wolbachia/web` | Serves `web/dist/` |
-| `npm test --workspaces --if-present` | Unit and component tests (Vitest, Testing Library, jest-axe) |
-| `npm run e2e -w @wolbachia/web` | Playwright on a production build: layout, keyboard flow, axe (WCAG 2.2 AA) in light and dark. First time: `npx playwright install chromium`. `E2E_BASE_URL=<url>` runs it against a running instance (e.g. the container) instead |
-| `npm run lint`, `npm run format:check`, `npm run typecheck` | As in CI |
+| Command (root)                                              | What it does                                                                                                                                                                                                                      |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev -w @wolbachia/web`                             | Generates `packages/tokens/dist/tokens.css`, starts Vite                                                                                                                                                                          |
+| `npm run build -w @wolbachia/web`                           | Same CSS step, then `vite build` into `web/dist/` (needs `VITE_API_BASE_URL`)                                                                                                                                                     |
+| `npm run preview -w @wolbachia/web`                         | Serves `web/dist/`                                                                                                                                                                                                                |
+| `npm test --workspaces --if-present`                        | Unit and component tests (Vitest, Testing Library, jest-axe)                                                                                                                                                                      |
+| `npm run e2e -w @wolbachia/web`                             | Playwright on a production build: layout, keyboard flow, axe (WCAG 2.2 AA) in light and dark. First time: `npx playwright install chromium`. `E2E_BASE_URL=<url>` runs it against a running instance (e.g. the container) instead |
+| `npm run lint`, `npm run format:check`, `npm run typecheck` | As in CI                                                                                                                                                                                                                          |
+
+### Judging real speed: the production-like profile (#446)
+
+`npm run dev` (and `docker compose up web`) serves unbundled modules with React StrictMode, so every screen loads hundreds of files and every effect runs twice. Do not judge speed there. Serve the production build instead, against the same local API:
+
+```powershell
+# from the repo root, PowerShell (Git Bash rewrites VITE_API_BASE_URL into a Windows path)
+$env:VITE_API_BASE_URL = "/api/v1"
+npm run build -w @wolbachia/web
+npx vite preview --outDir web/dist --host 127.0.0.1 --port 4173   # run inside web/; proxies /api to API_PROXY_TARGET (default http://localhost:8000)
+```
+
+- The web half is production: bundled, minified, lazy route chunks, no StrictMode. The nginx image (`docker build -f web/Dockerfile --target runtime .`) serves the same files, but it has no `/api` proxy (the reverse proxy is #18), so it does not run against the local API on its own.
+- **Gap:** the repo has no production API server yet: `backend/Dockerfile` runs `manage.py runserver`. API timings therefore still include the dev server. The single-request times (80-290 ms) are the floor; #18 decides the real server.
+- Query cache defaults (`src/api/query-client.ts`): `staleTime` 30 s for lists and details, 5 min for centers, 60 s for `/me/`; refetch on window focus is on only for `/me/`. A mutation invalidates its own keys, which ignores `staleTime`. The thin top bar (`RefreshIndicator`) only shows for requests of data not yet loaded and slower than 300 ms; a background revalidation shows nothing.
+- Inventory hub totals use `isShared` keys (`inventoryScopedOptions`): same key on every mount, so a revisit reuses the cache. Screens that need a per-view read fence (custody reads, forms) keep the per-mount key.
 
 ### Configuration
 
-| Variable | Required | Meaning |
-|---|---|---|
-| `VITE_API_BASE_URL` | yes | Base URL of the API: an absolute URL or a same-origin path such as `/api/v1` (no `//host`, no backslashes). In a production build (`vite build`) an absolute URL must be `https:`. No default in code |
+| Variable            | Required | Meaning                                                                                                                                                                                               |
+| ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL` | yes      | Base URL of the API: an absolute URL or a same-origin path such as `/api/v1` (no `//host`, no backslashes). In a production build (`vite build`) an absolute URL must be `https:`. No default in code |
 
 `VITE_*` variables are **read at build time and written into the public bundle**: never put a secret in them. If the variable is missing or invalid the app shows a translated "not ready" screen and logs `Invalid app configuration: VITE_API_BASE_URL ...` to the console, instead of a blank page. Each environment needs its own build (or image build argument `VITE_API_BASE_URL`).
 
 ### Layout of `src/`
 
-| Folder | What |
-|---|---|
-| `app/` | `startApp` (theme, language, configuration check, first render) and `App` |
-| `api/` | the one `@wolbachia/api-client` client (same-origin session, CSRF from the `csrftoken` cookie, `X-Organization` from the chosen slug, base URL from `VITE_API_BASE_URL` minus `/api/v1`), `useApiClient`, the TanStack `QueryClient` (`query-client.ts`), `Retry-After` parsing and the CSRF helpers; no `fetch` anywhere else |
-| `session/` | `GET /me/` as a query (`me-query.ts`, `useMe`), `can()` / `useCan()`, the organization slug, sign-out, switching organization, session events (expiry, lost membership) and the re-authentication dialog |
-| `auth/` | public pages: sign-in (W1), forgot and reset password, organization selection; their schemas, request functions and form hooks |
-| `forms/` | shared form pieces: `TextField`, `PasswordField`, `FormAlert`, `FormNotice`, `SubmitButton`, field-error translation |
-| `config/` | `readAppConfig`: validates the environment (the only place that exposes `apiBaseUrl`) |
-| `i18n/` | i18next fed by `@wolbachia/i18n` (typed keys, `{param}`), `useLanguage` |
-| `theme/` | Light/Dark/System preference, System by default; resolved light/dark `data-theme` on `<html>` before the first render; System follows live `prefers-color-scheme` changes |
-| `router/` | code-based TanStack Router routes: public routes, the guarded layout and one placeholder per area (`areas.ts`, each with its `requiredPermissions`); `guards.ts`, `safe-redirect.ts` |
-| `shell/` | skip link, sidebar (248 px by default, resizable, 64 px collapsed), top bar, offline banner |
-| `states/` | placeholder, not found, route error, loading skeleton, configuration error |
-| `styles/` | global CSS, shared CSS modules, `no-style-literals.test.ts` |
-| `storage/` | `localStorage` wrapper that never throws (preferences are conveniences) |
-| `data-table/` | the shared list table and filter bar (#29): `DataTable`, `FilterBar`, `useTableUrlState`, `table-state.ts` (pure URL rules), `requestExport`. See "Lists" below |
-| `format/` | dates and times in the organization's time zone and the interface language (`formatDateTime`, `useFormatDateTime`) |
-| `devices/` | W67, phones list (`/settings/phones`): the first screen built on `DataTable` |
-| `rules/` | W62, versioned rule parameters (#36): the list (`/settings/rule-parameters`) and one parameter (`/settings/rule-parameters/<key>`) with its new-version form and history. See "Rule parameters (W62)" below |
-| `settings/` | Settings home: placeholder plus a link to each built screen the user may open |
+| Folder        | What                                                                                                                                                                                                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/`        | `startApp` (theme, language, configuration check, first render) and `App`                                                                                                                                                                                                                                                      |
+| `api/`        | the one `@wolbachia/api-client` client (same-origin session, CSRF from the `csrftoken` cookie, `X-Organization` from the chosen slug, base URL from `VITE_API_BASE_URL` minus `/api/v1`), `useApiClient`, the TanStack `QueryClient` (`query-client.ts`), `Retry-After` parsing and the CSRF helpers; no `fetch` anywhere else |
+| `session/`    | `GET /me/` as a query (`me-query.ts`, `useMe`), `can()` / `useCan()`, the organization slug, sign-out, switching organization, session events (expiry, lost membership) and the re-authentication dialog                                                                                                                       |
+| `auth/`       | public pages: sign-in (W1), forgot and reset password, organization selection; their schemas, request functions and form hooks                                                                                                                                                                                                 |
+| `forms/`      | shared form pieces: `TextField`, `PasswordField`, `FormAlert`, `FormNotice`, `SubmitButton`, field-error translation                                                                                                                                                                                                           |
+| `config/`     | `readAppConfig`: validates the environment (the only place that exposes `apiBaseUrl`)                                                                                                                                                                                                                                          |
+| `i18n/`       | i18next fed by `@wolbachia/i18n` (typed keys, `{param}`), `useLanguage`                                                                                                                                                                                                                                                        |
+| `theme/`      | Light/Dark/System preference, System by default; resolved light/dark `data-theme` on `<html>` before the first render; System follows live `prefers-color-scheme` changes                                                                                                                                                      |
+| `router/`     | code-based TanStack Router routes: public routes, the guarded layout and one placeholder per area (`areas.ts`, each with its `requiredPermissions`); `guards.ts`, `safe-redirect.ts`                                                                                                                                           |
+| `shell/`      | skip link, sidebar (248 px by default, resizable, 64 px collapsed), top bar, offline banner                                                                                                                                                                                                                                    |
+| `states/`     | placeholder, not found, route error, loading skeleton, configuration error                                                                                                                                                                                                                                                     |
+| `styles/`     | global CSS, shared CSS modules, `no-style-literals.test.ts`                                                                                                                                                                                                                                                                    |
+| `storage/`    | `localStorage` wrapper that never throws (preferences are conveniences)                                                                                                                                                                                                                                                        |
+| `data-table/` | the shared list table and filter bar (#29): `DataTable`, `FilterBar`, `useTableUrlState`, `table-state.ts` (pure URL rules), `requestExport`. See "Lists" below                                                                                                                                                                |
+| `format/`     | dates and times in the organization's time zone and the interface language (`formatDateTime`, `useFormatDateTime`)                                                                                                                                                                                                             |
+| `devices/`    | W67, phones list (`/settings/phones`): the first screen built on `DataTable`                                                                                                                                                                                                                                                   |
+| `rules/`      | W62, versioned rule parameters (#36): the list (`/settings/rule-parameters`) and one parameter (`/settings/rule-parameters/<key>`) with its new-version form and history. See "Rule parameters (W62)" below                                                                                                                    |
+| `settings/`   | Settings home: placeholder plus a link to each built screen the user may open                                                                                                                                                                                                                                                  |
 
 Rules enforced here: every visual value is a `var(--...)` from `@wolbachia/tokens` (a test fails on hex/rgb colors, literal `font-family`, px font sizes or radii and inline `style`); every user-facing string is an i18n key; one component per file, ESLint clean-code limits apply.
 
@@ -304,9 +320,9 @@ are documented in the [quadrants README](src/quadrants/README.md#maplibre-6-comp
 
 Public build configuration:
 
-| Variable | Meaning |
-| --- | --- |
-| VITE_MAP_TILES_URL | HTTPS raster XYZ template with {z}/{x}/{y}, or a HTTPS/same-origin MapLibre style URL. Empty defaults to the interim OSM raster source. |
+| Variable             | Meaning                                                                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VITE_MAP_TILES_URL   | HTTPS raster XYZ template with {z}/{x}/{y}, or a HTTPS/same-origin MapLibre style URL. Empty defaults to the interim OSM raster source.             |
 | VITE_MAP_ATTRIBUTION | Required plain-text provider/dataset attribution for a custom source; never HTML or a secret. OSM copyright attribution remains visible and linked. |
 
 The interim default is https://tile.openstreetmap.org/{z}/{x}/{y}.png for light,
@@ -342,6 +358,7 @@ schedule/progress/risk data; evidenced keep/move/remove instead of transferring
 points between quadrants; non-blocking API spacing warnings without an invented
 save-with-reason endpoint; W24 inside W23; accessible coordinate editing and phone
 reflow added to the desktop intent. No production deployment is included.
+
 ### Catalogs (W63, #35)
 
 `/settings/catalogs` opens the first catalog returned by the API, or an empty state.
@@ -370,6 +387,7 @@ do not overwrite the saved theme preference. The owner approved Step 1 with one
 theme control in the top bar; regression review targets 1440/1280/768/390/320 px.
 
 Shared components:
+
 - src/ui/: buttons, cards/menus, folder tabs, status pills, notices/banner,
   tooltips, Radix dialog/sheet/irreversible confirmation, queued actionable
   toasts, delayed skeletons, empty/error/refreshing states.
@@ -459,6 +477,7 @@ commands require a reason and the reviewed revision; validation history remains
 separate from the open/closed lifecycle. See [operations README](src/operations/README.md)
 for session/command fences, criterion tests, route exception and the unavailable
 summary, GPS/map and per-point W4 API projections. No backend contract is changed.
+
 ### Incident workspace (W6/W7, #33)
 
 `/incidents` and `/incidents/<code>` consume the generated reported facade,

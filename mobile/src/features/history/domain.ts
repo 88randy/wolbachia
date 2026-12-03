@@ -132,19 +132,17 @@ export function serverHistory(
  * verdict on the capture) with a verdict status; any other server fact stays a separate row.
  */
 const DECISION_KINDS: readonly string[] = ["review_decision", "relocation_proposal"];
-const DECISION_STATUSES: readonly HistoryEntry["status"][] = [
-  "voided",
-  "reviewed",
-  "rejected",
-  "observed",
-];
+/** Verdict severity, lowest first: on equal times the stronger verdict wins. */
+const SEVERITY: readonly HistoryEntry["status"][] = ["reviewed", "observed", "rejected", "voided"];
 const instant = (time: string | null) => {
   const value = time === null ? NaN : Date.parse(time);
   return Number.isFinite(value) ? value : -Infinity;
 };
-/** Later decision wins; equal times fall back to the id so the result is deterministic. */
+/** Later decision wins; equal times fall back to severity, then the id, so the result is deterministic. */
 const isLater = (left: HistoryEntry, right: HistoryEntry) =>
-  instant(left.time) - instant(right.time) || left.id.localeCompare(right.id);
+  instant(left.time) - instant(right.time) ||
+  SEVERITY.indexOf(left.status) - SEVERITY.indexOf(right.status) ||
+  left.id.localeCompare(right.id);
 /**
  * A server decision on one of the courier's own visible events folds into that event's row
  * (P29 and P33): the latest decision gives its status, reason and author, and the separate
@@ -157,7 +155,9 @@ export function foldDecisions(entries: readonly HistoryEntry[]): readonly Histor
     DECISION_KINDS.includes(entry.kind) &&
     entry.sourceId !== null &&
     originals.has(entry.sourceId) &&
-    DECISION_STATUSES.includes(entry.status);
+    // A relocation proposal still in review folds too, so the day shows one row, not two.
+    (SEVERITY.includes(entry.status) ||
+      (entry.kind === "relocation_proposal" && entry.status === "in_review"));
   const latest = new Map<string, HistoryEntry>();
   for (const decision of entries.filter(isFolded)) {
     const key = decision.sourceId ?? "";

@@ -1,20 +1,49 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { FigureRow } from "@/components/kit/FigureRow";
+import { FigureTile } from "@/components/kit/FigureTile";
 import type { PrevalenceMetric } from "./prevalence-query";
+import { useW54Format } from "./use-w54-format";
+import { prevalenceFigures } from "./w54-figures";
+import { W54FigureLink } from "./W54FigureLink";
 import { w54ReasonKey } from "./w54-reason";
-import { W54SummaryFigures } from "./W54SummaryFigures";
-import { W54Target } from "./W54Target";
 
+type Filters = Parameters<typeof W54FigureLink>[0]["filters"];
+
+/** The tile link to the exact sample cohort; an unavailable value has none. */
+function cohortLink(filters: Filters) {
+  if (filters === null) return undefined;
+  return function CohortLink(body: ReactNode, className: string) {
+    return (
+      <W54FigureLink filters={filters} className={className}>
+        {body}
+      </W54FigureLink>
+    );
+  };
+}
+
+/** Headline prevalence figures; each tile opens its exact sample cohort. The target is plain text. */
 export function W54Summary({ metric }: { metric: PrevalenceMetric }) {
   const { t } = useTranslation();
+  const format = useW54Format();
+  const reason = metric.reason && t(w54ReasonKey(metric.reason));
   return (
-    <Card title={t("analytics.w54.summary")}>
-      <W54SummaryFigures metric={metric} />
-      {metric.reason && <p className="mt-3 text-sm text-ink-2">{t(w54ReasonKey(metric.reason))}</p>}
-      <W54Target metric={metric} />
-      {metric.partial && (
-        <p className="mt-2 text-xs text-ink-2">{t("analytics.w54.partialPeriod")}</p>
-      )}
-    </Card>
+    <FigureRow label={t("analytics.w54.summary")}>
+      {prevalenceFigures(metric, format).map(({ key, text, filters }) => (
+        <FigureTile
+          key={key}
+          label={t(`analytics.w54.${key}`)}
+          value={text}
+          link={cohortLink(filters)}
+        >
+          {key === "value" && reason}
+        </FigureTile>
+      ))}
+      <FigureTile
+        label={t("analytics.w54.targetLine")}
+        value={format.percent(metric.internal_target.value)}
+        hint={t("analytics.w54.targetHint")}
+      />
+    </FigureRow>
   );
 }

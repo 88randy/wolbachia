@@ -155,8 +155,9 @@ without owner replay, another queue or callbacks taking late domain locks.
 
 ## API and verification
 
-GET /review-items/ uses standard page-number paging, kind/code filters, search and
-explicit ordering. Detail separates immutable original/provenance from current
+GET /review-items/ uses standard page-number paging, kind/code/decision_state filters,
+search and explicit ordering. Each row carries the read-only decision_state (pending until the
+item's terminal decision, then accepted or voided), annotated in the list query itself. Detail separates immutable original/provenance from current
 state/evaluation and ordered decisions. POST {id}/accept/, void/, open-incident/
 returns 201 decision; body: expected_revision, reason, optional evidence_ids (void
 also safety_disposition). POST /shifts/{id}/approve/ or observe/ takes revision/reason.

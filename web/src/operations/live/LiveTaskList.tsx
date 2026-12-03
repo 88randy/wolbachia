@@ -12,6 +12,7 @@ export function LiveTaskList({ courier }: { courier: string }) {
   return (
     <div className="min-w-0">
       <DataTable
+        density="compact"
         embedded
         caption={t("live.tasks.title")}
         columns={columns}

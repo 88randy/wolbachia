@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { FormField, FormGrid } from "../../../components/templates/FormGrid";
+import { FieldGrid } from "../../../components/kit/FieldGrid";
 import { TextField } from "../../../forms/TextField";
 import type { CenterFormState } from "./use-center-form";
 
@@ -32,8 +32,8 @@ function CodeField({ form, isEdit }: FieldProps) {
 export function CenterFormFields({ form, isEdit }: FieldProps) {
   const { t } = useTranslation();
   return (
-    <FormGrid columns={3}>
-      <FormField width="full">
+    <FieldGrid>
+      <div className="col-span-full">
         <TextField
           id="center-name"
           label={t("centersAdmin.form.name")}
@@ -45,10 +45,8 @@ export function CenterFormFields({ form, isEdit }: FieldProps) {
             form.setName(event.currentTarget.value);
           }}
         />
-      </FormField>
-      <FormField width="medium">
-        <CodeField form={form} isEdit={isEdit} />
-      </FormField>
-    </FormGrid>
+      </div>
+      <CodeField form={form} isEdit={isEdit} />
+    </FieldGrid>
   );
 }

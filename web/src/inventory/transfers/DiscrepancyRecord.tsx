@@ -1,9 +1,10 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { ErrorState } from "../../ui/ErrorState";
 import { NotFoundState } from "../../states/NotFoundState";
-import { DetailPage } from "../../components/templates/DetailPage";
-import { StatusPill } from "../../ui/StatusPill";
+import { RecordPage } from "../../components/kit/RecordPage";
 import { DiscrepancyFacts } from "./DiscrepancyFacts";
 import { DiscrepancyHistory } from "./DiscrepancyHistory";
 import { DiscrepancyResolveForm } from "./DiscrepancyResolveForm";
@@ -31,6 +32,15 @@ export function DiscrepancyRecord({ code }: { code: string }) {
   if (!state.record) return <NotFoundState />;
   return <DiscrepancyDetail state={state} record={state.record} />;
 }
+/** The subtitle names the shipment and goes back to it. */
+function TransferLink({ code }: { code: string }) {
+  const { t } = useTranslation();
+  return (
+    <Link to="/inventory/transfers/$code" params={{ code }} className="text-action-strong">
+      {t("discrepancies.record.subtitle", { transfer: code })}
+    </Link>
+  );
+}
 function DiscrepancyDetail({
   state,
   record,
@@ -41,20 +51,16 @@ function DiscrepancyDetail({
   const { t } = useTranslation();
   useBreadcrumbLabel(`/inventory/discrepancies/${record.code}`, discrepancyFolio(record.code));
   return (
-    <DetailPage
-      title={discrepancyFolio(record.code)}
-      status={
-        <StatusPill tone={record.status === "open" ? "warning" : "success"}>
-          {t(`discrepancies.status.${record.status}`)}
-        </StatusPill>
-      }
-      subtitle={t("discrepancies.record.subtitle", { transfer: record.transfer.code })}
-      back={{ label: t("discrepancies.actions.back"), link: { to: "/inventory/discrepancies" } }}
+    <RecordPage
+      kind={t("discovery.typeOne.discrepancy")}
+      code={discrepancyFolio(record.code)}
+      status={<StatusBadge domain="discrepancy" state={record.status} />}
+      subtitle={<TransferLink code={record.transfer.code} />}
+      notices={<DiscrepancyCommandNotice state={state} />}
+      history={<DiscrepancyHistory record={record} />}
     >
       {state.canClose && record.status === "open" && <DiscrepancyResolveForm state={state} />}
       <DiscrepancyFacts record={record} />
-      <DiscrepancyHistory record={record} />
-      <DiscrepancyCommandNotice state={state} />
-    </DetailPage>
+    </RecordPage>
   );
 }

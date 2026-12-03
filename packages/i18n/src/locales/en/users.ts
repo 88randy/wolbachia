@@ -73,7 +73,6 @@ export const users: Record<keyof typeof source, string> = {
     "User {name} was created, but has no profile or scope yet and cannot work. Retry the assignment.",
   "users.new.assigned": "Profile and scope assigned.",
   "users.new.retry": "Retry assignment",
-  "users.new.close": "Close",
 
   "users.password.action": "Generate temporary password",
   "users.password.title": "Temporary password for {name}",
@@ -125,4 +124,5 @@ export const users: Record<keyof typeof source, string> = {
   "users.error.sharedAccount":
     "This person also signs in to another organization or platform, so their password cannot be reset here.",
   "users.error.inactive": "The user is deactivated. Reactivate them first.",
+  "users.record.kind": "Person",
 };

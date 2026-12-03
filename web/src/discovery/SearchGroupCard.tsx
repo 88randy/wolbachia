@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
+import { Section } from "../components/kit/Section";
 import type { SearchGroup } from "./discovery-query";
 import { SearchHitRow } from "./SearchHitRow";
 
@@ -15,7 +15,7 @@ export function SearchGroupCard({ group, onShowAll }: SearchGroupCardProps) {
   const { t } = useTranslation();
   const hasMore = onShowAll !== undefined && group.count > group.hits.length;
   return (
-    <Card title={`${t(`discovery.type.${group.type}`)} · ${String(group.count)}`} headingLevel={2}>
+    <Section title={`${t(`discovery.type.${group.type}`)} · ${String(group.count)}`}>
       <ul className="m-0 flex list-none flex-col p-0">
         {group.hits.map((hit) => (
           <SearchHitRow key={hit.id} hit={hit} />
@@ -28,6 +28,6 @@ export function SearchGroupCard({ group, onShowAll }: SearchGroupCardProps) {
           </Button>
         </div>
       )}
-    </Card>
+    </Section>
   );
 }

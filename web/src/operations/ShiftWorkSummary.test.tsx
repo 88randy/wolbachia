@@ -62,6 +62,6 @@ test("W29 shows an unavailable work summary as an error with retry, keeping the 
   await openShift({
     routes: { ["GET " + DETAIL + "work-summary/"]: () => new Response("{}", { status: 500 }) },
   });
-  expect(await screen.findByText("Línea de tiempo disponible")).toBeDefined();
+  expect(await screen.findByRole("list", { name: "Historial de validación" })).toBeDefined();
   expect(await screen.findAllByRole("button", { name: /Reintentar/ })).not.toHaveLength(0);
 });

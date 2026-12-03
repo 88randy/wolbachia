@@ -28,6 +28,7 @@ test("one tool for every kind the user can read; no old sizes", async () => {
   const tabs = await screen.findAllByRole("tab");
   expect(tabs.map((tab) => tab.textContent)).toEqual([
     "Lotes",
+    "Bolsas",
     "Ovitrampas",
     "Motos",
     "Ubicaciones",
@@ -167,4 +168,59 @@ test("a deep link to a kind the user cannot print falls back to the first kind",
   await openInventory({ path: "/inventory/labels?kind=motorcycle&code=MOTO-03" });
   await screen.findByRole("tab", { name: "Lotes", selected: true });
   expect(screen.queryByRole("tab", { name: "Motos" })).toBeNull();
+});
+
+const BAG_UUID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+const BAG_FREE_UUID = "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff";
+
+function bagRoutes(sent?: { count: number }) {
+  return {
+    "GET /api/v1/bags/": () => Response.json(inventoryPage([])),
+    "GET /api/v1/bag-labels/unused/": () =>
+      Response.json({
+        labels: [{ id: BAG_FREE_UUID, code: "B-0007", created_at: "2026-11-17T10:00:00Z" }],
+      }),
+    "POST /api/v1/bag-labels/": (request: { body: unknown }) => {
+      if (sent) sent.count = (request.body as { count: number }).count;
+      return Response.json(
+        { labels: [{ id: BAG_UUID, code: "B-0008", created_at: "2026-11-17T10:05:00Z" }] },
+        { status: 201 },
+      );
+    },
+  };
+}
+
+test("bags: mint, preview with the short code only, and reprint the unused pool", async () => {
+  const user = userEvent.setup();
+  const sent = { count: 0 };
+  await openInventory({
+    path: "/inventory/labels?kind=bag",
+    me: me(["reading.read"]),
+    routes: bagRoutes(sent),
+  });
+  await screen.findByText("B-0007");
+  expect(screen.getByText("Sin usar")).toBeDefined();
+  // Reprint: ticking the unused pool puts its label in the preview.
+  await user.click(screen.getByRole("button", { name: "Marcar los visibles" }));
+  expect(await screen.findAllByTestId("label")).toHaveLength(2);
+  await user.clear(screen.getByLabelText(COUNT_FIELD));
+  await user.type(screen.getByLabelText(COUNT_FIELD), "1");
+  await user.click(screen.getByRole("button", { name: "Generar etiquetas nuevas" }));
+  await screen.findByText(/Se generaron 1 etiquetas/);
+  expect(sent.count).toBe(1);
+  expect(screen.getAllByText("B-0008").length).toBeGreaterThan(0);
+  expect(screen.getAllByTestId("label")).toHaveLength(4);
+  expect(document.body.textContent).not.toContain(BAG_UUID);
+  expect(document.body.textContent).not.toContain(BAG_FREE_UUID);
+});
+
+test("bags: without lot.create there is no generate button and no pool read", async () => {
+  const { api } = await openInventory({
+    path: "/inventory/labels?kind=bag",
+    me: inventoryMe({ permissions: ["lot.read", "reading.read"] }),
+    routes: bagRoutes(),
+  });
+  await screen.findByRole("tab", { name: "Bolsas", selected: true });
+  expect(screen.queryByRole("button", { name: "Generar etiquetas nuevas" })).toBeNull();
+  expect(api.requests.some((request) => request.path.includes("bag-labels"))).toBe(false);
 });

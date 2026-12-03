@@ -2,6 +2,7 @@
 
 from typing import Any, cast
 
+from django.db.models import Q
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import viewsets
 from rest_framework.request import Request
@@ -97,7 +98,11 @@ class DiscoveryViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
         source, record = selectors.resolve_record(member, record_type, code)
         actor = actor_from_request(request) if source.publish is not None else None
         effective = effective_scope(member)
-        visible = source.rows(member, effective)
+        # A shipment history also reads its predecessor and its revisions (other codes).
+        codes = Q(code=record.code)
+        if record_type == "shipment":
+            codes |= Q(pk=record.supersedes_id) | Q(supersedes=record)
+        visible = source.rows(member, effective, codes)
         cursor = decode_cursor(values["cursor"]) if "cursor" in values else None
         center_id, quadrant_id = _record_scope(record_type, record)
         entries, next_cursor = timeline_page(

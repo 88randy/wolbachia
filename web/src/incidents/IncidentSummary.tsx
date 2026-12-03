@@ -1,29 +1,38 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "../ui/Card";
+import { FactList } from "../components/kit/FactList";
+import { Section } from "../components/kit/Section";
+import { useFormatDateTime } from "../format/use-format-date-time";
 import type { Incident } from "./incidents-query";
 import { IncidentDeadline } from "./IncidentDeadline";
 import { IncidentLinkedRecord } from "./IncidentLinkedRecord";
-import { IncidentSummaryStatus } from "./IncidentSummaryStatus";
-import { IncidentBlockers } from "./IncidentBlockers";
-import styles from "./incidents.module.css";
 
+/** Rail facts of W7: owner, deadline, the linked record and when it was reported. */
 export function IncidentSummary({ incident }: { incident: Incident }) {
   const { t } = useTranslation();
+  const format = useFormatDateTime();
+  const owner = incident.owner_display ?? t("incidents.workspace.unavailable");
   return (
-    <>
-      <IncidentSummaryStatus incident={incident} />
-      <div className={styles.summary}>
-        <Card title={t("incidents.workspace.deadline")}>
-          <IncidentDeadline deadline={incident.deadline} />
-        </Card>
-        <Card title={t("incidents.workspace.linked")}>
-          <IncidentLinkedRecord record={incident.linked_record} />
-        </Card>
-        <IncidentBlockers blockers={incident.blockers} />
-      </div>
-      <Card title={t("incidents.workspace.report")}>
-        <p>{incident.description}</p>
-      </Card>
-    </>
+    <Section title={t("kit.record.summary")}>
+      <FactList
+        facts={[
+          { id: "owner", label: t("incidents.workspace.owner"), value: owner },
+          {
+            id: "deadline",
+            label: t("incidents.workspace.deadline"),
+            value: <IncidentDeadline deadline={incident.deadline} />,
+          },
+          {
+            id: "linked",
+            label: t("incidents.workspace.linked"),
+            value: <IncidentLinkedRecord record={incident.linked_record} />,
+          },
+          {
+            id: "created",
+            label: t("incidents.workspace.createdAt"),
+            value: format(incident.created_at),
+          },
+        ]}
+      />
+    </Section>
   );
 }

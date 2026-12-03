@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { FormActions } from "../../components/templates/FormGrid";
+import { Cluster } from "../../components/kit/Cluster";
 import { useMe } from "../../session/use-me";
 import { displayNameOf } from "../../shell/user-display";
 import { Button } from "../../ui/Button";
@@ -23,7 +23,7 @@ export function TransferDispatch(props: TransferRecordProps) {
         isBlocked={write.isBusy || write.isFrozen}
         onVerified={verifySignature}
       />
-      <FormActions>
+      <Cluster justify="end">
         {!canSubmit && (
           <p id={reasonId} className="m-0 mr-auto text-[13px] text-ink-2">
             {t("transfers.write.dispatchNeedsSignature")}
@@ -39,7 +39,7 @@ export function TransferDispatch(props: TransferRecordProps) {
         >
           {t("transfers.action.dispatch")}
         </Button>
-      </FormActions>
+      </Cluster>
       <TransferWriteFeedback write={write} onRetry={send} />
     </section>
   );

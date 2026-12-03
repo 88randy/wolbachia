@@ -1,9 +1,10 @@
+import { unitLabel } from "./unit-label";
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import { EmptyValue } from "../ui/EmptyValue";
 import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "../data-table/table-types";
 import type { InventoryKind, InventoryRecord } from "./inventory-links";
-import { StatusPill } from "../ui/StatusPill";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { blockerKeys } from "./inventory-fields";
 import { inventoryRecordLink } from "./inventory-links";
@@ -42,12 +43,7 @@ function statusColumn(t: Context["t"]): Column {
     id: "status",
     headerKey: "inventory.field.status",
     cell: (row) => {
-      if ("status" in row)
-        return (
-          <StatusPill tone={row.status === "available" ? "success" : "warning"}>
-            {t(`inventory.status.${row.status}`)}
-          </StatusPill>
-        );
+      if ("status" in row) return <StatusBadge domain="lot" state={row.status} />;
       return "is_active" in row
         ? t(row.is_active ? "inventory.status.active" : "inventory.status.inactive")
         : null;
@@ -94,14 +90,22 @@ function lotColumns(context: Context): Column[] {
     {
       id: "blocked_by",
       headerKey: "inventory.field.blocker",
-      cell: (row) =>
-        "blocked_by" in row
-          ? row.blocked_by
-              .map((item) => t(blockerKeys[item.reason] ?? "inventory.blocker.unknown"))
-              .join(" ")
-          : null,
+      cell: (row) => ("blocked_by" in row ? <BlockerText row={row} t={t} /> : null),
     },
   ];
+}
+/** One line: the first blocker and "+N"; the full list is the cell's tooltip and the quick view. */
+function BlockerText({ row, t }: { row: { blocked_by: { reason: string }[] }; t: Context["t"] }) {
+  const texts = row.blocked_by.map((item) =>
+    t(blockerKeys[item.reason] ?? "inventory.blocker.unknown"),
+  );
+  if (texts.length === 0) return null;
+  return (
+    <span title={texts.join(" ")} className="block max-w-80 truncate">
+      {texts[0]}
+      {texts.length > 1 && ` +${String(texts.length - 1)}`}
+    </span>
+  );
 }
 function locationSafety(row: InventoryRecord, t: Context["t"]) {
   if (!("is_insecticide_free" in row)) return null;
@@ -157,8 +161,7 @@ export function useInventoryColumns(kind: InventoryKind): Column[] {
     {
       id: "unit",
       headerKey: "inventory.field.unit",
-      cell: (row: InventoryRecord) =>
-        "unit" in row ? (row.unit === "piece" ? t("transfers.new.unit.piece") : row.unit) : null,
+      cell: (row: InventoryRecord) => ("unit" in row ? unitLabel(t, row.unit) : null),
     },
     statusColumn(t),
   ];

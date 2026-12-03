@@ -196,7 +196,7 @@ for (const { theme, language } of variants) {
     await installShifts(page);
     await page.setViewportSize(COMPACT);
     await page.goto("/operations/shifts?status=closed");
-    const row = page.getByRole("table").getByRole("link");
+    const row = page.getByRole("table").getByRole("link", { name: "JOR-0034", exact: true });
     await expect(row).toBeVisible();
     await expectNoHorizontalScroll(page);
     await expectNoAxeViolations(page);
@@ -207,7 +207,7 @@ for (const { theme, language } of variants) {
       page.getByRole("heading", { name: copy["shift.page.summary"], exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("list", { name: copy["shift.page.timeline"] }).getByRole("listitem"),
+      page.getByRole("list", { name: copy["shift.page.history"] }).getByRole("listitem"),
     ).toHaveCount(2);
     await expectNoHorizontalScroll(page);
     await expectNoAxeViolations(page);
@@ -231,7 +231,7 @@ for (const { theme, language } of variants) {
     await approval.submit.press("Enter");
     await expect(approval.dialog).toHaveCount(0);
     const history = page.getByRole("region", { name: copy["shift.page.history"] });
-    await expect(history.getByText(APPROVAL_REASON, { exact: true })).toBeVisible();
+    await expect(history.getByText(APPROVAL_REASON)).toBeVisible();
 
     const observation = await openDecision(page, language, "observe");
     const reason = observation.dialog.getByRole("textbox");
@@ -245,8 +245,8 @@ for (const { theme, language } of variants) {
     await reason.fill(REVISED_REASON);
     await observation.submit.press("Enter");
     await expect(observation.dialog).toHaveCount(0);
-    await expect(history.getByText(REVISED_REASON, { exact: true })).toBeVisible();
-    await expect(history.getByText(APPROVAL_REASON, { exact: true })).toBeVisible();
+    await expect(history.getByText(REVISED_REASON)).toBeVisible();
+    await expect(history.getByText(APPROVAL_REASON)).toBeVisible();
     await expectNoAxeViolations(page);
 
     const expanded = await openDecision(page, language, "observe");

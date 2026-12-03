@@ -16,7 +16,7 @@ export function PageFrame({
     <section
       className={cn(
         "mx-auto flex w-full min-w-0 flex-col gap-5 px-6 pt-5 pb-10",
-        width === "narrow" ? "max-w-3xl" : "max-w-[1440px]",
+        width === "narrow" ? "max-w-3xl" : "max-w-7xl",
         className,
       )}
     >

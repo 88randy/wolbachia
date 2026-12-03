@@ -1,5 +1,5 @@
+import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
 import { Button } from "../../ui/Button";
 import { ReviewReadContent } from "./ReviewReadContent";
 import { ReviewReasonForm } from "./ReviewReasonForm";
@@ -12,7 +12,7 @@ export function ReviewRecord(props: { scope: ReviewScope; id: string }) {
   const { t } = useTranslation();
   const state = useReviewRecord(props);
   return (
-    <Card title={t("reviews.workspace.detail")}>
+    <div className="flex min-w-0 flex-col gap-4 text-label">
       <ReviewReadContent state={state} />
       {state.canDecide && <ReviewReasonForm state={state} />}
       {!state.isDenied && (
@@ -20,6 +20,9 @@ export function ReviewRecord(props: { scope: ReviewScope; id: string }) {
       )}
       <Button
         variant="secondary"
+        size="sm"
+        className="self-start"
+        leadingIcon={<RefreshCw aria-hidden="true" />}
         disabled={state.command.isBusy || state.query.isFetching}
         onClick={() => {
           void state.refresh();
@@ -27,6 +30,6 @@ export function ReviewRecord(props: { scope: ReviewScope; id: string }) {
       >
         {t("reviews.workspace.refresh")}
       </Button>
-    </Card>
+    </div>
   );
 }

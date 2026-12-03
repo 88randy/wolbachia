@@ -95,17 +95,18 @@ test("sample details return keyboard focus and scope loss removes their rows and
     "GET /api/v1/wolbachia-samples/": page([SAMPLE]),
   });
   const app = await renderApp({
-    path: `/samples?cohort_status=unreceived&date_from=2026-11-02&date_to=2026-11-08&center=${CENTER}`,
+    path: `/dashboards/prevalence/samples?cohort_status=unreceived&date_from=2026-11-02&date_to=2026-11-08&center=${CENTER}`,
     language: "en",
     fetch: api.fetch,
   });
-  const opener = await screen.findByRole("button", { name: SAMPLE.code });
+  const opener = await screen.findByRole("link", { name: SAMPLE.code });
   opener.focus();
   await userEvent.keyboard("{Enter}");
   expect(await screen.findByRole("dialog")).toBeDefined();
   await userEvent.keyboard("{Escape}");
+  // The row re-renders with the URL; focus returns to its (current) code link.
   await waitFor(() => {
-    expect(document.activeElement).toBe(opener);
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: SAMPLE.code }));
   });
   await userEvent.keyboard("{Enter}");
   expect(await screen.findByRole("dialog")).toBeDefined();
@@ -124,9 +125,11 @@ test("sample details return keyboard focus and scope loss removes their rows and
     await app.queryClient.refetchQueries({ queryKey: ["me"] });
   });
   await waitFor(() => {
-    expect(screen.queryByText(SAMPLE.code)).toBeNull();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("link", { name: SAMPLE.code })).toBeNull();
   });
+  // The panel keeps only the code the URL carries: the sample's facts are gone.
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText(/not on the current page/)).toBeDefined();
 });
 
 test("a direct visit without a period asks for one and sends no request", async () => {
@@ -134,7 +137,11 @@ test("a direct visit without a period asks for one and sends no request", async 
     "GET /api/v1/me/": Response.json(ME),
     "GET /api/v1/wolbachia-samples/": page([SAMPLE]),
   });
-  await renderApp({ path: "/samples?cohort_status=positive", language: "en", fetch: api.fetch });
+  await renderApp({
+    path: "/dashboards/prevalence/samples?cohort_status=positive",
+    language: "en",
+    fetch: api.fetch,
+  });
   await screen.findByText(/Choose a period/);
   expect(screen.queryByRole("table", { name: "Prevalence samples" })).toBeNull();
   expect(api.requests.some(({ path }) => path.includes("wolbachia-samples"))).toBe(false);
@@ -154,7 +161,7 @@ test("the period and dashboard are not removable and the 366-day rule is a reada
       ),
   });
   await renderApp({
-    path: "/samples?dashboard=prevalence&date_from=2020-01-01&date_to=2026-11-08",
+    path: "/dashboards/prevalence/samples?dashboard=prevalence&date_from=2020-01-01&date_to=2026-11-08",
     language: "en",
     fetch: api.fetch,
   });
@@ -164,4 +171,27 @@ test("the period and dashboard are not removable and the 366-day rule is a reada
   expect(within(chips).queryByRole("button")).toBeNull();
   expect(within(chips).queryByText(/Prevalence samples/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+});
+
+test("an old /samples bookmark redirects under its dashboard and keeps the query string", async () => {
+  const api = createFakeApi({
+    "GET /api/v1/me/": Response.json(ME),
+    "GET /api/v1/wolbachia-samples/": page([SAMPLE]),
+  });
+  const app = await renderApp({
+    path: `/samples?dashboard=prevalence&cohort_status=positive&date_from=2026-11-02&date_to=2026-11-08&center=${CENTER}`,
+    language: "en",
+    fetch: api.fetch,
+  });
+  await screen.findByRole("table", { name: "Prevalence samples" });
+  expect(app.router.state.location.pathname).toBe("/dashboards/prevalence/samples");
+  expect(app.router.state.location.search).toEqual({
+    dashboard: "prevalence",
+    cohort_status: "positive",
+    date_from: "2026-11-02",
+    date_to: "2026-11-08",
+    center: CENTER,
+  });
+  // `replace`: Back does not bounce through the old address.
+  expect(app.router.history.length).toBe(1);
 });

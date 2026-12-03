@@ -396,6 +396,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bag-labels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description `POST /bag-labels/` registers `count` new stickers (uuid + `B-0001` code);
+         *     `GET /bag-labels/unused/` lists the unused ones so they can be printed again.
+         */
+        post: operations["bag_labels_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bag-labels/unused/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description `POST /bag-labels/` registers `count` new stickers (uuid + `B-0001` code);
+         *     `GET /bag-labels/unused/` lists the unused ones so they can be printed again.
+         */
+        get: operations["bag_labels_unused_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bags/": {
         parameters: {
             query?: never;
@@ -2302,6 +2342,23 @@ export interface paths {
          *     `APIView`s do not have.
          */
         patch: operations["external_labs_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/field/bag-labels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET /field/bag-labels/`: unused labels a phone keeps to resolve a scan or code offline. */
+        get: operations["field_bag_labels_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/field/bootstrap/": {
@@ -9167,6 +9224,20 @@ export interface components {
          * @enum {string}
          */
         BagDisposalReadKindEnum: "bag";
+        /** @description `id` is the QR identity: the sticker carries `wbf:1:bag:<id>`. */
+        BagLabel: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        BagLabelMintRequest: {
+            count: number;
+        };
+        BagLabelPool: {
+            labels: components["schemas"]["BagLabel"][];
+        };
         BagTrace: {
             bag: components["schemas"]["TraceCode"];
             reading: components["schemas"]["TraceReading"];
@@ -15081,7 +15152,7 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Supply"][];
         };
-        PaginatedSupplyReconciliationList: {
+        PaginatedSupplyReconciliationReadList: {
             /** @example 123 */
             count: number;
             /**
@@ -15094,7 +15165,7 @@ export interface components {
              * @example http://api.example.org/accounts/?page=2
              */
             previous?: string | null;
-            results: components["schemas"]["SupplyReconciliation"][];
+            results: components["schemas"]["SupplyReconciliationRead"][];
         };
         PaginatedTrainingReadList: {
             /** @example 123 */
@@ -15594,6 +15665,20 @@ export interface components {
          * @enum {string}
          */
         PcrTargetEnum: "wolbachia" | "dengue";
+        PendingReturn: {
+            /** Format: uuid */
+            declaration_id: string;
+            /** Format: uuid */
+            destination_id: string;
+            /** Format: uuid */
+            lot_id: string;
+            /** Format: uuid */
+            piece_id: string | null;
+            declared: string;
+            remaining: string;
+            /** Format: date-time */
+            declared_at: string;
+        };
         PeopleReceipt: {
             /** Format: uuid */
             command_id: string;
@@ -17680,6 +17765,7 @@ export interface components {
             readonly courier: string;
             /** Format: uuid */
             readonly device: string;
+            readonly decision_state: components["schemas"]["ReviewDecisionStateEnum"];
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -17700,10 +17786,10 @@ export interface components {
             readonly courier: string;
             /** Format: uuid */
             readonly device: string;
+            readonly decision_state: components["schemas"]["ReviewState"];
             /** Format: date-time */
             readonly created_at: string;
             readonly ingest_status: string;
-            readonly decision_state: components["schemas"]["ReviewState"];
             readonly evaluation: components["schemas"]["ReviewEvaluation"];
             readonly original_event: components["schemas"]["OriginalReviewEvent"];
             readonly timeline: components["schemas"]["ReviewDecision"][];
@@ -18883,6 +18969,21 @@ export interface components {
             discrepancy_code?: string | null;
             justification_ids: string[];
         };
+        /** @description The web list/detail: the shared projection plus the courier returns still to accept. */
+        SupplyReconciliationRead: {
+            /** Format: uuid */
+            id: string;
+            assignment: components["schemas"]["SupplyAssignmentRead"];
+            revision: number;
+            /** Format: uuid */
+            frame_id: string | null;
+            frame: components["schemas"]["SupplyFrame"] | null;
+            /** Format: uuid */
+            discrepancy_id: string | null;
+            discrepancy_code?: string | null;
+            justification_ids: string[];
+            pending_returns: components["schemas"]["PendingReturn"][];
+        };
         SupplyRelease: {
             /** Format: uuid */
             id: string;
@@ -19632,9 +19733,19 @@ export interface components {
          *     * `shipment` - shipment
          *     * `sample` - sample
          *     * `bag` - bag
+         *     * `shift` - shift
+         *     * `lot` - lot
+         *     * `supply` - supply
+         *     * `location` - location
+         *     * `transfer` - transfer
+         *     * `discrepancy` - discrepancy
+         *     * `permit` - permit
+         *     * `release` - release
+         *     * `pcr` - pcr
+         *     * `center` - center
          * @enum {string}
          */
-        TypeEnum: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag";
+        TypeEnum: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag" | "shift" | "lot" | "supply" | "location" | "transfer" | "discrepancy" | "permit" | "release" | "pcr" | "center";
         /**
          * @description * `rule_context_unavailable` - rule_context_unavailable
          *     * `organization_context_unavailable` - organization_context_unavailable
@@ -20758,6 +20869,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefreshResponse"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    bag_labels_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BagLabelMintRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BagLabelPool"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    bag_labels_unused_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BagLabelPool"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -24403,6 +24580,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExternalLab"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    field_bag_labels_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BagLabelPool"][];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -31286,6 +31494,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                pending_returns?: boolean | null;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
@@ -31301,7 +31510,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedSupplyReconciliationList"];
+                    "application/json": components["schemas"]["PaginatedSupplyReconciliationReadList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -31334,7 +31543,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupplyReconciliation"];
+                    "application/json": components["schemas"]["SupplyReconciliationRead"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -32333,6 +32542,12 @@ export interface operations {
         parameters: {
             query?: {
                 code?: string;
+                /**
+                 * @description * `pending` - pending
+                 *     * `accepted` - accepted
+                 *     * `voided` - voided
+                 */
+                decision_state?: "pending" | "accepted" | "voided";
                 /**
                  * @description * `rejected` - Rejected
                  *     * `in_review` - In Review
@@ -33435,8 +33650,18 @@ export interface operations {
                  *     * `shipment` - shipment
                  *     * `sample` - sample
                  *     * `bag` - bag
+                 *     * `shift` - shift
+                 *     * `lot` - lot
+                 *     * `supply` - supply
+                 *     * `location` - location
+                 *     * `transfer` - transfer
+                 *     * `discrepancy` - discrepancy
+                 *     * `permit` - permit
+                 *     * `release` - release
+                 *     * `pcr` - pcr
+                 *     * `center` - center
                  */
-                type?: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag";
+                type?: "incident" | "motorcycle" | "quadrant" | "sampling_point" | "shipment" | "sample" | "bag" | "shift" | "lot" | "supply" | "location" | "transfer" | "discrepancy" | "permit" | "release" | "pcr" | "center";
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */

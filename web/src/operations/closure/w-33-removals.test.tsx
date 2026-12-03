@@ -122,16 +122,16 @@ describe("W33 scheduled removal and blocker links", () => {
     const blockers = await screen.findByRole("region", { name: "Bloqueos pendientes" });
     expect(
       within(blockers).getByRole("link", { name: "Abrir revisión" }).getAttribute("href"),
-    ).toBe("/operations/reviews?item=item-1");
+    ).toBe("/operations/reviews?peek=item-1");
     expect(
       within(blockers).getByRole("link", { name: "Abrir reubicación" }).getAttribute("href"),
     ).toBe("/operations/relocations?code=proposal-1");
     expect(within(blockers).getByRole("link", { name: "Abrir punto" }).getAttribute("href")).toBe(
       "/quadrants/C-07/points/P-9",
     );
-    expect(
-      within(blockers).getByRole("link", { name: "Referencia: I-0236" }).getAttribute("href"),
-    ).toBe("/incidents/I-0236");
+    expect(within(blockers).getByRole("link", { name: "I-0236" }).getAttribute("href")).toBe(
+      "/incidents/I-0236",
+    );
   });
 
   test("an unconfirmed removal shows its scheduled day, or that none is scheduled", async () => {

@@ -87,7 +87,6 @@ export const rules = {
   "rules.unit.kmPerLiter": "km/l",
 
   // Parameter page.
-  "rules.detail.back": "Volver a parámetros",
   "rules.detail.key": "Clave",
   "rules.detail.loading": "Cargando el parámetro",
   "rules.detail.refreshFailed":
@@ -158,7 +157,6 @@ export const rules = {
   "rules.status.scheduled": "Programada",
   "rules.status.inForce": "Vigente",
   "rules.status.superseded": "Anterior",
-  "rules.status.voided": "Anulada",
   "rules.param.maxGpsAccuracyM": "Precisión GPS máxima",
   "rules.param.deliverySignatureMode": "Dónde firma el repartidor la entrega",
   "rules.param.dailyTaskTarget": "Meta diaria de tareas",
@@ -168,4 +166,5 @@ export const rules = {
   "rules.option.signatureEither": "Almacén o teléfono",
   "rules.option.signatureWarehouse": "Pantalla de almacén",
   "rules.option.signaturePhone": "Teléfono del repartidor",
+  "rules.detail.kind": "Parámetro de regla",
 } as const satisfies AreaCatalog<"rules">;

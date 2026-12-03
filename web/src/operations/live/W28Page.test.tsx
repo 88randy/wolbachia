@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import type { Schemas } from "@wolbachia/api-client";
+import { axe } from "jest-axe";
 import { afterEach, expect, test, vi } from "vitest";
 import { apiError, createFakeApi, makeMe } from "../../test/fake-api";
 import type { FakeApiRoutes } from "../../test/fake-api";
@@ -53,7 +54,12 @@ function position(courier: string, minutesAgo: number): Schemas["LastPosition"] 
 
 const page = <T,>(results: T[]) => ({ count: results.length, next: null, previous: null, results });
 
-async function openLive(options: { permissions: string[]; path?: string; routes?: FakeApiRoutes }) {
+async function openLive(options: {
+  permissions: string[];
+  path?: string;
+  routes?: FakeApiRoutes;
+  language?: "es-MX" | "en";
+}) {
   const api = createFakeApi({
     "GET /api/v1/me/": () =>
       Response.json(makeMe({ permissions: [...options.permissions, "user.lookup"] })),
@@ -79,7 +85,11 @@ async function openLive(options: { permissions: string[]; path?: string; routes?
       }),
     ...options.routes,
   });
-  const app = await renderApp({ path: options.path ?? "/operations/live", fetch: api.fetch });
+  const app = await renderApp({
+    path: options.path ?? "/operations/live",
+    fetch: api.fetch,
+    language: options.language,
+  });
   await screen.findByText("Luis");
   return { ...app, api };
 }
@@ -113,6 +123,21 @@ test("each courier shows the age of its last position; a stale one says so in wo
   ).toBeDefined();
   // No courier is focused, so no track is loaded.
   expect(calls(api.requests, TRACK)).toBe(0);
+});
+
+test("the exact phone time of a position is plain text, not a hover-only title", async () => {
+  await openLive({ permissions: TRACKING });
+  const recent = await screen.findByText("Última posición: hace 2 min");
+  expect(recent.getAttribute("title")).toBeNull();
+  const exact = recent.nextElementSibling;
+  expect(exact?.textContent).toMatch(/^\(hora del teléfono: .*\d{1,2}:\d{2}.*\)$/);
+  expect(screen.getAllByText(/^\(hora del teléfono: /)).toHaveLength(2);
+});
+
+test.each(["es-MX", "en"] as const)("W28 has no axe violations in %s", async (language) => {
+  const { container } = await openLive({ permissions: TRACKING, language });
+  await screen.findAllByText(/Última posición|Last position/);
+  expect(await axe(container)).toHaveNoViolations();
 });
 
 // Shapes copied from the demo API responses of 2026-11-25 (only `recorded_at` is made relative).
@@ -262,4 +287,47 @@ test("a failed track read keeps the board and explains the retry", async () => {
     ),
   ).toBeDefined();
   expect(screen.getByText("Última posición: hace 2 min")).toBeDefined();
+});
+
+test("a failed positions refetch does not keep a dot fresh: age follows the wall clock", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let reads = 0;
+  await openLive({
+    permissions: TRACKING,
+    routes: {
+      [POSITIONS]: () => {
+        reads += 1;
+        return reads === 1
+          ? Response.json([position(LUIS, 8), position(ROSA, 15)])
+          : apiError(500, "server_error");
+      },
+    },
+  });
+  expect(await screen.findByText("Última posición: hace 8 min")).toBeDefined();
+  await vi.advanceTimersByTimeAsync(180_000);
+  expect(await screen.findByText(/Sin posición nueva: hace 11 min/)).toBeDefined();
+});
+
+test("the stale threshold follows track_upload_interval_seconds when the rule is readable", async () => {
+  const parameter = {
+    key: "track_upload_interval_seconds",
+    value_type: "integer",
+    unit: "seconds",
+    min_value: 60,
+    max_value: 3600,
+    value: 60,
+    effective_from: null,
+    version_id: null,
+    next_change_at: null,
+  };
+  await openLive({
+    permissions: [...TRACKING, "rule_parameter.read"],
+    routes: {
+      "GET /api/v1/rule-parameters/track_upload_interval_seconds/": () => Response.json(parameter),
+    },
+  });
+  expect(await screen.findByText(/Sin posición nueva: hace 2 min/)).toBeDefined();
+  expect(
+    screen.getByText("Punto hueco y punteado: sin posición nueva en más de 2 min."),
+  ).toBeDefined();
 });

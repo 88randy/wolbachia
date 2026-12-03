@@ -18,6 +18,7 @@ export const EMPTY_ANSWERS = {
   bagCode: "",
   bagQrHistory: [],
   bagUuid: null,
+  bagLabelId: null,
   isLagged: false,
   otherText: "",
   supplyRefs: [],

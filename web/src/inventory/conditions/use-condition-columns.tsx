@@ -1,11 +1,15 @@
+import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Schemas } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../../format/use-format-date-time";
-import { StatusPill } from "../../ui/StatusPill";
+import { useLanguage } from "../../i18n/use-language";
+import { formatInventoryQuantity } from "../format-inventory-quantity";
 type Column = DataTableColumn<Schemas["Condition"]>;
 type Translate = (key: MessageKey) => string;
+/** A decimal from the API ("15.000000") as the user reads it ("15", "15.5"), every digit kept. */
+type FormatDecimal = (value: string) => string;
 const METRICS = [
   {
     id: "temperature",
@@ -25,11 +29,12 @@ const METRICS = [
   },
 ] as const;
 function rangeText(
-  min: string | null | undefined,
-  max: string | null | undefined,
+  range: readonly [string | null | undefined, string | null | undefined],
   fallback: string,
+  number: FormatDecimal,
 ) {
-  return min != null && max != null ? `${min}–${max}` : fallback;
+  const [min, max] = range;
+  return min != null && max != null ? `${number(min)}–${number(max)}` : fallback;
 }
 function timeColumns(format: (instant: string) => string): Column[] {
   return [
@@ -45,13 +50,19 @@ function timeColumns(format: (instant: string) => string): Column[] {
     },
   ];
 }
-function measurementColumns(fallback: string): Column[] {
+function measurementColumns(fallback: string, number: FormatDecimal): Column[] {
   return METRICS.flatMap((metric): Column[] => [
-    { id: metric.id, headerKey: metric.key, align: "end", cell: (row) => row[metric.value] },
+    {
+      id: metric.id,
+      headerKey: metric.key,
+      align: "end",
+      cell: (row) => number(row[metric.value]),
+    },
     {
       id: `${metric.id}_range`,
       headerKey: metric.rangeKey,
-      cell: (row) => rangeText(row.range?.[metric.min], row.range?.[metric.max], fallback),
+      cell: (row) =>
+        rangeText([row.range?.[metric.min], row.range?.[metric.max]], fallback, number),
     },
   ]);
 }
@@ -72,24 +83,22 @@ function policyColumns(t: Translate): Column[] {
     },
   ];
 }
-function evaluationColumn(t: Translate): Column {
+function evaluationColumn(): Column {
   return {
     id: "evaluation",
     headerKey: "conditions.field.evaluation",
-    cell: (row) => (
-      <StatusPill tone={row.evaluation === "normal" ? "success" : "warning"}>
-        {t(`conditions.evaluation.${row.evaluation}`)}
-      </StatusPill>
-    ),
+    cell: (row) => <StatusBadge domain="lotCondition" state={row.evaluation} />,
   };
 }
 export function useConditionColumns(): Column[] {
   const { t } = useTranslation();
   const format = useFormatDateTime();
+  const { language } = useLanguage();
+  const number = (value: string) => formatInventoryQuantity(value, language);
   return [
     ...timeColumns(format),
-    ...measurementColumns(t("conditions.state.noRange")),
+    ...measurementColumns(t("conditions.state.noRange"), number),
     ...policyColumns(t),
-    evaluationColumn(t),
+    evaluationColumn(),
   ];
 }

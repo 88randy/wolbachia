@@ -22,6 +22,7 @@ export function EvaluationHistory({ scope }: { scope: EvaluationScope }) {
     <section aria-label={t("evaluations.history.title")}>
       <FilterBar controller={table} />
       <DataTable
+        density="compact"
         caption={t("evaluations.history.records")}
         columns={columns}
         controller={table}

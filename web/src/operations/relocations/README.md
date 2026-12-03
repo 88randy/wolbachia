@@ -2,7 +2,7 @@
 
 `/operations/relocations` uses the generated relocation list and B33 decision
 actions. URL filters, ordering and pages belong to the shared table controller;
-`relocation=<proposal code>` owns the shareable decision sheet. Exact scoped
+`peek=<proposal code>` owns the shareable decision panel (kit `QuickView`, #449). Exact scoped
 `?code=` resolution precedes every command. Unknown and inaccessible codes have
 the same unavailable state.
 

@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { List } from "lucide-react";
-import { PageHeader } from "../../components/templates/PageHeader";
+import { PageHeader } from "../../components/kit/PageHeader";
+import { buttonVariants } from "../../ui/button-variants";
 import { useDocumentTitle } from "../../shell/use-document-title";
 import type { GeographyScope } from "../geography/use-w-15";
 import { MapEditorWorkspace } from "./MapEditorWorkspace";
 
-/** Full-page map editor: every quadrant of the organization. */
+/** W23 full-page map editor (owner work-tool exception): kit header, then the editor at full width. */
 export function MapEditorScreen({
   scope,
   startTool,
@@ -22,10 +23,7 @@ export function MapEditorScreen({
         title={t("mapEditor.title")}
         description={t("mapEditor.description")}
         actions={
-          <Link
-            to="/quadrants"
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-tint"
-          >
+          <Link to="/quadrants" className={buttonVariants({ variant: "secondary" })}>
             <List aria-hidden="true" className="size-4" />
             {t("mapEditor.action.list")}
           </Link>

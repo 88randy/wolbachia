@@ -1,3 +1,4 @@
+import { unitLabel } from "../../unit-label";
 import { useTranslation } from "react-i18next";
 import { TextField } from "../../../forms/TextField";
 import { useLanguage } from "../../../i18n/use-language";
@@ -31,7 +32,7 @@ export function PreparationQuantity(props: QuantityProps) {
   const field = useQuantityField(props);
   const selected = form.choices.get(line.choiceId);
   const available = selected
-    ? `${formatInventoryQuantity(selected.available, language)} ${selected.unit}`
+    ? `${formatInventoryQuantity(selected.available, language)} ${unitLabel(t, selected.unit)}`
     : "—";
   return (
     <div className="flex min-w-0 flex-col gap-2">

@@ -102,6 +102,8 @@ export function createAppRouter({ client, queryClient, history }: AppRouterOptio
     parseSearch: parseFlatSearch,
     stringifySearch: stringifyFlatSearch,
     ...(history ? { history } : {}),
+    // Hover or focus on a link loads the next screen's chunk before the click.
+    defaultPreload: "intent",
     defaultNotFoundComponent: NotFoundState,
     defaultErrorComponent: RouteErrorState,
     defaultPendingComponent: PendingState,

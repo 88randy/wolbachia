@@ -59,9 +59,10 @@ function assignment(): Schemas["SupplyAssignmentRead"] {
 
 export function reconciliation(
   lines: Partial<Schemas["SupplyFrameLine"]>[],
-): Schemas["SupplyReconciliation"] {
+): Schemas["SupplyReconciliationRead"] {
   return {
     id: RECON_ID,
+    pending_returns: [],
     revision: 3,
     frame_id: RECON_ID,
     discrepancy_id: DISCREPANCY_ID,

@@ -26,6 +26,17 @@ export function canDecide(shift: ShiftDetail, kind: DecisionKind): boolean {
     shift.status === "closed" && (kind === "observe" || shift.validation.blockers.length === 0)
   );
 }
+/** Why a decision button is disabled, for the tooltip beside it; null when it can be used. */
+export function decisionBlockReason(
+  shift: ShiftDetail,
+  kind: DecisionKind,
+  isReady: boolean,
+): MessageKey | null {
+  if (!isReady) return "shift.blocker.refresh";
+  if (shift.status !== "closed") return "shift.blocker.open";
+  const [first] = kind === "approve" ? shift.validation.blockers : [];
+  return first === undefined ? null : blockerKey(first);
+}
 const BLOCKER_KEYS: Readonly<Record<string, MessageKey>> = {
   shift_not_closed: "shift.blocker.open",
   shift_source_not_effective: "shift.blocker.source",

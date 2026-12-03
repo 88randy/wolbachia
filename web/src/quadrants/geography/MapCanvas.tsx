@@ -7,6 +7,7 @@ import { MAX_MAP_ZOOM } from "./map-source";
 import { baseMapStyle, initialMapView, mapViewKey } from "./map-features";
 import { GeographyLayers } from "./GeographyLayers";
 import type { LayerVisibility } from "./use-map-display";
+import { cn } from "@/lib/utils";
 import styles from "./geography.module.css";
 import { MapAttribution } from "./MapAttribution";
 import { AreaLabels } from "./AreaLabels";
@@ -35,7 +36,7 @@ export function MapCanvas({ features, source, visible, onFailure }: Props) {
     },
   };
   return (
-    <div className={styles.canvas}>
+    <div className={cn(styles.canvas, features.size === "viewport" && styles.viewport)}>
       <Map key={viewKey} {...options}>
         <GeographyLayers features={features} visible={visible} />
         <AreaLabels quadrants={features.quadrants} blocks={features.blocks} />

@@ -656,3 +656,52 @@ def test_code_qr_for_paddles_and_motorcycles() -> None:
     assert parse_code_qr("wbf:1:paddle:P-7") == ("paddle", "P-7")
     with pytest.raises(ValueError, match="Invalid QR identity"):
         parse_code_qr("wbf:1:lot:M-03")
+
+
+@pytest.mark.django_db
+def test_voiding_a_non_consumed_rule_keeps_the_capture_valid_for_review(field):
+    import json
+    from datetime import timedelta
+
+    from django.db import connection
+
+    from field_sync.envelope import GpsFix
+    from field_sync.models import FieldEvent
+    from ovitraps.capture import REQUIRED_RULES
+    from ovitraps.models import PlacementAttempt
+    from ovitraps.review_inspection import inspect_legacy_capture
+    from tests.factories import RuleParameterFactory, RuleParameterVersionFactory
+    from tests.ovitrap_support import CAPTURED, envelope, ingest
+
+    sent = envelope(field, gps=GpsFix(20.005, -99.9903, 5), payload={})
+    assert ingest(field, sent).status == "accepted"
+    placement = PlacementAttempt.objects.get(event_id=sent.id)
+    assert set(placement.evaluated_rules) == set(REQUIRED_RULES)
+    assert set(placement.rule_version_ids) == set(REQUIRED_RULES)
+
+    # A row stored before #371 holds every rule; reading it must keep working.
+    other = RuleParameterFactory(organization=field.batch.organization, key="unconsumed_rule")
+    version = RuleParameterVersionFactory(
+        parameter=other, value=1, effective_from=CAPTURED - timedelta(days=1)
+    )
+    placement.evaluated_rules = {**placement.evaluated_rules, other.key: 1}
+    placement.rule_version_ids = {**placement.rule_version_ids, other.key: str(version.pk)}
+    with connection.cursor() as cursor:
+        # Insert-only guards: build the pre-#371 row shape with triggers off, then restore them.
+        cursor.execute("SET LOCAL session_replication_role = replica")
+        cursor.execute(
+            "UPDATE ovitraps_placementattempt SET evaluated_rules=%s, rule_version_ids=%s WHERE id=%s",
+            [
+                json.dumps(placement.evaluated_rules),
+                json.dumps(placement.rule_version_ids),
+                placement.pk,
+            ],
+        )
+        cursor.execute("SET LOCAL session_replication_role = origin")
+    version.voided_at = placement.created_at
+    version.voided_by = placement.created_by
+    version.void_reason, version.void_reason_code = "test", "other"
+    version.save(update_fields=["voided_at", "voided_by", "void_reason", "void_reason_code"])
+
+    effect = inspect_legacy_capture(FieldEvent.objects.get(pk=sent.id))
+    assert effect.state == "complete_owned"

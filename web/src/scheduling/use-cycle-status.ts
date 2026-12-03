@@ -14,51 +14,68 @@ import {
 import { daysOfWeek, todayIn, weekStartOf } from "./week-dates";
 import { DEFAULT_TIME_ZONE } from "../format/time-zone";
 
-/** How the current epi week is going, step by step: what the home screen shows on each card. */
 const FIRST_ROW = { page: 1, filters: {} };
 
-export function useCycleStatus() {
+/** The reads behind the cycle of one epi week; the interventions read is optional. */
+function useWeekReads(week: string, days: readonly string[]) {
   const client = useApiClient();
   const identity = useSessionIdentity();
-  const me = useMe();
   const can = useCan();
-  const today = todayIn(me.organization?.timezone ?? DEFAULT_TIME_ZONE);
-  const week = weekStartOf(today, me.organization?.epi_week ?? "iso");
-  const days = daysOfWeek(week);
-  const canRead = can("schedule.read");
-  const risk = useQuery({
-    ...risksOptions(client, identity, week, FIRST_ROW, 1),
-    enabled: canRead,
-  });
-  const assignments = useQuery({ ...assignmentsOptions(client, identity), enabled: canRead });
-  const loads = useQuery({ ...weekLoadsOptions(client, identity, week, days), enabled: canRead });
-  const interventions = useQuery({
-    ...interventionsOptions(client, identity, FIRST_ROW, 1),
-    enabled: can("intervention.read"),
-  });
-  const rows = assignments.data?.results ?? [];
-  const facts: CycleFacts = {
-    riskCount: risk.data?.count ?? 0,
-    quadrantCount: rows.length,
-    unassignedCount: rows.filter((row) => row.courier === null).length,
-    interventionCount: interventions.data?.count ?? 0,
-    ...weekFacts(days, loads.data ?? [], today),
+  const enabled = can("schedule.read");
+  return {
+    risk: useQuery({ ...risksOptions(client, identity, week, FIRST_ROW, 1), enabled }),
+    assignments: useQuery({ ...assignmentsOptions(client, identity), enabled }),
+    loads: useQuery({ ...weekLoadsOptions(client, identity, week, days), enabled }),
+    interventions: useQuery({
+      ...interventionsOptions(client, identity, FIRST_ROW, 1),
+      enabled: can("intervention.read"),
+    }),
   };
+}
+
+type WeekReads = ReturnType<typeof useWeekReads>;
+
+/** The figures of the week; a read still loading counts as zero (the screen shows skeletons). */
+function factsOf(reads: WeekReads, days: readonly string[], today: string) {
+  const rows = reads.assignments.data?.results ?? [];
+  const unassigned = rows.filter((row) => row.courier === null);
+  const facts: CycleFacts = {
+    riskCount: reads.risk.data?.count ?? 0,
+    quadrantCount: rows.length,
+    unassignedCount: unassigned.length,
+    interventionCount: reads.interventions.data?.count ?? 0,
+    ...weekFacts(days, reads.loads.data ?? [], today),
+  };
+  return { facts, unassigned };
+}
+
+/** Today and the start of its epi week, in the organization's zone and convention. */
+function useCurrentWeek() {
+  const { organization } = useMe();
+  const today = todayIn(organization?.timezone ?? DEFAULT_TIME_ZONE);
+  return { today, week: weekStartOf(today, organization?.epi_week ?? "iso") };
+}
+
+/** How the current epi week is going, step by step: what the scheduling home shows. */
+export function useCycleStatus() {
+  const can = useCan();
+  const { today, week } = useCurrentWeek();
+  const days = daysOfWeek(week);
+  const reads = useWeekReads(week, days);
+  const required = [reads.risk, reads.assignments, reads.loads];
+  const { facts, unassigned } = factsOf(reads, days, today);
   const steps = cycleSteps(facts);
   const abilities = { canImport: can("risk_import.apply"), canManage: can("schedule.manage") };
   return {
     week,
-    days,
     facts,
-    steps,
+    unassigned,
     next: nextStep(steps, abilities),
     isWaiting: isWaitingForOthers(steps, abilities),
-    isLoading: canRead && (risk.isPending || assignments.isPending || loads.isPending),
-    isError: risk.isError || assignments.isError || loads.isError,
+    isLoading: can("schedule.read") && required.some((query) => query.isPending),
+    isError: required.some((query) => query.isError),
     refetch: () => {
-      void risk.refetch();
-      void assignments.refetch();
-      void loads.refetch();
+      for (const query of required) void query.refetch();
     },
   };
 }

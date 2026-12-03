@@ -1,3 +1,4 @@
+import { Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -46,17 +47,8 @@ async function download(context: DownloadContext) {
     context.pending.current = false;
   }
 }
-/** A readable audit reference is a hint; each download asks B04 for current byte authorization. */
-export function IncidentEvidenceDownload({
-  scope,
-  id,
-  name,
-}: {
-  scope: IncidentScope;
-  id: string;
-  name: string;
-}) {
-  const { t } = useTranslation();
+/** Owns the pending flag, the object URL (revoked on unmount) and the failure of one proof. */
+function useEvidenceDownload(scope: IncidentScope, id: string, name: string) {
   const begin = useSessionGuard();
   const cache = useQueryClient();
   const pending = useRef(false);
@@ -68,17 +60,39 @@ export function IncidentEvidenceDownload({
     },
     [],
   );
+  const start = () => {
+    void download({ scope, id, name, begin, cache, pending, url, setFailed });
+  };
+  return { start, hasFailed };
+}
+
+/**
+ * A readable audit reference is a hint; each download asks B04 for current byte authorization.
+ * The file name is already on the row: the button says "Descargar" and names the file to readers.
+ */
+export function IncidentEvidenceDownload(props: {
+  scope: IncidentScope;
+  id: string;
+  name: string;
+}) {
+  const { t } = useTranslation();
+  const { start, hasFailed } = useEvidenceDownload(props.scope, props.id, props.name);
   return (
     <>
       <Button
-        variant="secondary"
-        onClick={() => {
-          void download({ scope, id, name, begin, cache, pending, url, setFailed });
-        }}
+        variant="ghost"
+        size="sm"
+        leadingIcon={<Download aria-hidden="true" />}
+        aria-label={t("incidents.evidence.download", { id: props.name })}
+        onClick={start}
       >
-        {t("incidents.evidence.download", { id: name })}
+        {t("incidents.evidence.downloadShort")}
       </Button>
-      {hasFailed && <p role="alert">{t("incidents.evidence.downloadFailed")}</p>}
+      {hasFailed && (
+        <p role="alert" className="m-0 text-label text-critical-fg">
+          {t("incidents.evidence.downloadFailed")}
+        </p>
+      )}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FilterBar } from "../../data-table/FilterBar";
 import { useHistoryController } from "./use-history-controller";
 import { useQuery } from "@tanstack/react-query";
@@ -12,8 +13,10 @@ import { useGeographyCodes } from "./use-point-codes";
 interface Props {
   scope: GeographyScope;
   quadrant: string;
+  /** Controls that lead the toolbar row (the record's view tabs). */
+  start?: ReactNode;
 }
-export function QuadrantHistory({ scope, quadrant }: Props) {
+export function QuadrantHistory({ scope, quadrant, start }: Props) {
   const { t } = useTranslation();
   const codes = useGeographyCodes(scope, quadrant);
   const columns = useHistoryColumns(codes.point);
@@ -21,8 +24,9 @@ export function QuadrantHistory({ scope, quadrant }: Props) {
   const query = useQuery(historyOptions(scope, quadrant, controller.state));
   return (
     <>
-      <FilterBar controller={controller} labelKey="refresh.filters.history" />
+      <FilterBar controller={controller} labelKey="refresh.filters.history" start={start} />
       <DataTable
+        density="compact"
         caption={t("geography.history.title")}
         getRowId={(row) => row.id}
         columns={columns}

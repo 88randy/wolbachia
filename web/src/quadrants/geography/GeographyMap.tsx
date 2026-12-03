@@ -11,8 +11,15 @@ export default function GeographyMap(props: MapProps) {
   if (map.hasFailed || !map.source) return <MapFallback />;
   return (
     <div>
-      <LayerControls visible={map.visible} onChange={map.setVisible} />
-      <MapCanvas features={props} source={map.source} visible={map.visible} onFailure={map.fail} />
+      <div className="relative">
+        <MapCanvas
+          features={props}
+          source={map.source}
+          visible={map.visible}
+          onFailure={map.fail}
+        />
+        <LayerControls visible={map.visible} onChange={map.setVisible} />
+      </div>
       <CenterLegend quadrants={props.quadrants} />
     </div>
   );

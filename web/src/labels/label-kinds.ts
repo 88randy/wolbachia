@@ -38,22 +38,27 @@ export const LABEL_KIND_SPECS: Record<LabelKind, LabelKindSpec> = {
   },
 };
 
-/** Registering new ovitrap stickers is an inventory write: the backend asks for this permission. */
-export const OVITRAP_LABEL_MINT_PERMISSION = "lot.create";
+/** Kinds with a pool of pre-registered stickers: the code is made by the server, then printed. */
+export const POOL_KINDS = ["ovitrap", "bag"] as const;
+export type PoolKind = (typeof POOL_KINDS)[number];
+
+export function isPoolKind(kind: LabelKind): kind is PoolKind {
+  return (POOL_KINDS as readonly string[]).includes(kind);
+}
+
+/** Registering new stickers is an inventory write: the backend asks for this permission. */
+export const LABEL_MINT_PERMISSION = "lot.create";
 /** Most stickers one request may register (the backend refuses more). */
-export const MAX_NEW_OVITRAP_LABELS = 200;
+export const MAX_NEW_LABELS = 200;
 
 export const LABEL_PERMISSIONS = [
   ...LABEL_KINDS.map((kind) => LABEL_KIND_SPECS[kind].permission),
-  OVITRAP_LABEL_MINT_PERMISSION,
+  LABEL_MINT_PERMISSION,
 ];
 
-/** Ovitrap labels can also be printed by who registers them, without reading placed ovitraps. */
+/** Pool labels can also be printed by who registers them, without reading the placed records. */
 export function canPrintKind(can: (permission: string) => boolean, kind: LabelKind): boolean {
-  return (
-    can(LABEL_KIND_SPECS[kind].permission) ||
-    (kind === "ovitrap" && can(OVITRAP_LABEL_MINT_PERMISSION))
-  );
+  return can(LABEL_KIND_SPECS[kind].permission) || (isPoolKind(kind) && can(LABEL_MINT_PERMISSION));
 }
 
 export function isLabelKind(value: unknown): value is LabelKind {

@@ -12,7 +12,7 @@ function recordDestination(
   reference: NonNullable<Notification["object_ref"]>,
 ): LinkProps | undefined {
   if (reference.kind === "review_item")
-    return reference.id ? { to: "/operations/reviews", search: { item: reference.id } } : undefined;
+    return reference.id ? { to: "/operations/reviews", search: { peek: reference.id } } : undefined;
   if (!reference.code) return undefined;
   if (reference.kind === "shift")
     return { to: "/operations/shifts/$code", params: { code: reference.code } };

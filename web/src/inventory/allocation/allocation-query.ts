@@ -7,7 +7,7 @@ import { PERSON_NAME_PERMISSIONS, holdsAny } from "../../lookups/lookup-permissi
 import { allocationRouteScope } from "./allocation-scope";
 
 export type AllocationScope = ReturnType<typeof useInventoryContext>;
-export type Reconciliation = Schemas["SupplyReconciliation"];
+export type Reconciliation = Schemas["SupplyReconciliationRead"];
 export type WriteOff = Schemas["WriteOffRead"];
 export type Suggestion = Schemas["SupplySuggestion"];
 export const ALLOCATION_PAGE_SIZE = 25;

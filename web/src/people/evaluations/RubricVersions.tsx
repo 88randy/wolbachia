@@ -30,6 +30,7 @@ export function RubricVersions({ scope, id, onSelect }: Props) {
   ];
   return (
     <DataTable
+      density="compact"
       embedded
       caption={t("evaluations.rubric.versionHistory")}
       columns={columns}

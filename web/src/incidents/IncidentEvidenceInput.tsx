@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
+import { FileField } from "../forms/FileField";
 import type { useIncidentUpload } from "./use-incident-upload";
+
+/** The photo picker: the button text comes from the catalog, never the browser's language. */
 export function IncidentEvidenceInput({
   upload,
 }: {
@@ -7,17 +10,15 @@ export function IncidentEvidenceInput({
 }) {
   const { t } = useTranslation();
   return (
-    <>
-      <label htmlFor="incident-evidence">{t("incidents.evidence.file")}</label>
-      <input
-        id="incident-evidence"
-        type="file"
-        accept="image/jpeg,image/png"
-        onChange={(event) => {
-          upload.select(event.target.files?.[0]);
-        }}
-      />
-      <p>{t("incidents.evidence.hint")}</p>
-    </>
+    <FileField
+      id="incident-evidence"
+      label={t("incidents.evidence.file")}
+      accept="image/jpeg,image/png"
+      file={upload.proof?.file}
+      hint={t("incidents.evidence.hint")}
+      onChange={(event) => {
+        upload.select(event.target.files?.[0]);
+      }}
+    />
   );
 }

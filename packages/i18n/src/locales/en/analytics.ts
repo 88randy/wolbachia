@@ -1,14 +1,8 @@
 import type { analytics as spanish } from "../es-MX/analytics.ts";
 export const analytics: Record<keyof typeof spanish, string> = {
-  "analytics.kpi.label": "Operations indicators",
-  "analytics.delta.up": "Up",
-  "analytics.delta.down": "Down",
-  "analytics.delta.unchanged": "Unchanged",
-  "analytics.delta.comparison": "vs previous period",
   "analytics.chart.showTable": "Show data table",
   "analytics.chart.hideTable": "Hide data table",
   "analytics.chart.period": "Period",
-  "analytics.chart.position": "Explore a chart period",
   "analytics.chart.noData": "There is no data for this chart yet.",
   "analytics.dashboards.hubDescription":
     "Indicators and charts to follow the work and its results.",
@@ -42,7 +36,6 @@ export const analytics: Record<keyof typeof spanish, string> = {
   "analytics.unit.eggs": "eggs",
   "analytics.unit.ratio": "L/km",
   "analytics.unit.litres_per_km": "L/km",
-  "analytics.chart.tableCaption": "Chart data: {title}",
   "analytics.chart.series": "Series with confidence band",
   "analytics.chart.ciBand": "95% confidence interval",
   "analytics.chart.ciLabel": "95% CI: {low} to {high}%",
@@ -122,6 +115,7 @@ export const analytics: Record<keyof typeof spanish, string> = {
   "analytics.w53.previousWeek": "Previous week",
   "analytics.w53.nextWeek": "Next week",
   "analytics.w53.deltaPrevious": "{value} vs previous epi week",
+  "analytics.w53.deltaShort": "{value} vs {week}",
   "analytics.w53.summary": "Laboratory summary",
   "analytics.w53.counted": "Counted egg paddles",
   "analytics.w53.positive": "Positive egg paddles",
@@ -199,7 +193,6 @@ export const analytics: Record<keyof typeof spanish, string> = {
   "analytics.w54.disputed": "Disputed",
   "analytics.w54.unreceived": "Not received",
   "analytics.w54.missingResult": "Missing result",
-  "analytics.w54.voided": "Voided",
   "analytics.w54.unapplied": "Unapplied",
   "analytics.w54.negative": "Valid negative",
   "analytics.w54.samplesTitle": "Prevalence samples",

@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
+import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { useLanguage } from "../i18n/use-language";
 import { useCan } from "../session/use-can";
-import { Card } from "../ui/Card";
-import { ScrollRegion } from "../ui/ScrollRegion";
+import { CardTable } from "../components/kit/CardTable";
+import type { CardTableColumn } from "../components/kit/CardTable";
+import { Section } from "../components/kit/Section";
 import { changeReasonKey } from "./motorcycle-change-reason";
 import type { ShiftDetail } from "./shift-validation";
-import styles from "./shifts.module.css";
 
 type Use = ShiftDetail["motorcycle_uses"][number];
 
@@ -57,80 +58,92 @@ function useKm() {
   return (value: number | null) => (value === null ? "…" : value.toLocaleString(language));
 }
 
-function UseRow({ use }: { use: Use }) {
-  const { t } = useTranslation();
-  const format = useFormatDateTime();
-  const km = useKm();
-  const driven = use.end_km === null ? null : use.end_km - use.start_km;
-  return (
-    <tr>
-      <th scope="row">{use.sequence}</th>
-      <td>
-        <MotorcycleCell code={use.motorcycle_code} />
-      </td>
-      <td>
-        <time dateTime={use.started_at_device}>{format(use.started_at_device)}</time>
-      </td>
-      <td>
-        <EndCell at={use.ended_at_device} />
-      </td>
-      <td className={styles.number}>
-        {km(use.start_km)} → {km(use.end_km)}
-      </td>
-      <td className={styles.number}>{km(driven)}</td>
-      <td>
-        {use.reason_code ? t(changeReasonKey(use.reason_code)) : t("shift.uses.firstSegment")}
-      </td>
-      <td>
-        <IncidentLinks codes={use.incident_codes} />
-      </td>
-    </tr>
-  );
+type Translate = (key: MessageKey) => string;
+
+/** Which motorcycle, and when: the segment number gives way first on a narrow card. */
+function segmentColumns(t: Translate, format: (at: string) => string): CardTableColumn<Use>[] {
+  return [
+    {
+      id: "segment",
+      header: t("shift.uses.segment"),
+      cell: (use) => use.sequence,
+      align: "end",
+      priority: "low",
+    },
+    {
+      id: "motorcycle",
+      header: t("shift.uses.motorcycle"),
+      cell: (use) => <MotorcycleCell code={use.motorcycle_code} />,
+      fit: "nowrap",
+    },
+    {
+      id: "from",
+      header: t("shift.uses.from"),
+      cell: (use) => <time dateTime={use.started_at_device}>{format(use.started_at_device)}</time>,
+      fit: "nowrap",
+    },
+    {
+      id: "to",
+      header: t("shift.uses.to"),
+      cell: (use) => <EndCell at={use.ended_at_device} />,
+      fit: "nowrap",
+    },
+  ];
 }
 
-const HEADERS = [
-  "shift.uses.segment",
-  "shift.uses.motorcycle",
-  "shift.uses.from",
-  "shift.uses.to",
-  "shift.uses.km",
-  "shift.uses.driven",
-  "shift.uses.reason",
-  "shift.uses.incident",
-] as const;
+/** Distance: the odometer range gives way on a narrow card (the driven km stays). */
+function distanceColumns(
+  t: Translate,
+  km: (value: number | null) => string,
+): CardTableColumn<Use>[] {
+  return [
+    {
+      id: "km",
+      header: t("shift.uses.km"),
+      cell: (use) => `${km(use.start_km)} → ${km(use.end_km)}`,
+      align: "end",
+      priority: "low",
+    },
+    {
+      id: "driven",
+      header: t("shift.uses.driven"),
+      cell: (use) => km(use.end_km === null ? null : use.end_km - use.start_km),
+      align: "end",
+    },
+  ];
+}
 
-function UsesTable({ uses }: { uses: readonly Use[] }) {
-  const { t } = useTranslation();
-  return (
-    <table className={styles.uses}>
-      <caption className="sr-only">{t("shift.uses.caption")}</caption>
-      <thead>
-        <tr>
-          {HEADERS.map((key) => (
-            <th key={key} scope="col">
-              {t(key)}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {uses.map((use) => (
-          <UseRow key={use.id} use={use} />
-        ))}
-      </tbody>
-    </table>
-  );
+/** Why the motorcycle changed, and the incident of a breakdown. */
+function changeColumns(t: Translate): CardTableColumn<Use>[] {
+  return [
+    {
+      id: "reason",
+      header: t("shift.uses.reason"),
+      cell: (use) =>
+        use.reason_code ? t(changeReasonKey(use.reason_code)) : t("shift.uses.firstSegment"),
+    },
+    {
+      id: "incident",
+      header: t("shift.uses.incident"),
+      cell: (use) => <IncidentLinks codes={use.incident_codes} />,
+    },
+  ];
 }
 
 /** Every motorcycle the courier used in the shift, in order, with the incident of a breakdown. */
 export function ShiftMotorcycleUses({ uses }: { uses: ShiftDetail["motorcycle_uses"] }) {
   const { t } = useTranslation();
+  const format = useFormatDateTime();
+  const km = useKm();
   if (uses.length === 0) return null;
   return (
-    <Card title={t("shift.uses.title")}>
-      <ScrollRegion label={t("shift.uses.title")}>
-        <UsesTable uses={uses} />
-      </ScrollRegion>
-    </Card>
+    <Section title={t("shift.uses.title")} inset="flush">
+      <CardTable
+        label={t("shift.uses.caption")}
+        columns={[...segmentColumns(t, format), ...distanceColumns(t, km), ...changeColumns(t)]}
+        rows={uses}
+        rowKey={(use) => use.id}
+      />
+    </Section>
   );
 }

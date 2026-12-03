@@ -12,6 +12,18 @@ export const REVIEW_TABLE: TableQueryConfig = {
   filters: [
     {
       kind: "select",
+      key: "decision_state",
+      labelKey: "reviews.workspace.decision",
+      defaultValue: "pending",
+      options: [
+        { value: "pending", labelKey: "reviews.workspace.pending" },
+        { value: "accepted", labelKey: "reviews.workspace.accepted" },
+        { value: "voided", labelKey: "status.label.voided" },
+        { value: "all", labelKey: "reviews.workspace.all" },
+      ],
+    },
+    {
+      kind: "select",
       key: "kind",
       labelKey: "reviews.workspace.ingest",
       options: [
@@ -23,8 +35,11 @@ export const REVIEW_TABLE: TableQueryConfig = {
   ],
 };
 
+/** Decided items leave the queue by default; "all" sends no decision filter. */
 export function reviewTableQuery(state: TableState): ReviewQuery {
+  const decision = state.filters["decision_state"] ?? "pending";
   return {
+    decision_state: decision === "all" ? undefined : (decision as ReviewQuery["decision_state"]),
     page: state.page,
     page_size: REVIEW_PAGE_SIZE,
     kind: state.filters["kind"] as ReviewQuery["kind"],
