@@ -15,7 +15,7 @@ function setConnection(isOnline: boolean) {
 
 // The home page has other live regions (area home), so pick the banner's own.
 function offlineStatus(text = OFFLINE_TEXT) {
-  return screen.getAllByRole("status").find((node) => node.textContent?.includes(text));
+  return screen.getAllByRole("status").find((node) => node.textContent.includes(text));
 }
 
 afterEach(() => {

@@ -22,7 +22,7 @@ import { usersQueryOptions } from "./users-query";
 import type { Person } from "./users-query";
 import { USERS_PAGE_SIZE, USERS_TABLE } from "./users-table";
 
-// shortcut: persons have no human code yet, so `?peek=` holds the user id (#451 gap, backend).
+// shortcut: persons have no human code yet, so `?peek=` holds the user id (issue 451 gap, backend).
 const idOf = (person: Person) => person.id;
 
 function PersonFacts({ person, lookups }: { person: Person; lookups: PeopleLookups }) {
