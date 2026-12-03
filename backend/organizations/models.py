@@ -9,6 +9,7 @@ from django.db.models.functions import Now
 from core.models import ImmutableMixin, OrgScopedModel
 from organizations.validators import (
     validate_country_code,
+    validate_e164,
     validate_permission_code,
     validate_timezone,
 )
@@ -49,6 +50,9 @@ class Organization(models.Model):
     )
     label_phone = models.CharField(max_length=40, blank=True)
     support_contact = models.CharField(max_length=200, blank=True)
+    # Typed call configuration (#327); support_contact stays free display text.
+    work_phone = models.CharField(max_length=16, blank=True, validators=[validate_e164])
+    emergency_phone = models.CharField(max_length=16, blank=True, validators=[validate_e164])
     logo_content = models.BinaryField(default=bytes, blank=True)
     revision = models.PositiveIntegerField(default=1)
     is_active = models.BooleanField(default=True)

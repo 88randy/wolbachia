@@ -257,7 +257,7 @@ def _apply_decision(
     actor: UploadActor, previous: IncidentEvent, decision: Decision
 ) -> dict[str, Any]:
     incident = previous.incident
-    values = _next_values(previous, decision.action)
+    values = next_values(previous, decision.action)
     context = ResourceContext(incident.center_id, incident.quadrant_id)
     if decision.action == "reassign":
         target = eligible_owner(
@@ -310,7 +310,7 @@ def _validate_void(previous: IncidentEvent) -> None:
         raise IncidentConflictError("incident_dependents", previous.revision)
 
 
-def _next_values(previous: IncidentEvent, action: str) -> dict[str, Any]:
+def next_values(previous: IncidentEvent, action: str) -> dict[str, Any]:
     return {
         "revision": previous.revision + 1,
         "action": action,
@@ -349,7 +349,7 @@ def escalate(incident: Incident, now: datetime) -> IncidentEvent | None:
             else now < due and owner_available
         ):
             return None
-        values = _next_values(previous, "reminder" if terminal else "escalate")
+        values = next_values(previous, "reminder" if terminal else "escalate")
         if terminal:
             # An explicit replacement remains final owner, rather than reverting to the type seed.
             if (

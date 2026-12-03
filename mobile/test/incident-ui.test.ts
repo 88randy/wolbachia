@@ -59,7 +59,8 @@ function state(patch: Partial<IncidentState> = {}): IncidentState {
     evidencePending: false,
     types: [TYPE],
     incidents: [],
-    supportContact: "+525550000000",
+    replies: [],
+    contacts: { work: "+15555550100", emergency: "+15555550199" },
     ...patch,
   };
 }
@@ -201,33 +202,49 @@ void test("P23 keeps phone-saved, server-received and review outcomes separate f
   }
 });
 
-void test("P24 exposes a large configured work-call action and preserves fallback plus safe closure after local Save", () => {
+void test("P24 offers emergency then work calls, disables absent numbers with a reason and keeps safe closure", () => {
   for (const locale of ["es-MX", "en"] as const)
     for (const scheme of ["light", "dark"] as const) {
       const render = componentHarness({ locale, scheme, fontScale: 1.3 }).render;
-      let calls = 0,
-        closes = 0;
+      const calls: string[] = [];
+      let closes = 0;
       const accident = { ...DRAFT, kind: "accident" as const, description: "", type: null };
       const model = {
         state: state({ draft: accident }),
         isBusy: false,
-        dialOutcome: "unavailable",
-        call: () => {
-          calls++;
+        dial: { purpose: "emergency", outcome: "unavailable" },
+        call: (purpose: string) => {
+          calls.push(purpose);
         },
       };
       const contact = render(`${FEATURE}EmergencyContact.tsx`, "EmergencyContact", { model });
-      const action = contact.find((node) => node.type === "Pressable");
-      assert.ok(action && targetHeight(action) >= 48);
-      press(action);
-      assert.equal(calls, 1);
+      const actions = contact.filter((node) => node.type === "Pressable");
+      assert.deepEqual(
+        actions.map((node) => node.props.accessibilityLabel),
+        [
+          messages[locale]["mobile.incidents.callEmergency"],
+          messages[locale]["mobile.incidents.callWorkContact"],
+        ],
+      );
+      assert.ok(actions.every((node) => targetHeight(node) >= 48));
+      actions.forEach(press);
+      assert.deepEqual(calls, ["emergency", "work"]);
       assert.ok(texts(contact).includes(messages[locale]["mobile.incidents.dialerUnavailable"]));
       assert.ok(texts(contact).includes(messages[locale]["mobile.incidents.callFallback"]));
       const missing = render(`${FEATURE}EmergencyContact.tsx`, "EmergencyContact", {
-        model: { ...model, state: state({ supportContact: null }) },
+        model: {
+          ...model,
+          dial: null,
+          state: state({ contacts: { work: null, emergency: null } }),
+        },
       });
-      assert.equal(missing.find((node) => node.type === "Pressable")?.props.disabled, true);
-      assert.ok(texts(missing).includes(messages[locale]["mobile.incidents.contactMissing"]));
+      assert.ok(
+        missing
+          .filter((node) => node.type === "Pressable")
+          .every((node) => node.props.disabled === true),
+      );
+      assert.ok(texts(missing).includes(messages[locale]["mobile.incidents.emergencyMissing"]));
+      assert.ok(texts(missing).includes(messages[locale]["mobile.incidents.workMissing"]));
       const closeShift = () => {
         closes++;
       };
@@ -307,26 +324,42 @@ void test("P23 persistent editor buffer retains failed raw text across remount a
   assert.equal(writes, 2);
 });
 
-void test("P24 local-lock fallback exposes only a call and never a capture action", () => {
+void test("Locked and moving surfaces expose only the emergency call, disabled with its reason when absent", () => {
   for (const locale of ["es-MX", "en"] as const) {
     const render = componentHarness({ locale, scheme: "dark", fontScale: 1.3 }).render;
     let calls = 0;
+    const call = () => {
+      calls++;
+    };
     const nodes = render(`${FEATURE}LockedCallAction.tsx`, "LockedCallAction", {
-      outcome: "missing",
-      call: () => {
-        calls++;
-      },
+      availability: "available",
+      outcome: "opened",
+      call,
     });
     const actions = nodes.filter((node) => node.type === "Pressable");
+    const [action] = actions;
     assert.equal(actions.length, 1);
-    assert.ok(actions[0] && targetHeight(actions[0]) >= 48);
-    press(actions[0]);
+    assert.ok(action);
+    assert.equal(
+      action.props.accessibilityLabel,
+      messages[locale]["mobile.incidents.callEmergency"],
+    );
+    assert.ok(targetHeight(action) >= 48);
+    press(action);
     assert.equal(calls, 1);
-    assert.ok(texts(nodes).includes(messages[locale]["mobile.incidents.contactMissing"]));
+    assert.ok(texts(nodes).includes(messages[locale]["mobile.incidents.dialerOpened"]));
     assert.equal(
       nodes.some((node) => node.type === "TextInput" || node.type === "Image"),
       false,
     );
+    const absent = render(`${FEATURE}LockedCallAction.tsx`, "LockedCallAction", {
+      availability: "missing",
+      outcome: null,
+      call,
+    });
+    assert.equal(absent.find((node) => node.type === "Pressable")?.props.disabled, true);
+    assert.ok(texts(absent).includes(messages[locale]["mobile.incidents.emergencyMissing"]));
+    assert.ok(texts(absent).includes(messages[locale]["mobile.incidents.callFallback"]));
   }
 });
 
@@ -358,30 +391,116 @@ void test("P24 retains an old-shift draft while the current shift can start a ne
   assert.equal(model.state.draft?.eventId, DRAFT.eventId);
 });
 
-void test("P23 displays the actual supervisor comment while preserving its author and unknown-author redaction", () => {
-  const render = componentHarness({ locale: "en", scheme: "dark", fontScale: 1.3 }).render;
+const TIME_ZONE = { "use-organization-time-zone.ts": { useOrganizationTimeZone: () => "UTC" } };
+
+void test("P23 thread shows comments, unsent replies by status and only real delivery receipts", () => {
+  const render = componentHarness({
+    locale: "en",
+    scheme: "dark",
+    fontScale: 1.3,
+    stubs: TIME_ZONE,
+  }).render;
   const incident = {
     description: "Synthetic report",
-    timeline: [
+    comments: [
       {
         id: "comment-1",
-        action: "comment",
+        revision: 2,
         created_at: "2026-11-09T14:00:00Z",
+        device_time: null,
+        source_event_id: null,
+        author_is_me: false,
         author_display: "Synthetic supervisor",
         text: "Wait in a safe place.",
       },
       {
         id: "comment-2",
-        action: "comment",
-        created_at: "2026-11-09T14:01:00Z",
-        author_display: null,
-        text: "Synthetic redacted reply",
+        revision: 3,
+        created_at: "2026-11-09T14:05:00Z",
+        device_time: "2026-11-09T14:01:00Z",
+        source_event_id: "reply-returned",
+        author_is_me: true,
+        author_display: "Synthetic courier",
+        text: "Synthetic returned reply",
       },
     ],
+    receipts: [],
   };
-  const nodes = texts(render(`${FEATURE}IncidentThread.tsx`, "IncidentThread", { incident }));
-  assert.ok(nodes.includes("Synthetic supervisor"));
-  assert.ok(nodes.includes("Wait in a safe place."));
-  assert.ok(nodes.includes(messages.en["incidents.workspace.unavailable"]));
-  assert.ok(!nodes.includes(messages.en["incidents.workspace.system"]));
+  const reply = (id: string, status: OutboxStatus, resultCode: string | null = null) => ({
+    id,
+    incidentId: "incident",
+    text: `Synthetic ${id}`,
+    deviceTime: "2026-11-09T14:02:00Z",
+    status,
+    resultCode,
+  });
+  const replies = [
+    reply("reply-returned", "sent"),
+    reply("reply-pending", "pending"),
+    reply("reply-closed", "rejected", "incident_comment_closed"),
+  ];
+  let sent = 0;
+  const composer = {
+    text: "Synthetic draft",
+    setText: () => undefined,
+    isSaving: false,
+    errorKey: null,
+    send: () => {
+      sent++;
+      return Promise.resolve();
+    },
+  };
+  const nodes = render(`${FEATURE}IncidentThread.tsx`, "IncidentThread", {
+    incident,
+    replies,
+    reply: composer,
+  });
+  const shown = texts(nodes);
+  assert.ok(shown.includes("Synthetic supervisor"));
+  assert.ok(shown.includes(messages.en["mobile.incidents.you"]));
+  assert.ok(!shown.includes("Synthetic reply-returned"));
+  assert.ok(shown.includes("Synthetic reply-pending"));
+  assert.ok(shown.includes(messages.en["mobile.incidents.saved"]));
+  assert.ok(shown.includes(messages.en["mobile.incidents.replyClosed"]));
+  assert.ok(shown.includes(messages.en["mobile.incidents.noReceipts"]));
+  press(
+    nodes.find(
+      (node) => node.props.accessibilityLabel === messages.en["mobile.incidents.replySave"],
+    ),
+  );
+  assert.equal(sent, 1);
+  const closed = render(`${FEATURE}IncidentThread.tsx`, "IncidentThread", {
+    incident: {
+      ...incident,
+      receipts: [
+        {
+          channel: "in_app",
+          recipient_role: "supervisor",
+          outcome: "read",
+          at: "2026-11-09T14:03:00Z",
+        },
+        {
+          channel: "email",
+          recipient_role: "supervisor",
+          outcome: "failed_final",
+          at: "2026-11-09T14:04:00Z",
+        },
+      ],
+    },
+    replies: [],
+    reply: null,
+  });
+  const receipts = texts(closed);
+  assert.equal(
+    closed.some((node) => node.type === "TextInput"),
+    false,
+  );
+  for (const key of [
+    "mobile.incidents.roleSupervisor",
+    "mobile.incidents.channelEmail",
+    "mobile.incidents.outcomeRead",
+    "mobile.incidents.outcomeFailedFinal",
+  ] as const)
+    assert.ok(receipts.includes(messages.en[key]), key);
+  assert.ok(!receipts.includes(messages.en["mobile.incidents.noReceipts"]));
 });

@@ -184,6 +184,8 @@ ORGANIZATION_FIELDS = (
     "epi_week",
     "label_phone",
     "support_contact",
+    "work_phone",
+    "emergency_phone",
 )
 
 

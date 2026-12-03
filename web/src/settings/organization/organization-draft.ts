@@ -11,6 +11,8 @@ const EDITABLE_FIELDS = [
   "languages",
   "label_phone",
   "support_contact",
+  "work_phone",
+  "emergency_phone",
 ] as const;
 export function hasOrganizationChanges(draft: Organization, baseline: Organization): boolean {
   return EDITABLE_FIELDS.some(

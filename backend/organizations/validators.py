@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 
 COUNTRY_CODE_PATTERN = re.compile(r"^[A-Z]{2}$")
 PERMISSION_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
+# ITU-T E.164: "+", a nonzero country code digit, at most 15 digits in total.
+E164_PATTERN = re.compile(r"^\+[1-9][0-9]{1,14}$")
 
 
 def validate_country_code(value: str) -> None:
@@ -26,3 +28,9 @@ def validate_permission_code(value: str) -> None:
     """Permission codes look like `<resource>.<action>` (e.g. `ovitrap.read`)."""
     if not PERMISSION_CODE_PATTERN.fullmatch(value):
         raise ValidationError("Use the form <resource>.<action>.", code="invalid_permission_code")
+
+
+def validate_e164(value: str) -> None:
+    """A dialable international number such as +525555550100; blank means not configured."""
+    if value and not E164_PATTERN.fullmatch(value):
+        raise ValidationError("Use an E.164 number such as +525555550100.", code="invalid_e164")

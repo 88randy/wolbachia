@@ -1167,15 +1167,13 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.incidents.mine": "My incidents and comments",
   "mobile.incidents.pageHint":
     "Only your reports available on the downloaded page. Refresh online for replies; this list may be incomplete.",
-  "mobile.incidents.repliesUnavailable":
-    "Team comments are retrieved online. Replying from mobile is not available yet.",
   "mobile.incidents.noIncidents": "You have not reported anything today.",
   "mobile.incidents.readUnavailable":
     "The current context does not allow reading this conversation. Drafts remain saved.",
   "mobile.incidents.readFailed":
     "Refresh could not complete. The capture and still-authorized phone content are retained. Retry online.",
   "mobile.incidents.refreshing": "Refreshing types and comments...",
-  "mobile.incidents.refresh": "Refresh types, contact and comments",
+  "mobile.incidents.refresh": "Refresh types and comments",
   "mobile.incidents.onPhone": "Captures retained on this phone",
   "mobile.incidents.draftPending":
     "Some text is waiting to save. Retry before closing the capture.",
@@ -1196,8 +1194,37 @@ export const mobile: Record<keyof typeof source, string> = {
     "The phone dialer opened. This confirms neither a call nor receipt of an alert; device and network availability apply.",
   "mobile.incidents.dialerUnavailable":
     "The call could not open. Use the device phone app and seek help when safe. The report is retained.",
-  "mobile.incidents.contactMissing":
-    "No validated work phone is available. No emergency number is configured for this app.",
+  "mobile.incidents.callEmergency": "Call emergency number",
+  "mobile.incidents.emergencyMissing":
+    "No emergency number is configured. Use the device phone app; your capture stays saved on the phone.",
+  "mobile.incidents.workMissing":
+    "No work number is configured. Your capture stays saved on the phone.",
+  "mobile.incidents.workLocked":
+    "Unlock the app and stop to call the work number. The emergency call stays available.",
+  "mobile.incidents.replyLabel": "Reply to your team",
+  "mobile.incidents.replySave": "Save reply on the phone",
+  "mobile.incidents.replyRequired": "Write a reply before saving it.",
+  "mobile.incidents.replyLong": "Shorten the reply to 4000 characters and save again.",
+  "mobile.incidents.replyClosed":
+    "This incident is closed. The office no longer accepts replies to it.",
+  "mobile.incidents.you": "You",
+  "mobile.incidents.unread": "New comment",
+  "mobile.incidents.receipts": "Delivery records",
+  "mobile.incidents.noReceipts":
+    "No delivery record yet. Receipt at the office does not mean your team saw it.",
+  "mobile.incidents.roleSupervisor": "Supervisor",
+  "mobile.incidents.roleCoordinator": "Coordinator",
+  "mobile.incidents.roleTerminal": "Duty manager",
+  "mobile.incidents.roleOther": "Team member",
+  "mobile.incidents.channelInApp": "App inbox",
+  "mobile.incidents.channelEmail": "Email",
+  "mobile.incidents.outcomeDelivered": "Delivered",
+  "mobile.incidents.outcomeRead": "Read",
+  "mobile.incidents.outcomeSent": "Sent",
+  "mobile.incidents.outcomeFailed": "Not sent yet, retrying",
+  "mobile.incidents.outcomeSkipped": "Not sent",
+  "mobile.incidents.outcomeFailedFinal": "Could not be sent",
+  "mobile.eventType.incidentComment": "Incident replies",
   "mobile.incidents.callFallback":
     "If you need immediate help, use the device phone app and an emergency contact you know. Calls depend on the device and network.",
   "mobile.history.title": "My history",

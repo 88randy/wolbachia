@@ -7,7 +7,7 @@ counts as stopped. Rules come from the downloaded snapshot (`auth_rules_snapshot
 documented ranges, with lock always above unlock. The lock runs only with an open shift and reuses
 the day location stream (local fixes, independent of upload pings).
 
-While locked only the existing work-contact dialer is offered (no data entry, no capture route).
+While locked only the configured emergency dialer is offered (#327; no data entry, no capture route, no work call).
 Its capability fallback text stays visible.
 
 `GlobalState` = cause + blocking level + next action (`global-state.ts`, one ordered rule table).

@@ -10,10 +10,17 @@ import type { DayBundleService } from "../day/bundle-service.ts";
 import type { EvidencePort } from "../ovitrap-check/types.ts";
 import type { FieldEventEnvelope } from "../../outbox/outbox-event.ts";
 import { FuelError } from "../fuel/domain.ts";
-import { IncidentError, incidentEvent, callWorkContact, telephoneNumber } from "./domain.ts";
-import type { ResourceRef } from "./domain.ts";
-import type { Dialer } from "./domain.ts";
-import { IncidentStore } from "./store.ts";
+import {
+  IncidentError,
+  NO_CONTACTS,
+  callAvailability,
+  commentEvent,
+  dial,
+  incidentEvent,
+  replyIssue,
+} from "./domain.ts";
+import type { CallContacts, CallPurpose, DialOutcome, Dialer, ResourceRef } from "./domain.ts";
+import { IncidentStore, requireIncidentGuard } from "./store.ts";
 import { readIncidentAuthority } from "./authority.ts";
 import type { IncidentAuthority } from "./authority.ts";
 import type { IncidentDraft, IncidentState, IncidentKind, IncidentGps } from "./types.ts";
@@ -58,7 +65,8 @@ export const EMPTY_INCIDENTS: IncidentState = {
   evidencePending: false,
   types: [],
   incidents: [],
-  supportContact: null,
+  replies: [],
+  contacts: NO_CONTACTS,
 };
 
 /** One local writer plus original profile/scope/raw-draft/fence CAS; native and HTTP never own it. */
@@ -141,9 +149,15 @@ export class IncidentService {
     const drafts = await this.deps.store.list(key),
       id = selected ?? drafts[0]?.eventId ?? null;
     const stored = id ? await this.deps.store.read(id, key) : null;
-    if (!stored) return { ...EMPTY_INCIDENTS, drafts };
-    return {
+    const local = {
       ...EMPTY_INCIDENTS,
+      drafts,
+      replies: await this.deps.store.replies(),
+      contacts: await this.deps.store.contacts(),
+    };
+    if (!stored) return local;
+    return {
+      ...local,
       draft: stored.draft,
       event: stored.event,
       drafts,
@@ -166,7 +180,6 @@ export class IncidentService {
           canRead: source.canRead,
           canUpload: source.canUpload,
           ...content,
-          supportContact: telephoneNumber(cache?.supportContact ?? null),
         };
       });
     } catch (error) {
@@ -353,48 +366,77 @@ export class IncidentService {
         }),
       expected,
     );
-  /** Network reads are optional. The first server page is filtered by genuine author/source identity. */
+  /** Network reads are optional; the own feed is complete and already server-scoped to the author. */
   async refresh(): Promise<void> {
     const identity = this.#identity(),
       source = await this.#authority((source) => Promise.resolve(source));
     const types = source.canRead ? await this.deps.remote.readTypes() : [];
-    const incidents = source.canRead ? await this.deps.remote.readReported() : [];
-    const supportContact = await this.deps.remote.readSupportContact();
+    const incidents = source.canRead ? await this.deps.remote.readMine() : [];
+    this.#requireIdentity(identity);
+    await this.#queue(() =>
+      this.deps.store.saveCache(
+        ownerKey(identity.owner),
+        { signature: source.signature, types, incidents },
+        source.guard,
+      ),
+    );
+  }
+  /**
+   * Saves one reply in the existing outbox (#327). `id` is created once per reply by the caller,
+   * so a second tap, a restart or a lost response replays the same UUID instead of a new comment.
+   */
+  reply = (input: { readonly id: string; readonly incidentId: string; readonly text: string }) =>
+    this.#queue(async (identity) => {
+      // Same UUID already saved (second tap, retry after an ambiguous failure): nothing to do;
+      // the reply shows its outbox status instead of an error.
+      if ((await this.deps.store.replies()).some((row) => row.id === input.id)) return;
+      const issue = replyIssue(input.text);
+      if (issue) throw new IncidentError(issue === "empty" ? "reply_required" : "reply_long");
+      await this.#authority(async (source) => {
+        this.#requireIdentity(identity);
+        if (!source.canCreate) throw new IncidentError("scope");
+        const cache = await this.deps.store.cache(ownerKey(identity.owner), source.signature);
+        const incident = cache?.incidents.find((row) => row.id === input.incidentId);
+        if (incident?.state !== "open") throw new IncidentError("reply_closed");
+        const rules = await this.deps.store.versions().then(
+          (versions) => versions.rules,
+          () => "",
+        );
+        await this.deps.engine.enqueue(
+          commentEvent({
+            ...input,
+            deviceTime: this.deps.now().toISOString(),
+            rulesVersion: rules,
+          }),
+          [requireIncidentGuard(source.guard)],
+        );
+      });
+    });
+  /** Best effort: an offline phone keeps the comment unread until the next successful call. */
+  markRead = async (incidentId: string, revision: number): Promise<void> => {
+    const identity = this.#identity(),
+      source = await this.#authority((source) => Promise.resolve(source));
+    const stored = await this.deps.remote.markRead(incidentId, revision);
     this.#requireIdentity(identity);
     await this.#queue(async () => {
-      const drafts = await this.deps.store.list(ownerKey(identity.owner)),
-        ownSources = new Set(drafts.map((draft) => draft.eventId));
-      await this.deps.store.saveCache(
-        ownerKey(identity.owner),
-        {
-          signature: source.signature,
-          types,
-          supportContact,
-          incidents: incidents.filter(
-            (incident) =>
-              incident.created_by === identity.owner.userId ||
-              (incident.source_event !== null && ownSources.has(incident.source_event)),
-          ),
-        },
-        source.guard,
+      const key = ownerKey(identity.owner),
+        cache = await this.deps.store.cache(key, source.signature);
+      if (!cache) return;
+      const incidents = cache.incidents.map((row) =>
+        row.id === incidentId ? { ...row, last_read_revision: stored } : row,
       );
+      await this.deps.store.saveCache(key, { ...cache, incidents }, source.guard);
     });
-  }
-  /** A work-contact call remains available under the local lock, without reading drafts or unlocking capture. */
-  async call() {
-    const identity = this.deps.current();
-    if (!identity) return "missing" as const;
-    try {
-      const contact = await this.#authority(
-        async (source) =>
-          (await this.deps.store.cache(ownerKey(identity.owner), source.signature))
-            ?.supportContact ?? null,
-      );
-      this.#requireIdentity(identity);
-      return await callWorkContact(this.deps.dialer, contact);
-    } catch (error) {
-      if (!(error instanceof IncidentError)) throw error;
-      return "missing" as const;
-    }
+  };
+  /**
+   * Safety policy: the emergency number dials from any surface, locked or moving; the work number
+   * needs the unlocked app. Only the native dialer opens; nothing claims help was dispatched.
+   */
+  contacts = (): Promise<CallContacts> => this.deps.store.contacts().catch(() => NO_CONTACTS);
+  async call(purpose: CallPurpose): Promise<DialOutcome> {
+    const contacts = await this.contacts();
+    const isLocked = !this.deps.current() || !this.deps.canCapture();
+    const availability = callAvailability(purpose, { contacts, isLocked });
+    return availability === "available" ? dial(this.deps.dialer, contacts[purpose]) : availability;
   }
 }

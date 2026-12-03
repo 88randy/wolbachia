@@ -3,8 +3,9 @@ import { readText } from "../../db/sql.ts";
 import type { EvidenceFence } from "../../attachments/types.ts";
 import { CURRENT_FENCE, fenceParams } from "../../attachments/attachment-store.ts";
 import { toOutboxEvent } from "../../outbox/outbox-event.ts";
-import type { IncidentDraft, IncidentCache } from "./types.ts";
-import { IncidentError } from "./domain.ts";
+import type { IncidentDraft, IncidentCache, LocalReply } from "./types.ts";
+import { IncidentError, NO_CONTACTS, readCallContacts } from "./domain.ts";
+import type { CallContacts } from "./domain.ts";
 import { setStatement } from "../../db/kv-store.ts";
 
 /** A failed predicate aborts draft, event and evidence enrollment together. */
@@ -99,6 +100,32 @@ export class IncidentStore {
     const result = { catalog: version("shift_open_catalog"), rules: version("shift_open_rules") };
     if (!result.catalog || !result.rules) throw new IncidentError("scope");
     return result;
+  }
+  /** The latest downloaded rules snapshot: the shift copy, else the one stored at login. */
+  async contacts(): Promise<CallContacts> {
+    const rows = await this.db.query(
+      "SELECT key,value FROM kv WHERE key IN ('shift_open_rules','auth_rules_snapshot')",
+    );
+    const row =
+      rows.find((entry) => entry.key === "shift_open_rules") ??
+      rows.find((entry) => entry.key === "auth_rules_snapshot");
+    return row ? readCallContacts(JSON.parse(readText(row, "value"))) : NO_CONTACTS;
+  }
+  /** Replies waiting in (or answered through) the outbox, oldest first. */
+  async replies(): Promise<readonly LocalReply[]> {
+    const rows = await this.db.query(
+      `SELECT id,device_time,local_status,result_code,
+        json_extract(payload,'$.incident_id') AS incident_id,json_extract(payload,'$.text') AS text
+        FROM outbox_event WHERE type='incident.comment' ORDER BY seq`,
+    );
+    return rows.map((row) => ({
+      id: readText(row, "id"),
+      incidentId: readText(row, "incident_id"),
+      text: readText(row, "text"),
+      deviceTime: readText(row, "device_time"),
+      status: readText(row, "local_status") as LocalReply["status"],
+      resultCode: typeof row.result_code === "string" ? row.result_code : null,
+    }));
   }
   async cache(owner: string, signature: string): Promise<IncidentCache | null> {
     const [row] = await this.db.query("SELECT value FROM kv WHERE key=?", [`incidents:${owner}`]);

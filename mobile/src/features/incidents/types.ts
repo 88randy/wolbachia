@@ -1,5 +1,7 @@
 import type { Schemas } from "@wolbachia/api-client";
 import type { FieldEventEnvelope, OutboxEvent } from "../../outbox/outbox-event.ts";
+import type { OutboxStatus } from "../../outbox/outbox-status.ts";
+import type { CallContacts } from "./domain.ts";
 import type { Evidence } from "../ovitrap-check/types.ts";
 
 export type IncidentKind = "report" | "accident";
@@ -23,8 +25,17 @@ export interface IncidentDraft {
 export interface IncidentCache {
   readonly signature: string;
   readonly types: readonly Schemas["IncidentType"][];
-  readonly incidents: readonly Schemas["ReportedIncident"][];
-  readonly supportContact: string | null;
+  /** Every own incident under the scope of `signature` (complete cursor feed). */
+  readonly incidents: readonly Schemas["OwnIncident"][];
+}
+/** A reply saved in the outbox; the server comment replaces it once its source UUID returns. */
+export interface LocalReply {
+  readonly id: string;
+  readonly incidentId: string;
+  readonly text: string;
+  readonly deviceTime: string;
+  readonly status: OutboxStatus;
+  readonly resultCode: string | null;
 }
 export interface IncidentState {
   readonly ready: boolean;
@@ -36,8 +47,9 @@ export interface IncidentState {
   readonly event: OutboxEvent | null;
   readonly evidencePending: boolean;
   readonly types: readonly Schemas["IncidentType"][];
-  readonly incidents: readonly Schemas["ReportedIncident"][];
-  readonly supportContact: string | null;
+  readonly incidents: readonly Schemas["OwnIncident"][];
+  readonly replies: readonly LocalReply[];
+  readonly contacts: CallContacts;
 }
 export type IncidentErrorCode =
   | "scope"
@@ -46,4 +58,7 @@ export type IncidentErrorCode =
   | "type_required"
   | "description_required"
   | "description_long"
-  | "evidence_limit";
+  | "evidence_limit"
+  | "reply_required"
+  | "reply_long"
+  | "reply_closed";

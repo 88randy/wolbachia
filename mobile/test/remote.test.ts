@@ -5,9 +5,9 @@ import { it } from "node:test";
 import { CredentialStore, EMPTY_CREDENTIALS } from "../src/auth/credential-store.ts";
 import { RemoteSessionEnded, SessionRequests } from "../src/auth/session-requests.ts";
 import { createIncidentRemote } from "../src/features/incidents/remote.ts";
-import { deferred, loginResponse, memorySecrets } from "./support/auth-fakes.ts";
+import { deferred, memorySecrets } from "./support/auth-fakes.ts";
 
-import { incidentType, reportedIncident } from "./support/incident-fixtures.ts";
+import { incidentType, ownIncident } from "./support/incident-fixtures.ts";
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
@@ -30,44 +30,41 @@ async function createSession() {
   return { credentials, requests };
 }
 
-void it("uses explicit reported reads, immutable type versions, current timeline and work contact through the generated client", async () => {
+void it("walks every own-incident cursor page, reads types and advances the read cursor through the generated client", async () => {
   const { credentials, requests } = await createSession();
-  const incident = reportedIncident();
-  const type = incidentType();
+  const first = ownIncident(),
+    second = ownIncident(),
+    type = incidentType();
   const sent: Request[] = [];
+  const base = "https://incident-api.example.invalid/api/v1/incidents/mine/";
   const remote = createIncidentRemote({
     tokens: credentials,
     requests,
-    fetch: (request) => {
+    fetch: async (request) => {
       sent.push(request);
-      const path = new URL(request.url).pathname;
-      if (path.endsWith("/incident-types/"))
-        return Promise.resolve(
-          jsonResponse({ count: 1, next: null, previous: null, results: [type] }),
-        );
-      if (path.endsWith("/incidents/"))
-        return Promise.resolve(
-          jsonResponse({ count: 1, next: null, previous: null, results: [incident] }),
-        );
-      if (path.endsWith("/me/")) {
-        const me = loginResponse().me;
-        return Promise.resolve(
-          jsonResponse({ ...me, organization: { support_contact: " +525555550100 " } }),
-        );
+      const url = new URL(request.url);
+      if (url.pathname.endsWith("/incident-types/"))
+        return jsonResponse({ count: 1, next: null, previous: null, results: [type] });
+      if (url.pathname.endsWith("/read-cursor/")) {
+        const body = (await request.json()) as { last_read_revision: number };
+        return jsonResponse({ last_read_revision: body.last_read_revision + 1 });
       }
-      return Promise.resolve(jsonResponse(incident));
+      return url.searchParams.get("cursor") === "cD0y%3D"
+        ? jsonResponse({ next: null, previous: base, results: [second] })
+        : jsonResponse({ next: `${base}?cursor=cD0y%253D`, previous: null, results: [first] });
     },
   });
 
   assert.deepEqual(await remote.readTypes(), [type]);
-  assert.deepEqual(await remote.readReported(), [incident]);
-  assert.equal(await remote.readSupportContact(), "+525555550100");
-  const [typeRequest, listRequest] = sent;
-  assert.ok(typeRequest && listRequest);
+  assert.deepEqual(await remote.readMine(), [first, second]);
+  assert.equal(await remote.markRead(first.id, 2), 3);
+  const [typeRequest, firstPage, secondPage, cursor] = sent;
+  assert.ok(typeRequest && firstPage && secondPage && cursor);
   assert.equal(new URL(typeRequest.url).searchParams.get("reportable"), "true");
-  assert.equal(new URL(listRequest.url).searchParams.get("kind"), "reported");
-  assert.equal(new URL(listRequest.url).searchParams.has("owner"), false);
-  assert.equal(new URL(listRequest.url).searchParams.get("page"), "1");
+  assert.equal(new URL(firstPage.url).searchParams.has("cursor"), false);
+  assert.equal(new URL(secondPage.url).searchParams.get("cursor"), "cD0y%3D");
+  assert.equal(new URL(cursor.url).pathname, `/api/v1/incidents/${first.id}/read-cursor/`);
+  assert.equal(cursor.method, "POST");
   assert.ok(sent.every((request) => request.credentials === "omit"));
   assert.ok(
     sent.every(
@@ -90,7 +87,7 @@ void it("refuses late incident responses after session replacement, issuer repla
         return reply.promise;
       },
     });
-    const reading = remote.readReported();
+    const reading = remote.readMine();
     await entered.promise;
     if (change === "ended") await credentials.markEnded(credentials.getSnapshot().sessionId);
     else
@@ -100,7 +97,7 @@ void it("refuses late incident responses after session replacement, issuer repla
           ? { sessionId: randomUUID() }
           : { origin: "https://replacement.example.invalid" }),
       }));
-    reply.resolve(jsonResponse(reportedIncident()));
+    reply.resolve(jsonResponse({ next: null, previous: null, results: [ownIncident()] }));
 
     await assert.rejects(reading, RemoteSessionEnded);
   }
