@@ -131,6 +131,7 @@ export function inventoryMovement(
     location_id: INVENTORY_LOCATION,
     location_code: "LOC-01",
     piece_id: null,
+    piece_code: null,
     quantity: "2",
     unit: "piece",
     unit_version_id: inventorySupply().version,

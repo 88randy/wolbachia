@@ -13,7 +13,7 @@ export function AssignmentRevisionLines({ panel }: { panel: AssignmentPanelState
           <span className="font-mono [overflow-wrap:anywhere]">
             {[
               panel.lots.data?.find((lot) => lot.id === line.lot_id)?.code ?? line.lot_id,
-              line.piece_id,
+              line.piece_code,
               line.quantity,
             ]
               .filter(Boolean)

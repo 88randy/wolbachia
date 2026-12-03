@@ -9057,6 +9057,7 @@ export interface components {
             unit_version_id: string;
             /** Format: decimal */
             quantity: string;
+            piece_code?: string | null;
         };
         AssignmentLineRequest: {
             /** Format: uuid */
@@ -13197,6 +13198,7 @@ export interface components {
             readonly location_code: string;
             /** Format: uuid */
             readonly piece_id: string | null;
+            readonly piece_code: string | null;
             /** Format: decimal */
             readonly quantity: string;
             readonly unit: string;
@@ -15811,6 +15813,7 @@ export interface components {
             lot_id: string;
             /** Format: uuid */
             piece_id: string | null;
+            piece_code: string | null;
             declared: string;
             remaining: string;
             /** Format: date-time */
@@ -18843,6 +18846,7 @@ export interface components {
             supply: string;
             /** Format: uuid */
             piece_id: string | null;
+            piece_code: string | null;
             /** Format: uuid */
             unit_version_id: string;
             /** Format: decimal */
@@ -27307,6 +27311,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                piece_code?: string;
                 piece_id?: string;
                 supply?: string;
             };

@@ -261,7 +261,7 @@ test.each([
   ["supplies", "created_at"],
   ["lots", "expiry"],
   ["locations", "created_at"],
-  ["stock", "piece_id"],
+  ["stock", "piece__code"],
   ["movements", "quantity"],
 ] as const)("%s exposes a real server sort and round-trips its URL", (kind, field) => {
   const config =

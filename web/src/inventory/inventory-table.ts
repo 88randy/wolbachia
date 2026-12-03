@@ -131,10 +131,10 @@ export const INVENTORY_TABLES: Record<InventoryKind, TableQueryConfig> = {
 export const STOCK_TABLE: TableQueryConfig = {
   ...base,
   defaultOrdering: "lot__code",
-  sortableIds: ["lot__code", "piece_id"],
+  sortableIds: ["lot__code", "piece__code"],
   sortOptions: [
     { value: "lot__code", labelKey: "inventory.field.code" },
-    { value: "piece_id", labelKey: "inventory.field.piece" },
+    { value: "piece__code", labelKey: "inventory.field.piece" },
   ],
   filters: [
     text("lot", "inventory.field.code"),

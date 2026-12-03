@@ -16,8 +16,11 @@ const DISCREPANCY_ID = "35700000-0000-4000-8000-000000000004";
 const LINE_ID = "35700000-0000-4000-8000-000000000005";
 const RECON_ID = "35700000-0000-4000-8000-000000000006";
 export const PIECE_ID = "35700000-0000-4000-8000-000000000001";
+export const PIECE_CODE = "P-0001";
+/** The picker option text: code, lot and unit; the UUID is never shown. */
+export const PIECE_LABEL = "P-0001 · LOT-01 · piece";
 export const WRITE_OFF_ID = "35700000-0000-4000-8000-000000000002";
-export const DISCREPANCY_CODE = "SD-" + DISCREPANCY_ID.replaceAll("-", "");
+export const DISCREPANCY_CODE = "SD-0001";
 export const VOID_REASON = "Synthetic duplicate warehouse record";
 const VOID_AUTHOR = "Synthetic warehouse supervisor";
 const DAY = "2026-11-03";
@@ -58,6 +61,7 @@ const STOCK: Schemas["Stock"] = {
   lot_code: PIECE_LOT.code,
   supply: PIECE_LOT.supply,
   piece_id: PIECE_ID,
+  piece_code: PIECE_CODE,
   quantity: "1",
   unit: "piece",
   unit_version_id: PIECE_LOT.supply_version_id,
@@ -77,6 +81,7 @@ const ASSIGNMENT: Schemas["SupplyAssignmentRead"] = {
       id: LINE_ID,
       lot_id: INVENTORY_LOT,
       piece_id: PIECE_ID,
+      piece_code: PIECE_CODE,
       unit_version_id: PIECE_LOT.supply_version_id,
       quantity: "1",
     },

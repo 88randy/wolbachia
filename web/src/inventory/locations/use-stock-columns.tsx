@@ -51,6 +51,11 @@ function identityColumns(context: Context): Column[] {
         search: { custody_location: location.id },
       }),
     },
+    {
+      id: movements ? "piece_code" : "piece__code",
+      headerKey: "inventory.field.piece",
+      cell: (row) => row.piece_code,
+    },
     quantityColumn(context),
     unitColumn(t),
   ];

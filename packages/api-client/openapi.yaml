@@ -9893,6 +9893,10 @@ paths:
         schema:
           type: integer
       - in: query
+        name: piece_code
+        schema:
+          type: string
+      - in: query
         name: piece_id
         schema:
           type: string
@@ -23506,6 +23510,9 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+        piece_code:
+          type: string
+          nullable: true
       required:
       - id
       - lot_id
@@ -33342,6 +33349,10 @@ components:
           format: uuid
           nullable: true
           readOnly: true
+        piece_code:
+          type: string
+          readOnly: true
+          nullable: true
         quantity:
           type: string
           format: decimal
@@ -33431,6 +33442,7 @@ components:
       - lot_code
       - lot_id
       - operation_id
+      - piece_code
       - piece_id
       - quantity
       - source_id
@@ -38366,6 +38378,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        piece_code:
+          type: string
+          nullable: true
         declared:
           type: string
         remaining:
@@ -38379,6 +38394,7 @@ components:
       - declared_at
       - destination_id
       - lot_id
+      - piece_code
       - piece_id
       - remaining
     PeopleReceipt:
@@ -45852,6 +45868,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        piece_code:
+          type: string
+          nullable: true
         unit_version_id:
           type: string
           format: uuid
@@ -45869,6 +45888,7 @@ components:
       required:
       - lot
       - lot_code
+      - piece_code
       - piece_id
       - quantity
       - source_ids

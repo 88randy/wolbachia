@@ -85,6 +85,11 @@ function isAssignmentRead(request: { method: string; path: string }) {
   return request.method === "GET" && request.path.startsWith("/api/v1/courier-assignments/?");
 }
 
+/** The picker label of a piece: code, lot and unit (never the UUID). */
+function pieceLabel(pieceId: string) {
+  return `P-000${pieceId.slice(-1)} · ${LOT.code} · piece`;
+}
+
 function stockOf(pieces: readonly string[]) {
   return () =>
     Response.json(
@@ -92,6 +97,8 @@ function stockOf(pieces: readonly string[]) {
         pieces.map((piece_id) => ({
           lot: LOT.id,
           piece_id,
+          piece_code: `P-000${piece_id.slice(-1)}`,
+          lot_code: LOT.code,
           quantity: "1",
           unit: "piece",
           unit_version_id: RECON_ID,
@@ -143,7 +150,7 @@ test("piece assignment sends one selected piece and retains it after a coded 409
   });
   post.release();
   await screen.findByText(/Se actualizó la lectura/);
-  expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(PIECE);
+  expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(pieceLabel(PIECE));
 });
 
 test.each([
@@ -161,6 +168,7 @@ test.each([
       id: RECON_ID,
       lot_id: LOT.id,
       piece_id: PIECE,
+      piece_code: "P-0001",
       unit_version_id: RECON_ID,
       quantity: "1",
     };
@@ -184,7 +192,11 @@ test.each([
         "GET /api/v1/lots/": Response.json(inventoryPage([LOT])),
         [`GET /api/v1/locations/${INVENTORY_LOCATION}/stock/`]: stock.reply,
         [`PATCH /api/v1/courier-assignments/${RECON_ID}/`]: () => {
-          saved = { ...saved, revision: 2, lines: [{ ...line, piece_id: remotePiece }] };
+          saved = {
+            ...saved,
+            revision: 2,
+            lines: [{ ...line, piece_id: remotePiece, piece_code: "P-0003" }],
+          };
           return conflict.reply();
         },
       },
@@ -208,31 +220,37 @@ test.each([
       });
     });
     await screen.findByText("Versión 2");
-    expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(editedPiece);
+    expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(
+      pieceLabel(editedPiece),
+    );
     const notice = await screen.findByRole("region", {
       name: "Elige cómo continuar con tu borrador",
     });
-    expect(within(notice).getByText(new RegExp(remotePiece))).toBeDefined();
+    expect(within(notice).getByText(/P-0003/)).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
     expect(api.requests.filter((request) => request.method === "PATCH")).toHaveLength(1);
     expect(api.requests.find((request) => request.method === "PATCH")?.body).toHaveProperty(
       "expected_revision",
       1,
     );
-    saved = { ...saved, revision: 3, lines: [{ ...line, piece_id: latestPiece }] };
+    saved = {
+      ...saved,
+      revision: 3,
+      lines: [{ ...line, piece_id: latestPiece, piece_code: "P-0004" }],
+    };
     await act(async () => {
       await app.queryClient.refetchQueries({
         predicate: (query) => query.queryKey.includes("assignment"),
       });
     });
     await screen.findByText("Versión 3");
-    expect(within(notice).getByText(new RegExp(latestPiece))).toBeDefined();
+    expect(within(notice).getByText(/P-0004/)).toBeDefined();
     await user.click(within(notice).getByRole("button", { name: choice }));
     expect(
       screen.queryByRole("region", { name: "Elige cómo continuar con tu borrador" }),
     ).toBeNull();
     expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(
-      keepsDraft ? editedPiece : latestPiece,
+      pieceLabel(keepsDraft ? editedPiece : latestPiece),
     );
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
     await waitFor(() => {
@@ -367,7 +385,7 @@ test("voiding a write-off requires a reason and sends the kind with an idempoten
 test("a closed supply discrepancy deep link reads the real supply source without transfer permission", async () => {
   const record = {
     id: DISCREPANCY_ID,
-    code: "SD-10700000000040008000000000000002",
+    code: "SD-0001",
     status: "closed",
     reconciliation_id: RECON_ID,
     assignment_id: RECON_ID,
@@ -377,16 +395,14 @@ test("a closed supply discrepancy deep link reads the real supply source without
     closed_at: INVENTORY_TIME,
   };
   const { api } = await openInventory({
-    path: "/inventory/discrepancies/SD-10700000000040008000000000000002",
+    path: "/inventory/discrepancies/SD-0001",
     me: allocationMe(["inventory.reconcile"]),
     routes: {
       "GET /api/v1/supply-discrepancies/": Response.json(inventoryPage([record])),
       [`GET /api/v1/supply-discrepancies/${DISCREPANCY_ID}/`]: Response.json(record),
     },
   });
-  expect(
-    await screen.findByRole("heading", { name: "SD-10700000000040008000000000000002", level: 1 }),
-  ).toBeDefined();
+  expect(await screen.findByRole("heading", { name: "SD-0001", level: 1 })).toBeDefined();
   expect(screen.getByText("Cerrada", { selector: "span" })).toBeDefined();
   expect(screen.queryByRole("button", { name: /Cerrar|Justificar/ })).toBeNull();
   expect(api.requests.some((request) => request.path.startsWith("/api/v1/discrepancies/"))).toBe(
