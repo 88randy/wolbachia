@@ -32,10 +32,13 @@ Generic pieces without a physical code use their stable lot ordinal for explicit
 selection; internal UUIDs are never shown. Pinned names, codes and units also
 label the signed history without unrelated directory reads.
 
-Enter captures and clears the physical code synchronously. The scanner is disabled
-with a resolving notice while the request is pending; same-tick input or quantity
-changes cannot replace that captured observation. Focus returns when resolution
-settles, and context/revision changes reject late results.
+Enter captures the code and quantity and clears the input synchronously. The input stays
+enabled and focused: labels read while one resolves queue (`new/scan-queue.ts`, shared
+with W12), one request each, resolved in reading order. A failed code reports and the
+next one still resolves; an open ambiguous choice holds the queue until it is chosen or
+cancelled; a label whose revision or context moved on is dropped without a request.
+Leaving the screen aborts and clears the queue, and context/revision changes reject late
+results.
 
 Retained source review/void facts are shown alongside the operational phase;
 a source without operational effects does not invent a transfer cancellation.

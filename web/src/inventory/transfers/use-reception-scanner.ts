@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { unwrap, ApiError } from "@wolbachia/api-client";
 import type { Schemas } from "@wolbachia/api-client";
@@ -9,6 +9,8 @@ import { reportSessionError } from "../../session/session-events";
 import { invalidateOrgScoped } from "../../session/org-scoped-query";
 import type { Transfer, TransferScope } from "./transfer-query";
 import type { useReceptionDraft } from "./use-reception-draft";
+import { createScanQueue } from "./new/scan-queue";
+import type { ScanQueue } from "./new/scan-queue";
 
 type Reception = ReturnType<typeof useReceptionDraft>;
 type Match = Schemas["TransferCodeMatch"];
@@ -30,16 +32,34 @@ function useScannerRuntime(scope: TransferScope, transfer: Transfer, reception: 
   const input = useScanInput();
   const resolution = useResolution();
   const pending = useRef<Pending | undefined>(undefined);
-  const busy = useRef(false);
+  const gate = useRef<(() => void) | undefined>(undefined);
+  const outstanding = useRef(0);
   const latest = useRef(transfer.revision);
   latest.current = transfer.revision;
   const cache = useQueryClient();
-  return { scope, transfer, reception, ...input, ...resolution, pending, busy, latest, cache };
+  return {
+    scope,
+    transfer,
+    reception,
+    ...input,
+    ...resolution,
+    pending,
+    gate,
+    outstanding,
+    latest,
+    cache,
+  };
 }
 type Runtime = ReturnType<typeof useScannerRuntime>;
+/** An open choice holds the queue (the next label waits for the person's answer or a cancel). */
+function releaseGate(runtime: Runtime) {
+  runtime.gate.current?.();
+  runtime.gate.current = undefined;
+}
 function clearSelection(runtime: Runtime) {
   runtime.setMatches([]);
   runtime.pending.current = undefined;
+  releaseGate(runtime);
 }
 function isCurrentSelection(runtime: Runtime) {
   const input = runtime.pending.current;
@@ -54,21 +74,23 @@ function record(runtime: Runtime, input: { code: string; quantity: string; lineI
   clearSelection(runtime);
   runtime.scanner.current?.focus();
 }
-function acceptResolution(runtime: Runtime, result: Schemas["TransferCodeResolution"]) {
+/** True when the answer is ambiguous and waits for an explicit choice. */
+function acceptResolution(runtime: Runtime, result: Schemas["TransferCodeResolution"]): boolean {
   const input = runtime.pending.current;
-  if (!input || result.revision !== input.revision || !isCurrentSelection(runtime)) return;
+  if (!input || result.revision !== input.revision || !isCurrentSelection(runtime)) return false;
   if (result.status === "ambiguous") {
     runtime.setMatches(result.matches);
     runtime.setNotice("ambiguous");
-    return;
+    return true;
   }
   const lineId = result.status === "expected" ? result.matches[0]?.line_id : undefined;
   record(runtime, { code: input.code, quantity: input.quantity, ...(lineId ? { lineId } : {}) });
+  return false;
 }
 async function queryResolution(runtime: Runtime, guard: ReturnType<TransferScope["beginWrite"]>) {
   const { scope, transfer } = runtime;
   const input = runtime.pending.current;
-  if (!input) return;
+  if (!input) return false;
   const result = unwrap(
     await scope.client.GET("/api/v1/transfers/{id}/resolve-code/", {
       params: {
@@ -79,8 +101,8 @@ async function queryResolution(runtime: Runtime, guard: ReturnType<TransferScope
     }),
   );
   if (guard.isStale() || !scope.isCurrentRead() || runtime.latest.current !== transfer.revision)
-    return;
-  acceptResolution(runtime, result);
+    return false;
+  return acceptResolution(runtime, result);
 }
 function publishFailure(runtime: Runtime, error: unknown) {
   runtime.setFailure(inventoryFailure(error));
@@ -88,38 +110,50 @@ function publishFailure(runtime: Runtime, error: unknown) {
   if (error instanceof ApiError && error.status === 409)
     void invalidateOrgScoped(runtime.cache, "transfers");
 }
-async function resolve(runtime: Runtime, code: string) {
+function settle(runtime: Runtime, guard: ReturnType<TransferScope["beginWrite"]>) {
+  runtime.outstanding.current -= 1;
+  if (runtime.outstanding.current === 0 && !guard.isStale() && runtime.scope.isCurrentRead())
+    runtime.setResolving(false);
+}
+/** One queued label: stale ones (revision or context moved on) are dropped without a request. */
+async function resolve(runtime: Runtime, input: Pending, signal: AbortSignal) {
   const { scope, transfer } = runtime;
   const guard = scope.beginWrite();
-  if (runtime.busy.current || guard.isStale() || !scope.isCurrentRead() || !code.trim()) return;
-  runtime.busy.current = true;
-  runtime.setResolving(true);
-  runtime.setFailure(undefined);
-  runtime.setMatches([]);
-  runtime.pending.current = {
-    code: code.trim(),
-    quantity: runtime.quantity,
-    revision: transfer.revision,
-    context: scope.context,
-  };
-  runtime.setScan("");
   try {
-    await queryResolution(runtime, guard);
+    const isStale = guard.isStale() || !scope.isCurrentRead() || signal.aborted;
+    if (isStale || input.revision !== transfer.revision || input.context !== scope.context) return;
+    runtime.setFailure(undefined);
+    runtime.setMatches([]);
+    runtime.pending.current = input;
+    if (await queryResolution(runtime, guard))
+      await new Promise<void>((release) => {
+        runtime.gate.current = release;
+      });
   } catch (error) {
     if (!guard.isStale() && scope.isCurrentRead()) publishFailure(runtime, error);
   } finally {
-    runtime.busy.current = false;
-    if (!guard.isStale() && scope.isCurrentRead()) runtime.setResolving(false);
+    settle(runtime, guard);
   }
 }
-function scannerActions(runtime: Runtime) {
+/** Enter captures code and quantity now and clears the input: the next scan starts on an empty field. */
+function enqueue(runtime: Runtime, queue: ScanQueue<Pending>, code: string) {
+  const text = code.trim();
+  if (text === "" || !runtime.scope.isCurrentRead()) return;
+  runtime.setScan("");
+  runtime.outstanding.current += 1;
+  runtime.setResolving(true);
+  const { quantity, transfer, scope } = runtime;
+  queue.push({ code: text, quantity, revision: transfer.revision, context: scope.context });
+}
+function scannerActions(runtime: Runtime, queue: ScanQueue<Pending>) {
   return {
     setScan: (value: string) => {
-      if (runtime.busy.current) return;
       runtime.setScan(value);
       clearSelection(runtime);
     },
-    add: (code = runtime.scan) => void resolve(runtime, code),
+    add: (code = runtime.scan) => {
+      enqueue(runtime, queue, code);
+    },
     choose: (lineId: string) => {
       const input = runtime.pending.current;
       if (
@@ -130,7 +164,6 @@ function scannerActions(runtime: Runtime) {
         record(runtime, { ...input, lineId });
     },
     changeQuantity: (event: ChangeEvent<HTMLInputElement>) => {
-      if (runtime.busy.current) return;
       runtime.setQuantity(event.target.value);
       clearSelection(runtime);
       runtime.setNotice("ready");
@@ -148,9 +181,24 @@ export function useReceptionScanner(
   reception: Reception,
 ) {
   const runtime = useScannerRuntime(scope, transfer, reception);
+  const latestRuntime = useRef(runtime);
+  latestRuntime.current = runtime;
+  const [queue] = useState(() =>
+    createScanQueue<Pending>(
+      (input, signal) => resolve(latestRuntime.current, input, signal),
+      () => undefined,
+    ),
+  );
+  useEffect(
+    () => () => {
+      queue.clear();
+      releaseGate(latestRuntime.current);
+    },
+    [queue],
+  );
   return {
     ...runtime,
-    ...scannerActions(runtime),
+    ...scannerActions(runtime, queue),
     matches: isCurrentSelection(runtime) ? runtime.matches : [],
   };
 }
