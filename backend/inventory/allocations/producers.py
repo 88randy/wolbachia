@@ -29,6 +29,8 @@ from uploads.access import UploadActor
 def supply_projection(assignment: SupplyAssignment) -> dict[str, Any]:
     assignment = prepared_projection(assignment)
     base = assignment_projection(assignment)
+    for line in base["lines"]:
+        del line["piece_code"]  # a web-only label; the phone bundle contract is unchanged
     _describe_lines(base, assignment.organization_id)
     releases = []
     versions = cast(list[SupplyAssignmentVersion], assignment._supply_plan_versions)  # type: ignore[attr-defined]

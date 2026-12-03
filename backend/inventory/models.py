@@ -170,6 +170,11 @@ class LotAdmission(InventoryRecord):
 class Piece(InventoryRecord):
     lot = models.ForeignKey(Lot, on_delete=models.PROTECT, related_name="pieces")
     admission = models.ForeignKey(LotAdmission, on_delete=models.PROTECT, related_name="pieces")
+    # `P-0001`, per organization (`organizations.codes`); the UUID stays the QR identity.
+    code = models.CharField(max_length=50, editable=False)
+
+    class Meta(InventoryRecord.Meta):
+        constraints = [models.UniqueConstraint(fields=["organization", "code"], name="piece_code")]
 
 
 class StockOperation(InventoryRecord):

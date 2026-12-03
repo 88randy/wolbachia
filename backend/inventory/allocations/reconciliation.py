@@ -43,6 +43,7 @@ from inventory.exceptions import InventoryConflictError
 from inventory.models import Location, StockOperation
 from inventory.transactions import require_inventory_lock
 from inventory.transfers.policy import json_facts, stock_quantity
+from organizations.codes import SUPPLY_DISCREPANCY_CODE, allocate_code
 from shifts.models import Shift
 from uploads.access import UploadActor
 
@@ -105,15 +106,15 @@ def append_frame(
                     else "unexplained_difference",
                 }
             )
-    if reasons:
-        SupplyDiscrepancy.objects.get_or_create(
+    # The inventory lock above serializes writers, so a number is spent only on a new case.
+    if reasons and not SupplyDiscrepancy.objects.filter(reconciliation=reconciliation).exists():
+        SupplyDiscrepancy.objects.create(
+            organization=assignment.organization,
+            created_by=author,
             reconciliation=reconciliation,
-            defaults={
-                "organization": assignment.organization,
-                "created_by": author,
-                "frame": frame,
-                "reasons": reasons,
-            },
+            frame=frame,
+            reasons=reasons,
+            code=allocate_code(assignment.organization, SUPPLY_DISCREPANCY_CODE),
         )
     return frame
 

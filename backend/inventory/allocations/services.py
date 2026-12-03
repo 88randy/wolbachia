@@ -168,7 +168,7 @@ def assignment_data(
     version: SupplyAssignmentVersion,
     lines: list[SupplyAssignmentLine] | None = None,
 ) -> dict[str, Any]:
-    rows = list(version.lines.order_by("pk")) if lines is None else lines
+    rows = list(version.lines.select_related("piece").order_by("pk")) if lines is None else lines
     data = json_facts(
         {
             "id": assignment.pk,
@@ -184,6 +184,7 @@ def assignment_data(
                     "id": row.pk,
                     "lot_id": row.lot_id,
                     "piece_id": row.piece_id,
+                    "piece_code": None if row.piece is None else row.piece.code,
                     "unit_version_id": row.unit_version_id,
                     "quantity": row.quantity,
                 }
@@ -270,6 +271,7 @@ def _release_plan(
                     "line_id": str(line.pk),
                     "lot_id": str(line.lot_id),
                     "piece_id": None if line.piece_id is None else str(line.piece_id),
+                    "piece_code": None if line.piece is None else line.piece.code,
                 },
             )
         OriginReleaseLine.objects.create(

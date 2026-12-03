@@ -400,10 +400,13 @@ class SupplyDiscrepancy(InventoryRecord):
         ReconciliationVersion, on_delete=models.PROTECT, related_name="discrepancy"
     )
     reasons = models.JSONField()
+    # `SD-0001`, per organization (`organizations.codes`).
+    code = models.CharField(max_length=50, editable=False)
 
-    @property
-    def code(self) -> str:
-        return f"SD-{self.pk.hex}"
+    class Meta(InventoryRecord.Meta):
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "code"], name="supply_discrepancy_code")
+        ]
 
 
 class SupplyDiscrepancyDecision(InventoryRecord):

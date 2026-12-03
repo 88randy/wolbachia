@@ -341,7 +341,13 @@ material cannot support another physical act even when its audit can be correcte
 
 #357 adds `WriteOffVoid`: an immutable correction of one actual write-off execution,
 with reason and author. `SupplyDiscrepancy` remains distinct from facility-transfer
-`Discrepancy`; its `SD-` human code identifies the real courier reconciliation case.
+`Discrepancy`; its `SD-0001` human code identifies the real courier reconciliation case.
+
+#406: `Piece` and `SupplyDiscrepancy` carry a `code` (`P-0001`, `SD-0001`), sequential per
+organization from `organizations.codes` (kinds `piece`, `supply_discrepancy`), unique per
+organization and never reused. A piece's UUID stays its QR/API identity; the UI shows the code.
+The old `SD-<32 hex>` form is not accepted any more (the web always resolved it through the
+list by code). The transfer-line `piece_code` is the EggPaddle label, a different thing.
 
 ## Training and evaluations (#101)
 

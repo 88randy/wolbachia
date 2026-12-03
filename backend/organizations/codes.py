@@ -29,6 +29,9 @@ SHIFT_CODE = CodeKind("shift", "JOR")
 OVITRAP_CODE = CodeKind("ovitrap", "OVT")
 # `B-0001`: existing bag codes (`B-MER-001`, `B-2026W45-0846`) never match `B-` plus only digits.
 BAG_LABEL_CODE = CodeKind("bag_label", "B")
+# `P-0001` per inventory piece and `SD-0001` per courier supply discrepancy (#406).
+PIECE_CODE = CodeKind("piece", "P")
+SUPPLY_DISCREPANCY_CODE = CodeKind("supply_discrepancy", "SD")
 
 
 def format_code(prefix: str, number: int) -> str:

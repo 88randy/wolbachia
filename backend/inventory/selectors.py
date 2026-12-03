@@ -402,6 +402,7 @@ def location_stock(actor: UploadActor, location: Location) -> QuerySet[Any]:
             "lot__code",
             "lot__supply_id",
             "piece_id",
+            "piece__code",
             "unit_version__unit",
             "unit_version_id",
         )
@@ -425,6 +426,7 @@ def location_movements(actor: UploadActor, location: Location) -> QuerySet[Stock
         .select_related(
             "lot",
             "location",
+            "piece",
             "operation",
             "unit_version",
             "operation__supply_source__event__assignment",

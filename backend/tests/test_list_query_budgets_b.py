@@ -410,6 +410,7 @@ def test_reconciliations_list_does_not_grow_with_rows(
                     reconciliation=reconciliation,
                     frame=frame,
                     reasons=[],
+                    code=f"SD-{uuid4().hex[:8]}",
                 )
         with connection.cursor() as cursor:
             cursor.execute("RESET session_replication_role")

@@ -243,7 +243,7 @@ def test_supply_discrepancy_code_opens_exact_scoped_read_only_record(
     client = APIClient()
     client.force_login(allocation.context.actor.user)
     frame = client.get("/api/v1/reconciliations/").data["results"][0]
-    assert frame["discrepancy_code"].startswith("SD-")
+    assert frame["discrepancy_code"] == "SD-0001"
     with CaptureQueriesContext(connection) as queries:
         detail = client.get("/api/v1/supply-discrepancies/", {"code": frame["discrepancy_code"]})
     assert detail.status_code == 200, detail.data
