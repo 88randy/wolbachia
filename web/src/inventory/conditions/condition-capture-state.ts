@@ -1,8 +1,15 @@
 import { ApiError } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
 import { tableErrorKey } from "../../data-table/table-error";
-export const EMPTY_CAPTURE = { device_time: "", temperature_c: "", humidity_pct: "" };
+/** `day` and `time` are the organization's wall clock; an empty day means today there. */
+export const EMPTY_CAPTURE = { day: "", time: "", temperature_c: "", humidity_pct: "" };
 export type CaptureValues = typeof EMPTY_CAPTURE;
+/** API field → form field: the instant the API checks is the day and time the person chose. */
+const FORM_FIELD: Readonly<Record<string, keyof CaptureValues>> = {
+  device_time: "time",
+  temperature_c: "temperature_c",
+  humidity_pct: "humidity_pct",
+};
 export type CaptureErrors = Partial<Record<keyof CaptureValues, MessageKey>>;
 export interface CaptureState {
   busy: boolean;
@@ -18,11 +25,12 @@ export const INITIAL_CAPTURE: CaptureState = {
 };
 function captureErrors(error: unknown): CaptureErrors {
   if (!(error instanceof ApiError)) return {};
-  return Object.fromEntries(
-    Object.keys(error.envelope?.fields ?? {})
-      .filter((key) => key in EMPTY_CAPTURE)
-      .map((key) => [key, "conditions.state.invalid"]),
-  );
+  const errors: CaptureErrors = {};
+  for (const key of Object.keys(error.envelope?.fields ?? {})) {
+    const field = FORM_FIELD[key];
+    if (field) errors[field] = "conditions.state.invalid";
+  }
+  return errors;
 }
 export function captureFailure(error: unknown): CaptureState {
   const uncertain = !(error instanceof ApiError) || error.status >= 500;

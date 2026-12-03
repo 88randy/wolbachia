@@ -62,7 +62,8 @@ export function SourcesPage() {
         </Link>
       }
     >
-      <Section title={t("figures.sources.title")}>
+      {/* The page title already names these records: the card has no second heading. */}
+      <Section>
         {request === null ? (
           <EmptyState kind="noData" message={t("figures.sources.invalid")} />
         ) : (

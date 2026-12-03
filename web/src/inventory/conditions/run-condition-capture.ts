@@ -11,6 +11,8 @@ interface Request {
   scope: ReturnType<typeof useInventoryContext>;
   queryClient: QueryClient;
   lot: string;
+  /** The UTC instant built from the day and time on the organization's clock. */
+  deviceTime: string;
   values: CaptureValues;
   token: symbol;
   attempt: RefObject<symbol | null>;
@@ -37,9 +39,14 @@ export async function runConditionCapture(request: Request) {
     if (attempt.current === token) attempt.current = null;
   }
 }
-async function postConditionReading({ scope, lot, values }: Request, signal: AbortSignal) {
+async function postConditionReading(
+  { scope, lot, values, deviceTime }: Request,
+  signal: AbortSignal,
+) {
   const body = {
-    ...values,
+    device_time: deviceTime,
+    temperature_c: values.temperature_c,
+    humidity_pct: values.humidity_pct,
     ...(scope.readContext.mode === "custody" ? { location_id: scope.readContext.location } : {}),
   };
   return unwrap(
