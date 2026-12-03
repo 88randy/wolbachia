@@ -106,14 +106,14 @@ export const courier = {
   "courier.flow.community.noZones": "You have no blocks assigned to record activities.",
   "courier.flow.community.attendance": "People who attended",
   "courier.flow.community.agreementsTitle": "Agreements (optional)",
-  "courier.flow.community.privacyHint": "Do not write names or personal details.",
+  "courier.flow.community.privacyHint":
+    "Write only totals and general agreements. Do not note people's names, phone numbers or addresses.",
   "courier.flow.community.send": "Record activity",
   "courier.flow.community.needsSignal":
-    "You need signal to record an activity. Connect and try again.",
-  "courier.flow.community.sendFailed":
-    "It could not be recorded. Your data is still here; try again with signal.",
+    "The activities and blocks still need to be downloaded. Connect once and try again.",
   "courier.flow.community.doneTitle": "Activity recorded",
-  "courier.flow.community.doneBody": "The office already received it. Good work.",
+  "courier.flow.community.doneBody":
+    "It was saved on this phone and will be sent on its own when there is signal.",
   "courier.flow.community.back": "Back to my day",
   "courier.flow.community.another": "Record another",
 } as const satisfies AreaCatalog<"courier"> & Record<keyof typeof source, string>;

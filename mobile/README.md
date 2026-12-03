@@ -1159,3 +1159,21 @@ acknowledging the new supply projection. Native/API/accessibility qualification 
 `incident.report` in the same local transaction. See the
 [feature contract, limits and criterion map](src/features/motorcycle-change/README.md).
 Native/API/accessibility qualification remains UNRUN; no phone install.
+
+## P25 community activity (#142)
+
+Aggregate outreach capture, offline first (ADR 210). Code: `src/features/community/`.
+
+- **Event:** `community.activity` schema 1 through the existing outbox (`engine.enqueue`), payload
+  `{type_id, zone_id, attendance, agreements, other_text, incident_id}`. The draft UUID is the event id
+  (idempotent). No resident name, phone or attendee list exists in the draft, the payload or the screen.
+- **Offline copy:** types, the courier's blocks and the catalog/rules versions are downloaded when the screen
+  opens with signal and kept per owner in `kv`. Without a copy the screen asks for one download; it never
+  invents types or blocks.
+- **Draft:** saved in `kv` while typing and removed in the same transaction as the outbox insert. A failed
+  write keeps the form and shows no "Saved".
+- **Complaint link:** pick an incident reported on this phone (`incident.report` in the outbox) or open the
+  incident flow first. Foreign ids are refused.
+- **Outcome:** saved on the phone, received, in review, rejected and send error are separate messages.
+- **Tests:** `test/m-13.test.ts` (payload, link, failed write, restart and replay once, status messages).
+  Accessibility (TalkBack, 130 % text, light/dark) needs the S24 run.

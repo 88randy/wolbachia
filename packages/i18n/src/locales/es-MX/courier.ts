@@ -105,14 +105,14 @@ export const courier = {
   "courier.flow.community.noZones": "No tienes manzanas asignadas para registrar actividades.",
   "courier.flow.community.attendance": "Personas que asistieron",
   "courier.flow.community.agreementsTitle": "Acuerdos (opcional)",
-  "courier.flow.community.privacyHint": "No escribas nombres ni datos de las personas.",
+  "courier.flow.community.privacyHint":
+    "Escribe solo totales y acuerdos generales. No anotes nombres, teléfonos ni domicilios de las personas.",
   "courier.flow.community.send": "Registrar actividad",
   "courier.flow.community.needsSignal":
-    "Para registrar una actividad necesitas señal. Conéctate y vuelve a intentar.",
-  "courier.flow.community.sendFailed":
-    "No se pudo registrar. Tus datos siguen aquí; intenta de nuevo con señal.",
+    "Falta descargar las actividades y manzanas. Conéctate una vez y vuelve a intentar.",
   "courier.flow.community.doneTitle": "Actividad registrada",
-  "courier.flow.community.doneBody": "La oficina ya la recibió. Buen trabajo.",
+  "courier.flow.community.doneBody":
+    "Se guardó en este teléfono y se enviará sola cuando haya señal.",
   "courier.flow.community.back": "Volver a mi día",
   "courier.flow.community.another": "Registrar otra",
 } as const satisfies AreaCatalog<"courier">;

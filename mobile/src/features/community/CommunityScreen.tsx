@@ -1,20 +1,20 @@
-import { Check, RotateCw } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import { useT } from "../../i18n/I18nProvider.tsx";
 import { AppHeader } from "../../ui/AppHeader.tsx";
 import { InfoNotice } from "../../ui/InfoNotice.tsx";
 import { PrimaryButton } from "../../ui/PrimaryButton.tsx";
 import { ScreenScaffold } from "../../ui/ScreenScaffold.tsx";
-import { SecondaryButton } from "../../ui/SecondaryButton.tsx";
-import { Skeleton } from "../../ui/Skeleton.tsx";
 import { CommunityDone } from "./CommunityDone.tsx";
 import { CommunityForm } from "./CommunityForm.tsx";
+import { CommunityNotices } from "./CommunityNotices.tsx";
 import { useCommunity } from "./use-community.ts";
 
-/** P25: promoters and couriers register a community activity: type, block, people, agreements. */
+/** P25: register a community activity (type, block, attendance total, agreements) with no signal. */
 export function CommunityScreen() {
   const t = useT();
   const model = useCommunity();
-  if (model.send === "sent") return <CommunityDone onAnother={model.startAnother} />;
+  if (model.savedEvent !== null)
+    return <CommunityDone event={model.savedEvent} onAnother={model.startAnother} />;
   return (
     <ScreenScaffold
       header={
@@ -27,37 +27,17 @@ export function CommunityScreen() {
         <PrimaryButton
           icon={Check}
           label={t("courier.flow.community.send")}
-          isLoading={model.send === "sending"}
-          disabled={!model.canSend}
+          isLoading={model.isSaving}
+          disabled={!model.canSave}
           onPress={() => {
             void model.submit();
           }}
         />
       }
     >
-      {model.load === "failed" ? (
-        <>
-          <InfoNotice tone="warning" message={t("courier.flow.community.needsSignal")} />
-          <SecondaryButton
-            icon={RotateCw}
-            label={t("common.actions.retry")}
-            onPress={() => {
-              void model.reload();
-            }}
-          />
-        </>
-      ) : null}
-      {model.load === "loading" ? (
-        <>
-          <Skeleton />
-          <Skeleton />
-          <Skeleton isShort />
-        </>
-      ) : null}
-      {model.load === "ready" ? <CommunityForm model={model} /> : null}
-      {model.send === "failed" ? (
-        <InfoNotice tone="danger" message={t("courier.flow.community.sendFailed")} />
-      ) : null}
+      <CommunityNotices model={model} />
+      <CommunityForm model={model} />
+      {model.errorKey ? <InfoNotice tone="danger" message={t(model.errorKey)} /> : null}
     </ScreenScaffold>
   );
 }

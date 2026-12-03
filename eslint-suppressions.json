@@ -14,14 +14,6 @@
       "count": 1
     }
   },
-  "mobile/src/features/community/use-community.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "mobile/src/features/day/P9Screen.tsx": {
     "max-lines-per-function": {
       "count": 1
