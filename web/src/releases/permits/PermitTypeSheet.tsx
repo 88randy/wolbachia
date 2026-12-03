@@ -5,7 +5,7 @@ import { FieldGrid } from "../../components/kit/FieldGrid";
 import { FormFooter } from "../../components/kit/FormFooter";
 import { FormLayout } from "../../components/kit/FormLayout";
 import { FormSection } from "../../components/kit/FormSection";
-import { FormSheet } from "../../components/kit/FormSheet";
+import { FormSheet, FormSheetCancel } from "../../components/kit/FormSheet";
 import { FormAlert } from "../../forms/FormAlert";
 import { Button } from "../../ui/Button";
 import { PermitTypeFields } from "./PermitTypeFields";
@@ -22,6 +22,7 @@ function TypeFooter({ isBusy }: { isBusy: boolean }) {
   const { t } = useTranslation();
   return (
     <FormFooter>
+      <FormSheetCancel />
       <Button type="submit" loading={isBusy}>
         {t(isBusy ? "permits.typeForm.busy" : "permits.typeForm.submit")}
       </Button>

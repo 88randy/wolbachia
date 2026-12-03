@@ -321,6 +321,10 @@ the quadrant code in the breadcrumb to its record (`/quadrants/<code>/versions`)
 and the blocked close button says why (`GuardedButton`); W7 actions sit on control lines and a closed or voided
 incident shows one notice instead of idle forms; file pickers use `forms/FileField` (catalog text, not the browser's).
 `ui-kit-screens.mjs` takes the button to open after `@@` in a path (`name-open=/path@@Button`).
+`FormSheet` now really is 36rem (`size="wide"`: 56rem, W44/W45 permit form with its map); the shadcn sheet's
+`data-[side=right]:sm:max-w-sm` had capped every panel at 24rem. `FormSheetCancel` is the footer's "Cancelar"
+(W20, W32, W43). `useModalDialog` gives its initial control `autofocus`, so `showModal()` no longer focuses and
+blurs the first field (that blur fired validation on open, W21 service).
 
 ## 6. Lint guards (`eslint.config.mjs`)
 

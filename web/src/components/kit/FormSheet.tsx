@@ -50,8 +50,11 @@ export function FormSheet({ trigger, title, description, children, ...state }: F
       <SheetContent
         side="right"
         className={cn(
-          "w-full gap-0 border-l border-line bg-surface p-0 shadow-overlay",
-          state.size === "wide" ? "sm:max-w-4xl" : "sm:max-w-xl",
+          // Same variant as the shadcn sheet (`data-[side=right]:…`), or its 24rem cap wins.
+          "gap-0 border-l border-line bg-surface p-0 shadow-overlay data-[side=right]:w-full",
+          state.size === "wide"
+            ? "data-[side=right]:sm:max-w-4xl"
+            : "data-[side=right]:sm:max-w-xl",
         )}
       >
         <SheetHeader className="gap-1 border-b border-line px-6 pt-6 pb-4">

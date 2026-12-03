@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FieldGrid } from "../components/kit/FieldGrid";
 import { FormFooter } from "../components/kit/FormFooter";
 import { FormLayout } from "../components/kit/FormLayout";
+import { FormSheetCancel } from "../components/kit/FormSheet";
 import { FormSection } from "../components/kit/FormSection";
 import { FormAlert } from "../forms/FormAlert";
 import { SubmitButton } from "../forms/SubmitButton";
@@ -13,6 +14,7 @@ function CreateFooter({ isBusy }: { isBusy: boolean }) {
   const { t } = useTranslation();
   return (
     <FormFooter>
+      <FormSheetCancel />
       <SubmitButton
         label={t("common.actions.save")}
         busyLabel={t("fleet.create.busy")}
