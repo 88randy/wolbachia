@@ -109,6 +109,47 @@ class ExportLog(OrgScopedModel):
         ordering = ["-created_at", "-id"]
 
 
+class ExportJob(OrgScopedModel):
+    """A W57 export too large for one response (#121): runs in Celery, artifact stays private.
+
+    The request is immutable; only the lifecycle columns change (queued -> running -> ready|failed,
+    ready -> expired). The artifact is never public and never an authorization token: every
+    download re-checks the requester's current `export.run` authority. Nothing is deleted.
+    """
+
+    dataset = models.CharField(max_length=16)
+    file_format = models.CharField(max_length=4)
+    date_from = models.DateField()
+    date_to = models.DateField()
+    recipient_institution = models.CharField(max_length=200, blank=True)
+    purpose = models.CharField(max_length=32, blank=True)
+    include_voided = models.BooleanField(default=False)
+    status = models.CharField(max_length=7, default="queued")
+    error_code = models.CharField(max_length=64, blank=True)
+    row_count = models.PositiveIntegerField(null=True)
+    object_key = models.CharField(max_length=100, blank=True)
+    size_bytes = models.PositiveBigIntegerField(null=True)
+    sha256 = models.CharField(max_length=64, blank=True)
+    finished_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=["queued", "running", "ready", "failed", "expired"]),
+                name="privacy_exportjob_status",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(file_format__in=["csv", "xlsx"]),
+                name="privacy_exportjob_format",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(date_to__gte=models.F("date_from")),
+                name="privacy_exportjob_dates",
+            ),
+        ]
+
+
 class ApiKey(OrgScopedModel):
     """Read access of one institution to the portal data (W66). The secret is never stored.
 
