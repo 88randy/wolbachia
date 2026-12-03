@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Any
 
 from drf_spectacular.extensions import OpenApiSerializerExtension
-from drf_spectacular.utils import extend_schema_field
+from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
 from rest_framework import serializers
 
 from core.author_names import AuthorNamesMixin
@@ -70,6 +70,12 @@ class AssignmentLineSerializer(StrictPayloadSerializer):
     piece_id = serializers.UUIDField(allow_null=True, default=None)
     unit_version_id = serializers.UUIDField()
     quantity = quantity_field()
+
+
+# Keeps the published component name the mobile types import (`Schemas["AssignmentLine"]`).
+@extend_schema_serializer(component_name="AssignmentLine")
+class AssignmentLineReadSerializer(AssignmentLineSerializer):
+    piece_code = serializers.CharField(allow_null=True, required=False)
 
 
 class CreateAssignmentSerializer(StrictPayloadSerializer):
@@ -437,7 +443,7 @@ class SupplyAssignmentReadSerializer(serializers.Serializer[Any]):
     revision = serializers.IntegerField(min_value=1)
     version_id = serializers.UUIDField()
     planning_proof = serializers.DictField()
-    lines = AssignmentLineSerializer(many=True)
+    lines = AssignmentLineReadSerializer(many=True)
     lifecycle = AssignmentLifecycleSerializer(required=False)
 
 
@@ -461,6 +467,7 @@ class PendingReturnSerializer(serializers.Serializer[Any]):
     destination_id = serializers.UUIDField()
     lot_id = serializers.UUIDField()
     piece_id = serializers.UUIDField(allow_null=True)
+    piece_code = serializers.CharField(allow_null=True)
     declared = serializers.CharField()
     remaining = serializers.CharField()
     declared_at = serializers.DateTimeField()
@@ -683,7 +690,7 @@ class SupplyBundleLineSerializer(AssignmentLineSerializer):
 
 
 class SupplyBundleSerializer(SupplyAssignmentReadSerializer):
-    lines = SupplyBundleLineSerializer(many=True)
+    lines = SupplyBundleLineSerializer(many=True)  # type: ignore[assignment]  # the phone bundle has no web-only piece_code
     organization_id = serializers.UUIDField()
     center_id = serializers.UUIDField()
     quadrant_id = serializers.UUIDField(allow_null=True)

@@ -17,8 +17,9 @@ export function AssignmentPieceLine({ line, draft, stockFailure }: Props) {
     lotId: line.lotId,
     locationId: draft.originId,
     value: line.pieceId ?? "",
-    onChange: (pieceId: string, unit: string) => {
-      draft.setPiece(line.key, pieceId, unit);
+    valueLabel: line.pieceCode ?? "",
+    onChange: (pieceId: string, unit: string, pieceCode: string) => {
+      draft.setPiece(line.key, { pieceId, supplyVersionId: unit, pieceCode });
     },
   };
   return (

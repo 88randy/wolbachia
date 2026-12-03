@@ -36,6 +36,7 @@ from inventory.selectors import (
     protocol_ready,
 )
 from inventory.transactions import inventory_transaction, require_inventory_lock
+from organizations.codes import PIECE_CODE, allocate_codes
 from organizations.models import Center
 from uploads.access import UploadActor
 
@@ -294,14 +295,16 @@ def _opening_movements(actor: UploadActor, admission: LotAdmission, count: int |
             }
         ),
     )
+    codes = allocate_codes(actor.organization, PIECE_CODE, count or 0) if count else []
     pieces = [
         Piece(
             organization=actor.organization,
             created_by=actor.user,
             lot=admission.lot,
             admission=admission,
+            code=code,
         )
-        for _ in range(count or 0)
+        for code in codes
     ]
     if pieces:
         Piece.objects.bulk_create(pieces, batch_size=SQL_BATCH_SIZE)

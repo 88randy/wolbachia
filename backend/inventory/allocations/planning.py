@@ -52,6 +52,7 @@ def append_plan_lines(
                     "line_id": str(row["id"]),
                     "lot_id": str(lot.pk),
                     "piece_id": str(piece.pk),
+                    "piece_code": piece.code,
                 },
             )
         rows.append(

@@ -5,6 +5,7 @@ import { chooseOption } from "./fixtures/combobox";
 import {
   DISCREPANCY_CODE,
   PIECE_ID,
+  PIECE_LABEL,
   VOID_REASON,
   WRITE_OFF_ID,
   installAllocationApi,
@@ -44,7 +45,7 @@ async function selectPiece(page: Page, language: Language) {
   await chooseOption(
     page,
     page.getByRole("combobox", { name: text["allocation.piece.label"], exact: true }),
-    PIECE_ID,
+    PIECE_LABEL,
   );
 }
 
@@ -102,7 +103,7 @@ test("W15–W17: selected piece survives a conflict, the exact closed discrepanc
   ).toBeVisible();
   await expect(
     page.getByRole("combobox", { name: messages["es-MX"]["allocation.piece.label"], exact: true }),
-  ).toHaveText(PIECE_ID);
+  ).toHaveText(PIECE_LABEL);
   await save.click();
   await expect(
     page.getByText(messages["es-MX"]["allocation.assignment.created"], { exact: true }),

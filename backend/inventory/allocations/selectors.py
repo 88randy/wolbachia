@@ -222,7 +222,7 @@ def _pending_declarations() -> QuerySet[ReturnDeclaration]:
             )
         )
         .filter(remaining__gt=0)
-        .select_related("receipt_line__release_line__line")
+        .select_related("receipt_line__release_line__line__piece")
         .order_by("created_at", "pk")
     )
     return rows
@@ -246,6 +246,9 @@ def pending_returns(reconciliation: Reconciliation) -> list[dict[str, Any]]:
             if row.receipt_line.release_line.line.piece_id is None
             else str(row.receipt_line.release_line.line.piece_id),
             "declared": str(row.quantity),
+            "piece_code": None
+            if row.receipt_line.release_line.line.piece is None
+            else row.receipt_line.release_line.line.piece.code,
             "remaining": str(row.remaining),  # type: ignore[attr-defined]
             "declared_at": row.created_at.isoformat(),
         }
@@ -276,7 +279,9 @@ def projection_assignments(rows: QuerySet[SupplyAssignment]) -> QuerySet[SupplyA
     )
     versions = SupplyAssignmentVersion.objects.order_by("-revision").prefetch_related(
         Prefetch(
-            "lines", queryset=SupplyAssignmentLine.objects.order_by("pk"), to_attr="_supply_lines"
+            "lines",
+            queryset=SupplyAssignmentLine.objects.select_related("piece").order_by("pk"),
+            to_attr="_supply_lines",
         ),
         Prefetch("releases", queryset=release_rows, to_attr="_supply_release_proofs"),
     )

@@ -15,8 +15,8 @@ function usePieceOrdering(picker: PiecePickerState) {
     label: t("allocation.piece.order"),
     value: picker.ordering,
     options: [
-      { value: "piece_id", label: t("allocation.piece.ascending") },
-      { value: "-piece_id", label: t("allocation.piece.descending") },
+      { value: "piece__code", label: t("allocation.piece.ascending") },
+      { value: "-piece__code", label: t("allocation.piece.descending") },
     ],
     onChange: (event: ChangeEvent<HTMLSelectElement>) => {
       picker.sort(event.target.value);
@@ -35,15 +35,15 @@ export function PieceFilters({ picker }: { picker: PiecePickerState }) {
           name={t("allocation.piece.stock")}
           value={t("table.filters.default", { value: t("allocation.piece.currentLocation") })}
         />
-        {picker.pieceId && (
+        {picker.pieceCode && (
           <FilterChip
             name={t("allocation.piece.label")}
-            value={picker.pieceId}
+            value={picker.pieceCode}
             onRemove={picker.clear}
           />
         )}
       </div>
-      {picker.pieceId && (
+      {picker.pieceCode && (
         <Button variant="ghost" onClick={picker.clear}>
           {t("table.filters.clear")}
         </Button>

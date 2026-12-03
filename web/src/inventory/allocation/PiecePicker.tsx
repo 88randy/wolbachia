@@ -10,10 +10,12 @@ export interface PiecePickerProps {
   lotId: string;
   locationId: string;
   value: string;
-  onChange: (pieceId: string, unitVersionId: string) => void;
+  /** Human code of the current `value`, when known (a saved line). */
+  valueLabel?: string;
+  onChange: (pieceId: string, unitVersionId: string, pieceCode: string) => void;
 }
 
-/** A paged, exact-UUID stock picker. Selection survives paging and conflicts. */
+/** A paged stock picker searched by piece-code prefix. Selection survives paging and conflicts. */
 export function PiecePicker(props: PiecePickerProps) {
   const { t } = useTranslation();
   const picker = usePiecePicker(props.lotId, props.locationId);

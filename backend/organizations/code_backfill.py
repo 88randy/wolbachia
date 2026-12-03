@@ -28,7 +28,8 @@ def backfill_codes(schema_editor: Any, target: BackfillTarget) -> None:  # noqa:
         cursor.execute(
             f"""
             UPDATE {table} AS target
-            SET code = %s || '-' || lpad(numbered.position::text, 4, '0')
+            SET code = %s || '-' || CASE WHEN numbered.position < 10000
+                THEN lpad(numbered.position::text, 4, '0') ELSE numbered.position::text END
             FROM (
                 SELECT id, row_number() OVER (
                     PARTITION BY organization_id ORDER BY created_at, id

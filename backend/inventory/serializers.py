@@ -567,6 +567,7 @@ class StockSerializer(serializers.Serializer[Any]):
     lot_code = serializers.CharField(source="lot__code")
     supply = serializers.UUIDField(source="lot__supply_id")
     piece_id = serializers.UUIDField(allow_null=True)
+    piece_code = serializers.CharField(source="piece__code", allow_null=True)
     unit_version_id = serializers.UUIDField()
     quantity = serializers.DecimalField(max_digits=20, decimal_places=6)
     unit = serializers.CharField(source="unit_version__unit")
@@ -588,6 +589,8 @@ class OptionalReferenceField(serializers.Field[UUID | str, Any, str, Any]):
 
 class InventoryQuerySerializer(serializers.Serializer[Any]):
     piece_id = serializers.UUIDField(required=False)
+    # Prefix search on the human piece code (`P-00`), case-insensitive.
+    piece_code = serializers.CharField(required=False, max_length=50)
     supply = serializers.UUIDField(required=False)
     location = serializers.UUIDField(required=False)
     custody_location = serializers.UUIDField(required=False)
@@ -663,6 +666,7 @@ class MovementSerializer(OrgScopedModelSerializer):
     location_id = serializers.UUIDField(read_only=True)
     lot_code = serializers.CharField(source="lot.code", read_only=True)
     supply_id = serializers.UUIDField(source="lot.supply_id", read_only=True)
+    piece_code = serializers.CharField(source="piece.code", allow_null=True, read_only=True)
     location_code = serializers.CharField(source="location.code", read_only=True)
     unit = serializers.CharField(source="unit_version.unit", read_only=True)
     source_kind = serializers.ChoiceField(
@@ -769,6 +773,7 @@ class MovementSerializer(OrgScopedModelSerializer):
             "location_id",
             "location_code",
             "piece_id",
+            "piece_code",
             "quantity",
             "unit",
             "unit_version_id",
