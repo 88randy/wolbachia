@@ -36,30 +36,36 @@ function editLifecycle(input: Input, patch: DraftPatch, eventId: string): void {
     });
 }
 export function useLifecycleActions(input: Input) {
-  const [isBusy, setBusy] = useState(false);
+  const [pending, setPending] = useState(0);
   const alive = useMounted();
+  /** Counts overlapping work (an action and the background download) so one end never clears the other. */
+  const whileBusy = async <T>(task: () => Promise<T>): Promise<T> => {
+    setPending((count) => count + 1);
+    try {
+      return await task();
+    } finally {
+      if (alive.current) setPending((count) => count - 1);
+    }
+  };
   const run = async (
     action: () => Promise<Snapshot>,
     eventId: string | null,
     options: boolean | { readonly startsDraft?: boolean; readonly onSuccess?: () => void } = false,
   ) => {
     const config = typeof options === "boolean" ? { startsDraft: options } : options;
-    setBusy(true);
-    try {
-      const result = await runLifecycleAction(
+    const result = await whileBusy(() =>
+      runLifecycleAction(
         { ...input, ...config, isCurrentView: () => alive.current },
         action,
         eventId,
-      );
-      return alive.current && result;
-    } finally {
-      if (alive.current) setBusy(false);
-    }
+      ),
+    );
+    return alive.current && result;
   };
   const edit = (patch: DraftPatch, eventId: string) => {
     editLifecycle(input, patch, eventId);
   };
-  return { isBusy, run, edit };
+  return { isBusy: pending > 0, run, edit, whileBusy };
 }
 
 function useMounted() {

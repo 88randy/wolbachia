@@ -1331,6 +1331,53 @@ void test("no downloaded reasons: the reason page says so and its retry download
   }
 });
 
+import { updateConfiguration as updateBackgroundConfiguration } from "../src/features/ovitrap-lifecycle/use-auto-begin.ts";
+void test("while the reasons download the page shows its question, never the 'no reasons' state", async () => {
+  const h = await harness();
+  const source = await begin(h, "replace");
+  const model = { state: await h.service.read(), isBusy: true, edit: () => undefined };
+  const nodes = componentHarness({ locale: "es-MX", scheme: "light", fontScale: 1 }).render(
+    "mobile/src/features/ovitrap-lifecycle/LifecycleReasonPage.tsx",
+    "LifecycleReasonPage",
+    { draft: { ...source, catalog: null }, model },
+  );
+  const texts = nodes.filter((item) => item.type === "Text").map((item) => item.props.children);
+  const es = messages["es-MX"];
+  assert.ok(!texts.flat().includes(es["field.lifecycle.noReasons"]));
+  assert.ok(texts.flat().includes(es["field.lifecycle.reason.replace"]));
+  assert.ok(!nodes.some((item) => item.props.accessibilityLabel === es["field.action.retry"]));
+});
+
+void test("the courier's retry reports an offline download; the background one keeps the last lists", async () => {
+  const h = await harness();
+  const draft = await begin(h, "replace");
+  const offline = new LifecycleService({
+    ...h.deps,
+    refresh: () => Promise.reject(new TypeError("Network request failed")),
+  });
+  await assert.rejects(() => offline.updateConfiguration(draft.eventId, true), TypeError);
+  const kept = await offline.updateConfiguration(draft.eventId);
+  assert.equal(kept.draft?.catalog?.version, draft.catalog?.version);
+});
+
+void test("background download logs a non-session failure and stays quiet on a session change", async () => {
+  const warnings: unknown[][] = [];
+  const original = console.warn;
+  console.warn = (...args: unknown[]) => warnings.push(args);
+  try {
+    const failing = (error: Error) => ({
+      read: () => Promise.resolve({ event: null, draft: null }),
+      updateConfiguration: () => Promise.reject(error),
+    });
+    const refresh = () => Promise.resolve();
+    await updateBackgroundConfiguration(failing(new TypeError("boom")) as never, refresh);
+    await updateBackgroundConfiguration(failing(new StaleCaptureError()) as never, refresh);
+  } finally {
+    console.warn = original;
+  }
+  assert.deepEqual(warnings, [["lifecycle.configuration_failed", "TypeError"]]);
+});
+
 void test("opening an action downloads the current reasons and moves the open draft onto them", async () => {
   const h = await harness();
   const config = await h.store.configuration();

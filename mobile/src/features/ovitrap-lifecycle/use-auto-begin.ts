@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { StartInput } from "./new-draft.ts";
+import { isSessionError } from "./service.ts";
 import type { M09Model } from "./use-m-09.ts";
 
 /**
@@ -8,7 +9,7 @@ import type { M09Model } from "./use-m-09.ts";
  */
 export function useAutoBegin(model: M09Model, input: StartInput): void {
   const hasBegun = useRef(false);
-  const { state, run, service, refresh } = model;
+  const { state, run, whileBusy, service, refresh } = model;
   useEffect(() => {
     if (state === null || hasBegun.current) return;
     hasBegun.current = true;
@@ -16,14 +17,15 @@ export function useAutoBegin(model: M09Model, input: StartInput): void {
     const eventId = state.draft?.eventId ?? null;
     void (async () => {
       if (!isOpenDraft) await run(() => service.start(input, eventId), eventId, true);
-      await updateConfiguration(service, refresh);
+      // Busy while downloading, so the reason page does not flash "no reasons" before the list arrives.
+      await whileBusy(() => updateConfiguration(service, refresh));
     })();
-  }, [state, run, service, refresh, input]);
+  }, [state, run, whileBusy, service, refresh, input]);
 }
 
 /** Background: never blocks the first question; offline keeps the last downloaded lists. */
-async function updateConfiguration(
-  service: M09Model["service"],
+export async function updateConfiguration(
+  service: Pick<M09Model["service"], "read" | "updateConfiguration">,
   refresh: M09Model["refresh"],
 ): Promise<void> {
   try {
@@ -31,7 +33,12 @@ async function updateConfiguration(
     if (current.event) return;
     await service.updateConfiguration(current.draft?.eventId ?? null);
     await refresh();
-  } catch {
-    // A changed session or draft has its own notice; the reason page offers a retry.
+  } catch (error) {
+    // A changed session or draft has its own notice; anything else leaves a trace.
+    if (!isSessionError(error))
+      console.warn(
+        "lifecycle.configuration_failed",
+        error instanceof Error ? error.name : "unknown",
+      );
   }
 }
