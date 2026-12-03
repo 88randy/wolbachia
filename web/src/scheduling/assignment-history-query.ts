@@ -1,7 +1,6 @@
-import { infiniteQueryOptions } from "@tanstack/react-query";
 import { unwrap } from "@wolbachia/api-client";
 import type { ApiClient } from "@wolbachia/api-client";
-import { ORG_SCOPE } from "../session/org-scoped-query";
+import { orgScopedInfiniteQueryOptions } from "../session/org-scoped-query";
 import type { SessionIdentity } from "../session/org-scoped-query";
 
 export const HISTORY_PAGE_SIZE = 10;
@@ -12,16 +11,8 @@ export function assignmentHistoryOptions(
   identity: SessionIdentity,
   quadrant: string,
 ) {
-  return infiniteQueryOptions({
-    queryKey: [
-      ORG_SCOPE,
-      identity.userId,
-      identity.organizationSlug,
-      "assignments",
-      "history",
-      quadrant,
-    ],
-    enabled: identity.isSettled,
+  return orgScopedInfiniteQueryOptions(identity, {
+    key: ["assignments", "history", quadrant],
     initialPageParam: 1,
     queryFn: async ({ signal, pageParam }) =>
       unwrap(

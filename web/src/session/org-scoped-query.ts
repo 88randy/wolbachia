@@ -1,4 +1,4 @@
-import { CancelledError, queryOptions } from "@tanstack/react-query";
+import { CancelledError, infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { QueryClient, QueryFunction, QueryKey } from "@tanstack/react-query";
 import type { Me } from "./me";
 import { isRecordedIdentity } from "./identity";
@@ -94,7 +94,10 @@ interface OrgScopedOptions<TData> {
  * `org-scoped-query.test.ts` fails when a query is defined without it.
  */
 /** Session epoch and recorded identity protect the full asynchronous request. */
-function guardedQuery<T>(identity: SessionIdentity, request: QueryFunction<T>): QueryFunction<T> {
+function guardedQuery<T, TPageParam = never>(
+  identity: SessionIdentity,
+  request: QueryFunction<T, QueryKey, TPageParam>,
+): QueryFunction<T, QueryKey, TPageParam> {
   return async (context) => {
     const isTrusted = isRecordedIdentity(
       context.client,
@@ -139,6 +142,29 @@ export function orgScopedQueryOptions<TData>(
       keepPlaceholder && isSameScope(identity, previousQuery, placeholderAcrossCenters)
         ? previous
         : undefined,
+  });
+}
+
+/**
+ * Paged (infinite) read under the same rules as `orgScopedQueryOptions`: the scope prefix, the
+ * settled identity and the session-revision guard. Feature code never builds these keys by hand.
+ */
+export function orgScopedInfiniteQueryOptions<TPage, TPageParam>(
+  identity: SessionIdentity,
+  options: {
+    key: readonly unknown[];
+    initialPageParam: TPageParam;
+    queryFn: QueryFunction<TPage, QueryKey, TPageParam>;
+    getNextPageParam: (last: TPage, pages: TPage[], param: TPageParam) => TPageParam | undefined;
+  },
+) {
+  return infiniteQueryOptions({
+    queryKey: [...scopeOf(identity), ...options.key],
+    meta: { revision: identity.revision },
+    enabled: identity.isSettled,
+    initialPageParam: options.initialPageParam,
+    queryFn: guardedQuery(identity, options.queryFn),
+    getNextPageParam: options.getNextPageParam,
   });
 }
 
