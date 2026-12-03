@@ -23,11 +23,7 @@ email or emergency-service delivery. A persisted accident offers the existing
 close-shift flow and retains its source throughout. Missing scope/configuration
 remains a real backend review outcome, never a fabricated case.
 
-## Available contracts and gaps
-
-Remaining contract/native work is tracked in [#327](https://github.com/88randy/wolbachia/issues/327),
-with notification delivery owned by [#49](https://github.com/88randy/wolbachia/issues/49)
-and whole-product qualification by [#130](https://github.com/88randy/wolbachia/issues/130).
+## Contracts (#327)
 
 - `incident.report` and `emergency.accident` v1 use the existing queue. B06 requires
   nonblank description even for an accident. Detail-free capture uses the explicit
@@ -36,24 +32,31 @@ and whole-product qualification by [#130](https://github.com/88randy/wolbachia/i
   prompt, tracking, fresh-fix wait or authorization inferred from coordinates.
   Capture snapshots the available fix or null without waiting for that preload;
   a late GPS result never mutates a saved source.
-- Types and supervisor timelines use the generated REST client. Only the first
-  authorized page is cached; genuine `created_by` or local `source_event` proves
-  ownership. The UI labels this a partial own list. No own-author server filter,
-  incident/comment/notification sync producer or dedicated read cursor exists.
-  HTTP refresh supplements sync and never blocks local Save.
-- Replies are read-only in this mobile delivery: the backend has HTTP revision
-  comments but no offline comment event. No parallel command queue is invented.
-- `/me/` exposes free-form `support_contact`, not typed emergency configuration.
-  Only a complete validated telephone string can open the native dialer, clearly
-  labelled work support. Missing/denied dialer paths preserve capture and direct
-  the user to the phone's emergency-call facility. No number is manufactured.
-  Opening a dialer does not certify a call, signal or dispatched help.
-- The local-lock surface offers only a cached work call and device fallback;
-  it exposes no drafts/thread and grants no capture unlock. There is no delivered
-  speed-lock policy in this runtime. Native lock/speed qualification and configured
-  emergency contacts remain follow-up work.
-- Existing mobile i18n adapter, tokens, camera253 and evidence246 are reused;
-  no API, generated client, dependency or server handler changes.
+- Own feed: `GET /incidents/mine/` is walked to the end of its cursor pages on
+  Refresh and cached privately per owner/session/scope/profile signature. Each item
+  carries its comments, the caller's `last_read_revision` and delivery `receipts`.
+  Opening a thread with unread comments calls `POST /incidents/{id}/read-cursor/`
+  (best effort; offline keeps it unread). HTTP refresh never blocks local Save.
+- Replies: `incident.comment` v1 goes through the existing outbox and SyncEngine.
+  The UUID is created once per reply in `use-incident-reply.ts` and only replaced
+  after the outbox saved it, so a second tap, restart or lost response replays the
+  same event; the original `device_time` is kept. Replies show their outbox status
+  until the feed returns the comment with that `source_event_id`. A closed case is
+  refused locally and by the server (`incident_comment_closed`). No parallel queue.
+- Calls: typed `contacts.work_phone` / `contacts.emergency_phone` (E.164) come from
+  the downloaded rules snapshot (`shift_open_rules`, else the login copy). Free-text
+  `support_contact` is never dialled. Safety policy (`callAvailability`): emergency
+  is reachable from the unlocked P24, the local-lock surface and the P32 speed lock;
+  the work number needs the unlocked app. Absent/invalid numbers disable the button
+  with the reason and keep capture usable. Only the native dialer opens; nothing
+  claims a call connected or help was dispatched.
+- Receipts: only B-07 delivery rows (`in_app` delivered/read, `email` last attempt)
+  are shown, by recipient role. Server receipt of the report and
+  `publication_state=outboxed` are not delivery and are labelled separately.
+
+Physical device qualification (force-stop, SQLCipher/files, camera/GPS/dialer,
+TalkBack, 130 % text, both MO01 profiles) moved to
+[#431](https://github.com/88randy/wolbachia/issues/431).
 
 REST caches are private to original owner/session/scope/profile. A changed source
 rejects late publication atomically. Connectivity loss retains the matching cache;
@@ -68,8 +71,10 @@ observed scope/permission loss hides it without deleting captured evidence.
 | Accident with absent detail/GPS, owner isolation, immutable saved capture                            | `m-12.test.ts` accident journey; `incident-domain.test.ts` |
 | Photo denial/Undo/enrollment, pending file and revocation during camera/REST                         | `m-12.test.ts` photo and barrier journeys                  |
 | Opening retry ordering and unrelated pulls                                                           | `m-12.test.ts` opening regression                          |
-| Call present/absent/denied and URI injection                                                         | `incident-domain.test.ts`                                  |
-| Generated REST types/timeline/work contact and stale session                                         | `remote.test.ts`                                           |
+| Call present/absent/denied, E.164, locked/moving policy                                              | `incident-domain.test.ts`; `m-12.test.ts` call journey     |
+| Own feed cache, read cursor, scope loss; reply once across double tap, restart and lost response     | `m-12.test.ts` #327 journeys                               |
+| Thread replies by status and real receipts; locked/moving emergency-only surface                    | `incident-ui.test.ts`                                      |
+| Generated client: complete cursor walk, read cursor, stale session                                   | `remote.test.ts`                                           |
 | es-MX/en, light/dark, 130% host text, labels/actions/status/safe close                               | `incident-ui.test.ts`                                      |
 
 Node uses ordinary SQLite, private fixture files and scripted HTTP through the real

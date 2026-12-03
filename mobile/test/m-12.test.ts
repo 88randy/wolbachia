@@ -23,7 +23,7 @@ import { makeEnvelope } from "./support/factories.ts";
 import { readIncidentShift } from "../src/features/incidents/shift.ts";
 import type { IncidentGps } from "../src/features/incidents/types.ts";
 import type { IncidentRemote } from "../src/features/incidents/remote.ts";
-import { reportedIncident } from "./support/incident-fixtures.ts";
+import { ownComment, ownIncident } from "./support/incident-fixtures.ts";
 
 const PROFILE = {
   ...RECEIPT_PROFILE,
@@ -65,25 +65,36 @@ async function harness(t: Parameters<typeof receiptHarness>[0]) {
     Promise.resolve({ id: receiptId(sequence++), fileRef: pathToFileURL(local.source).href });
   const remote = {
     readTypes: () => Promise.resolve([TYPE]),
-    readReported: (): Promise<Schemas["ReportedIncident"][]> => Promise.resolve([]),
-    readSupportContact: () => Promise.resolve("+52 555 000 0000"),
+    readMine: (): Promise<Schemas["OwnIncident"][]> => Promise.resolve([]),
+    markRead: (_id: string, revision: number) => Promise.resolve(revision),
   } satisfies IncidentRemote;
+  const dialed: string[] = [];
+  let canCapture = true;
   const compose = (journal: Journal) =>
     new IncidentService({
       ...journal,
       store: new IncidentStore(journal.db),
       current: journal.attachments.session.deps.current,
-      canCapture: () => true,
+      canCapture: () => canCapture,
       shift: () => Promise.resolve({ id: shiftId, guard: { sql: "SELECT 1" } }),
       photo: { capture: (context) => photo(context) },
       lastGps: () => lastGps(),
       remote,
-      dialer: { open: () => Promise.resolve() },
+      dialer: {
+        open: (uri: string) => {
+          dialed.push(uri);
+          return Promise.resolve();
+        },
+      },
       uuid: () => receiptId(sequence++),
       now: () => NOW,
     });
   return {
     ...local,
+    dialed,
+    lock: (isLocked: boolean) => {
+      canCapture = !isLocked;
+    },
     service: compose(local),
     compose,
     remote,
@@ -351,23 +362,23 @@ void test("M12 an unresolved optional GPS preload never blocks Save or mutates a
   assert.equal((await h.service.read()).event?.envelope.gps, null);
 });
 
-void test("M12 pulls actual supervisor comments only for genuine own authors or captured source IDs and restores the matching private cache", async (t) => {
-  const h = await harness(t),
-    id = await report(h),
-    foreign = reportedIncident();
-  const byAuthor = { ...reportedIncident(), created_by: PROJECTION_IDENTITY.owner.userId };
-  const bySource = { ...reportedIncident(), created_by: null, source_event: id };
-  h.remote.readReported = () => Promise.resolve([foreign, byAuthor, bySource]);
+void test("#327 caches the complete own feed privately and hides it after scope loss", async (t) => {
+  const h = await harness(t);
+  const open = ownIncident(),
+    closed = { ...ownIncident(), state: "closed" as const };
+  h.remote.readMine = () => Promise.resolve([open, closed]);
   await h.service.refresh();
   assert.deepEqual(
     (await h.service.read()).incidents.map((row) => row.id),
-    [byAuthor.id, bySource.id],
+    [open.id, closed.id],
   );
+  h.remote.markRead = (_id, revision) => Promise.resolve(revision + 1);
+  await h.service.markRead(open.id, 2);
   const reopened = await h.reopen(),
     service = h.compose(reopened);
   const restored = await service.read();
-  assert.equal(restored.incidents[1]?.timeline[0]?.text, bySource.timeline[0]?.text);
-  assert.equal(restored.incidents[1]?.publication_state, "outboxed");
+  assert.equal(restored.incidents[0]?.comments[0]?.text, open.comments[0]?.text);
+  assert.equal(restored.incidents[0]?.last_read_revision, 3);
   await reopened.db.runAtomically([
     setStatement(
       "session_profile",
@@ -375,4 +386,101 @@ void test("M12 pulls actual supervisor comments only for genuine own authors or 
     ),
   ]);
   assert.deepEqual((await service.read()).incidents, []);
+});
+
+void test("#327 offline reply uses the existing outbox once across a double tap, restart and lost response", async (t) => {
+  const h = await harness(t);
+  const open = { ...ownIncident(), comments: [ownComment()] },
+    closed = { ...ownIncident(), state: "voided" as const };
+  h.remote.readMine = () => Promise.resolve([open, closed]);
+  await h.service.refresh();
+  const reply = { id: receiptId(901), incidentId: open.id, text: "  Synthetic reply  " };
+  await assert.rejects(h.service.reply({ ...reply, text: " " }), { code: "reply_required" });
+  await assert.rejects(h.service.reply({ ...reply, incidentId: closed.id }), {
+    code: "reply_closed",
+  });
+  await h.service.reply(reply);
+  // An ambiguous second tap reuses the UUID: the outbox refuses a second row.
+  await assert.rejects(h.service.reply(reply));
+  const [saved] = (await h.service.read()).replies;
+  assert.deepEqual(saved && { ...saved }, {
+    id: reply.id,
+    incidentId: open.id,
+    text: "Synthetic reply",
+    deviceTime: NOW.toISOString(),
+    status: "pending",
+    resultCode: null,
+  });
+  const restarted = await h.reopen(),
+    service = h.compose(restarted),
+    sent: string[] = [];
+  assert.equal((await service.read()).replies.length, 1);
+  let shouldLoseReply = true;
+  const client = createApiClient({
+    baseUrl: "https://incident.example.invalid",
+    auth: { kind: "bearer", getAccessToken: () => undefined },
+    fetch: async (input) => {
+      const batch = (await input.json()) as SyncBatchRequest;
+      for (const event of batch.events) {
+        sent.push(event.id);
+        assert.equal(event.device_time, NOW.toISOString());
+      }
+      if (shouldLoseReply) {
+        shouldLoseReply = false;
+        throw new Error("Lost reply");
+      }
+      const answered = answer(
+        batch.events.map((event) => ({
+          id: event.id,
+          status: "accepted",
+          code: "accepted",
+          params: {},
+        })),
+      );
+      assert.ok(answered.ok);
+      return new Response(JSON.stringify(answered.response), {
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  });
+  const deps = {
+    outbox: restarted.outbox,
+    kv: restarted.kv,
+    attachments: attachmentSyncHooks(restarted.attachments),
+    deviceId: PROJECTION_IDENTITY.owner.deviceId,
+    now: () => NOW,
+    transport: createSyncTransport(client),
+  };
+  assert.equal((await runSyncPass(deps, { batchSize: 50 })).kind, "retry");
+  await runSyncPass(deps, { batchSize: 50 });
+  assert.deepEqual(sent, [reply.id, reply.id]);
+  assert.equal((await service.read()).replies[0]?.status, "sent");
+});
+
+void test("#327 calls follow the typed snapshot: emergency while locked, work only unlocked, absent disables", async (t) => {
+  const h = await harness(t);
+  assert.equal(await h.service.call("emergency"), "missing");
+  assert.deepEqual((await h.service.read()).contacts, { work: null, emergency: null });
+  await h.db.runAtomically([
+    setStatement(
+      "shift_open_rules",
+      JSON.stringify({
+        version: "rules",
+        contacts: { work_phone: "+15555550100", emergency_phone: "+15555550199" },
+      }),
+    ),
+  ]);
+  h.lock(true);
+  assert.equal(await h.service.call("work"), "locked");
+  assert.equal(await h.service.call("emergency"), "opened");
+  h.lock(false);
+  assert.equal(await h.service.call("work"), "opened");
+  assert.deepEqual(h.dialed, ["tel:+15555550199", "tel:+15555550100"]);
+  await h.db.runAtomically([
+    setStatement(
+      "shift_open_rules",
+      JSON.stringify({ version: "rules", contacts: { work_phone: "555-0100" } }),
+    ),
+  ]);
+  assert.equal(await h.service.call("work"), "missing");
 });

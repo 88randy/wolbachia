@@ -5,7 +5,7 @@ import type { IncidentState } from "./types.ts";
 import { incidentEditBuffer, runIncidentOperation } from "./edit-buffer.ts";
 import type { IncidentEditBuffer } from "./edit-buffer.ts";
 import { incidentErrorKey } from "./incident-error-key.ts";
-import type { DialOutcome } from "./domain.ts";
+import type { CallPurpose, DialOutcome } from "./domain.ts";
 
 function useIncidentSubscription(input: {
   readonly refresh: () => Promise<void>;
@@ -111,7 +111,10 @@ function useIncidentRemote(refresh: () => Promise<void>) {
   const { incidents } = useServices();
   const [isRefreshing, setRefreshing] = useState(false);
   const [readError, setReadError] = useState(false);
-  const [dialOutcome, setDialOutcome] = useState<DialOutcome | null>(null);
+  const [dial, setDial] = useState<{
+    readonly purpose: CallPurpose;
+    readonly outcome: DialOutcome;
+  } | null>(null);
   const refreshRemote = async () => {
     if (isRefreshing) return;
     setRefreshing(true);
@@ -125,14 +128,11 @@ function useIncidentRemote(refresh: () => Promise<void>) {
       setRefreshing(false);
     }
   };
-  const call = async () => {
-    try {
-      setDialOutcome(await incidents.call());
-    } catch {
-      setDialOutcome("unavailable");
-    }
+  const call = async (purpose: CallPurpose) => {
+    const outcome = await incidents.call(purpose).catch(() => "unavailable" as const);
+    setDial({ purpose, outcome });
   };
-  return { isRefreshing, readError, refreshRemote, dialOutcome, call };
+  return { isRefreshing, readError, refreshRemote, dial, call };
 }
 
 /** Raw local edits survive failed storage and remount; only a durable outbox event means Saved. */
