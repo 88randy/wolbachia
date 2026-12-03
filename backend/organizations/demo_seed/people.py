@@ -91,13 +91,29 @@ def ensure_organization() -> Organization:
     existing = Organization.objects.filter(slug=DEMO_SLUG).first()
     if existing is not None:
         _rename_organization(existing)
+        _ensure_demo_phones(existing)
         return existing
     admin = DEMO_USERS[0]
     organization, _ = bootstrap_organization(
         DEMO_ORGANIZATION,
         AdminSpec(username=admin.username, email=f"{admin.username}@example.test"),
     )
+    _ensure_demo_phones(organization)
     return organization
+
+
+# Fictional NANP 555-01xx numbers (reserved for fiction): never a real desk or emergency line.
+DEMO_WORK_PHONE = "+15555550100"
+DEMO_EMERGENCY_PHONE = "+15555550199"
+
+
+def _ensure_demo_phones(organization: Organization) -> None:
+    """Give the demo organization fake call numbers while neither is configured."""
+    if organization.work_phone or organization.emergency_phone:
+        return
+    organization.work_phone = DEMO_WORK_PHONE
+    organization.emergency_phone = DEMO_EMERGENCY_PHONE
+    organization.save(update_fields=["work_phone", "emergency_phone"])
 
 
 def _rename_organization(organization: Organization) -> None:

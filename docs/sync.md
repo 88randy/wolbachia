@@ -376,6 +376,7 @@ Rules for handlers: keep row locks short: the batch runs under `SET LOCAL lock_t
 | `ovitrap.place`, `ovitrap.check`, `ovitrap.replace`, `ovitrap.relocate`, `ovitrap.remove` | #9 (`ovitrap.check` carries `paddle_present` and `has_eggs`, `null` without a paddle; feeds `/bags/receive/`, W34) |
 | `fuel.load` | `fleet` app (#103) |
 | `incident.report`, `emergency.accident` | `incidents` app (#104) |
+| `incident.comment` | `incidents` app (#327); the courier's offline reply to an own incident |
 | `release.record` | `releases` app (#116); authoritative permit/training/task/stock revalidation |
 | `sample.collect` | Existing `lab.samples` module (#117); immutable source/method/origin collection proof |
 | `track.segment` | `tracks` app (#370); courier track during an open shift, replaces the planned `location.ping` |
@@ -1239,6 +1240,24 @@ severity and evidence requirements; no sample-screen defaults are invented.
 | `incident_scope_unavailable` | In review: no verified work scope. Keep capture/evidence for authorized review. |
 | `incident_inaccessible` | Rejected: unknown, foreign or unauthorized reference; no existence disclosure. |
 | `incident_evidence_required` | In review: missing/unfinished/other-case required photo evidence. Keep local files and retry their independent upload. |
+
+### Offline incident replies (#327)
+
+`incident.comment` v1 payload is `{incident_id, text}` (text 1–4000 characters after
+trimming). It appends one `comment` IncidentEvent at the current revision of one of
+the sender's own incidents (see `GET /incidents/mine/`) and links it to the source
+FieldEvent through `IncidentCommentSource`. The client UUID is the event id, so a
+replay after a lost response returns the stored result and never adds a second
+comment, even when the case closed meanwhile. The FieldEvent keeps the original
+`device_time`; the feed exposes it on the comment. The handler opts out of the shift
+envelope check: a reply is not shift work. An existing review_code (clock skew,
+final upload) still keeps the reply `in_review` without effects. It needs current
+`incident.read` (own feed) and `incident.create` on the incident's center/quadrant.
+
+| Code | Verdict / client consequence |
+| --- | --- |
+| `incident_inaccessible` | Rejected: not one of the sender's own incidents in current scope. |
+| `incident_comment_closed` | Rejected: the case is closed or voided; the reply stays on the phone as rejected. |
 
 Existing review_code (clock/final upload/shift) wins before operational writes.
 New in_review captures have no Incident, owner, blocker or escalation effects.

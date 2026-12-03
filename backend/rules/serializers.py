@@ -144,6 +144,13 @@ class SnapshotParameterSerializer(serializers.Serializer[Any]):
     version_id = serializers.UUIDField(allow_null=True)
 
 
+class SnapshotContactsSerializer(serializers.Serializer[Any]):
+    """Purpose-specific organization telephones (E.164); null means not configured."""
+
+    work_phone = serializers.CharField(allow_null=True)
+    emergency_phone = serializers.CharField(allow_null=True)
+
+
 class RulesSnapshotSerializer(serializers.Serializer[Any]):
     """The values in force now. `version` is also the `ETag`."""
 
@@ -152,6 +159,7 @@ class RulesSnapshotSerializer(serializers.Serializer[Any]):
         allow_null=True, help_text="When the next scheduled version takes effect, if any."
     )
     parameters = SnapshotParameterSerializer(many=True)
+    contacts = SnapshotContactsSerializer()
 
 
 def _number_or_none(value_type: str, value: Decimal | None) -> int | float | None:

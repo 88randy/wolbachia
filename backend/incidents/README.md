@@ -1,5 +1,19 @@
 # Scoped incidents (B-06)
 
+## Own conversation (#327)
+
+`conversation.py` owns the courier feed. "Own" is authorship by the caller's
+Membership (one per user and organization): `created_by`, the source FieldEvent's
+author, or the FieldEvent a review accepted into the case. `IncidentEvent.owner` is
+the accountable supervisor chain and never defines it. The feed reuses the current
+`incident.read` paired scope, so scope loss hides a case without touching it.
+`IncidentReadCursor` is mutable bookkeeping (not an audit fact) that only advances,
+with one conditional UPDATE. `incident.comment` v1 appends a comment through the
+existing transition helpers under Organization then Incident NO KEY UPDATE and links
+it to its FieldEvent in insert-only `IncidentCommentSource`; the sync primary key
+dedupes replays. Receipts read only B-07 delivery rows; IncidentNoticeIntent and
+NoticePublicationReceipt stay intent publication.
+
 ## Incident type configuration (W64 / #149)
 
 The type collection admits `incident.manage_type` as well as the existing

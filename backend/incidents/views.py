@@ -21,13 +21,14 @@ from analytics.operations_sources import (
 )
 from catalogs.models import CatalogItem
 from core.filters import CodeLookupFilter
-from core.pagination import StandardPagination
+from core.pagination import StandardPagination, StreamCursorPagination
 from core.time import server_now
 from core.views import OrgScopedViewSetMixin
 from fleet.serializers import FleetIncidentFilterSerializer
 from fleet.serializers import IncidentSerializer as FleetIncidentSerializer
 from fleet.views import IncidentViewSet as FleetIncidentViewSet
 from incidents.configuration import write_type
+from incidents.conversation import advance_read_cursor, feed_details, own_incidents
 from incidents.models import Incident, IncidentTypeVersion
 from incidents.option_selectors import configuration_owner_options, context_options, owner_options
 from incidents.payloads import IncidentReportPayload
@@ -64,6 +65,8 @@ from incidents.serializers import (
     IncidentTypeUnconfiguredItemSerializer,
     IncidentTypeUnconfiguredQuerySerializer,
     IncidentVoidSerializer,
+    OwnIncidentSerializer,
+    ReadCursorSerializer,
     ReassignSerializer,
     ReportedIncidentSerializer,
     SeveritySerializer,
@@ -73,6 +76,12 @@ from incidents.services import Decision, decide, report
 from incidents.workspace_queries import IncidentOrderingFilter, reported_workspace
 from organizations.services import effective_scope
 from uploads.access import actor_from_request
+
+
+class OwnIncidentPagination(StreamCursorPagination):
+    """Newest first; new reports land before the first cursor, so paging never skips one."""
+
+    ordering = ("-created_at", "-id")  # type: ignore[assignment]  # DRF accepts a tuple
 
 
 class IncidentViewSet(FleetIncidentViewSet, mixins.RetrieveModelMixin, mixins.CreateModelMixin):
@@ -88,6 +97,8 @@ class IncidentViewSet(FleetIncidentViewSet, mixins.RetrieveModelMixin, mixins.Cr
         "void": INCIDENT_CLOSE,
         "context_options": INCIDENT_READ,
         "owner_options": INCIDENT_READ,
+        "mine": INCIDENT_READ,
+        "read_cursor": INCIDENT_READ,
     }
     filter_backends = [CodeLookupFilter, IncidentOrderingFilter]
 
@@ -234,6 +245,42 @@ class IncidentViewSet(FleetIncidentViewSet, mixins.RetrieveModelMixin, mixins.Cr
         return self.get_paginated_response(
             IncidentOwnerOptionSerializer(self.paginate_queryset(rows), many=True).data
         )
+
+    @extend_schema(responses=OwnIncidentSerializer(many=True), filters=False)
+    @action(
+        detail=False,
+        methods=["get"],
+        pagination_class=OwnIncidentPagination,
+        filter_backends=[],
+    )
+    def mine(self, request: Request) -> Response:
+        """The caller's own incidents, newest first, cursor-paged and complete under scope."""
+        member = request.membership  # type: ignore[attr-defined]
+        page = self.paginate_queryset(own_incidents(member).select_related("type_version"))
+        rows = list(page or [])
+        return self.get_paginated_response(
+            OwnIncidentSerializer(
+                rows,
+                many=True,
+                context={**self.get_serializer_context(), "details": feed_details(member, rows)},
+            ).data
+        )
+
+    @extend_schema(request=ReadCursorSerializer, responses=ReadCursorSerializer, filters=False)
+    @action(detail=True, methods=["post"], url_path="read-cursor", filter_backends=[])
+    def read_cursor(self, request: Request, pk: str) -> Response:
+        try:
+            identifier = UUID(pk)
+        except ValueError:
+            raise Http404 from None
+        payload = ReadCursorSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        revision = advance_read_cursor(
+            request.membership,  # type: ignore[attr-defined]
+            identifier,
+            payload.validated_data["last_read_revision"],
+        )
+        return Response({"last_read_revision": revision})
 
     def _decide(
         self, request: Request, pk: str, serializer_class: type[serializers.Serializer[Any]]

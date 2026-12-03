@@ -32,6 +32,13 @@ class AccidentGpsSerializer(StrictPayloadSerializer):
     lng = serializers.FloatField(min_value=-180, max_value=180)
 
 
+class IncidentCommentPayload(StrictPayloadSerializer):
+    """Offline reply to one of the sender's own incidents (#327)."""
+
+    incident_id = serializers.UUIDField()
+    text = serializers.CharField(max_length=4000, trim_whitespace=True)
+
+
 class EmergencyAccidentPayload(StrictPayloadSerializer):
     description = serializers.CharField(max_length=4000, trim_whitespace=True)
     gps = AccidentGpsSerializer(required=False)

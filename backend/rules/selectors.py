@@ -133,5 +133,10 @@ def build_rules_snapshot(organization: Organization, at: datetime) -> dict[str, 
         {
             "next_change_at": None if next_change is None else format_instant(next_change),
             "parameters": [_snapshot_parameter(row) for row in rows],
+            # Part of the hash, so a changed number reaches phones as a new rules_version.
+            "contacts": {
+                "work_phone": organization.work_phone or None,
+                "emergency_phone": organization.emergency_phone or None,
+            },
         }
     )
