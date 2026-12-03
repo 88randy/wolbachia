@@ -387,6 +387,9 @@ export class IncidentService {
    */
   reply = (input: { readonly id: string; readonly incidentId: string; readonly text: string }) =>
     this.#queue(async (identity) => {
+      // Same UUID already saved (second tap, retry after an ambiguous failure): nothing to do;
+      // the reply shows its outbox status instead of an error.
+      if ((await this.deps.store.replies()).some((row) => row.id === input.id)) return;
       const issue = replyIssue(input.text);
       if (issue) throw new IncidentError(issue === "empty" ? "reply_required" : "reply_long");
       await this.#authority(async (source) => {

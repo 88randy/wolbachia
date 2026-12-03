@@ -399,9 +399,10 @@ void test("#327 offline reply uses the existing outbox once across a double tap,
   await assert.rejects(h.service.reply({ ...reply, incidentId: closed.id }), {
     code: "reply_closed",
   });
+  // Two taps while the first is in flight, then a retry after it is stored: one row, no error.
+  await Promise.all([h.service.reply(reply), h.service.reply(reply)]);
   await h.service.reply(reply);
-  // An ambiguous second tap reuses the UUID: the outbox refuses a second row.
-  await assert.rejects(h.service.reply(reply));
+  assert.equal((await h.service.read()).replies.length, 1);
   const [saved] = (await h.service.read()).replies;
   assert.deepEqual(saved && { ...saved }, {
     id: reply.id,

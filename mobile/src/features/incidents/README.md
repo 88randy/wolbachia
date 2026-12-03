@@ -40,7 +40,8 @@ remains a real backend review outcome, never a fabricated case.
 - Replies: `incident.comment` v1 goes through the existing outbox and SyncEngine.
   The UUID is created once per reply in `use-incident-reply.ts` and only replaced
   after the outbox saved it, so a second tap, restart or lost response replays the
-  same event; the original `device_time` is kept. Replies show their outbox status
+  same event; a repeated UUID is a no-op shown as pending/sent, never an error. The
+  original `device_time` is kept. Replies show their outbox status
   until the feed returns the comment with that `source_event_id`. A closed case is
   refused locally and by the server (`incident_comment_closed`). No parallel queue.
 - Calls: typed `contacts.work_phone` / `contacts.emergency_phone` (E.164) come from
