@@ -21,6 +21,7 @@ interface Failure {
 function reportFailure({ guard, error, state, queryClient }: Failure) {
   if (guard.isStale()) return;
   state.setError(adminErrorKey(error));
+  state.setFields(error instanceof ApiError ? error.envelope?.fields : undefined);
   // Only explicit review can clear a revision conflict, including after a failed refresh.
   if (error instanceof ApiError && error.code === "stale_revision") state.setNeedsReview(true);
   reportSessionError(error, queryClient);
@@ -38,6 +39,7 @@ export async function runAdminWrite<T>({
   const guard = begin();
   state.setBusy(true);
   state.setError(null);
+  state.setFields(undefined);
   try {
     const result = await request(guard);
     return guard.isStale() ? undefined : result;

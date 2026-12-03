@@ -812,3 +812,22 @@ test.each([
     }
   },
 );
+
+test("a refused call phone shows the server's field error under that field only", async () => {
+  const { api, user } = await open("/settings/organization");
+  api.setRoute(
+    "PATCH /api/v1/organization/",
+    apiError(400, "validation_error", { fields: { emergency_phone: [{ code: "invalid_e164" }] } }),
+  );
+  const phone = await screen.findByRole("textbox", {
+    name: messages["es-MX"]["orgAdmin.organization.emergencyPhone"],
+  });
+  await user.type(phone, "5555");
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  await screen.findByText(messages["es-MX"]["orgAdmin.error.invalidPhone"]);
+  expect(phone.getAttribute("aria-invalid")).toBe("true");
+  const work = screen.getByRole("textbox", {
+    name: messages["es-MX"]["orgAdmin.organization.workPhone"],
+  });
+  expect(work.getAttribute("aria-invalid")).toBeNull();
+});

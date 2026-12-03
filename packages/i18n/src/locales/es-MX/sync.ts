@@ -53,6 +53,8 @@ export const sync = {
     "El servidor no conoce esta moto. Revisa el código e inténtalo de nuevo; si sigue igual, avisa a tu supervisor.",
   "sync.result.motorcycleBlocked":
     "Esta moto no se puede usar por ahora. Elige otra o avisa a tu supervisor.",
+  "sync.result.motorcycleBlockedPendingSevereReview":
+    "Esta moto está bloqueada porque tiene una revisión grave pendiente. Elige otra moto para abrir tu jornada.",
   "sync.result.odometerOutOfRange":
     "El kilometraje no es posible. Revisa el número del tablero y captúralo de nuevo.",
   "sync.result.shiftNotOpen":

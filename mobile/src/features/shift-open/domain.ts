@@ -2,6 +2,7 @@ import type { Schemas } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
 import { EVIDENCE_UUID } from "../../attachments/types.ts";
 import type { OutboxEvent } from "../../outbox/outbox-event.ts";
+import { resultMessageKey } from "../../sync/inbox-model.ts";
 
 export interface Check {
   readonly item: string;
@@ -190,6 +191,11 @@ export function deliveryKey(opening: OutboxEvent): MessageKey {
   if (opening.status === "rejected") return "mobile.shiftOpen.receivedRejected";
   const received = opening.status === "sent";
   return received ? "mobile.shiftOpen.serverReceived" : "mobile.shiftOpen.phoneSaved";
+}
+/** After a refusal, the server's specific reason when this app knows it, never only "rejected". */
+export function openedNoticeKey(opening: OutboxEvent): MessageKey {
+  const reason = opening.status === "rejected" ? resultMessageKey(opening.result) : null;
+  return reason ?? deliveryKey(opening);
 }
 
 function isMotorcycleBlocked(draft: OpenShiftDraft, catalog: ChecklistCatalog | null): boolean {

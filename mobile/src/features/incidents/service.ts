@@ -56,6 +56,7 @@ interface WriteContext {
 }
 export const EMPTY_INCIDENTS: IncidentState = {
   ready: false,
+  isLocked: false,
   canBegin: false,
   canRead: false,
   canUpload: false,
@@ -135,7 +136,7 @@ export class IncidentService {
   }
   async read(): Promise<IncidentState> {
     const identity = this.deps.current();
-    if (!identity || !this.deps.canCapture()) return EMPTY_INCIDENTS;
+    if (!identity || !this.deps.canCapture()) return { ...EMPTY_INCIDENTS, isLocked: true };
     const selected = this.#selected,
       key = ownerKey(identity.owner);
     const local = await this.#localState(key, selected);

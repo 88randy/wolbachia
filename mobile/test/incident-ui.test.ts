@@ -50,6 +50,7 @@ const DRAFT: IncidentDraft = {
 function state(patch: Partial<IncidentState> = {}): IncidentState {
   return {
     ready: true,
+    isLocked: false,
     canBegin: true,
     canUpload: true,
     canRead: true,

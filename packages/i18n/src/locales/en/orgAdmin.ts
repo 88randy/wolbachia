@@ -47,6 +47,9 @@ export const orgAdmin = {
     "This profile is restricted to consultation. Review its permissions with an administrator.",
   "orgAdmin.error.validation":
     "We could not save. Check the values, scope and image format before trying again.",
+  "orgAdmin.error.invalidPhone":
+    "This number is not in international format. Write it with + and the country code, for example +525555550100.",
+  "orgAdmin.error.invalidField": "Check this value before saving.",
   "orgAdmin.error.offline": "Offline. Reconnect before saving; your edits remain on this screen.",
   "orgAdmin.action.saving": "Saving…",
   "orgAdmin.action.saved": "Changes saved",

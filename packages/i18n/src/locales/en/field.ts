@@ -190,6 +190,8 @@ export const field = {
   "field.hint.checkAll": "Answer every item to continue.",
   "field.hint.odometer": "Enter the kilometers (and take the photo if asked) to continue.",
   "field.hint.decidePending": "Decide what to do with each point to continue.",
+  "field.hint.correctRepeat":
+    "This ovitrap was already checked this week. To save, go back to the start and tap “Fix the earlier check”.",
   "field.close.leaveAll": "Leave all pending",
   "field.lifecycle.acknowledge": "I understand the office will review this",
   "field.lifecycle.advisoryNotSuggested": "Moving this ovitrap is not recommended.",
