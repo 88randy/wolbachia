@@ -1876,8 +1876,9 @@ expiry_from/expiry_before instant; inverted resolved bounds are refused. Existin
 instant facets/orders/status remain; no implicit expires-soon threshold exists.
 ## Append-only reviews (#113)
 
-GET /review-items/ uses StandardPagination (count/next/previous/results), kind/code
-filters, server search and explicit ordering. Detail separates immutable original
+GET /review-items/ uses StandardPagination (count/next/previous/results), kind/code/
+decision_state filters, server search and explicit ordering. Each row carries the read-only
+decision_state (pending until a terminal decision, then accepted or voided). Detail separates immutable original
 source/provenance from current state/evaluation and revision-ordered decisions.
 POST {id}/accept/, void/ or open-incident/ requires review_item.decide and
 {expected_revision,reason,evidence_ids?}; returns 201 immutable ReviewDecision.

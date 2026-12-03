@@ -6,6 +6,7 @@ from rest_framework import serializers
 from core.serializers import OrgScopedModelSerializer
 from core.void_reason import validate_void_reason
 from ovitraps.payloads import StrictPayloadSerializer
+from reviews.decision_models import DECISION_STATES
 from reviews.detail_serializers import (
     OriginalReviewEventSerializer,
     ReviewEvaluationSerializer,
@@ -28,6 +29,7 @@ class ReviewItemSerializer(OrgScopedModelSerializer):
     sent it. The event itself (payload, times) comes with the review screens of #22."""
 
     event_id = serializers.UUIDField(source="field_event_id", read_only=True)
+    decision_state = serializers.ChoiceField(choices=DECISION_STATES, read_only=True)
 
     class Meta:
         model = ReviewItem
@@ -40,6 +42,7 @@ class ReviewItemSerializer(OrgScopedModelSerializer):
             "params",
             "courier",
             "device",
+            "decision_state",
             "created_at",
         ]
         read_only_fields = fields
@@ -50,6 +53,7 @@ class ReviewItemFilterSerializer(serializers.Serializer[Any]):
 
     kind = serializers.ChoiceField(choices=ReviewKind.choices, required=False)
     code = serializers.CharField(max_length=CODE_MAX_LENGTH, required=False)
+    decision_state = serializers.ChoiceField(choices=DECISION_STATES, required=False)
 
 
 class ReviewDecisionRequestSerializer(StrictPayloadSerializer):
@@ -132,9 +136,7 @@ class ReviewEffectReceiptSerializer(OrgScopedModelSerializer):
 
 
 class ReviewDecisionSerializer(OrgScopedModelSerializer):
-    decision_state = serializers.ChoiceField(
-        choices=["pending", "accepted", "voided"], read_only=True
-    )
+    decision_state = serializers.ChoiceField(choices=DECISION_STATES, read_only=True)
     audit_only = serializers.BooleanField(read_only=True)
     safety_disposition = ReviewSafetyDispositionSerializer(read_only=True, allow_null=True)
     incident_id = serializers.SerializerMethodField()
@@ -222,7 +224,8 @@ class ShiftDecisionSerializer(OrgScopedModelSerializer):
 
 class ReviewItemDetailSerializer(ReviewItemSerializer):
     ingest_status = serializers.CharField(source="field_event.status", read_only=True)
-    decision_state = serializers.SerializerMethodField()
+    # The detail expands the list's state string into its revision-aware object.
+    decision_state = serializers.SerializerMethodField()  # type: ignore[assignment]
     evaluation = serializers.SerializerMethodField()
     original_event = serializers.SerializerMethodField()
     timeline = serializers.SerializerMethodField()
