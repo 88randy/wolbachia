@@ -7791,6 +7791,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/incidents/{id}/read-cursor/:
+    post:
+      operationId: incidents_read_cursor_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this motorcycle block event.
+        required: true
+      tags:
+      - incidents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadCursorRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadCursor'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/incidents/{id}/reassign/:
     post:
       operationId: incidents_reassign_create
@@ -7965,6 +8015,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedIncidentContextOptionList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/incidents/mine/:
+    get:
+      operationId: incidents_mine_list
+      description: The caller's own incidents, newest first, cursor-paged and complete
+        under scope.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      tags:
+      - incidents
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOwnIncidentList'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -23537,7 +23623,7 @@ components:
         channel:
           nullable: true
           oneOf:
-          - $ref: '#/components/schemas/ChannelEnum'
+          - $ref: '#/components/schemas/AssignmentSignatureChannelEnum'
           - $ref: '#/components/schemas/NullEnum'
         captured_by:
           type: string
@@ -23546,6 +23632,14 @@ components:
       - captured_by
       - channel
       - state
+    AssignmentSignatureChannelEnum:
+      enum:
+      - warehouse_screen
+      - courier_device
+      type: string
+      description: |-
+        * `warehouse_screen` - warehouse_screen
+        * `courier_device` - courier_device
     AssignmentSignatureStateEnum:
       enum:
       - signed
@@ -25088,14 +25182,6 @@ components:
       - rules_version
       - sampling_points
       - supplies
-    ChannelEnum:
-      enum:
-      - warehouse_screen
-      - courier_device
-      type: string
-      description: |-
-        * `warehouse_screen` - warehouse_screen
-        * `courier_device` - courier_device
     Chart:
       type: object
       properties:
@@ -29163,6 +29249,58 @@ components:
       - center_name
       - quadrant_code
       - quadrant_id
+    IncidentDeliveryReceipt:
+      type: object
+      description: One real B-07 delivery row; never source ingestion or intent publication.
+      properties:
+        channel:
+          $ref: '#/components/schemas/IncidentDeliveryReceiptChannelEnum'
+        recipient_role:
+          $ref: '#/components/schemas/RecipientRoleEnum'
+        outcome:
+          allOf:
+          - $ref: '#/components/schemas/IncidentDeliveryReceiptOutcomeEnum'
+          description: |-
+            in_app: delivered to the inbox or read; email: the latest attempt status.
+
+            * `delivered` - delivered
+            * `read` - read
+            * `sent` - sent
+            * `failed` - failed
+            * `skipped` - skipped
+            * `failed_final` - failed_final
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - channel
+      - outcome
+      - recipient_role
+    IncidentDeliveryReceiptChannelEnum:
+      enum:
+      - in_app
+      - email
+      type: string
+      description: |-
+        * `in_app` - in_app
+        * `email` - email
+    IncidentDeliveryReceiptOutcomeEnum:
+      enum:
+      - delivered
+      - read
+      - sent
+      - failed
+      - skipped
+      - failed_final
+      type: string
+      description: |-
+        * `delivered` - delivered
+        * `read` - read
+        * `sent` - sent
+        * `failed` - failed
+        * `skipped` - skipped
+        * `failed_final` - failed_final
     IncidentEvent:
       type: object
       description: |-
@@ -34003,8 +34141,13 @@ components:
           readOnly: true
         revision:
           type: integer
+        work_phone:
+          type: string
+        emergency_phone:
+          type: string
       required:
       - country
+      - emergency_phone
       - epi_week
       - id
       - label_phone
@@ -34015,6 +34158,7 @@ components:
       - slug
       - support_contact
       - timezone
+      - work_phone
     OriginEnum:
       enum:
       - field_event
@@ -34491,6 +34635,118 @@ components:
       enum:
       - active
       - voided
+    OwnIncident:
+      type: object
+      description: The courier's own incident with its conversation, read cursor and
+        delivery receipts.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        type_id:
+          type: string
+          format: uuid
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        source_event:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        device_time:
+          type: string
+          format: date-time
+          readOnly: true
+        server_received_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+        state:
+          type: string
+          readOnly: true
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          readOnly: true
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnIncidentComment'
+          readOnly: true
+        last_read_revision:
+          type: integer
+          readOnly: true
+        receipts:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncidentDeliveryReceipt'
+          readOnly: true
+      required:
+      - code
+      - comments
+      - created_at
+      - description
+      - device_time
+      - id
+      - last_read_revision
+      - receipts
+      - revision
+      - server_received_at
+      - severity
+      - source_event
+      - state
+      - type_id
+    OwnIncidentComment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        device_time:
+          type: string
+          format: date-time
+          nullable: true
+          description: Original phone clock of an offline reply; null for web.
+        source_event_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The incident.comment FieldEvent UUID, when it came offline.
+        author_is_me:
+          type: boolean
+        author_display:
+          type: string
+          nullable: true
+      required:
+      - author_display
+      - author_is_me
+      - created_at
+      - device_time
+      - id
+      - revision
+      - source_event_id
+      - text
     OwnerOption:
       type: object
       properties:
@@ -35918,6 +36174,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Ovitrap'
+    PaginatedOwnIncidentList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnIncident'
     PaginatedOwnerOptionList:
       type: object
       required:
@@ -37379,6 +37654,12 @@ components:
         support_contact:
           type: string
           maxLength: 200
+        work_phone:
+          type: string
+          maxLength: 16
+        emergency_phone:
+          type: string
+          maxLength: 16
     PatchedPersonnelWriteRequest:
       type: object
       properties:
@@ -40299,6 +40580,22 @@ components:
         * `current` - current
         * `retrospective` - retrospective
         * `future` - future
+    ReadCursor:
+      type: object
+      properties:
+        last_read_revision:
+          type: integer
+          minimum: 1
+      required:
+      - last_read_revision
+    ReadCursorRequest:
+      type: object
+      properties:
+        last_read_revision:
+          type: integer
+          minimum: 1
+      required:
+      - last_read_revision
     Reading:
       type: object
       description: |-
@@ -40764,6 +41061,18 @@ components:
       - expected_revision
       - missing_type_version
       - no_reading_type_version
+    RecipientRoleEnum:
+      enum:
+      - supervisor
+      - coordinator
+      - terminal
+      - other
+      type: string
+      description: |-
+        * `supervisor` - supervisor
+        * `coordinator` - coordinator
+        * `terminal` - terminal
+        * `other` - other
     ReconcileJustifyIntentKindEnum:
       enum:
       - reconcile_justify
@@ -43897,7 +44206,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SnapshotParameter'
+        contacts:
+          $ref: '#/components/schemas/SnapshotContacts'
       required:
+      - contacts
       - next_change_at
       - parameters
       - version
@@ -45343,6 +45655,20 @@ components:
       - label_en
       - label_es
       - slug
+    SnapshotContacts:
+      type: object
+      description: Purpose-specific organization telephones (E.164); null means not
+        configured.
+      properties:
+        work_phone:
+          type: string
+          nullable: true
+        emergency_phone:
+          type: string
+          nullable: true
+      required:
+      - emergency_phone
+      - work_phone
     SnapshotItem:
       type: object
       description: Documents the field snapshot (the payload is built by `build_catalog_snapshot`).

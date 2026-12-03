@@ -2959,6 +2959,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incidents/{id}/read-cursor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["incidents_read_cursor_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/incidents/{id}/reassign/": {
         parameters: {
             query?: never;
@@ -3029,6 +3055,23 @@ export interface paths {
          *     `APIView`s do not have.
          */
         get: operations["incidents_context_options_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidents/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The caller's own incidents, newest first, cursor-paged and complete under scope. */
+        get: operations["incidents_mine_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9069,9 +9112,15 @@ export interface components {
         };
         AssignmentSignature: {
             state: components["schemas"]["AssignmentSignatureStateEnum"];
-            channel: (components["schemas"]["ChannelEnum"] | components["schemas"]["NullEnum"]) | null;
+            channel: (components["schemas"]["AssignmentSignatureChannelEnum"] | components["schemas"]["NullEnum"]) | null;
             captured_by: string | null;
         };
+        /**
+         * @description * `warehouse_screen` - warehouse_screen
+         *     * `courier_device` - courier_device
+         * @enum {string}
+         */
+        AssignmentSignatureChannelEnum: "warehouse_screen" | "courier_device";
         /**
          * @description * `signed` - signed
          *     * `pending_phone` - pending_phone
@@ -9693,12 +9742,6 @@ export interface components {
             sampling_points: components["schemas"]["SamplingPointChange"][];
             ovitraps: components["schemas"]["OvitrapChange"][];
         };
-        /**
-         * @description * `warehouse_screen` - warehouse_screen
-         *     * `courier_device` - courier_device
-         * @enum {string}
-         */
-        ChannelEnum: "warehouse_screen" | "courier_device";
         Chart: {
             key: string;
             kind: components["schemas"]["ChartKindEnum"];
@@ -11449,6 +11492,40 @@ export interface components {
             quadrant_id: string | null;
             quadrant_code: string | null;
         };
+        /** @description One real B-07 delivery row; never source ingestion or intent publication. */
+        IncidentDeliveryReceipt: {
+            channel: components["schemas"]["IncidentDeliveryReceiptChannelEnum"];
+            recipient_role: components["schemas"]["RecipientRoleEnum"];
+            /**
+             * @description in_app: delivered to the inbox or read; email: the latest attempt status.
+             *
+             *     * `delivered` - delivered
+             *     * `read` - read
+             *     * `sent` - sent
+             *     * `failed` - failed
+             *     * `skipped` - skipped
+             *     * `failed_final` - failed_final
+             */
+            outcome: components["schemas"]["IncidentDeliveryReceiptOutcomeEnum"];
+            /** Format: date-time */
+            at: string;
+        };
+        /**
+         * @description * `in_app` - in_app
+         *     * `email` - email
+         * @enum {string}
+         */
+        IncidentDeliveryReceiptChannelEnum: "in_app" | "email";
+        /**
+         * @description * `delivered` - delivered
+         *     * `read` - read
+         *     * `sent` - sent
+         *     * `failed` - failed
+         *     * `skipped` - skipped
+         *     * `failed_final` - failed_final
+         * @enum {string}
+         */
+        IncidentDeliveryReceiptOutcomeEnum: "delivered" | "read" | "sent" | "failed" | "skipped" | "failed_final";
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -13455,6 +13532,8 @@ export interface components {
             support_contact: string;
             readonly logo_url: string | null;
             revision: number;
+            work_phone: string;
+            emergency_phone: string;
         };
         /**
          * @description * `field_event` - field_event
@@ -13645,6 +13724,49 @@ export interface components {
         };
         /** @enum {string} */
         OvitrapLifecycleStatusEnum: "active" | "voided";
+        /** @description The courier's own incident with its conversation, read cursor and delivery receipts. */
+        OwnIncident: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            /** Format: uuid */
+            readonly type_id: string;
+            readonly description: string;
+            /** Format: uuid */
+            readonly source_event: string | null;
+            /** Format: date-time */
+            readonly device_time: string;
+            /** Format: date-time */
+            readonly server_received_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly revision: number;
+            readonly state: string;
+            readonly severity: components["schemas"]["SeverityEnum"];
+            readonly comments: components["schemas"]["OwnIncidentComment"][];
+            readonly last_read_revision: number;
+            readonly receipts: components["schemas"]["IncidentDeliveryReceipt"][];
+        };
+        OwnIncidentComment: {
+            /** Format: uuid */
+            id: string;
+            revision: number;
+            text: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description Original phone clock of an offline reply; null for web.
+             */
+            device_time: string | null;
+            /**
+             * Format: uuid
+             * @description The incident.comment FieldEvent UUID, when it came offline.
+             */
+            source_event_id: string | null;
+            author_is_me: boolean;
+            author_display: string | null;
+        };
         OwnerOption: {
             /** Format: uuid */
             membership_id: string;
@@ -14509,6 +14631,19 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Ovitrap"][];
+        };
+        PaginatedOwnIncidentList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["OwnIncident"][];
         };
         PaginatedOwnerOptionList: {
             /** @example 123 */
@@ -15393,6 +15528,8 @@ export interface components {
             epi_week?: components["schemas"]["EpiWeekEnum"];
             label_phone?: string;
             support_contact?: string;
+            work_phone?: string;
+            emergency_phone?: string;
         };
         PatchedPersonnelWriteRequest: {
             /** Format: uuid */
@@ -16515,6 +16652,12 @@ export interface components {
          * @enum {string}
          */
         QueryKindEnum: "current" | "retrospective" | "future";
+        ReadCursor: {
+            last_read_revision: number;
+        };
+        ReadCursorRequest: {
+            last_read_revision: number;
+        };
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -16706,6 +16849,14 @@ export interface components {
             /** Format: uuid */
             no_reading_type_version: string;
         };
+        /**
+         * @description * `supervisor` - supervisor
+         *     * `coordinator` - coordinator
+         *     * `terminal` - terminal
+         *     * `other` - other
+         * @enum {string}
+         */
+        RecipientRoleEnum: "supervisor" | "coordinator" | "terminal" | "other";
         /**
          * @description * `reconcile_justify` - reconcile_justify
          * @enum {string}
@@ -18018,6 +18169,7 @@ export interface components {
              */
             next_change_at: string | null;
             parameters: components["schemas"]["SnapshotParameter"][];
+            contacts: components["schemas"]["SnapshotContacts"];
         };
         SafetyDispositionRequestRequest: {
             /** Format: uuid */
@@ -18588,6 +18740,11 @@ export interface components {
             label_en: string;
             is_open: boolean;
             items: components["schemas"]["SnapshotItem"][];
+        };
+        /** @description Purpose-specific organization telephones (E.164); null means not configured. */
+        SnapshotContacts: {
+            work_phone: string | null;
+            emergency_phone: string | null;
         };
         /** @description Documents the field snapshot (the payload is built by `build_catalog_snapshot`). */
         SnapshotItem: {
@@ -25762,6 +25919,44 @@ export interface operations {
             };
         };
     };
+    incidents_read_cursor_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this motorcycle block event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadCursorRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadCursor"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     incidents_reassign_create: {
         parameters: {
             query?: never;
@@ -25882,6 +26077,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedIncidentContextOptionList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    incidents_mine_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedOwnIncidentList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
