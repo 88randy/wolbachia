@@ -75,6 +75,23 @@ export const transfers = {
   "transfers.new.origin": "Sale de",
   "transfers.new.destination": "Llega a",
   "transfers.new.section.items": "Qué se manda",
+  "transfers.new.originFixed": "Sale de tu almacén; no se puede cambiar aquí.",
+  "transfers.new.scanLabel": "Escanea piezas o lotes",
+  "transfers.new.scanHint":
+    "Con el lector, la cámara o escribiendo el código y Enter. Cada etiqueta se agrega a la lista.",
+  "transfers.new.pickLabel": "Elegir de la lista",
+  "transfers.new.scanEmpty":
+    "Aún no hay nada en el envío. Escanea una etiqueta o elige de la lista.",
+  "transfers.new.scanAdded": "Agregado: {item}.",
+  "transfers.new.scanDuplicate": "{item} ya está en la lista; no se agregó otra vez.",
+  "transfers.new.scanBlocked": "{item} se agregó, pero no puede ir: revisa el motivo en la lista.",
+  "transfers.new.scanUnknown":
+    "No reconocido: «{code}». Revisa la etiqueta o búscalo con «Elegir de la lista».",
+  "transfers.new.scanAmbiguous": "«{code}» coincide con varias piezas. Elige una.",
+  "transfers.new.scanChoose": "«{code}» coincide con varias piezas. Elige cuál agregar.",
+  "transfers.new.scanWaiting": "{count} etiquetas en espera.",
+  "transfers.new.lineReady": "Listo",
+  "transfers.new.lineBlocked": "No permitido",
   "transfers.new.itemsHint":
     "Elige el lote y cuánto se manda. Solo aparece lo que hay en el almacén de salida.",
   "transfers.new.pickOriginFirst": "Primero elige de qué almacén sale el material.",
@@ -99,7 +116,8 @@ export const transfers = {
   "transfers.new.blocker.origin": "Elige el almacén del que sale el material.",
   "transfers.new.blocker.destination": "Elige el almacén al que llega.",
   "transfers.new.blocker.same": "La salida y la llegada deben ser almacenes distintos.",
-  "transfers.new.blocker.items": "Elige al menos un lote y escribe cuánto se manda.",
+  "transfers.new.blocker.items":
+    "Escanea o elige al menos un lote o pieza y revisa cuánto se manda.",
   "transfers.new.blocker.tooMuch": "Una cantidad es mayor a lo que hay en el almacén.",
   "transfers.new.blocker.repeated": "Un lote está repetido. Júntalo en una sola línea.",
   "transfers.new.blockerPiece": "Cada pieza indivisible se envía completa: escribe 1.",

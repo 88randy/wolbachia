@@ -143,6 +143,11 @@ export const STATUS_REGISTRY = {
     active: { tone: "warning", labelKey: "discrepancies.holds.active" },
     released: { tone: "success", labelKey: "discrepancies.holds.released" },
   },
+  /** A line of the transfer being prepared (W12): can it go, from the stock read's blockers. */
+  transferDraftLine: {
+    ready: { tone: "success", labelKey: "transfers.new.lineReady" },
+    blocked: { tone: "critical", labelKey: "transfers.new.lineBlocked" },
+  },
   /** `AssignmentLifecycleStatusEnum`. */
   delivery: {
     planned: { tone: "neutral", labelKey: "allocation.delivery.status.planned" },

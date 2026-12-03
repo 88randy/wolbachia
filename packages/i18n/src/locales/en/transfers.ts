@@ -74,6 +74,22 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.new.origin": "Leaves from",
   "transfers.new.destination": "Arrives at",
   "transfers.new.section.items": "What is sent",
+  "transfers.new.originFixed": "Ships from your warehouse; it cannot be changed here.",
+  "transfers.new.scanLabel": "Scan pieces or lots",
+  "transfers.new.scanHint":
+    "With the reader, the camera, or by typing the code and Enter. Every label is added to the list.",
+  "transfers.new.pickLabel": "Choose from the list",
+  "transfers.new.scanEmpty": "Nothing in the shipment yet. Scan a label or choose from the list.",
+  "transfers.new.scanAdded": "Added: {item}.",
+  "transfers.new.scanDuplicate": "{item} is already in the list; it was not added again.",
+  "transfers.new.scanBlocked": "{item} was added but cannot go: see the reason in the list.",
+  "transfers.new.scanUnknown":
+    "Not recognized: “{code}”. Check the label or find it with “Choose from the list”.",
+  "transfers.new.scanAmbiguous": "“{code}” matches several pieces. Pick one.",
+  "transfers.new.scanChoose": "“{code}” matches several pieces. Pick which to add.",
+  "transfers.new.scanWaiting": "{count} labels waiting.",
+  "transfers.new.lineReady": "Ready",
+  "transfers.new.lineBlocked": "Not allowed",
   "transfers.new.itemsHint":
     "Pick the lot and how much goes. Only what the origin warehouse has is listed.",
   "transfers.new.pickOriginFirst": "First choose which warehouse the material leaves from.",
@@ -98,7 +114,8 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.new.blocker.origin": "Choose the warehouse the material leaves from.",
   "transfers.new.blocker.destination": "Choose the warehouse it arrives at.",
   "transfers.new.blocker.same": "The origin and destination must be different warehouses.",
-  "transfers.new.blocker.items": "Pick at least one lot and write how much goes.",
+  "transfers.new.blocker.items":
+    "Scan or choose at least one lot or piece and check how much goes.",
   "transfers.new.blocker.tooMuch": "A quantity is more than the warehouse has.",
   "transfers.new.blocker.repeated": "A lot is repeated. Put it on a single line.",
   "transfers.new.blockerPiece": "Each indivisible piece must be sent whole: enter 1.",
