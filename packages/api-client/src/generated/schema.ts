@@ -17694,6 +17694,7 @@ export interface components {
             readonly courier: string;
             /** Format: uuid */
             readonly device: string;
+            readonly decision_state: components["schemas"]["ReviewDecisionStateEnum"];
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -17714,10 +17715,10 @@ export interface components {
             readonly courier: string;
             /** Format: uuid */
             readonly device: string;
+            readonly decision_state: components["schemas"]["ReviewState"];
             /** Format: date-time */
             readonly created_at: string;
             readonly ingest_status: string;
-            readonly decision_state: components["schemas"]["ReviewState"];
             readonly evaluation: components["schemas"]["ReviewEvaluation"];
             readonly original_event: components["schemas"]["OriginalReviewEvent"];
             readonly timeline: components["schemas"]["ReviewDecision"][];
@@ -32373,6 +32374,12 @@ export interface operations {
         parameters: {
             query?: {
                 code?: string;
+                /**
+                 * @description * `pending` - pending
+                 *     * `accepted` - accepted
+                 *     * `voided` - voided
+                 */
+                decision_state?: "pending" | "accepted" | "voided";
                 /**
                  * @description * `rejected` - Rejected
                  *     * `in_review` - In Review

@@ -17322,6 +17322,19 @@ paths:
           minLength: 1
           maxLength: 64
       - in: query
+        name: decision_state
+        schema:
+          enum:
+          - pending
+          - accepted
+          - voided
+          type: string
+          minLength: 1
+        description: |-
+          * `pending` - pending
+          * `accepted` - accepted
+          * `voided` - voided
+      - in: query
         name: kind
         schema:
           enum:
@@ -43129,6 +43142,10 @@ components:
           type: string
           format: uuid
           readOnly: true
+        decision_state:
+          allOf:
+          - $ref: '#/components/schemas/ReviewDecisionStateEnum'
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -43137,6 +43154,7 @@ components:
       - code
       - courier
       - created_at
+      - decision_state
       - device
       - event_id
       - event_type
@@ -43177,16 +43195,16 @@ components:
           type: string
           format: uuid
           readOnly: true
+        decision_state:
+          allOf:
+          - $ref: '#/components/schemas/ReviewState'
+          readOnly: true
         created_at:
           type: string
           format: date-time
           readOnly: true
         ingest_status:
           type: string
-          readOnly: true
-        decision_state:
-          allOf:
-          - $ref: '#/components/schemas/ReviewState'
           readOnly: true
         evaluation:
           allOf:

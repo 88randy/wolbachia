@@ -68,15 +68,23 @@ async function open(
     permissions,
     scope: { centers: { mode: "all", ids: [] }, quadrants: { mode: "all", ids: [] } },
   }),
+  path = `/operations/reviews?peek=${ID}`,
 ) {
   const api = createFakeApi({
     "GET /api/v1/me/": () => Response.json(me),
-    [LIST]: () => Response.json({ count: 1, next: null, previous: null, results: [review()] }),
+    [LIST]: () => Response.json({ count: 1, next: null, previous: null, results: [row()] }),
     [DETAIL]: () => Response.json(review()),
     ...routes,
   });
-  const app = await renderApp({ path: `/operations/reviews?peek=${ID}`, fetch: api.fetch });
+  const app = await renderApp({ path, fetch: api.fetch });
   return { api, app };
+}
+function listPaths(api: { requests: { method: string; path: string }[] }): string[] {
+  return api.requests
+    .filter(
+      (request) => request.method === "GET" && request.path.startsWith("/api/v1/review-items/?"),
+    )
+    .map((request) => request.path);
 }
 
 test("a rejected release retains original evidence and never offers acceptance past its safety blocker", async () => {
@@ -194,6 +202,30 @@ test("forbidden decisions are hidden and unknown or foreign reviews show the sam
   await screen.findByRole("alert");
   expect(screen.queryByLabelText("Motivo de la decisión")).toBeNull();
   expect(screen.queryByRole("button", { name: "Aceptar" })).toBeNull();
+});
+
+function row(overrides: Partial<Schemas["ReviewItem"]> = {}): Schemas["ReviewItem"] {
+  return { ...review(), decision_state: "pending", ...overrides };
+}
+
+test("the queue shows each decision and lists pending items by default; 'all' drops the filter", async () => {
+  const rows = [row(), row({ id: `${ID.slice(0, -1)}1`, decision_state: "accepted" })];
+  const { api } = await open({
+    [LIST]: () => Response.json({ count: 2, next: null, previous: null, results: rows }),
+  });
+  const table = within(await screen.findByRole("table"));
+  expect(await table.findByText("Pendiente")).toBeDefined();
+  expect(table.getByText("Aceptado")).toBeDefined();
+  expect(table.getByRole("columnheader", { name: "Decisión" })).toBeDefined();
+  expect(screen.getByText("Pendiente (predeterminado)")).toBeDefined();
+  expect(listPaths(api).at(-1)).toContain("decision_state=pending");
+});
+
+test("the 'all' decision filter asks the server for every review item", async () => {
+  const { api } = await open({}, undefined, "/operations/reviews?decision_state=all");
+  await screen.findByRole("table");
+  expect(listPaths(api).length).toBeGreaterThan(0);
+  expect(listPaths(api).some((path) => path.includes("decision_state"))).toBe(false);
 });
 
 test("a definitive list denial hides previously accepted rows during refresh", async () => {

@@ -30,7 +30,7 @@ export function useM09() {
   const [errorKey, setError] = useState<MessageKey | null>(null);
   const { state, setState, refresh, service, reportError } = useLifecycleState(setError);
   const navigation = useNavigation();
-  const { run, edit, isBusy } = useLifecycleActions({
+  const { run, edit, isBusy, whileBusy } = useLifecycleActions({
     state,
     setState,
     refresh,
@@ -44,7 +44,7 @@ export function useM09() {
       },
     });
   };
-  return { state, errorKey, isBusy, edit, run, refresh, service, openTask };
+  return { state, errorKey, isBusy, edit, run, whileBusy, refresh, service, openTask };
 }
 export type M09Model = ReturnType<typeof useM09>;
 

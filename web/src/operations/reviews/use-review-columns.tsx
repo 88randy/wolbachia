@@ -18,6 +18,13 @@ function causeColumn(reason: (code: string) => string): DataTableColumn<ReviewRo
   };
 }
 
+/** Pending until a terminal decision, so decided items stay distinguishable in "all". */
+const DECISION_COLUMN: DataTableColumn<ReviewRow> = {
+  id: "decision_state",
+  headerKey: "reviews.workspace.decision",
+  cell: (row) => <StatusBadge domain="reviewDecision" state={row.decision_state} />,
+};
+
 export function useReviewColumns(): DataTableColumn<ReviewRow>[] {
   const { t } = useTranslation();
   const format = useFormatDateTime();
@@ -34,6 +41,7 @@ export function useReviewColumns(): DataTableColumn<ReviewRow>[] {
       headerKey: "reviews.workspace.ingestColumn",
       cell: (row) => <StatusBadge domain="fieldEvent" state={row.kind} />,
     },
+    DECISION_COLUMN,
     {
       id: "courier",
       headerKey: "reviews.workspace.courierName",

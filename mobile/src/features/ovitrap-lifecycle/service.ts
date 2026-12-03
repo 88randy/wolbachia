@@ -470,14 +470,15 @@ export class LifecycleService {
   }
   /**
    * Downloads the current catalog and rules when online and moves an open draft onto them, so a
-   * list fixed on the server reaches a courier who already began. Offline keeps the last copy.
+   * list fixed on the server reaches a courier who already began. Offline keeps the last copy;
+   * `reportsFailure` (the courier's own retry) rethrows a failed download so it gets feedback.
    */
-  updateConfiguration(eventId: string | null): Promise<Snapshot> {
+  updateConfiguration(eventId: string | null, reportsFailure = false): Promise<Snapshot> {
     return this.#write(eventId, async (state, turn, operation) => {
       try {
         await this.#deps.refresh?.(turn, operation);
       } catch (error) {
-        if (isSessionError(error)) throw error;
+        if (reportsFailure || isSessionError(error)) throw error;
       }
       const draft = state.event ? null : state.draft;
       const config = await this.#deps.store.configuration(turn.handle);
@@ -586,7 +587,7 @@ function canAdopt(draft: LifecycleDraft, config: import("./types.ts").Configurat
   if (!reasons || !configurationChanged(draft, config)) return false;
   return !draft.reasonCode || reasons.some((item) => item.code === draft.reasonCode);
 }
-function isSessionError(error: unknown): boolean {
+export function isSessionError(error: unknown): boolean {
   return (
     error instanceof LifecycleGateError ||
     error instanceof RemoteSessionEnded ||

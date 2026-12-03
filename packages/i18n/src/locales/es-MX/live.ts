@@ -19,6 +19,7 @@ export const live = {
   "live.empty": "Nadie está trabajando en este momento.",
   "live.position.recent": "Última posición: hace {minutes} min",
   "live.position.stale": "Sin posición nueva: hace {minutes} min",
+  "live.position.exact": "(hora del teléfono: {time})",
   "live.position.none": "Todavía no recibimos su posición.",
   "live.position.staleLabel": "{name} · hace {minutes} min",
   "live.legend.recent": "Punto lleno: posición de los últimos {minutes} min.",

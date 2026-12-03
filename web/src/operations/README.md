@@ -89,7 +89,7 @@ Everything here needs `courier_track.read` from `/me/`; without it nothing is
 requested or shown and W29 keeps the GPS gap notice above.
 
 - W28 (`live/`) polls `GET /api/v1/shifts/positions/` with the list (30 s). Each
-  card shows the last position's age (`<time>` with the phone time on hover); the
+  card shows the last position's age (`<time>`) and the exact phone time as text; the
   map draws one dot per courier (icon + name). A position older than 2 ×
   `track_upload_interval_seconds` (default 300 s, a constant until supervisors can
   read `/rule-parameters/`) is hollow and dashed and its label carries

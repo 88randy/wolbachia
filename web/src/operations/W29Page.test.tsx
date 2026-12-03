@@ -287,6 +287,26 @@ test("the W29 entry list sends URL status, page and the day-history filters to t
   expect(params.get("date_to")).toBe("2026-11-04");
 });
 
+test("an unfiltered W29 entry list sends no courier or date filter to the server", async () => {
+  const empty = Response.json({ count: 0, next: null, previous: null, results: [] });
+  const { api } = await openShift({
+    path: "/operations/shifts",
+    routes: {
+      "GET /api/v1/shifts/": Response.json({
+        count: 1,
+        next: null,
+        previous: null,
+        results: [shiftDetail()],
+      }),
+      "GET /api/v1/lookups/users/": empty,
+    },
+  });
+  await screen.findByRole("cell", { name: "M-03" });
+  const request = api.requests.find((entry) => entry.path.startsWith("/api/v1/shifts/?"));
+  const params = new URLSearchParams(request?.path.split("?")[1]);
+  expect(["courier", "date_from", "date_to"].filter((key) => params.has(key))).toEqual([]);
+});
+
 test.each([403, 404])("a denied refresh (%s) removes private facts and drafts", async (status) => {
   const { api } = await openShift();
   await screen.findByText("Synthetic closing");
