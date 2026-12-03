@@ -1,11 +1,11 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FormSheet } from "../components/kit/FormSheet";
 import { Button } from "../ui/Button";
-import { Dialog } from "../ui/Dialog";
 import { InterventionForm } from "./InterventionForm";
 
-/** The "Registrar intervención" button and the form it opens. */
+/** The "Registrar intervención" button and the side panel with its form. */
 export function NewInterventionDialog({
   variant = "primary",
 }: {
@@ -14,7 +14,7 @@ export function NewInterventionDialog({
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   return (
-    <Dialog
+    <FormSheet
       open={isOpen}
       onOpenChange={setIsOpen}
       title={t("scheduling.intervention.new")}
@@ -25,11 +25,13 @@ export function NewInterventionDialog({
         </Button>
       }
     >
-      <InterventionForm
-        onDone={() => {
-          setIsOpen(false);
-        }}
-      />
-    </Dialog>
+      {isOpen && (
+        <InterventionForm
+          onDone={() => {
+            setIsOpen(false);
+          }}
+        />
+      )}
+    </FormSheet>
   );
 }

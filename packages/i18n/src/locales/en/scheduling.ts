@@ -99,6 +99,7 @@ export const scheduling: Record<keyof typeof source, string> = {
   "scheduling.plan.courier": "Courier",
   "scheduling.plan.previousWeek": "Previous week",
   "scheduling.plan.thisWeek": "This week",
+  "scheduling.plan.dayTabs": "Day of the week",
   "scheduling.plan.nextWeek": "Next week",
   "scheduling.plan.noTasks": "No points are scheduled this week yet.",
   "scheduling.plan.noTasksHelp":

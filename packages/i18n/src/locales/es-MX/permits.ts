@@ -20,6 +20,7 @@ export const permits = {
   "permits.types.requirement": "Precisión GPS máxima: {meters} m",
   "permits.types.requirementUnknown": "Sin requisito legible",
   "permits.typeForm.title": "Nuevo tipo de permiso",
+  "permits.typeForm.section": "Datos del tipo",
   "permits.typeForm.code": "Código",
   "permits.typeForm.name": "Nombre",
   "permits.typeForm.gps": "Precisión GPS máxima (metros)",

@@ -8,6 +8,7 @@ import { useCan } from "../session/use-can";
 import { Button } from "../ui/Button";
 import { InlineNotice } from "../ui/InlineNotice";
 import { FilterBar } from "../data-table/FilterBar";
+import { DayTabs } from "./DayTabs";
 import { GenerateWeekButton } from "./GenerateWeekButton";
 import { PlanBody } from "./PlanBody";
 import { useCouriers } from "./use-directories";
@@ -73,8 +74,9 @@ function PastPending({ plan }: { plan: Plan }) {
 }
 
 /**
- * W26 on the list template: who checks, places or releases what this week (couriers × days; each
- * count opens that courier and day), the day's tasks and a safe way to reassign pending work.
+ * W26 on the list template: day quick tabs in the toolbar (`?day=`), who checks, places or
+ * releases what this week (couriers × days; each count opens that courier and day), the day's
+ * tasks and a safe way to reassign pending work.
  */
 export function W26Page() {
   const { t } = useTranslation();
@@ -99,7 +101,7 @@ export function W26Page() {
       views={<PastPending plan={plan} />}
       footnote={t("scheduling.plan.serverOrder")}
     >
-      <FilterBar controller={plan.controller} />
+      <FilterBar controller={plan.controller} start={<DayTabs plan={plan} />} />
       <PlanBody plan={plan} nameOf={nameOf} ids={ids} />
     </ListPage>
   );
