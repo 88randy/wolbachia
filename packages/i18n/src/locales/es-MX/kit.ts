@@ -29,7 +29,7 @@ export const kit = {
   "kit.formSheet.discard": "Descartar cambios",
   "kit.formSheet.keep": "Seguir editando",
   "kit.formSheet.close": "Cerrar panel",
-  "kit.table.scroll": "Desplazar tabla: {{name}}",
+  "kit.table.scroll": "Desplazar tabla: {name}",
   "kit.table.scrollUnnamed": "Desplazar tabla",
   "kit.area.screens": "Pantallas del área",
   "kit.area.sections": "Secciones",
