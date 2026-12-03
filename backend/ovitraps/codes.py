@@ -22,7 +22,11 @@ STALE_IDENTITY = "ovitrap_stale_identity"
 EVIDENCE_REQUIRED = "ovitrap_evidence_required"
 LATE_WORK_AFTER_CLOSE = "late_work_after_quadrant_close"
 CAPTURED_AFTER_CLOSE = "captured_after_quadrant_close"
+# in_review with {due_date, reason_code}: captured before its week's task was due (#391).
+CAPTURE_BEFORE_DUE = "capture_before_due"
+EARLY_REASON_CATALOG = "early-capture-reason"
 CODES = (
+    CAPTURE_BEFORE_DUE,
     LATE_WORK_AFTER_CLOSE,
     CAPTURED_AFTER_CLOSE,
     STALE_IDENTITY,

@@ -244,6 +244,7 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | versi?n de categor?a de riesgo | risk category version | RiskCategoryVersion, /risk-categories/ | Block/epi-week, source/origin/protocol provenance; never permit authority. |
 | versi?n de asignaci?n | assignment version | AssignmentVersion, /quadrant-assignments/ | Retained quadrant/courier validity history. |
 | tarea programada | scheduled task | ScheduledTask, /schedule/ | Unique point/action/local due date. |
+| captura anticipada | early capture (`capture_before_due`, `early_reason_code`) | Place/check captured before every same-week task of its point/action is due (#391). Office review; never completes the task early (ADR 180/194). |
 | titularidad de tarea | task ownership | TaskOwnership, revision | Append-only courier decision; highest revision owns the task. |
 | revisi?n de agenda | schedule revision | ScheduleRevision, expected_revision | Organization counter serializes planning changes. |
 | meta diaria de tareas | daily task target | daily_task_target | Configurable operational target, never a hard cap. |

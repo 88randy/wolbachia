@@ -120,7 +120,7 @@ def test_later_capture_in_the_week_completes_and_void_reopens(clock, convention,
     [
         ("mmwr", date(2026, 2, 7), True, True),  # Saturday: last mmwr day
         ("mmwr", date(2026, 2, 8), False, False),  # Sunday: next mmwr week
-        ("mmwr", date(2026, 2, 1), False, True),  # same mmwr week, before the due date
+        # Same mmwr week before the due date is capture_before_due review (#391): see that suite.
         ("iso", date(2026, 2, 8), True, True),  # Sunday: last iso day
         ("iso", date(2026, 2, 9), False, False),  # Monday: next iso week
         ("iso", date(2026, 2, 1), False, False),  # before the due date (previous iso week)
