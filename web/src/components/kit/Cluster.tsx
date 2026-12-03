@@ -4,7 +4,8 @@ import { GAPS } from "./Stack";
 import type { Gap } from "./Stack";
 
 const JUSTIFY = { start: "justify-start", between: "justify-between", end: "justify-end" } as const;
-const ALIGN = { center: "items-center", end: "items-end" } as const;
+// Buttons carry `self-start`; on the control line every child sits on the bottom edge.
+const ALIGN = { center: "items-center", end: "items-end *:self-end" } as const;
 
 /**
  * A wrapping row on one baseline: chips, small controls, meta. Use it instead of leaving a

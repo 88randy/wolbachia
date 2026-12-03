@@ -14,7 +14,6 @@ export const closure = {
   "closure.blocker.actionsHeader": "Where to resolve",
   "closure.actions.blockedByBlockers":
     "Resolve the blockers in the list first; the supervisor in charge of each one can resolve it. Then refresh the readiness.",
-  "closure.blocker.reference": "Reference: {reference}",
   "closure.readiness.version": "Version: {version} · revision {revision}",
   "closure.actions.refresh": "Refresh readiness",
   "closure.actions.close": "Close quadrant",

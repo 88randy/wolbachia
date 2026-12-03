@@ -57,21 +57,20 @@ export function BlockerLabel({ blocker }: { blocker: Blocker }) {
   );
 }
 
+/** The code under the "Referencia" column header. */
 export function BlockerReference({ blocker }: { blocker: Blocker }) {
-  const { t } = useTranslation();
   const { code, link } = blocker;
   if (!code) return <span aria-hidden="true">—</span>;
-  const reference = t("closure.blocker.reference", { reference: code });
   // Only the incident cause has a record route; any other link is ignored, never misrouted.
   const isIncidentLink = Boolean(link) && blocker.reason === "incident_quadrant_closure";
   return (
     <span className="font-mono tabular-nums">
       {isIncidentLink ? (
         <Link to="/incidents/$code" params={{ code }}>
-          {reference}
+          {code}
         </Link>
       ) : (
-        reference
+        code
       )}
     </span>
   );

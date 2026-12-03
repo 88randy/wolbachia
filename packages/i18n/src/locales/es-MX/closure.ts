@@ -14,7 +14,6 @@ export const closure = {
   "closure.blocker.actionsHeader": "Dónde se resuelve",
   "closure.actions.blockedByBlockers":
     "Primero resuelve los bloqueos de la lista; cada uno lo resuelve la persona de supervisión responsable. Después actualiza la preparación.",
-  "closure.blocker.reference": "Referencia: {reference}",
   "closure.readiness.version": "Versión: {version} · revisión {revision}",
   "closure.actions.refresh": "Actualizar preparación",
   "closure.actions.close": "Cerrar cuadrante",

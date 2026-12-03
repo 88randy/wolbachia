@@ -84,7 +84,6 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["centersAdmin.reason.motorcycles", ["count"]],
   ["centersAdmin.reason.openShifts", ["count"]],
   ["centersAdmin.reason.stock", ["count"]],
-  ["closure.blocker.reference", ["reference"]],
   ["closure.blocker.taskPlanned", ["date"]],
   ["closure.blocker.unknown", ["reason"]],
   ["closure.page.title", ["code"]],
