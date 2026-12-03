@@ -11,6 +11,7 @@ export function IncidentEvidenceUpload({ upload, isBlocked }: UploadProps) {
     isBlocked || !upload.proof || upload.isInvalid || Boolean(upload.proof.verifiedAt);
   return (
     <Button
+      variant="secondary"
       aria-disabled={isDisabled}
       loading={upload.isBusy}
       onClick={() => {

@@ -2,7 +2,6 @@
 import type { AreaCatalog } from "../area.ts";
 
 export const pointPage = {
-  "pointPage.subtitle": "Manzana {block} · cuadrante {quadrant}",
   "pointPage.loading": "Cargando el punto…",
   "pointPage.error": "No se pudo cargar esta información.",
   "pointPage.data.title": "Datos del punto",

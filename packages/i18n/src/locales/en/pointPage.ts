@@ -1,7 +1,6 @@
 import type { pointPage as esPointPage } from "../es-MX/pointPage.ts";
 
 export const pointPage: Record<keyof typeof esPointPage, string> = {
-  "pointPage.subtitle": "Block {block} · quadrant {quadrant}",
   "pointPage.loading": "Loading the point…",
   "pointPage.error": "This information could not be loaded.",
   "pointPage.data.title": "Point details",

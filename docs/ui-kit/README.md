@@ -29,7 +29,7 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `PageShell`                                                             | The page column: centered, max 80rem, 24 px gutters. The shell breadcrumb uses the same column.                                                      |
 | `PageHeader`                                                            | Title, one-line purpose, actions (primary last).                                                                                                     |
 | `Section`                                                               | The one card surface: title, optional description/actions, `inset="flush"` for maps and tables.                                                      |
-| `Stack`, `Cluster`, `Grid`, `Toolbar`                                   | Spacing-scale layout: vertical flow, wrapping row, container-query columns, filter/action row on the control line.                                   |
+| `Stack`, `Cluster`, `Grid`, `Toolbar`                                   | Spacing-scale layout: vertical flow, wrapping row, container-query columns, filter/action row on the control line. `Cluster align="end"`: fields and their button on one control line (W7 actions). |
 | `FormLayout`, `FormSection`, `FieldGrid`, `FormFooter`                  | Form template: one label column for every section, two field columns, sticky footer with a status line.                                              |
 | `ListPage`, `QuickView`, `QuickViewPanel`, `QuickViewButton`, `usePeek` | List template: header, saved views, one toolbar row, server table, side-panel quick view in `?peek=<code>`.                                          |
 | `RecordPage`, `FactList`, `Timeline`                                    | Record template: kind, code, status, actions; main column (`children`, then `related`) and right rail (`rail` facts, then `history`).                |
@@ -315,6 +315,12 @@ Data gaps (no value invented):
 - W27 risk rows and W47 devices have no record page: their quick view has no "Abrir registro".
 - W44/W46 page maps show only the rows on the current page (zones from `current_version.geometry`, points from
   `location`); a row without them is left off the map and stays in the table.
+
+Nested sweep (2026-12-02, [`screens/nested/`](screens/nested/)): a quadrant sub-page (`/points/…`, `/closure`) links
+the quadrant code in the breadcrumb to its record (`/quadrants/<code>/versions`); W33 blockers are one `CardTable`
+and the blocked close button says why (`GuardedButton`); W7 actions sit on control lines and a closed or voided
+incident shows one notice instead of idle forms; file pickers use `forms/FileField` (catalog text, not the browser's).
+`ui-kit-screens.mjs` takes the button to open after `@@` in a path (`name-open=/path@@Button`).
 
 ## 6. Lint guards (`eslint.config.mjs`)
 

@@ -36,7 +36,7 @@ function PointScreen({
     return <PendingState />;
   // The same screen for "does not exist" and "you may not see it": no hint about foreign records.
   if (!data.quadrant.data || !data.point.data) return <NotFoundState />;
-  return <PointRecord data={data} quadrantCode={code} />;
+  return <PointRecord data={data} />;
 }
 
 /** `/quadrants/<quadrant code>/points/<point code>`: one sampling point, read-only. */

@@ -44,7 +44,7 @@ function PointMapSection({ data }: { data: PointPageData }) {
  * Sampling point on the record template (read-only): the map and what happened in the main
  * column, its bags as related records, and the point's facts on the rail.
  */
-export function PointRecord({ data, quadrantCode }: { data: PointPageData; quadrantCode: string }) {
+export function PointRecord({ data }: { data: PointPageData }) {
   const { t } = useTranslation();
   const [showVoided, setShowVoided] = useState(false);
   const point = data.point.data;
@@ -54,7 +54,6 @@ export function PointRecord({ data, quadrantCode }: { data: PointPageData; quadr
     <RecordPage
       code={point.code}
       kind={t("discovery.typeOne.sampling_point")}
-      subtitle={t("pointPage.subtitle", { block: point.block_code ?? "", quadrant: quadrantCode })}
       status={<StatusBadge domain="samplingPoint" state={isRetired ? "retired" : "active"} />}
       rail={<PointDataSection data={data} />}
       related={data.canSeeReadings && <PointBagsSection data={data} showVoided={showVoided} />}
