@@ -126,9 +126,8 @@ test("a revisit of the incident tray makes no request", async () => {
   const app = await renderApp({ path: "/incidents", fetch: api.fetch });
   await screen.findByRole("link", { name: "I-0033" });
   await settle();
-  const n = () =>
-    api.requests.filter((r) => r.path.startsWith("/api/v1/incidents/?")).map((r) => r.path);
-  const first = n().length;
+  const lists = () => api.requests.filter((r) => r.path.startsWith("/api/v1/incidents/?")).length;
+  const first = lists();
   await act(async () => {
     await app.router.navigate({ to: "/" });
   });
@@ -138,5 +137,5 @@ test("a revisit of the incident tray makes no request", async () => {
   });
   await screen.findByRole("link", { name: "I-0033" });
   await settle();
-  process.stdout.write("DBG " + String(first) + " " + JSON.stringify(n().slice(first)) + "\n");
+  expect(lists()).toBe(first);
 });
