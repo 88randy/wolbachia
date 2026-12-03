@@ -125,6 +125,8 @@ export const sync = {
     "El incidente no tiene un ámbito de trabajo verificado. Conserva la evidencia para revisión.",
   "sync.result.incidentInaccessible":
     "La referencia del incidente no está disponible dentro de tu ámbito autorizado.",
+  "sync.result.incidentCommentClosed":
+    "El incidente ya está cerrado; la respuesta no se agregó. Comunícate con tu supervisor.",
   "sync.result.incidentEvidenceRequired":
     "Falta evidencia verificada del incidente. Conserva los archivos pendientes; la captura requiere revisión.",
   "sync.result.causalParentPending":

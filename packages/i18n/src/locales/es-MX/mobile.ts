@@ -1198,15 +1198,13 @@ export const mobile = {
   "mobile.incidents.mine": "Mis incidentes y comentarios",
   "mobile.incidents.pageHint":
     "Solo tus reportes disponibles en la página descargada. Actualiza con conexión para consultar respuestas; esta lista puede estar incompleta.",
-  "mobile.incidents.repliesUnavailable":
-    "Los comentarios del equipo se consultan con conexión. La respuesta desde el móvil aún no está disponible.",
   "mobile.incidents.noIncidents": "Aún no has reportado nada hoy.",
   "mobile.incidents.readUnavailable":
     "El contexto actual no permite consultar esta conversación. Los borradores siguen guardados.",
   "mobile.incidents.readFailed":
     "No se pudo actualizar. Conservamos la captura y lo que aún está autorizado en este teléfono. Reintenta con conexión.",
   "mobile.incidents.refreshing": "Actualizando tipos y comentarios...",
-  "mobile.incidents.refresh": "Actualizar tipos, contacto y comentarios",
+  "mobile.incidents.refresh": "Actualizar tipos y comentarios",
   "mobile.incidents.onPhone": "Capturas guardadas en este teléfono",
   "mobile.incidents.draftPending":
     "Hay texto pendiente de guardar. Reintenta antes de cerrar la captura.",
@@ -1228,8 +1226,37 @@ export const mobile = {
     "Se abrió el teléfono. Esto no confirma una llamada ni que alguien recibió el aviso; depende del dispositivo y la red.",
   "mobile.incidents.dialerUnavailable":
     "No se pudo abrir la llamada. Usa la app Teléfono del dispositivo y busca ayuda cuando sea seguro. El reporte se conserva.",
-  "mobile.incidents.contactMissing":
-    "No hay un teléfono laboral validado disponible. No se configuró un número de emergencias para esta app.",
+  "mobile.incidents.callEmergency": "Llamar al número de emergencia",
+  "mobile.incidents.emergencyMissing":
+    "No hay número de emergencia configurado. Usa la app de teléfono del equipo; tu captura sigue guardada en el teléfono.",
+  "mobile.incidents.workMissing":
+    "No hay número de trabajo configurado. Tu captura sigue guardada en el teléfono.",
+  "mobile.incidents.workLocked":
+    "Desbloquea la app y detente para llamar al número de trabajo. La llamada de emergencia sigue disponible.",
+  "mobile.incidents.replyLabel": "Responder a tu equipo",
+  "mobile.incidents.replySave": "Guardar respuesta en el teléfono",
+  "mobile.incidents.replyRequired": "Escribe una respuesta antes de guardarla.",
+  "mobile.incidents.replyLong": "Acorta la respuesta a 4000 caracteres y guárdala de nuevo.",
+  "mobile.incidents.replyClosed":
+    "Este incidente está cerrado. La oficina ya no acepta respuestas.",
+  "mobile.incidents.you": "Tú",
+  "mobile.incidents.unread": "Comentario nuevo",
+  "mobile.incidents.receipts": "Registros de entrega",
+  "mobile.incidents.noReceipts":
+    "Aún no hay registro de entrega. Que la oficina lo reciba no significa que tu equipo lo vio.",
+  "mobile.incidents.roleSupervisor": "Supervisor",
+  "mobile.incidents.roleCoordinator": "Coordinación",
+  "mobile.incidents.roleTerminal": "Responsable de guardia",
+  "mobile.incidents.roleOther": "Integrante del equipo",
+  "mobile.incidents.channelInApp": "Bandeja de la app",
+  "mobile.incidents.channelEmail": "Correo",
+  "mobile.incidents.outcomeDelivered": "Entregado",
+  "mobile.incidents.outcomeRead": "Leído",
+  "mobile.incidents.outcomeSent": "Enviado",
+  "mobile.incidents.outcomeFailed": "Aún no enviado, se reintenta",
+  "mobile.incidents.outcomeSkipped": "No enviado",
+  "mobile.incidents.outcomeFailedFinal": "No se pudo enviar",
+  "mobile.eventType.incidentComment": "Respuestas a incidentes",
   "mobile.incidents.callFallback": "En una emergencia, llama también al 911.",
   "mobile.history.title": "Mi historial",
   "mobile.history.search": "Buscar código o referencia",

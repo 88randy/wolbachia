@@ -123,6 +123,8 @@ export const sync: Record<keyof typeof source, string> = {
     "The incident has no verified work scope. Keep its evidence for supervisor review.",
   "sync.result.incidentInaccessible":
     "The incident reference is unavailable in your authorized work scope.",
+  "sync.result.incidentCommentClosed":
+    "The incident is already closed; the reply was not added. Contact your supervisor.",
   "sync.result.incidentEvidenceRequired":
     "Verified incident evidence is missing. Keep pending files; this capture needs review.",
   "sync.result.causalParentPending":

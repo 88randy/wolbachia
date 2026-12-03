@@ -69,6 +69,10 @@ export const orgAdmin = {
   "orgAdmin.organization.languageRequired": "Select at least one language before saving.",
   "orgAdmin.organization.phone": "Phone on ovitrap labels",
   "orgAdmin.organization.support": "Support contact",
+  "orgAdmin.organization.workPhone": "Work phone the courier app dials",
+  "orgAdmin.organization.emergencyPhone": "Emergency phone the courier app dials",
+  "orgAdmin.organization.phoneFormat":
+    "International format with + and country code, for example +525555550100. Leave empty if there is none.",
   "orgAdmin.brand.saved": "Logo saved",
   "orgAdmin.brand.logo": "Logo",
   "orgAdmin.brand.initials": "Organization initials",
