@@ -51,6 +51,24 @@ function TargetChoice({ wizard }: { wizard: PcrWizard }) {
   );
 }
 
+/** "Agregar laboratorio" on the control line of the picker (the button base aligns to the top). */
+function AddLab({ wizard }: { wizard: PcrWizard }) {
+  const { t } = useTranslation();
+  const icon = <Plus aria-hidden="true" />;
+  return (
+    <LabDialog
+      trigger={
+        <Button variant="secondary" className="self-end" leadingIcon={icon}>
+          {t("pcr.wizard.addLab")}
+        </Button>
+      }
+      onSaved={(saved) => {
+        wizard.update({ labId: saved.id });
+      }}
+    />
+  );
+}
+
 function LabChoice({ wizard }: { wizard: PcrWizard }) {
   const { t } = useTranslation();
   const labs = useQuery(labsOptions(useLabScope(), 1, true));
@@ -67,16 +85,7 @@ function LabChoice({ wizard }: { wizard: PcrWizard }) {
           }}
         />
       </div>
-      <LabDialog
-        trigger={
-          <Button variant="secondary" leadingIcon={<Plus aria-hidden="true" />}>
-            {t("pcr.wizard.addLab")}
-          </Button>
-        }
-        onSaved={(saved) => {
-          wizard.update({ labId: saved.id });
-        }}
-      />
+      <AddLab wizard={wizard} />
     </div>
   );
 }

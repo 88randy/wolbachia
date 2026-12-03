@@ -9,6 +9,8 @@ interface PreparationPagerProps {
 }
 export function PreparationPager(props: PreparationPagerProps) {
   const { t } = useTranslation();
+  // A single page needs no pager row.
+  if (props.page === 1 && !props.hasNext) return null;
   return (
     <div className="flex flex-wrap gap-2">
       <Button

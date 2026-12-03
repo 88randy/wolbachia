@@ -138,6 +138,11 @@ export const STATUS_REGISTRY = {
     open: { tone: "warning", labelKey: "discrepancies.status.open" },
     closed: { tone: "success", labelKey: "discrepancies.status.closed" },
   },
+  /** A transfer hold read from `resolution_id`: `active` without one, `released` with one. */
+  transferHold: {
+    active: { tone: "warning", labelKey: "discrepancies.holds.active" },
+    released: { tone: "success", labelKey: "discrepancies.holds.released" },
+  },
   /** `AssignmentLifecycleStatusEnum`. */
   delivery: {
     planned: { tone: "neutral", labelKey: "allocation.delivery.status.planned" },

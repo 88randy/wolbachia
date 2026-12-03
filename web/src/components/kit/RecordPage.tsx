@@ -3,7 +3,9 @@ import { useDocumentTitle } from "../../shell/use-document-title";
 import { cn } from "@/lib/utils";
 import { PageShell } from "./PageShell";
 
-const RAIL_COLUMNS = "@4xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_24rem]";
+// A rail whose slots render nothing (no history yet) gives its width back to the main column.
+const RAIL_COLUMNS =
+  "@4xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_24rem] has-[>aside:empty]:grid-cols-1";
 
 export interface RecordPageProps {
   /** Human code of the record (e.g. "JOR-0273"): the page title. */
@@ -70,7 +72,7 @@ export function RecordPage(props: RecordPageProps) {
             {related}
           </div>
           {hasRail && (
-            <aside className="flex min-w-0 flex-col gap-6">
+            <aside className="flex min-w-0 flex-col gap-6 empty:hidden">
               {rail}
               {history}
             </aside>

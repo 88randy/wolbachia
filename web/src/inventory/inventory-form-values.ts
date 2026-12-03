@@ -44,8 +44,14 @@ function recordScalars(record: InventoryRecord): InventoryValues {
           key in fieldKeys &&
           (value === null || ["string", "boolean", "number"].includes(typeof value)),
       )
-      .map(([key, value]) => [key, String(value ?? "")]),
+      .map(([key, value]) => [key, decimalText(key, String(value ?? ""))]),
   );
+}
+const DECIMAL_FIELDS = new Set(["quantity", "estimated_organism_count"]);
+/** The API pads decimals to six places ("400.000000"); the field shows the same value as "400". */
+function decimalText(key: string, value: string) {
+  if (!DECIMAL_FIELDS.has(key) || !/^\d+\.\d+$/.test(value)) return value;
+  return value.replace(/0+$/, "").replace(/\.$/, "");
 }
 /** Exact returned facts seed fields once; later read refreshes never overwrite a draft. */
 export function inventoryValuesOf(record?: InventoryRecord): InventoryValues {

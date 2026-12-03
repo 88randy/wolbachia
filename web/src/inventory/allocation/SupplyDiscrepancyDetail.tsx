@@ -43,13 +43,13 @@ export function SupplyDiscrepancyDetail({ record }: { record: Schemas["SupplyDis
       status={<StatusBadge domain="discrepancy" state={record.status} />}
       notices={<InlineNotice tone="info">{t("allocation.discrepancy.readOnly")}</InlineNotice>}
       rail={
-        <Section title={t("discrepancies.page.title")}>
+        <Section title={t("kit.record.summary")}>
           <FactList facts={facts} />
         </Section>
       }
     >
       <Section title={t("allocation.reconciliation.difference")}>
-        <ul className="m-0 flex flex-col gap-2 pl-5 text-label text-ink">
+        <ul className="m-0 flex list-none flex-col gap-2 p-0 text-label text-ink">
           {record.reasons.map((reason) => (
             <li key={reason.assignment_line_id}>{t(reasonKey(reason))}</li>
           ))}

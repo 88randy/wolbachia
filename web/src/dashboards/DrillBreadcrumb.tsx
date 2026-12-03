@@ -6,7 +6,8 @@ import styles from "./drilldown.module.css";
 export function DrillBreadcrumb({ week }: { week: string }) {
   const { t } = useTranslation();
   const { blockCode, crumbs } = useDrillBreadcrumbs(week);
-  if (!blockCode) return null;
+  // A trail with only the current block repeats the title: show it once there are levels to go back to.
+  if (!blockCode || crumbs.length < 2) return null;
   return (
     <nav aria-label={t("analytics.w53.breadcrumb")} className={styles.breadcrumb}>
       <ol className="m-0 flex list-none flex-wrap items-center gap-2 p-0 text-sm">

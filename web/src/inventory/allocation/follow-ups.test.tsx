@@ -46,12 +46,64 @@ const WRITE_OFF = {
   void_reason: "",
 };
 
+/** A server reply the test releases: `requested` settles when the app asks, `release` answers. */
+function heldReply(answer: () => Response) {
+  let markRequested: () => void = () => undefined;
+  let markReleased: () => void = () => undefined;
+  const requested = new Promise<void>((resolve) => {
+    markRequested = resolve;
+  });
+  const released = new Promise<void>((resolve) => {
+    markReleased = resolve;
+  });
+  return {
+    requested,
+    release: () => {
+      markReleased();
+    },
+    reply: async () => {
+      markRequested();
+      await released;
+      return answer();
+    },
+  };
+}
+
+type User = ReturnType<typeof userEvent.setup>;
+
+/** Clicks a save button once the reads behind the draft have unblocked it. */
+async function clickWhenEnabled(user: User, name: string) {
+  const button = await waitFor(() => {
+    const current = screen.getByRole("button", { name });
+    expect(current.getAttribute("aria-disabled")).toBeNull();
+    return current;
+  });
+  await user.click(button);
+}
+
+function isAssignmentRead(request: { method: string; path: string }) {
+  return request.method === "GET" && request.path.startsWith("/api/v1/courier-assignments/?");
+}
+
+function stockOf(pieces: readonly string[]) {
+  return () =>
+    Response.json(
+      inventoryPage(
+        pieces.map((piece_id) => ({
+          lot: LOT.id,
+          piece_id,
+          quantity: "1",
+          unit: "piece",
+          unit_version_id: RECON_ID,
+        })),
+      ),
+    );
+}
+
 test("piece assignment sends one selected piece and retains it after a coded 409", async () => {
   const user = userEvent.setup();
-  let posted: () => void = () => undefined;
-  const wasPosted = new Promise<void>((resolve) => {
-    posted = resolve;
-  });
+  const stock = heldReply(stockOf([PIECE]));
+  const post = heldReply(() => apiError(409, "inventory_state_conflict"));
   const { api } = await openInventory({
     path: "/inventory/assignments/new?date=2026-11-03",
     me: allocationMe(["inventory.allocate"]),
@@ -66,15 +118,8 @@ test("piece assignment sends one selected piece and retains it after a coded 409
       }),
       "GET /api/v1/courier-assignments/": Response.json(inventoryPage([])),
       "GET /api/v1/lots/": Response.json(inventoryPage([LOT])),
-      [`GET /api/v1/locations/${INVENTORY_LOCATION}/stock/`]: Response.json(
-        inventoryPage([
-          { lot: LOT.id, piece_id: PIECE, quantity: "1", unit: "piece", unit_version_id: RECON_ID },
-        ]),
-      ),
-      "POST /api/v1/courier-assignments/": () => {
-        posted();
-        return apiError(409, "inventory_state_conflict");
-      },
+      [`GET /api/v1/locations/${INVENTORY_LOCATION}/stock/`]: stock.reply,
+      "POST /api/v1/courier-assignments/": post.reply,
     },
   });
   document.cookie = "csrftoken=test-csrf; path=/";
@@ -87,14 +132,18 @@ test("piece assignment sends one selected piece and retains it after a coded 409
     await screen.findByRole("combobox", { name: "Agregar un lote" }),
     LOT.code,
   );
+  // The lot's pieces are read once the lot is added.
+  await stock.requested;
+  stock.release();
   await user.selectOptions(await screen.findByRole("combobox", { name: "Pieza" }), PIECE);
-  await user.click(screen.getByRole("button", { name: "Guardar entrega" }));
-  await wasPosted;
-  await screen.findByText(/Se actualizó la lectura/);
-  expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(PIECE);
+  await clickWhenEnabled(user, "Guardar entrega");
+  await post.requested;
   expect(api.requests.find((request) => request.method === "POST")?.body).toMatchObject({
     lines: [{ piece_id: PIECE, quantity: "1", unit_version_id: RECON_ID }],
   });
+  post.release();
+  await screen.findByText(/Se actualizó la lectura/);
+  expect(screen.getByRole("combobox", { name: "Pieza" }).textContent).toContain(PIECE);
 });
 
 test.each([
@@ -116,11 +165,9 @@ test.each([
       quantity: "1",
     };
     let saved = { ...initial, origin_id: INVENTORY_LOCATION, lines: [line] };
-    // Resolves once the server has applied the competing edit, so the refetch below never races it.
-    let remoteSaved: () => void = () => undefined;
-    const remoteWasSaved = new Promise<void>((resolve) => {
-      remoteSaved = resolve;
-    });
+    const stock = heldReply(stockOf([PIECE, editedPiece, remotePiece, latestPiece]));
+    // The 409 waits until the competing edit is saved, so no refetch can race the conflict.
+    const conflict = heldReply(() => apiError(409, "inventory_state_conflict"));
     const { api, app } = await openInventory({
       path: "/inventory/assignments/new?date=2026-11-03",
       me: allocationMe(["inventory.allocate"]),
@@ -135,29 +182,26 @@ test.each([
         }),
         "GET /api/v1/courier-assignments/": () => Response.json(inventoryPage([saved])),
         "GET /api/v1/lots/": Response.json(inventoryPage([LOT])),
-        [`GET /api/v1/locations/${INVENTORY_LOCATION}/stock/`]: Response.json(
-          inventoryPage(
-            [PIECE, editedPiece, remotePiece, latestPiece].map((piece_id) => ({
-              lot: LOT.id,
-              piece_id,
-              quantity: "1",
-              unit: "piece",
-              unit_version_id: RECON_ID,
-            })),
-          ),
-        ),
+        [`GET /api/v1/locations/${INVENTORY_LOCATION}/stock/`]: stock.reply,
         [`PATCH /api/v1/courier-assignments/${RECON_ID}/`]: () => {
           saved = { ...saved, revision: 2, lines: [{ ...line, piece_id: remotePiece }] };
-          remoteSaved();
-          return apiError(409, "inventory_state_conflict");
+          return conflict.reply();
         },
       },
     });
     document.cookie = "csrftoken=test-csrf; path=/";
     await user.selectOptions(await screen.findByRole("combobox", { name: "Repartidor" }), "Luis");
+    await stock.requested;
+    stock.release();
     await user.selectOptions(await screen.findByRole("combobox", { name: "Pieza" }), editedPiece);
-    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
-    await remoteWasSaved;
+    await clickWhenEnabled(user, "Guardar cambios");
+    await conflict.requested;
+    const readsBefore = api.requests.filter(isAssignmentRead).length;
+    conflict.release();
+    // The rejected command refreshes the saved delivery itself; wait for that read first.
+    await waitFor(() => {
+      expect(api.requests.filter(isAssignmentRead).length).toBeGreaterThan(readsBefore);
+    });
     await act(async () => {
       await app.queryClient.refetchQueries({
         predicate: (query) => query.queryKey.includes("assignment"),

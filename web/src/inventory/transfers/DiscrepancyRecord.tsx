@@ -1,4 +1,5 @@
 import { StatusBadge } from "@/components/kit/StatusBadge";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { ErrorState } from "../../ui/ErrorState";
@@ -31,6 +32,15 @@ export function DiscrepancyRecord({ code }: { code: string }) {
   if (!state.record) return <NotFoundState />;
   return <DiscrepancyDetail state={state} record={state.record} />;
 }
+/** The subtitle names the shipment and goes back to it. */
+function TransferLink({ code }: { code: string }) {
+  const { t } = useTranslation();
+  return (
+    <Link to="/inventory/transfers/$code" params={{ code }} className="text-action-strong">
+      {t("discrepancies.record.subtitle", { transfer: code })}
+    </Link>
+  );
+}
 function DiscrepancyDetail({
   state,
   record,
@@ -45,7 +55,7 @@ function DiscrepancyDetail({
       kind={t("discovery.typeOne.discrepancy")}
       code={discrepancyFolio(record.code)}
       status={<StatusBadge domain="discrepancy" state={record.status} />}
-      subtitle={t("discrepancies.record.subtitle", { transfer: record.transfer.code })}
+      subtitle={<TransferLink code={record.transfer.code} />}
       notices={<DiscrepancyCommandNotice state={state} />}
       history={<DiscrepancyHistory record={record} />}
     >

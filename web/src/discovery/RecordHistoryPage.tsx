@@ -10,6 +10,7 @@ import { Section } from "../components/kit/Section";
 import { StatusBadge } from "../components/kit/StatusBadge";
 import { Timeline } from "../components/kit/Timeline";
 import { useSessionIdentity } from "../session/use-session-identity";
+import { useBreadcrumbLabel } from "../shell/breadcrumb-labels";
 import { Button } from "../ui/Button";
 import { buttonVariants } from "../ui/button-variants";
 import { CardSkeleton } from "../ui/CardSkeleton";
@@ -93,9 +94,13 @@ export function RecordHistoryPage() {
   const type = isRecordType(recordType) ? recordType : undefined;
   const model = useHistory(type, code || undefined);
   const isVoided = model.query.data?.pages[0]?.record.is_voided === true;
+  const kind =
+    type === undefined ? t("discovery.history.timeline") : t(`discovery.typeOne.${type}`);
+  // The type segment reads as its name ("Lote"), never the raw API value ("lot").
+  useBreadcrumbLabel(`/records/${recordType ?? ""}`, kind);
   return (
     <RecordPage
-      kind={type === undefined ? t("discovery.history.timeline") : t(`discovery.typeOne.${type}`)}
+      kind={kind}
       code={code}
       status={isVoided ? <StatusBadge domain="record" state="voided" /> : undefined}
       actions={<HistoryActions type={type} code={code} />}

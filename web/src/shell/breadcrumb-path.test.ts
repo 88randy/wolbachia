@@ -44,10 +44,21 @@ test("a quadrant sub-page links its code back to the quadrant record", () => {
   expect(breadcrumbTrailOf("/quadrants/Q-1/versions")[1]).toMatchObject({ isLinked: false });
 });
 
-test("photo counting translates its last segment and preserves the bag code", () => {
+test("photo counting translates its last segment and links the bag code to its history", () => {
   const entries = breadcrumbsOf("/lab/egg-counts/B-031/annotate");
-  expect(entries[2]).toMatchObject({ label: "B-031", isLinked: false });
+  // The bag has no record page: its code goes back to the bag's W4 history.
+  expect(entries[2]).toMatchObject({ label: "B-031", isLinked: true, to: "/records/bag/B-031" });
   expect(entries[3]).toMatchObject({ key: "labAnnotation.editor.action", isCurrent: true });
+});
+
+test("a record code above the current page links back to its record page", () => {
+  const source = {
+    crumbOf: () => undefined,
+    isRoute: (path: string) => path === "/inventory/lots/LOT-01" || path === "/inventory/lots",
+  };
+  const entries = breadcrumbsOf("/inventory/lots/LOT-01/conditions", source);
+  expect(entries[2]).toMatchObject({ label: "LOT-01", isLinked: true, isCurrent: false });
+  expect(breadcrumbsOf("/inventory/lots/LOT-01", source)[2]).toMatchObject({ isLinked: false });
 });
 
 test("every static segment of a registered route has a breadcrumb label", () => {

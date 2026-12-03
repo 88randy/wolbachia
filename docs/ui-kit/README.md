@@ -322,6 +322,32 @@ and the blocked close button says why (`GuardedButton`); W7 actions sit on contr
 incident shows one notice instead of idle forms; file pickers use `forms/FileField` (catalog text, not the browser's).
 `ui-kit-screens.mjs` takes the button to open after `@@` in a path (`name-open=/path@@Button`).
 
+## 5g. Nested routes sweep A (inventory, lab, dashboards, people, community, regulatory, settings, platform, W4)
+
+Every route below those area homes was shot at 1440/1024, light/dark, on an isolated seeded database
+([`screens/nested/`](screens/nested/), one folder per area) and judged against the kit checklist. Generic fixes:
+
+- **Breadcrumb back to the parent record.** A record code above the current page links to its record when a route
+  matches it (`/inventory/lots/L-01/conditions` → `L-01`, `/lab/pcr/PCR-…/results` → the run, center close → the
+  center). A parent without a page opens its W4 history (`/lab/egg-counts/B-…/annotate` → `/records/bag/B-…`).
+  The current page stays plain text.
+- **`RecordPage` rail.** A rail whose slots render nothing (a record without history yet) gives its width back to
+  the main column (`has-[>aside:empty]`), instead of a blank third of the page.
+- **Row actions column.** The header of the icon-button column is screen-reader only; the long visible name only
+  widened tables past their card.
+- **Status.** Transfer holds use `StatusBadge` (`transferHold`: `active` / `released`, read from `resolution_id`).
+- **Buttons in a control row.** The button base is `self-start` (so it never stretches in a column); in an
+  `items-end` row add `self-end` (PCR "Agregar laboratorio") or put the button on the input line.
+
+Local fixes: lot conditions read (no empty `center=` → 400), decimal quantities shown as typed ("400", not
+"400.000000"), one custody note in the lot rail, transfer reception scan on one row and no doubled warning icon,
+manifest and discrepancy lines as `FactList`, discrepancy subtitle links to its transfer, supply discrepancy list
+aligned with its title, lot blocker cell on one line (first reason + "+N", full list in the tooltip), pager rows only
+when there is a second page, photo-count "bag left the queue" on the page column with its way back, PCR results header
+(run code links back, status beside it), W53 block drill without the repeated one-crumb trail and compact tables,
+W63 catalog picker leading its toolbar row and the add action in the catalog title row, W68 languages in one row,
+portal indicators in two columns, W4 type crumb translated ("Lote", not `lot`).
+
 ## 6. Lint guards (`eslint.config.mjs`)
 
 - `no-restricted-syntax` on `web/src/**/*.{ts,tsx}`: raw colors and `[NNpx]` values in `className`, `style`, and `cn()`/`cva()`
