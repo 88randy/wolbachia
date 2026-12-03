@@ -6027,6 +6027,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/privacy-notice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["privacy_notice_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy-notice/acknowledgments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["privacy_notice_acknowledgments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quadrant-assignments/": {
         parameters: {
             query?: never;
@@ -8855,6 +8887,30 @@ export interface components {
             kind: "ack_missing";
             /** Format: decimal */
             quantity: string;
+        };
+        /**
+         * @description * `web` - web
+         *     * `mobile` - mobile
+         * @enum {string}
+         */
+        AcknowledgmentChannelEnum: "web" | "mobile";
+        AcknowledgmentRequest: {
+            version: string;
+            channel: components["schemas"]["AcknowledgmentChannelEnum"];
+            /** @default es-MX */
+            locale: string;
+            optional_purpose_consents?: {
+                [key: string]: boolean;
+            };
+        };
+        AcknowledgmentResult: {
+            version: string;
+            channel: string;
+            /** Format: date-time */
+            acknowledged_at: string;
+            consents: {
+                [key: string]: boolean;
+            };
         };
         /**
          * @description * `human` - human
@@ -12950,12 +13006,22 @@ export interface components {
             scope: components["schemas"]["MeScope"];
             organizations: components["schemas"]["MeOrganizationChoice"][];
             limits: components["schemas"]["MeLimits"];
+            auth_policy: components["schemas"]["MeAuthPolicy"];
+            support: components["schemas"]["MeSupport"] | null;
+            notice: components["schemas"]["MeNotice"] | null;
             is_platform_admin: boolean;
             must_change_password: boolean;
+        };
+        MeAuthPolicy: {
+            web_session_seconds: number;
         };
         MeLimits: {
             void_reason_min_length: number;
             void_reason_max_length: number;
+        };
+        MeNotice: {
+            version: string;
+            acknowledged: boolean;
         };
         MeOrganization: {
             /** Format: uuid */
@@ -12986,6 +13052,10 @@ export interface components {
         MeScopeRequest: {
             centers: components["schemas"]["ScopeDimensionRequest"];
             quadrants: components["schemas"]["ScopeDimensionRequest"];
+        };
+        MeSupport: {
+            contact: string;
+            work_phone: string;
         };
         MeUser: {
             /** Format: uuid */
@@ -13269,6 +13339,15 @@ export interface components {
             code: string;
             /** Format: date */
             due_date: string;
+        };
+        Notice: {
+            version: string;
+            locale: string;
+            /** Format: date-time */
+            effective_from: string;
+            body: string;
+            purposes: string[];
+            acknowledged: boolean;
         };
         NoticeContext: {
             /** Format: uuid */
@@ -31222,6 +31301,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalReleases"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    privacy_notice_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notice"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    privacy_notice_acknowledgments_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgmentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcknowledgmentResult"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

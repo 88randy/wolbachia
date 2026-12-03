@@ -15192,6 +15192,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/privacy-notice/:
+    get:
+      operationId: privacy_notice_retrieve
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - privacy-notice
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notice'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/privacy-notice/acknowledgments/:
+    post:
+      operationId: privacy_notice_acknowledgments_create
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - privacy-notice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgmentRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcknowledgmentResult'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/quadrant-assignments/:
     get:
       operationId: quadrant_assignments_list
@@ -23006,6 +23068,54 @@ components:
       - kind
       - line_id
       - quantity
+    AcknowledgmentChannelEnum:
+      enum:
+      - web
+      - mobile
+      type: string
+      description: |-
+        * `web` - web
+        * `mobile` - mobile
+    AcknowledgmentRequest:
+      type: object
+      properties:
+        version:
+          type: string
+          minLength: 1
+          maxLength: 40
+        channel:
+          $ref: '#/components/schemas/AcknowledgmentChannelEnum'
+        locale:
+          type: string
+          minLength: 1
+          default: es-MX
+          maxLength: 5
+        optional_purpose_consents:
+          type: object
+          additionalProperties:
+            type: boolean
+      required:
+      - channel
+      - version
+    AcknowledgmentResult:
+      type: object
+      properties:
+        version:
+          type: string
+        channel:
+          type: string
+        acknowledged_at:
+          type: string
+          format: date-time
+        consents:
+          type: object
+          additionalProperties:
+            type: boolean
+      required:
+      - acknowledged_at
+      - channel
+      - consents
+      - version
     ActorKindEnum:
       enum:
       - human
@@ -32743,20 +32853,40 @@ components:
             $ref: '#/components/schemas/MeOrganizationChoice'
         limits:
           $ref: '#/components/schemas/MeLimits'
+        auth_policy:
+          $ref: '#/components/schemas/MeAuthPolicy'
+        support:
+          allOf:
+          - $ref: '#/components/schemas/MeSupport'
+          nullable: true
+        notice:
+          allOf:
+          - $ref: '#/components/schemas/MeNotice'
+          nullable: true
         is_platform_admin:
           type: boolean
         must_change_password:
           type: boolean
       required:
+      - auth_policy
       - is_platform_admin
       - limits
       - must_change_password
+      - notice
       - organization
       - organizations
       - permissions
       - profiles
       - scope
+      - support
       - user
+    MeAuthPolicy:
+      type: object
+      properties:
+        web_session_seconds:
+          type: integer
+      required:
+      - web_session_seconds
     MeLimits:
       type: object
       properties:
@@ -32767,6 +32897,16 @@ components:
       required:
       - void_reason_max_length
       - void_reason_min_length
+    MeNotice:
+      type: object
+      properties:
+        version:
+          type: string
+        acknowledged:
+          type: boolean
+      required:
+      - acknowledged
+      - version
     MeOrganization:
       type: object
       properties:
@@ -32852,6 +32992,16 @@ components:
       required:
       - centers
       - quadrants
+    MeSupport:
+      type: object
+      properties:
+        contact:
+          type: string
+        work_phone:
+          type: string
+      required:
+      - contact
+      - work_phone
     MeUser:
       type: object
       properties:
@@ -33554,6 +33704,31 @@ components:
       - code
       - due_date
       - id
+    Notice:
+      type: object
+      properties:
+        version:
+          type: string
+        locale:
+          type: string
+        effective_from:
+          type: string
+          format: date-time
+        body:
+          type: string
+        purposes:
+          type: array
+          items:
+            type: string
+        acknowledged:
+          type: boolean
+      required:
+      - acknowledged
+      - body
+      - effective_from
+      - locale
+      - purposes
+      - version
     NoticeContext:
       type: object
       properties:

@@ -70,6 +70,20 @@ class MeLimitsSerializer(serializers.Serializer[Any]):
     void_reason_max_length = serializers.IntegerField()
 
 
+class MeAuthPolicySerializer(serializers.Serializer[Any]):
+    web_session_seconds = serializers.IntegerField()
+
+
+class MeSupportSerializer(serializers.Serializer[Any]):
+    contact = serializers.CharField(allow_blank=True)
+    work_phone = serializers.CharField(allow_blank=True)
+
+
+class MeNoticeSerializer(serializers.Serializer[Any]):
+    version = serializers.CharField()
+    acknowledged = serializers.BooleanField()
+
+
 class MeSerializer(serializers.Serializer[Any]):
     """`organization` is null when the user has several organizations and sent no header."""
 
@@ -80,6 +94,9 @@ class MeSerializer(serializers.Serializer[Any]):
     scope = MeScopeSerializer()
     organizations = MeOrganizationChoiceSerializer(many=True)
     limits = MeLimitsSerializer()
+    auth_policy = MeAuthPolicySerializer()
+    support = MeSupportSerializer(allow_null=True)
+    notice = MeNoticeSerializer(allow_null=True)
     is_platform_admin = serializers.BooleanField()
     must_change_password = serializers.BooleanField(source="user.must_change_password")
 

@@ -80,7 +80,10 @@ def issue_pair(session: DeviceSession, parent: TokenPair | None = None) -> Issue
             access_hash=hash_token(access),
             access_expires_at=now + timedelta(seconds=settings.AUTH_ACCESS_TOKEN_TTL_SECONDS),
             refresh_hash=hash_token(refresh),
-            refresh_expires_at=now + timedelta(days=settings.AUTH_REFRESH_TOKEN_TTL_DAYS),
+            refresh_expires_at=min(
+                now + timedelta(days=settings.AUTH_REFRESH_TOKEN_TTL_DAYS),
+                session.created_at + timedelta(days=settings.AUTH_REFRESH_ABSOLUTE_TTL_DAYS),
+            ),
         )
     return IssuedTokens(access=access, refresh=refresh, session=session, pair=pair)
 

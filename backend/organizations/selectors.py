@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from django.conf import settings
 from django.db.models import QuerySet
 
 from accounts.models import User
@@ -18,6 +19,11 @@ def default_limits() -> dict[str, int]:
     }
 
 
+def default_auth_policy() -> dict[str, int]:
+    """Session policy the web shows instead of inventing it (fixed lifetime, no keep-alive)."""
+    return {"web_session_seconds": settings.AUTH_WEB_SESSION_AGE_SECONDS}
+
+
 @dataclass(frozen=True)
 class MeContext:
     """What `GET /me/` returns. `organization` is None when the user must still choose one."""
@@ -30,6 +36,9 @@ class MeContext:
     organizations: list[Organization] = field(default_factory=list)
     limits: dict[str, int] = field(default_factory=default_limits)
     is_platform_admin: bool = False
+    auth_policy: dict[str, int] = field(default_factory=default_auth_policy)
+    support: dict[str, str] | None = None
+    notice: dict[str, Any] | None = None
 
 
 def _active_memberships(user: User) -> QuerySet[Membership]:
@@ -150,8 +159,18 @@ def get_me_context(user: User, organization_slug: str | None) -> MeContext:
                 is_platform_admin=True,
             )
         raise
+    from privacy.notice import notice_status
+
+    status = notice_status(user, membership.organization)
     return MeContext(
         is_platform_admin=platform,
+        support={
+            "contact": membership.organization.support_contact,
+            "work_phone": membership.organization.work_phone,
+        },
+        notice=None
+        if status is None
+        else {"version": status.version, "acknowledged": status.acknowledged},
         user=user,
         organization=membership.organization,
         profiles=list_active_profiles(membership),

@@ -2663,3 +2663,13 @@ admin_delivery=password|invite`. One transaction: organization, default profiles
   `platform_admin.revoke`.
 - Suspending an organization also revokes its device sessions (`membership_inactive`) and ends
   its members' web sessions right away; the acting platform admin keeps their session.
+
+## Auth policy and privacy notice (#125, decisions 204-205)
+
+Every response, errors included, carries an opaque server-generated `X-Correlation-ID`; clients
+show it as the support reference and never send their own. Refresh tokens expire at the earlier of
+the idle window and the 90-day absolute maximum from the initial login. The web session is a fixed
+12 h with no keep-alive endpoint. `GET /privacy-notice/` returns the current notice and whether
+the caller acknowledged it; `POST /privacy-notice/acknowledgments/` `{version, channel,
+optional_purpose_consents}` records the receipt once (optional consents stored separately).
+`GET /me/` adds `auth_policy`, `support` and `notice`.
