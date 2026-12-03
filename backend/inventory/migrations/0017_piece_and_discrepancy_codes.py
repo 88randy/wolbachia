@@ -6,7 +6,9 @@ numbered per organization by creation time in one set-based UPDATE (no per-row l
 drops the columns; the counters stay harmlessly, so a code is never reused.
 """
 
+from django.apps.registry import Apps
 from django.db import migrations, models
+from django.db.backends.base.schema import BaseDatabaseSchemaEditor
 
 from organizations.code_backfill import BackfillTarget, backfill_codes
 from organizations.codes import CodeKind
@@ -16,7 +18,7 @@ PIECE_CODE = CodeKind("piece", "P")
 SUPPLY_DISCREPANCY_CODE = CodeKind("supply_discrepancy", "SD")
 
 
-def backfill(apps, schema_editor):
+def backfill(apps: Apps, schema_editor: BaseDatabaseSchemaEditor) -> None:
     backfill_codes(
         schema_editor, BackfillTarget("inventory_piece", "inventory_piece_guard", PIECE_CODE)
     )
