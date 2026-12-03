@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { MessageKey } from "@wolbachia/i18n";
 import { TextField } from "../../forms/TextField";
 import type { OrganizationFormController } from "./use-organization-form";
+import { adminFieldErrorKey } from "./admin-error";
 type Field =
   | "name"
   | "country"
@@ -39,6 +40,10 @@ const FIELDS: Definition[] = [
 ];
 export function OrganizationTextFields({ controller }: { controller: OrganizationFormController }) {
   const { t } = useTranslation();
+  const fieldError = (field: Field) => {
+    const code = controller.writer.fields?.[field]?.[0]?.code;
+    return code === undefined ? undefined : t(adminFieldErrorKey(code));
+  };
   return (
     <>
       {FIELDS.map(({ field, key, max, isReadOnly, hint }) => (
@@ -49,6 +54,7 @@ export function OrganizationTextFields({ controller }: { controller: Organizatio
           hint={
             isReadOnly ? t("orgAdmin.organization.countryReadOnly") : hint ? t(hint) : undefined
           }
+          error={fieldError(field)}
           value={controller.settings[field]}
           required={field === "name" || field === "timezone"}
           maxLength={max}

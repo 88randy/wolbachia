@@ -13,6 +13,15 @@ function userFieldKey(error: ApiError): MessageKey | undefined {
   return USER_FIELD_KEYS[error.envelope?.fields?.["user"]?.[0]?.code ?? ""];
 }
 
+const FIELD_KEYS: Readonly<Record<string, MessageKey>> = {
+  invalid_e164: "orgAdmin.error.invalidPhone",
+};
+
+/** The message under a field the server refused; unknown codes get the generic field message. */
+export function adminFieldErrorKey(code: string): MessageKey {
+  return FIELD_KEYS[code] ?? "orgAdmin.error.invalidField";
+}
+
 export function adminErrorKey(error: unknown): MessageKey {
   if (error instanceof InvalidLogoError) return "orgAdmin.brand.invalid";
   if (!(error instanceof ApiError)) return tableErrorKey(error);
