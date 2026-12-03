@@ -23,13 +23,14 @@ export function createScanner(
 ) {
   const { ovitrapCheck: ovitrap, ovitrapLifecycle: lifecycle, samples } = captures;
   const labels = new LabelPoolStore(db);
+  const bagLabels = new LabelPoolStore(db, "bag");
   return new ScannerService({
     sample: samples
       ? (input, isCurrent) => sampleScannerRoute(input, samples, isCurrent)
       : undefined,
     read: () => bundle.captureLifecycleSource(),
     resources: async (turn) => withPoolCodes(await readScannerResources(db, turn), labels),
-    bag: (input, turn) => resolveBagEntry(db, turn, input),
+    bag: (input, turn) => resolveBagEntry({ db, readPool: () => bagLabels.read() }, turn, input),
     futureTask: (resource, turn) =>
       readFutureTask({ db, turn, resource, now: (captures.now ?? (() => new Date()))() }),
     ovitrap,

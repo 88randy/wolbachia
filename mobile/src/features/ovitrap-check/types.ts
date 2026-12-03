@@ -73,6 +73,8 @@ export interface Draft {
   readonly bagCode: string;
   readonly bagQrHistory: readonly string[];
   readonly bagUuid: string | null;
+  /** The pool label this bag was bound to (scan or typed pool code); sent as `bag_label_id` with `bag_code`. */
+  readonly bagLabelId?: string | null;
   readonly isLagged: boolean;
   readonly otherText: string;
   readonly supplyRefs: readonly string[];

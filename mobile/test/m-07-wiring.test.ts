@@ -4,6 +4,8 @@ import { AttachmentStore } from "../src/attachments/attachment-store.ts";
 import { setStatement } from "../src/db/kv-store.ts";
 import { DayBundleService } from "../src/features/day/bundle-service.ts";
 import { DayStore } from "../src/features/day/store.ts";
+import { checkPayload } from "../src/features/ovitrap-check/domain.ts";
+import { LabelPoolStore } from "../src/features/ovitrap-check/label-pool.ts";
 import { createScanner } from "../src/features/scanner/create-scanner.ts";
 import { ScannerSession } from "../src/features/scanner/scanner-session.ts";
 import { harness, prepareCheck, engineFor } from "./support/m-08-harness.ts";
@@ -381,4 +383,70 @@ void test("M07 a scanned assigned bag keeps automatic provenance and explicit hu
   });
   assert.equal((await local.store.read()).draft?.manualCapture, true);
   assert.deepEqual(await local.db.query("SELECT id FROM outbox_event"), []);
+});
+
+const BAG_LABEL = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", code: "B-0042" };
+
+async function openCheckWithBagPool() {
+  const local = await openCheckWithoutBagMappings();
+  await new LabelPoolStore(local.db, "bag").save([BAG_LABEL]);
+  return local;
+}
+
+void test("#372 a scanned pool label fills the code and sends label and code, offline", async () => {
+  const local = await openCheckWithBagPool();
+  assert.deepEqual(await local.enterBag(`wbf:1:bag:${BAG_LABEL.id.toUpperCase()}`, false), {
+    route: { name: "ovitrapCapture" },
+  });
+  const draft = (await local.store.read()).draft;
+  assert.ok(draft);
+  assert.equal(draft.bagCode, BAG_LABEL.code);
+  assert.equal(draft.bagLabelId, BAG_LABEL.id);
+  assert.equal(draft.manualCapture, false);
+  const payload = checkPayload({ ...draft, finding: "normal", paddlePresent: true });
+  assert.equal(payload.bag_code, BAG_LABEL.code);
+  assert.equal(payload.bag_label_id, BAG_LABEL.id);
+});
+
+void test("#372 a typed pool code resolves to the same label, normalized, offline", async () => {
+  const local = await openCheckWithBagPool();
+  for (const typed of ["B-0042", " b-0042 ", "b-0042\n"]) {
+    assert.deepEqual(await local.enterBag(typed, true), { route: { name: "ovitrapCapture" } });
+    const draft = (await local.store.read()).draft;
+    assert.ok(draft);
+    assert.equal(draft.bagCode, "B-0042", typed);
+    assert.equal(draft.bagLabelId, BAG_LABEL.id, typed);
+    assert.equal(draft.manualCapture, true);
+  }
+});
+
+void test("#372 a typed code outside the pool is accepted and sends the code only", async () => {
+  const local = await openCheckWithBagPool();
+  await local.enterBag("b-0099", true);
+  const draft = (await local.store.read()).draft;
+  assert.ok(draft);
+  assert.equal(draft.bagCode, "B-0099");
+  assert.equal(draft.bagLabelId, null);
+  const payload = checkPayload({ ...draft, finding: "normal", paddlePresent: true });
+  assert.equal(payload.bag_code, "B-0099");
+  assert.equal("bag_label_id" in payload, false);
+});
+
+void test("#372 a scanned uuid outside the pool asks for the printed code and edits nothing", async () => {
+  const local = await openCheckWithBagPool();
+  const before = (await local.store.read()).draft;
+  assert.deepEqual(await local.enterBag("wbf:1:bag:ab7837e0-65ff-4ff2-85ee-6081b7cba859", false), {
+    error: "bagCode",
+  });
+  assert.deepEqual((await local.store.read()).draft, before);
+});
+
+void test("#372 retyping a free code after a pool label drops the label id", async () => {
+  const local = await openCheckWithBagPool();
+  await local.enterBag("B-0042", true);
+  await local.enterBag("B-FREE-1", true);
+  const draft = (await local.store.read()).draft;
+  assert.ok(draft);
+  assert.equal(draft.bagLabelId, null);
+  assert.equal(draft.bagCode, "B-FREE-1");
 });

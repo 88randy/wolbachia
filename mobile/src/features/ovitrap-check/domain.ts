@@ -37,6 +37,7 @@ export function normalizePaddle(draft: Draft): Draft {
     paddleType: null,
     bagCode: "",
     bagUuid: null,
+    bagLabelId: null,
   };
 }
 export function canReuse(reuse: Reuse | undefined, maximum: number): boolean {
@@ -84,6 +85,7 @@ export function checkPayload(draft: Draft): Record<string, unknown> {
     paddle_type: normalized.paddleType,
     is_lagged: normalized.isLagged,
     bag_code: normalized.bagCode || null,
+    ...(normalized.bagCode && normalized.bagLabelId ? { bag_label_id: normalized.bagLabelId } : {}),
     evidence_ids: normalized.evidence.map((item) => item.id),
     ...(needsOther(normalized) ? { other_text: normalized.otherText.trim() } : {}),
   };
