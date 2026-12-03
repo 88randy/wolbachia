@@ -55,22 +55,25 @@ type PortalForm = ReturnType<typeof usePortalForm>;
 function IndicatorChoices({ form }: { form: PortalForm }) {
   const { t } = useTranslation();
   return (
-    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-      <legend className="mb-1 p-0 text-label font-semibold text-ink">
+    <fieldset className="m-0 border-0 p-0">
+      <legend className="mb-2 p-0 text-label font-semibold text-ink">
         {t("regulatory.portal.indicators")}
       </legend>
-      {PORTAL_INDICATORS.map((code) => (
-        <label key={code} className="flex items-center gap-2.5 text-label text-ink">
-          <input
-            type="checkbox"
-            checked={form.indicators.includes(code)}
-            onChange={(event) => {
-              form.toggle(code, event.target.checked);
-            }}
-          />
-          {t(`regulatory.portal.indicator.${code}`)}
-        </label>
-      ))}
+      {/* Six short choices in two columns, not one tall list. */}
+      <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+        {PORTAL_INDICATORS.map((code) => (
+          <label key={code} className="flex items-center gap-2.5 text-label text-ink">
+            <input
+              type="checkbox"
+              checked={form.indicators.includes(code)}
+              onChange={(event) => {
+                form.toggle(code, event.target.checked);
+              }}
+            />
+            {t(`regulatory.portal.indicator.${code}`)}
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }

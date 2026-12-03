@@ -60,7 +60,8 @@ export function AssignmentWorkspace(props: Props) {
   const couriers = useQuery(courierDirectoryOptions(props.scope, ASSIGNMENTS_ROUTE));
   if (couriers.error instanceof ApiError && couriers.error.status === 403)
     return <InlineNotice tone="warning">{t("allocation.assignment.couriersDenied")}</InlineNotice>;
-  if (couriers.isError)
+  // A failed background refresh keeps the loaded couriers (and the open delivery) on screen.
+  if (couriers.isError && couriers.data === undefined)
     return (
       <ErrorState
         code="network_error"

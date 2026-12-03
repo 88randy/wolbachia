@@ -1,6 +1,5 @@
 import { CatalogAvailabilityNotice } from "./CatalogAvailabilityNotice";
 import type { CatalogEditor } from "./use-catalog-editor";
-import { CatalogAddButton } from "./CatalogAddButton";
 import { CatalogEditorDialogs } from "./CatalogEditorDialogs";
 import styles from "./catalogs.module.css";
 
@@ -14,9 +13,6 @@ export function CatalogEditorControls({
 }) {
   return (
     <>
-      <div className={styles.actions}>
-        <CatalogAddButton editor={editor} isReady={isReady} />
-      </div>
       <CatalogAvailabilityNotice editor={editor} isReady={isReady} />
       <p role="status" aria-live="polite" aria-atomic="true" className={styles.announcement}>
         {editor.announcement}

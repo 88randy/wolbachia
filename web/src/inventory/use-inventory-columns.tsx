@@ -90,14 +90,22 @@ function lotColumns(context: Context): Column[] {
     {
       id: "blocked_by",
       headerKey: "inventory.field.blocker",
-      cell: (row) =>
-        "blocked_by" in row
-          ? row.blocked_by
-              .map((item) => t(blockerKeys[item.reason] ?? "inventory.blocker.unknown"))
-              .join(" ")
-          : null,
+      cell: (row) => ("blocked_by" in row ? <BlockerText row={row} t={t} /> : null),
     },
   ];
+}
+/** One line: the first blocker and "+N"; the full list is the cell's tooltip and the quick view. */
+function BlockerText({ row, t }: { row: { blocked_by: { reason: string }[] }; t: Context["t"] }) {
+  const texts = row.blocked_by.map((item) =>
+    t(blockerKeys[item.reason] ?? "inventory.blocker.unknown"),
+  );
+  if (texts.length === 0) return null;
+  return (
+    <span title={texts.join(" ")} className="block max-w-80 truncate">
+      {texts[0]}
+      {texts.length > 1 && ` +${String(texts.length - 1)}`}
+    </span>
+  );
 }
 function locationSafety(row: InventoryRecord, t: Context["t"]) {
   if (!("is_insecticide_free" in row)) return null;

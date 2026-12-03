@@ -24,9 +24,11 @@ export function conditionLotOptions(scope: InventoryScope, code: string) {
 }
 async function readConditionLot(scope: InventoryScope, code: string, signal: AbortSignal) {
   const custody = scope.readContext?.mode === "custody" ? scope.readContext.location : undefined;
+  const center = scope.identity.activeCenter;
+  // "All centers" has no center: an empty `center=` is a 400.
   const query = {
     code,
-    ...(custody ? { custody_location: custody } : { center: scope.identity.activeCenter }),
+    ...(custody ? { custody_location: custody } : center ? { center } : {}),
   };
   try {
     const page = unwrap(await scope.client.GET("/api/v1/lots/", { params: { query }, signal }));

@@ -737,11 +737,6 @@
       "count": 1
     }
   },
-  "web/src/inventory/transfers/ReceptionLine.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "web/src/inventory/transfers/TransferDispatch.tsx": {
     "max-lines-per-function": {
       "count": 1

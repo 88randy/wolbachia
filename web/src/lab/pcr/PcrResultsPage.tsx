@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "../../components/kit/PageHeader";
@@ -68,6 +68,24 @@ function ResultTabs({
   );
 }
 
+/** The run's code goes back to the run, and its state sits beside it, not in the actions. */
+function RunLine({ batch }: { batch: PcrDetail }) {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Link
+        to="/lab/pcr/$code"
+        params={{ code: batch.code }}
+        className="font-mono text-action-strong"
+      >
+        {batch.code}
+      </Link>
+      <StatusBadge domain="pcrBatch" state={batch.status} />
+      <span>{t("pcr.results.description")}</span>
+    </span>
+  );
+}
+
 /** Results entry on the form template: one form per tab, each with its sticky save footer. */
 function ResultsWorkspace({ batch }: { batch: PcrDetail }) {
   const { t } = useTranslation();
@@ -76,11 +94,7 @@ function ResultsWorkspace({ batch }: { batch: PcrDetail }) {
   useDocumentTitle(`${t("pcr.results.title")} · ${batch.code}`);
   return (
     <PageShell>
-      <PageHeader
-        title={t("pcr.results.title")}
-        description={`${batch.code} · ${t("pcr.results.description")}`}
-        actions={<StatusBadge domain="pcrBatch" state={batch.status} />}
-      />
+      <PageHeader title={t("pcr.results.title")} description={<RunLine batch={batch} />} />
       {!isExpected && <InlineNotice tone="warning">{t("pcr.results.notExpected")}</InlineNotice>}
       {command.error && <InlineNotice tone="critical">{command.error}</InlineNotice>}
       {isExpected && (

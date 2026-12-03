@@ -25,7 +25,6 @@ function Requirements({ lot }: { lot: Lot }) {
   ];
   return (
     <div role="status" className="flex flex-col gap-1 text-label">
-      <p className="m-0 font-medium text-ink">{t("inventory.state.dispatch")}</p>
       {items.length === 0 ? (
         <p className="m-0 text-ink-2">{t("inventory.state.noBlockers")}</p>
       ) : (
@@ -81,9 +80,10 @@ export function LotSafetySummary({ lot }: { lot: Lot }) {
         <FactList facts={facts} />
         {protocol && <ProtocolFacts protocol={protocol} />}
         <Requirements lot={lot} />
-        {lot.admission_id && (
-          <p className="m-0 text-caption text-ink-2">{t("inventory.state.immutable")}</p>
-        )}
+        {/* One custody note: an admitted lot's note already says how stock moves. */}
+        <p className="m-0 text-caption text-ink-2">
+          {t(lot.admission_id ? "inventory.state.immutable" : "inventory.state.dispatch")}
+        </p>
         <ConditionsLink lot={lot} />
       </div>
     </Section>

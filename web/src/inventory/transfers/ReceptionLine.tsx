@@ -1,4 +1,3 @@
-import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import { ReceptionQuantity } from "./ReceptionQuantity";
@@ -33,7 +32,7 @@ export function ReceptionLine(props: ReceptionLineProps) {
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,10rem)] items-end gap-x-5 gap-y-2">
         <div className="min-w-0">
           <p className="m-0 text-sm font-semibold text-ink">{manifestLineLabel(line, t)}</p>
-          <p className="m-0 text-[13px] text-ink-2">
+          <p className="m-0 text-label text-ink-2">
             {t("transfers.receive.expected", { quantity: format(line.quantity) })}
           </p>
         </div>
@@ -41,7 +40,6 @@ export function ReceptionLine(props: ReceptionLineProps) {
       </div>
       {missing && (
         <StatusPill tone="warning">
-          <TriangleAlert aria-hidden="true" />
           {t("transfers.receive.missing", { quantity: format(missing.quantity) })}
         </StatusPill>
       )}

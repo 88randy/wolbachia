@@ -25,6 +25,7 @@ export function DrillReadings({ scope, block, point, week }: ReadingsProps) {
   const columns = useDrillReadingColumns(block.code, point.code, week);
   return (
     <DataTable
+      density="compact"
       caption={t("analytics.w53.readingsTitle", { point: point.code })}
       columns={columns}
       getRowId={(reading) => reading.id}
