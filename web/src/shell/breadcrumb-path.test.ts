@@ -33,9 +33,10 @@ test("permit segments are translated and the record code stays literal", () => {
   expect(record?.key).toBeUndefined();
 });
 
-test("photo counting translates its last segment and preserves the bag code", () => {
+test("photo counting translates its last segment and links the bag code to its history", () => {
   const entries = breadcrumbsOf("/lab/egg-counts/B-031/annotate");
-  expect(entries[2]).toMatchObject({ label: "B-031", isLinked: false });
+  // The bag has no record page: its code goes back to the bag's W4 history.
+  expect(entries[2]).toMatchObject({ label: "B-031", isLinked: true, to: "/records/bag/B-031" });
   expect(entries[3]).toMatchObject({ key: "labAnnotation.editor.action", isCurrent: true });
 });
 

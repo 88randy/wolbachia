@@ -12,8 +12,8 @@ export function BreadcrumbItem({ entry }: { entry: Entry }) {
     <li>
       {entry.isLinked && !entry.isCurrent ? (
         <Link
-          to={entry.path}
-          search={recalledSearch(entry.path) as never}
+          to={entry.to}
+          search={recalledSearch(entry.to) as never}
           activeOptions={{ exact: true }}
         >
           {label}
