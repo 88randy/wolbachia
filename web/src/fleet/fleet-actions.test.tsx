@@ -251,6 +251,21 @@ describe("fleet action boundaries", () => {
     await screen.findByText(/Servicio vencido/);
     expect(screen.queryByText("Disponible")).toBeNull();
   });
+  test("the service dialog opens on Cancel with no field marked invalid before it is touched", async () => {
+    await openFleet({
+      path: `${LIST}/M-03`,
+      me: makeMe({
+        permissions: ["motorcycle.read", "motorcycle.manage"],
+        scope: { centers: { mode: "all", ids: [] }, quadrants: { mode: "none", ids: [] } },
+      }),
+    });
+    await instant().click(await screen.findByRole("button", { name: "Registrar servicio" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(document.activeElement?.textContent).toBe("Cancelar");
+    expect(within(dialog).queryByText(/Hay datos que no son válidos/)).toBeNull();
+    expect(dialog.querySelector("[aria-invalid='true']")).toBeNull();
+    expect(within(dialog).getByText("Elige el tipo de servicio")).toBeDefined();
+  });
   test("inspection registration uses the real service body without changing a severe fault", async () => {
     const servicePath = `/api/v1/motorcycles/${motorcycle().id}/services/`;
     let service = serviceRecord();

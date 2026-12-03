@@ -573,11 +573,6 @@
       "count": 1
     }
   },
-  "web/src/incidents/IncidentEvidenceDownload.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/inventory/InventoryForm.tsx": {
     "max-lines-per-function": {
       "count": 1

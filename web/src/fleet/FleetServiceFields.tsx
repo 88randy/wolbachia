@@ -43,7 +43,7 @@ function ServiceKind({ draft, change, blur }: FieldsProps) {
   const { t } = useTranslation();
   const id = useId();
   const options = [
-    { value: "", label: t("fleet.summary.unknown") },
+    { value: "", label: t("fleet.service.chooseKind") },
     ...(["routine", "repair", "inspection"] as const).map((value) => ({
       value,
       label: t(`fleet.service.${value}`),

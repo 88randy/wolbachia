@@ -134,6 +134,8 @@ export const permits = {
     "Sin canal de entrega; verán el bloqueo al sincronizar",
   "permits.form.titleCreate": "Nuevo permiso",
   "permits.form.titleVersion": "Nueva versión del permiso {code}",
+  "permits.form.sectionIdentity": "Datos del permiso",
+  "permits.form.sectionZone": "Zona y vigencia",
   "permits.form.code": "Código del permiso",
   "permits.form.quadrant": "Cuadrante",
   "permits.form.quadrantPlaceholder": "Elige un cuadrante",
