@@ -138,6 +138,7 @@ export const reviews = {
   "reviews.reason.ovitrapPointOccupied": "Ovitrap point occupied",
   "reviews.reason.ovitrapReadingExists": "Ovitrap reading already exists",
   "reviews.reason.ovitrapBagCodeUsed": "Bag code already used",
+  "reviews.reason.ovitrapBagLabelUsed": "Bag label already used",
   "reviews.reason.ovitrapCatalogItemUnknown": "Unknown catalog item",
   "reviews.reason.ovitrapCatalogItemDeactivated": "Catalog item deactivated",
   "reviews.reason.ovitrapCatalogVersionUnavailable": "Catalog unavailable",

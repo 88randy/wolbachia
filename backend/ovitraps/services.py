@@ -18,10 +18,11 @@ from field_sync.services import ChangeInput, FanoutScope, fanout_courier_changes
 from geography.models import PointVersion, SamplingPoint
 from organizations.models import Organization
 from ovitraps import codes
+from ovitraps.bag_labels import resolve_bag_label
 from ovitraps.capture import Capture, capture_context, epi_week
 from ovitraps.findings import CatalogChoice, validate_choices
 from ovitraps.labels import code_for_new_ovitrap
-from ovitraps.models import Bag, Ovitrap, OvitrapReading, OvitrapVoid, PlacementAttempt
+from ovitraps.models import Bag, BagLabel, Ovitrap, OvitrapReading, OvitrapVoid, PlacementAttempt
 from ovitraps.selectors import (
     accessible_ovitrap,
     accessible_point,
@@ -30,6 +31,12 @@ from ovitraps.selectors import (
     projected_ovitraps,
 )
 from scheduling.courier_feed import emit_task_completion
+
+
+@dataclass(frozen=True)
+class BagBinding:
+    code: str
+    label: BagLabel | None
 
 
 @dataclass(frozen=True)
@@ -112,11 +119,16 @@ def check_ovitrap(ctx: EventContext, payload: dict[str, Any]) -> None:
         ovitrap=ovitrap, epi_week=week, event__voided_at__isnull=True
     ).exists():
         raise EventRejected(codes.READING_EXISTS)
+    bag_label = (
+        None
+        if payload["bag_code"] is None
+        else resolve_bag_label(ctx.organization, payload["bag_code"], payload["bag_label_id"])
+    )
     if (
         payload["bag_code"] is not None
         and Bag.objects.filter(organization=ctx.organization, code=payload["bag_code"]).exists()
     ):
-        raise EventRejected(codes.BAG_CODE_USED)
+        raise EventNeedsReview(codes.BAG_CODE_USED)
     capture = capture_context(ctx, ovitrap.sampling_point)
     with fanout_courier_changes(point_fanout_scope(ovitrap.sampling_point)) as emit:
         if any(
@@ -134,7 +146,7 @@ def check_ovitrap(ctx: EventContext, payload: dict[str, Any]) -> None:
         if finding.historical["code"] in INCIDENT_FINDINGS:
             incident_link(ctx, ovitrap)
         if payload["bag_code"] is not None:
-            _create_bag(ctx, reading, payload["bag_code"])
+            _create_bag(ctx, reading, BagBinding(payload["bag_code"], bag_label))
         projected = projected_ovitraps(ctx.organization).get(pk=ovitrap.pk)
         projected.latest_check = latest_check_with_pending(projected, reading, ctx.envelope)
         emit_ovitrap(projected, emit)
@@ -178,14 +190,15 @@ def _create_reading(
     )
 
 
-def _create_bag(ctx: EventContext, reading: OvitrapReading, code: str) -> None:
+def _create_bag(ctx: EventContext, reading: OvitrapReading, bag: BagBinding) -> None:
     try:
         with transaction.atomic():
             Bag.objects.create(
                 organization=ctx.organization,
                 created_by=ctx.user,
                 event_id=ctx.envelope.id,
-                code=code,
+                code=bag.code,
+                label=bag.label,
                 reading=reading,
                 collector=ctx.user,
                 field_flags={
@@ -195,11 +208,11 @@ def _create_bag(ctx: EventContext, reading: OvitrapReading, code: str) -> None:
                 },
             )
     except IntegrityError as error:
-        if (
-            getattr(getattr(error.__cause__, "diag", None), "constraint_name", "")
-            == "ovitrap_bag_org_code"
-        ):
-            raise EventRejected(codes.BAG_CODE_USED) from None
+        constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", "")
+        if constraint == "ovitrap_bag_org_code":
+            raise EventNeedsReview(codes.BAG_CODE_USED) from None
+        if constraint == "ovitrap_bag_label_uniq":
+            raise EventNeedsReview(codes.BAG_LABEL_USED) from None
         raise
 
 

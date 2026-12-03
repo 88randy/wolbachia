@@ -58,6 +58,8 @@ class CheckPayloadSerializer(StrictPayloadSerializer):
     paddle_type = serializers.CharField(max_length=64, allow_null=True)
     is_lagged = StrictBooleanField()
     bag_code = serializers.RegexField(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$", allow_null=True)
+    # Identity of the scanned bag label (QR); a typed code sends only `bag_code`.
+    bag_label_id = serializers.UUIDField(allow_null=True, required=False, default=None)
     other_text = serializers.CharField(
         max_length=1000, allow_blank=True, required=False, default=""
     )
@@ -66,6 +68,10 @@ class CheckPayloadSerializer(StrictPayloadSerializer):
         if attrs["paddle_present"] != (attrs["has_eggs"] is not None):
             raise serializers.ValidationError(
                 {"has_eggs": "Use boolean with paddle, null without."}, code="conditional_eggs"
+            )
+        if attrs["bag_label_id"] is not None and attrs["bag_code"] is None:
+            raise serializers.ValidationError(
+                {"bag_label_id": "A bag label needs its bag code."}, code="label_without_code"
             )
         if attrs["finding"] in NO_PADDLE_FINDINGS and attrs["paddle_present"]:
             raise serializers.ValidationError(

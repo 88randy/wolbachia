@@ -89,6 +89,12 @@ export const sync: Record<keyof typeof source, string> = {
     "This week already has an active reading. Void the previous reading before correcting it.",
   "sync.result.ovitrapBagCodeUsed":
     "This bag code has already been used. Check the code with your supervisor.",
+  "sync.result.ovitrapBagLabelUsed":
+    "This bag label already belongs to another bag. Your supervisor will review the capture.",
+  "sync.result.ovitrapBagLabelUnknown":
+    "This bag label is not valid for your organization. Type the printed code or contact your supervisor.",
+  "sync.result.ovitrapBagLabelMismatch":
+    "The scanned label and the typed code do not match. Check the printed code.",
   "sync.result.ovitrapCatalogItemUnknown":
     "This choice is absent from the downloaded catalog. Contact your supervisor.",
   "sync.result.ovitrapCatalogItemDeactivated":
