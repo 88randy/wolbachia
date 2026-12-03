@@ -19,8 +19,12 @@ export function useModalDialog(
     const active = document.activeElement;
     const menuTrigger = active?.closest('[role="menu"]')?.getAttribute("aria-labelledby");
     const previous = (menuTrigger ? document.getElementById(menuTrigger) : null) ?? active;
+    // `showModal()` focuses the first control unless one has `autofocus`; moving focus afterwards
+    // blurred that control and fired its blur validation before the user touched it.
+    const target = dialog.querySelector<HTMLElement>(initialFocus);
+    target?.setAttribute("autofocus", "");
     dialog.showModal();
-    dialog.querySelector<HTMLElement>(initialFocus)?.focus();
+    target?.focus();
     return () => {
       dialog.close();
       if (previous instanceof HTMLElement) {

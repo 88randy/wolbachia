@@ -136,6 +136,8 @@ export const permits: Record<keyof typeof source, string> = {
     "No delivery channel; they will see the block on sync",
   "permits.form.titleCreate": "New permit",
   "permits.form.titleVersion": "New version of permit {code}",
+  "permits.form.sectionIdentity": "Permit details",
+  "permits.form.sectionZone": "Zone and validity",
   "permits.form.code": "Permit code",
   "permits.form.quadrant": "Quadrant",
   "permits.form.quadrantPlaceholder": "Choose a quadrant",

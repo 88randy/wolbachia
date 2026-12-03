@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import { FormSection } from "../../components/kit/FormSection";
+import { Stack } from "../../components/kit/Stack";
 import { PermitChoiceField } from "./PermitChoiceField";
 import { PermitDocumentSection } from "./PermitDocumentSection";
 import { PermitTextFields } from "./PermitTextFields";
@@ -10,18 +13,31 @@ interface Props {
   isVersion: boolean;
 }
 
-/** Fields of the permit form (presentational: all state comes from `usePermitForm`). */
+/** Fields of the permit form in three sections (presentational: state from `usePermitForm`). */
 export function PermitFormFields({ form, isVersion }: Props) {
+  const { t } = useTranslation();
   return (
     <>
-      {!isVersion && <PermitTextFields form={form} names={["code"]} />}
-      {!isVersion && <PermitChoiceField form={form} field="quadrant" />}
-      <PermitChoiceField form={form} field="type" />
-      <PermitTextFields form={form} names={["number", "authority"]} />
-      <PermitDocumentSection form={form} />
-      <PermitTextFields form={form} names={["attestation"]} />
-      <ZoneField form={form} />
-      <PermitTextFields form={form} names={["validFrom", "validTo"]} />
+      <FormSection title={t("permits.form.sectionIdentity")}>
+        <Stack>
+          {!isVersion && <PermitTextFields form={form} names={["code"]} />}
+          {!isVersion && <PermitChoiceField form={form} field="quadrant" />}
+          <PermitChoiceField form={form} field="type" />
+          <PermitTextFields form={form} names={["number", "authority"]} />
+        </Stack>
+      </FormSection>
+      <FormSection title={t("permits.document.title")}>
+        <Stack>
+          <PermitDocumentSection form={form} />
+          <PermitTextFields form={form} names={["attestation"]} />
+        </Stack>
+      </FormSection>
+      <FormSection title={t("permits.form.sectionZone")}>
+        <Stack>
+          <ZoneField form={form} />
+          <PermitTextFields form={form} names={["validFrom", "validTo"]} />
+        </Stack>
+      </FormSection>
     </>
   );
 }
