@@ -42,7 +42,7 @@ export function supplyAssignment(): Schemas["SupplyBundle"] {
     receipts: [],
   };
 }
-function expectedLines(): Schemas["AssignmentLine"][] {
+function expectedLines(): Schemas["SupplyBundleLine"][] {
   return [
     {
       id: receiptId(5),
@@ -50,6 +50,11 @@ function expectedLines(): Schemas["AssignmentLine"][] {
       piece_id: null,
       unit_version_id: receiptId(7),
       quantity: "2.000000",
+      lot_code: "L-SYN-1",
+      supply_name: "Synthetic supply",
+      unit_version_label: "Synthetic supply",
+      expiry_date: null,
+      expiry_state: "not_applicable",
     },
   ];
 }

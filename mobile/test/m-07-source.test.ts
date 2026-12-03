@@ -9,6 +9,8 @@ import { readScannerResources } from "../src/features/scanner/resource-source.ts
 import { ScannerService } from "../src/features/scanner/service.ts";
 import { sampleScannerRoute } from "../src/features/scanner/sample-route.ts";
 import { OvitrapDraftBuffer } from "../src/features/ovitrap-check/draft-buffer.ts";
+import { readSupplyAssignment } from "../src/features/supply-receipt/projection-contract.ts";
+import { invalidateSupplyProjection } from "../src/features/supply-receipt/projection-state.ts";
 import { createStores } from "./support/factories.ts";
 import { CONTRACT_IDS } from "./support/lifecycle-contract-fixtures.ts";
 import {
@@ -138,6 +140,10 @@ void test("M07 local resources retain actual supply pins and exclude foreign or 
         lineId: id(4),
         unitId: id(6),
         expected: "2.000000",
+        supplyName: null,
+        unitLabel: null,
+        expiryDate: null,
+        expiryState: "unknown",
       },
     },
   ]);
@@ -156,6 +162,168 @@ void test("M07 local resources retain actual supply pins and exclude foreign or 
     2,
     "the routing domain must see ambiguous lot lines rather than an arbitrary first match",
   );
+});
+
+const METADATA = {
+  lot_code: "L-SYN-7",
+  supply_name: "Synthetic bag of eggs",
+  unit_version_label: "Bag of 500",
+  expiry_date: "2026-12-09",
+  expiry_state: "known",
+};
+function lotScanner(fixture: Awaited<ReturnType<typeof scannerFixture>>) {
+  return new ScannerService({
+    read: () => fixture.bundle.captureLifecycleSource(),
+    resources: (turn) => readScannerResources(fixture.db, turn),
+    bag: () => Promise.reject(new Error("Lot lookup cannot resolve a bag.")),
+    ovitrap: {
+      draftBuffer: new OvitrapDraftBuffer(),
+      update: () => Promise.reject(new Error("Lot lookup cannot edit a capture.")),
+      startCheck: () => Promise.reject(new Error("Lot lookup cannot begin a capture.")),
+      enterBag: () => Promise.reject(new Error("Lot lookup cannot change a bag.")),
+      bindLabel: () => Promise.reject(new Error("Lot lookup cannot bind a label.")),
+      usedPointCode: () => Promise.resolve(null),
+    },
+  });
+}
+function withMetadata(assignment: ReturnType<typeof supplyAssignment>, metadata: object) {
+  return { ...assignment, lines: assignment.lines.map((line) => ({ ...line, ...metadata })) };
+}
+
+void test("M07 supplies2 metadata reaches P12 and one exact typed lot code resolves offline", async () => {
+  const fixture = await scannerFixture();
+  const own = withMetadata(supplyAssignment(), METADATA);
+  fixture.body.supplies = [
+    own,
+    // Foreign and wrong-courier rows carry real-looking codes; they must stay unavailable.
+    withMetadata(
+      { ...supplyAssignment(), id: id(7), courier_id: id(8) },
+      {
+        ...METADATA,
+        lot_code: "L-OTHER",
+      },
+    ),
+    withMetadata(
+      { ...supplyAssignment(), id: id(9), organization_id: id(10) },
+      {
+        ...METADATA,
+        lot_code: "L-FOREIGN",
+      },
+    ),
+  ];
+  await fixture.bundle.refresh(true);
+  const lot = (await fixture.read()).find(({ kind }) => kind === "lot");
+  assert.deepEqual(lot, {
+    kind: "lot",
+    id: id(5),
+    code: "L-SYN-7",
+    supply: {
+      assignmentId: id(1),
+      revision: 1,
+      date: "2026-11-06",
+      lineId: id(4),
+      unitId: id(6),
+      expected: "2.000000",
+      supplyName: "Synthetic bag of eggs",
+      unitLabel: "Bag of 500",
+      expiryDate: "2026-12-09",
+      expiryState: "known",
+    },
+  });
+  const scanner = lotScanner(fixture);
+  for (const typed of ["L-SYN-7", "  l-syn-7 ", "L-Syn-7"])
+    assert.deepEqual(
+      await scanner.open({
+        input: { value: typed, isManual: true },
+        eventId: null,
+        isCurrent: () => true,
+      }),
+      { route: { name: "supplyDetail", lotId: id(5) } },
+    );
+  for (const typed of ["L-OTHER", "L-FOREIGN", "L-UNKNOWN", "L-SYN"])
+    assert.deepEqual(await scanner.resolve({ value: typed, isManual: true }), {
+      error: "unavailable",
+    });
+  assert.equal((await fixture.db.query("SELECT * FROM outbox_event")).length, 0);
+});
+
+void test("M07 lot codes equal after case folding are ambiguous and stay unavailable", async () => {
+  const fixture = await scannerFixture();
+  const first = withMetadata(supplyAssignment(), METADATA);
+  const second = withMetadata(
+    {
+      ...supplyAssignment(),
+      id: id(20),
+      version_id: id(21),
+      lines: supplyAssignment().lines.map((line) => ({ ...line, id: id(22), lot_id: id(23) })),
+    },
+    { ...METADATA, lot_code: "l-syn-7" },
+  );
+  fixture.body.supplies = [first, second];
+  await fixture.bundle.refresh(true);
+  const scanner = lotScanner(fixture);
+  for (const typed of ["L-SYN-7", "l-syn-7"])
+    assert.deepEqual(await scanner.resolve({ value: typed, isManual: true }), {
+      error: "unavailable",
+    });
+  // Each QR identity is still exact.
+  assert.equal(
+    "resource" in (await scanner.resolve({ value: `wbf:1:lot:${id(23)}`, isManual: false })),
+    true,
+  );
+});
+
+void test("M07 a missing expiry stays unknown and older rows need a full supplies2 bootstrap", async () => {
+  const fixture = await scannerFixture();
+  // A row without metadata (older producer) is read as not recorded, never as non-expiring.
+  const lot = (await fixture.read()).find(({ kind }) => kind === "lot");
+  assert.ok(lot?.supply);
+  assert.equal(lot.code, null);
+  assert.equal(lot.supply.expiryState, "unknown");
+  assert.equal(lot.supply.expiryDate, null);
+  const store = new DayStore(fixture.db);
+  assert.equal(await store.needsSupplyBootstrap(), false);
+  // Readiness written by an app before supplies2 has no contract marker: rows are unreadable
+  // and the next refresh must request a body even if the server would answer 304.
+  await fixture.db.runAtomically([
+    {
+      sql: "UPDATE kv SET value=json_remove(value,'$.contract') WHERE key='supply_receipt_projection'",
+    },
+  ]);
+  assert.equal(await store.needsSupplyBootstrap(), true);
+  assert.deepEqual(
+    (await fixture.read()).filter(({ kind }) => kind === "lot"),
+    [],
+  );
+  fixture.body.supplies = [withMetadata(supplyAssignment(), METADATA)];
+  await fixture.bundle.refresh();
+  assert.equal(await store.needsSupplyBootstrap(), false);
+  assert.equal((await fixture.read()).find(({ kind }) => kind === "lot")?.code, "L-SYN-7");
+  assert.throws(() =>
+    readSupplyAssignment(withMetadata(supplyAssignment(), { ...METADATA, expiry_date: null })),
+  );
+  assert.throws(() =>
+    readSupplyAssignment(
+      withMetadata(supplyAssignment(), { ...METADATA, expiry_state: "not_applicable" }),
+    ),
+  );
+});
+
+void test("M07 scope removal clears readable lot metadata and keeps the open capture draft", async () => {
+  const fixture = await scannerFixture();
+  fixture.body.supplies = [withMetadata(supplyAssignment(), METADATA)];
+  await fixture.bundle.refresh(true);
+  await fixture.capture.begin(
+    makeDraft({ point: POINT, ovitrapId: PROJECTION_TRAP.id, assignment: CURRENT_ASSIGNMENT }),
+  );
+  const scanner = lotScanner(fixture);
+  assert.ok("resource" in (await scanner.resolve({ value: "L-SYN-7", isManual: true })));
+  // A changes page under another scope revision invalidates the supplies projection.
+  await fixture.db.runAtomically([invalidateSupplyProjection]);
+  assert.deepEqual(await scanner.resolve({ value: "L-SYN-7", isManual: true }), {
+    error: "unavailable",
+  });
+  assert.ok((await fixture.capture.read()).draft, "the recoverable draft is kept");
 });
 
 void test("M07 bag routing uses only current assignment and an unsaved canonically scoped capture", async () => {

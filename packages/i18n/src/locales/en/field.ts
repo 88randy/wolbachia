@@ -431,8 +431,16 @@ export const field = {
   "field.scan.retired": "That ovitrap was already removed.",
   "field.scan.storage": "Could not save on the phone. Try again.",
   "field.scan.supplyDate": "For the day {date}",
+  "field.scan.supplyExpiry": "Expires {date} (from the lot record)",
+  "field.scan.supplyExpiryUnknown":
+    "The expiry of this lot is not recorded. Ask the warehouse before using it.",
+  "field.scan.supplyLot": "Lot {code}",
+  "field.scan.supplyMissing":
+    "Some details of this supply were not downloaded. Sync to update them.",
+  "field.scan.supplyNoExpiry": "This supply does not expire (set in the supply record)",
   "field.scan.supplyQuantity": "Quantity: {quantity}",
   "field.scan.supplyTitle": "Supply",
+  "field.scan.supplyUnit": "Unit: {unit}",
   "field.scan.title": "Scan",
   "field.scan.torchOff": "Turn flashlight off",
   "field.scan.torchOn": "Turn flashlight on",
