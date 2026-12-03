@@ -265,13 +265,13 @@ def test_partial_scope_shift_search_resolves_only_matching_codes(
         holder.save(update_fields=["scope"])
     api_client.force_authenticate(user)
     checked: list[str] = []
-    exact = validation.shift_scope_allows
+    exact = validation._work_subjects
 
-    def counting(scope_, shift, permission):
+    def counting(shift, *args):
         checked.append(str(shift.pk))
-        return exact(scope_, shift, permission)
+        return exact(shift, *args)
 
-    monkeypatch.setattr(validation, "shift_scope_allows", counting)
+    monkeypatch.setattr(validation, "_work_subjects", counting)
 
     def search():
         checked.clear()

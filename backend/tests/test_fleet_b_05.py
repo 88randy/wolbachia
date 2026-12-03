@@ -54,6 +54,20 @@ def fuel(shift_id, code, km, **changes):
     )
 
 
+def test_receipt_pending_depends_on_the_photo_existing(org_a, make_member):
+    make_check_items(org_a)
+    motorcycle = MotorcycleFactory(organization=org_a)
+    phone = make_phone(make_member, org_a, codes=("field_event.sync",))
+    shift_id = uuid.uuid4()
+    phone.sync([open_event(motorcycle.code, shift_id)])
+    verified = verified_upload(org_a, phone.user, device=None)
+    cases = [(verified.public_id, False), (uuid.uuid4(), True)]
+    for index, (upload_id, pending) in enumerate(cases):
+        capture = fuel(shift_id, motorcycle.code, 12000 + index, receipt_upload_id=str(upload_id))
+        assert phone.sync([capture]).data["results"][0]["status"] == "accepted"
+        assert FuelLoad.objects.get(event_id=capture["id"]).receipt_pending is pending
+
+
 @pytest.mark.parametrize(
     ("km", "status"), [(13500, "ok"), (18000, "ok"), (13499, "review"), (18001, "review")]
 )

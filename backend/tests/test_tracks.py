@@ -645,3 +645,89 @@ def test_positions_run_in_constant_queries_for_an_organization_wide_reader(
         open_with_segment()
     with django_assert_max_num_queries(len(few)):
         assert len(client.get(POSITIONS).data) == 10
+
+
+def test_accepting_a_reviewed_segment_writes_its_track_segment(
+    org_a: Organization, make_member: MemberFactory
+) -> None:
+    from reviews.actions import ReviewDecisionRequest, decide_review
+    from reviews.models import ReviewEffectReceipt, ReviewItem
+    from tests.review_support import audit_current_membership, reviewer
+
+    user, membership = grant_fleet_scope(make_member(org_a, ("field_event.sync",)))
+    audit_current_membership(membership)
+    phone = make_phone(lambda *_a, **_k: (user, membership), org_a)
+    configure_clock_skew(phone.organization)
+    shift = own_shift(phone)
+    sent = segment_event(shift.pk, timezone.now(), [[0, 19.1, -99.1, 5]])
+    skewed = (timezone.now() + timedelta(hours=3)).isoformat()
+    assert only_result(phone.sync([sent], sent_at=skewed))["status"] == "in_review"
+    assert not TrackSegment.objects.exists()
+    item = ReviewItem.objects.get(field_event_id=sent["id"])
+
+    decide_review(
+        reviewer(phone.organization, make_member),
+        item.pk,
+        ReviewDecisionRequest("accept", 0, "Clock was wrong, the track is genuine"),
+    )
+
+    assert TrackSegment.objects.filter(field_event_id=sent["id"], shift=shift).count() == 1
+    assert ReviewEffectReceipt.objects.filter(source_event_id=sent["id"]).exists()
+
+
+def test_a_segment_of_a_shift_in_review_resolves_its_subject_through_the_pending_opening(
+    fleet_phone: Phone,
+) -> None:
+    from reviews.inspection import original_source_envelope
+    from reviews.scope import subject_facts
+    from reviews.subject_batches import resolve_many
+
+    shift_id = uuid.uuid4()
+    opened = timezone.now() - timedelta(minutes=10)
+    fleet_phone.sync([severe_open(shift_id, opened)])
+    segment = segment_event(shift_id, opened + timedelta(minutes=1), [[0, 19.1, -99.1, 5]])
+    fleet_phone.sync([segment])
+    envelope = original_source_envelope(FieldEvent.objects.get(pk=segment["id"]))
+
+    single = subject_facts(fleet_phone.organization, envelope)
+    batched = resolve_many(fleet_phone.organization, [envelope])[envelope.id]
+
+    assert single.resolved
+    assert (single.resource_kind, single.resource_id) == ("motorcycle", batched.resource_id)
+    assert batched.resolved
+
+
+def test_positions_run_in_constant_queries_for_a_center_scoped_reader(
+    org_a: Organization,
+    make_member: MemberFactory,
+    django_assert_max_num_queries: Any,  # noqa: ANN401
+) -> None:
+    from django.test.utils import CaptureQueriesContext
+
+    mine = Center.objects.create(organization=org_a, code="MINE", name="Mine")
+
+    def open_with_segment() -> None:
+        motorcycle = MotorcycleFactory(organization=org_a, center=mine)
+        shift = ShiftFactory(organization=org_a, motorcycle=motorcycle)
+        stored_segment(shift, timezone.now(), [[0, 19.1, -99.1, 5]])
+
+    user, membership = make_member(org_a, (COURIER_TRACK_READ,))
+    scope = {
+        "centers": {"mode": "selected", "ids": [str(mine.pk)]},
+        "quadrants": {"mode": "all", "ids": []},
+    }
+    membership.scope = scope
+    membership.save(update_fields=["scope"])
+    for profile in membership.profiles.all():
+        profile.scope = scope
+        profile.save(update_fields=["scope"])
+    client = APIClient()
+    client.force_authenticate(user)
+    for _ in range(2):
+        open_with_segment()
+    with CaptureQueriesContext(connection) as few:
+        assert len(client.get(POSITIONS).data) == 2
+    for _ in range(8):
+        open_with_segment()
+    with django_assert_max_num_queries(len(few)):
+        assert len(client.get(POSITIONS).data) == 10

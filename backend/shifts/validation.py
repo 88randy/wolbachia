@@ -48,7 +48,7 @@ def shift_sources(shift: Shift) -> QuerySet[FieldEvent]:
     )
 
 
-def shift_subjects(shift: Shift) -> tuple[list[dict[str, str | None]], bool]:
+def _motorcycle_contexts(shift: Shift) -> list[dict[str, str | None]]:
     contexts: list[dict[str, str | None]] = []
     for motorcycle in shift_motorcycles(shift):
         context = {
@@ -57,15 +57,29 @@ def shift_subjects(shift: Shift) -> tuple[list[dict[str, str | None]], bool]:
         }
         if context not in contexts:
             contexts.append(context)
+    return contexts
+
+
+def _work_subjects(
+    shift: Shift, sources: list[FieldEvent], subjects: dict[UUID, Any]
+) -> tuple[list[dict[str, str | None]], bool]:
+    """Motorcycle plus work-source contexts of one shift; supply assignments come separately."""
+    contexts = _motorcycle_contexts(shift)
     resolved = True
-    sources = list(shift_sources(shift))
-    subjects = source_subject_facts(shift.organization, sources)
     for source in sources:
         facts = subjects[source.pk]
         resolved &= facts.resolved
         for context in facts.contexts:
             if context not in contexts:
                 contexts.append(context)
+    return contexts, resolved
+
+
+def shift_subjects(shift: Shift) -> tuple[list[dict[str, str | None]], bool]:
+    sources = list(shift_sources(shift))
+    contexts, resolved = _work_subjects(
+        shift, sources, source_subject_facts(shift.organization, sources)
+    )
     from inventory.allocations.reconciliation import shift_assignment_rows
     from inventory.allocations.scope import assignment_contexts
 
@@ -206,16 +220,68 @@ def readable_shifts(
     if unresolved_scope_allows(scope, permission):
         return shifts
     shifts = readable_shift_candidates(scope, shifts, permission)
-    visible = [
-        shift.pk
-        for shift in shifts.select_related("motorcycle", "organization").prefetch_related(
+    candidates = list(
+        shifts.select_related("motorcycle", "organization").prefetch_related(
             Prefetch(
                 "motorcycle_uses", queryset=ShiftMotorcycleUse.objects.select_related("motorcycle")
             )
         )
-        if shift_scope_allows(scope, shift, permission)
-    ]
-    return shifts.filter(pk__in=visible)
+    )
+    return shifts.filter(pk__in=_visible_shift_ids(scope, candidates, permission))
+
+
+def _shifts_with_assignments(shifts: list[Shift]) -> set[UUID]:
+    """Shifts linked to a supply assignment, in three queries whatever the number of shifts."""
+    from inventory.allocations.models import SupplyAssignment
+
+    identifiers = [shift.pk for shift in shifts]
+    assignments = SupplyAssignment.objects.filter(
+        organization=shifts[0].organization, courier_id__in={shift.courier_id for shift in shifts}
+    )
+    linked: set[tuple[UUID, UUID]] = set()
+    for lookup in (
+        "shift_id",
+        "events__source_link__source_event__shift_id",
+        "reconciliation__versions__shift_id",
+    ):
+        linked.update(
+            assignments.filter(**{f"{lookup}__in": identifiers}).values_list("courier_id", lookup)
+        )
+    return {shift.pk for shift in shifts if (shift.courier_id, shift.pk) in linked}
+
+
+def _visible_shift_ids(scope: EffectiveScope, shifts: list[Shift], permission: str) -> list[UUID]:
+    """`shift_scope_allows` for many shifts in constant queries.
+
+    Shifts without a supply assignment (the common case) are decided from batched work sources;
+    the few that have one keep the exact per-shift check, so the semantics are unchanged.
+    """
+    if not shifts:
+        return []
+    organization = shifts[0].organization
+    sources: dict[UUID, list[FieldEvent]] = {shift.pk: [] for shift in shifts}
+    courier = {shift.pk: shift.courier_id for shift in shifts}
+    for source in (
+        FieldEvent.objects.filter(organization=organization, shift_id__in=sources)
+        .exclude(type__in=(TRACK_SEGMENT_EVENT_TYPE, SHIFT_OBSERVATION_REPLY_EVENT_TYPE))
+        .order_by("pk")
+    ):
+        if source.shift_id is not None and source.created_by_id == courier[source.shift_id]:
+            sources[source.shift_id].append(source)
+    subjects = source_subject_facts(
+        organization, [source for rows in sources.values() for source in rows]
+    )
+    with_assignments = _shifts_with_assignments(shifts)
+    visible = []
+    for shift in shifts:
+        if shift.pk in with_assignments:
+            allowed = shift_scope_allows(scope, shift, permission)
+        else:
+            contexts, resolved = _work_subjects(shift, sources[shift.pk], subjects)
+            allowed = vector_allows(scope, permission, contexts, resolved)
+        if allowed:
+            visible.append(shift.pk)
+    return visible
 
 
 def decide_shift(
