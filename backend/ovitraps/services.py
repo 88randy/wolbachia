@@ -78,8 +78,8 @@ def place_ovitrap(ctx: EventContext, payload: dict[str, Any]) -> None:
                 ovitrap=ovitrap,
                 supply_refs=[str(ref) for ref in payload["supply_refs"]],
                 evidence_ids=[str(ref) for ref in payload["evidence_ids"]],
-                evaluated_rules=capture.rules,
-                rule_version_ids=capture.version_ids,
+                evaluated_rules=capture.consumed_rules,
+                rule_version_ids=capture.consumed_version_ids,
             )
             ovitrap.sampling_point_version = (
                 point.versions.order_by("-version").values_list("version", flat=True).first()
@@ -173,8 +173,8 @@ def _create_reading(
         is_index_excluded=payload["is_lagged"],
         index_exclusion_reason="lagged" if payload["is_lagged"] else "",
         epi_week=week,
-        evaluated_rules=capture.rules,
-        rule_version_ids=capture.version_ids,
+        evaluated_rules=capture.consumed_rules,
+        rule_version_ids=capture.consumed_version_ids,
     )
 
 

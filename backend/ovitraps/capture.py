@@ -29,6 +29,16 @@ class Capture:
     rules: dict[str, int | float | None]
     version_ids: dict[str, str]
 
+    @property
+    def consumed_rules(self) -> dict[str, int | float | None]:
+        """Placement and reading store only what the gates consume, so voiding another rule
+        version cannot invalidate them; lifecycle records keep the full snapshot as evidence."""
+        return {key: self.rules.get(key) for key in REQUIRED_RULES}
+
+    @property
+    def consumed_version_ids(self) -> dict[str, str]:
+        return {key: self.version_ids[key] for key in REQUIRED_RULES if key in self.version_ids}
+
 
 def _usable_rules(values: dict[str, int | float | None]) -> None:
     seeds = {seed.key: seed for seed in DEFAULT_PARAMETER_SEEDS}
@@ -57,12 +67,7 @@ def capture_context(ctx: EventContext, point: SamplingPoint) -> Capture:
     _check_speed(ctx, values, previous)
     if ctx.review_code is not None and not ctx.acknowledges(ctx.review_code):
         raise EventNeedsReview(ctx.review_code)
-    # Persist only what the gates consume: voiding another rule version must not invalidate it.
-    return Capture(
-        version,
-        {key: values.get(key) for key in REQUIRED_RULES},
-        {key: identifiers[key] for key in REQUIRED_RULES if key in identifiers},
-    )
+    return Capture(version, values, identifiers)
 
 
 def rule_snapshot(ctx: EventContext) -> tuple[dict[str, int | float | None], dict[str, str]]:
