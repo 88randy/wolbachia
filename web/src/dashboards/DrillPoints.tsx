@@ -21,9 +21,8 @@ function pointColumns(
       headerKey: "analytics.w53.point",
       cell: (point) => point.code,
       link: (point) => ({
-        to: "/dashboards/entomology/blocks/$blockCode",
-        params: { blockCode: block.code },
-        search: { ...search, point: point.code },
+        to: "/dashboards/entomology",
+        search: { ...search, peek: block.code, point: point.code },
       }),
     },
   ];

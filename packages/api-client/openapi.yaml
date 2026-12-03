@@ -3561,10 +3561,27 @@ paths:
         description: Slug of the active organization. Required only for users with
           more than one active membership; when sent it is always validated.
       - in: query
+        name: breakdown_page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
         name: center
         schema:
           type: string
           format: uuid
+      - in: query
+        name: group_by
+        schema:
+          enum:
+          - quadrant
+          - center
+          type: string
+          default: quadrant
+          minLength: 1
+        description: |-
+          * `quadrant` - quadrant
+          * `center` - center
       - in: query
         name: page
         schema:
@@ -3587,6 +3604,13 @@ paths:
           type: string
           minLength: 1
           pattern: ^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$
+      - in: query
+        name: weeks
+        schema:
+          type: integer
+          maximum: 26
+          minimum: 1
+          default: 8
       tags:
       - dashboards
       security:
@@ -49182,6 +49206,32 @@ components:
       - next
       - previous
       - results
+    W53BreakdownPage:
+      type: object
+      properties:
+        group_by:
+          $ref: '#/components/schemas/GroupByEnum'
+        count:
+          type: integer
+          minimum: 0
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/W53Group'
+      required:
+      - count
+      - group_by
+      - next
+      - previous
+      - results
     W53Counts:
       type: object
       properties:
@@ -49238,15 +49288,60 @@ components:
           nullable: true
         blocks:
           $ref: '#/components/schemas/W53BlockPage'
+        trend:
+          type: array
+          items:
+            $ref: '#/components/schemas/W53TrendWeek'
+        breakdown:
+          $ref: '#/components/schemas/W53BreakdownPage'
       required:
       - bands
       - blocks
+      - breakdown
       - cutoff
       - partial_week
       - previous_bands
       - previous_totals
       - totals
+      - trend
       - week
+    W53Group:
+      type: object
+      properties:
+        counted:
+          type: integer
+          minimum: 0
+        positive:
+          type: integer
+          minimum: 0
+        eggs:
+          type: integer
+          minimum: 0
+        excluded:
+          type: integer
+          minimum: 0
+        missing_count:
+          type: integer
+          minimum: 0
+        eggs_per_counted:
+          $ref: '#/components/schemas/W53Metric'
+        link_filters:
+          $ref: '#/components/schemas/W53LinkFilters'
+        group_id:
+          type: string
+          format: uuid
+        group_code:
+          type: string
+      required:
+      - counted
+      - eggs
+      - eggs_per_counted
+      - excluded
+      - group_code
+      - group_id
+      - link_filters
+      - missing_count
+      - positive
     W53LinkFilters:
       type: object
       properties:
@@ -49288,6 +49383,46 @@ components:
       - zero_denominator
       type: string
       description: '* `zero_denominator` - zero_denominator'
+    W53TrendWeek:
+      type: object
+      properties:
+        counted:
+          type: integer
+          minimum: 0
+        positive:
+          type: integer
+          minimum: 0
+        eggs:
+          type: integer
+          minimum: 0
+        excluded:
+          type: integer
+          minimum: 0
+        missing_count:
+          type: integer
+          minimum: 0
+        eggs_per_counted:
+          $ref: '#/components/schemas/W53Metric'
+        link_filters:
+          $ref: '#/components/schemas/W53LinkFilters'
+        week:
+          type: string
+        partial_week:
+          type: boolean
+        readings:
+          type: integer
+          minimum: 0
+      required:
+      - counted
+      - eggs
+      - eggs_per_counted
+      - excluded
+      - link_filters
+      - missing_count
+      - partial_week
+      - positive
+      - readings
+      - week
     WebLoginResponse:
       type: object
       properties:

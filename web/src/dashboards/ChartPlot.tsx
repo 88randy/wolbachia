@@ -52,7 +52,7 @@ export function ChartPlot(props: ChartPlotProps) {
       : text.cell(categoryColumn ?? "", value, granularity);
   return (
     <ChartContainer config={config} height={AXIS_HEIGHT} role="img" aria-label={ariaLabel}>
-      <ComposedChart data={data.rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+      <ComposedChart data={data.rows} margin={{ top: 8, right: 24, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--web-chart-grid)" />
         <XAxis
           dataKey="x"

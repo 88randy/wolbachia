@@ -58,6 +58,8 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["analytics.w53.pointsTitle", ["block"]],
   ["analytics.w53.readingsTitle", ["point"]],
   ["analytics.w53.readingTitle", ["point"]],
+  ["analytics.w53.trendPartial", ["week"]],
+  ["analytics.w53.trendTitle", ["weeks"]],
   ["analytics.w53.viewBag", ["code"]],
   ["analytics.w53.viewReading", ["date"]],
   ["annotationExport.error.tooLarge", ["maxBytes"]],

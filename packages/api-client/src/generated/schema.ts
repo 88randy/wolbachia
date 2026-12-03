@@ -20218,6 +20218,15 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["W53Block"][];
         };
+        W53BreakdownPage: {
+            group_by: components["schemas"]["GroupByEnum"];
+            count: number;
+            /** Format: uri */
+            next: string | null;
+            /** Format: uri */
+            previous: string | null;
+            results: components["schemas"]["W53Group"][];
+        };
         W53Counts: {
             counted: number;
             positive: number;
@@ -20237,6 +20246,20 @@ export interface components {
             totals: components["schemas"]["W53Counts"];
             previous_totals: components["schemas"]["W53Counts"] | null;
             blocks: components["schemas"]["W53BlockPage"];
+            trend: components["schemas"]["W53TrendWeek"][];
+            breakdown: components["schemas"]["W53BreakdownPage"];
+        };
+        W53Group: {
+            counted: number;
+            positive: number;
+            eggs: number;
+            excluded: number;
+            missing_count: number;
+            eggs_per_counted: components["schemas"]["W53Metric"];
+            link_filters: components["schemas"]["W53LinkFilters"];
+            /** Format: uuid */
+            group_id: string;
+            group_code: string;
         };
         W53LinkFilters: {
             week: string;
@@ -20257,6 +20280,18 @@ export interface components {
          * @enum {string}
          */
         W53MetricReasonEnum: "zero_denominator";
+        W53TrendWeek: {
+            counted: number;
+            positive: number;
+            eggs: number;
+            excluded: number;
+            missing_count: number;
+            eggs_per_counted: components["schemas"]["W53Metric"];
+            link_filters: components["schemas"]["W53LinkFilters"];
+            week: string;
+            partial_week: boolean;
+            readings: number;
+        };
         WebLoginResponse: {
             me: components["schemas"]["Me"];
             /** Format: date-time */
@@ -23050,11 +23085,18 @@ export interface operations {
     dashboards_entomology_retrieve: {
         parameters: {
             query?: {
+                breakdown_page?: number;
                 center?: string;
+                /**
+                 * @description * `quadrant` - quadrant
+                 *     * `center` - center
+                 */
+                group_by?: "quadrant" | "center";
                 page?: number;
                 page_size?: number;
                 quadrant?: string;
                 week?: string;
+                weeks?: number;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */

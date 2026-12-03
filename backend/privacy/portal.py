@@ -9,7 +9,7 @@ from django.conf import settings
 from django.db.models import Count, Exists, F, Max, OuterRef, QuerySet, Sum
 from django.db.models.functions import TruncWeek
 
-from analytics.entomology_selectors import _aggregates, with_current_lab_result
+from analytics.entomology_selectors import aggregates, with_current_lab_result
 from field_sync.models import FieldEvent
 from geography.models import QuadrantVersion
 from lab.independent_qa.selectors import matching_cause_rows
@@ -185,7 +185,7 @@ def _reading_cells(organization: Organization, *, positivity: bool) -> list[dict
         center_id=F(f"{READING_AREA}__center_id"),
     ).annotate(contributors=Count("ovitrap_id", distinct=True), readings=Count("pk"))
     if positivity:
-        rows = rows.annotate(**_aggregates())
+        rows = rows.annotate(**aggregates())
     return [{**row, "period": row["epi_week"]} for row in rows.order_by("epi_week", "area_code")]
 
 

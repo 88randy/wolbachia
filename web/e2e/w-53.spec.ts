@@ -55,23 +55,27 @@ test("R8: four links reach B-4471 and its laboratory count without a field count
 }) => {
   const origin = `${DASHBOARD_PATH}&center=${CENTER_ID}&quadrant=${QUADRANT_ID}&page=2&view=table`;
   await openDashboard(page, { path: origin });
-  // The block links live in the chart's table (open through `view=table`), not on the bars.
-  await page.getByRole("table").getByRole("link", { name: BLOCK_CODE, exact: true }).click();
-  const point = page.getByRole("link", { name: POINT_CODE, exact: true });
+  // 1: the block tile of the heat map opens the side panel; the dashboard stays behind it.
+  await page
+    .getByRole("list", { name: "Heat map by block" })
+    .getByRole("link", { name: new RegExp(`^${BLOCK_CODE}`) })
+    .click();
+  const panel = page.getByRole("dialog");
+  const point = panel.getByRole("link", { name: POINT_CODE, exact: true });
   await expect(point).toBeVisible();
+  await expect(page.getByRole("list", { name: "Laboratory summary" })).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText(/field count|conteo de campo/i);
 
   await point.click();
-  const reading = page.getByRole("table").getByRole("link");
+  const reading = panel.getByRole("table").getByRole("link");
   await expect(reading).toBeVisible();
-  await expect(page.getByRole("main")).not.toContainText(/field count|conteo de campo/i);
 
   await reading.click();
   await expect(page).toHaveURL(new RegExp(`reading=${READING_ID}`));
-  await expect(
-    page.getByRole("heading", { level: 1, name: `Reading · ${POINT_CODE}`, exact: true }),
-  ).toBeVisible();
-  const bag = page.getByRole("link", { name: new RegExp(BAG_CODE) });
+  await expect(panel.getByRole("navigation", { name: "Drill-down path" })).toContainText(
+    POINT_CODE,
+  );
+  const bag = panel.getByRole("link", { name: new RegExp(BAG_CODE) });
   await expect(bag).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText(/field count|conteo de campo/i);
 
@@ -100,13 +104,14 @@ for (const theme of THEMES) {
       page,
     }, testInfo) => {
       await openDashboard(page, { theme, language });
-      const tableToggle = page.getByRole("button", {
+      const blocks = page.locator("#entomology-blocks");
+      const tableToggle = blocks.getByRole("button", {
         name: messages[language]["analytics.chart.showTable"],
         exact: true,
       });
       await tableToggle.focus();
       await page.keyboard.press("Enter");
-      const table = page.getByRole("table");
+      const table = blocks.getByRole("table");
       await expect(table).toBeVisible();
       const headers = await table.getByRole("columnheader").allTextContents();
       const averageColumn = headers.indexOf(messages[language]["analytics.w53.average"]);

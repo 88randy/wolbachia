@@ -16,7 +16,7 @@ export function W53FilterBar({ filters, onChange }: W53FilterBarProps) {
   const { t } = useTranslation();
   const choices = useW53Choices(filters.center);
   const set = (patch: Partial<W53Filters>) => {
-    onChange({ ...filters, ...patch, page: 1 });
+    onChange({ ...filters, ...patch, page: 1, breakdownPage: 1 });
   };
   return (
     <section aria-label={t("analytics.filters.label")} className="min-w-0">

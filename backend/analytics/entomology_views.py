@@ -2,14 +2,17 @@
 
 from typing import Any, cast
 
+from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from analytics.entomology_selectors import (
+    W53Filters,
     _previous_filters,
     block_projection,
+    group_projection,
     parse_w53_filters,
     weekly_bands,
     weekly_entomology,
@@ -22,6 +25,12 @@ from core.views import OrgScopedViewSetMixin
 from lab.independent_qa.services import numeric_read_transaction, publish_inferred_counts
 from organizations.models import Center, Membership
 from uploads.access import UploadActor
+
+
+class BreakdownPagination(StandardPagination):
+    """The center/quadrant breakdown pages independently of the block page."""
+
+    page_query_param = "breakdown_page"
 
 
 class W53DashboardViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
@@ -45,6 +54,7 @@ class W53DashboardViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
             blocks = paginator.get_paginated_response(
                 [block_projection(row, filters) for row in page or []]
             ).data
+            breakdown = self._breakdown(dashboard.breakdown, filters)
             body = W53DashboardSerializer(
                 {
                     "cutoff": now,
@@ -55,7 +65,17 @@ class W53DashboardViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
                     "totals": dashboard.totals,
                     "previous_totals": dashboard.previous_totals,
                     "blocks": blocks,
+                    "trend": dashboard.trend,
+                    "breakdown": breakdown,
                 }
             ).data
             publish_inferred_counts(actor, dashboard.counts, ENTOMOLOGY_READ)
         return Response(body, headers={"Cache-Control": "private, no-store"})
+
+    def _breakdown(self, rows: QuerySet[Any], filters: W53Filters) -> dict[str, Any]:
+        paginator = BreakdownPagination()
+        page = paginator.paginate_queryset(rows, self.request, view=self) or []
+        body = paginator.get_paginated_response(
+            [group_projection(row, filters) for row in page]
+        ).data
+        return {"group_by": filters.group_by, **body}

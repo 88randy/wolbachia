@@ -125,6 +125,18 @@ legacy average does; a pending independent QA obligation is not certification.
 It does not substitute a separate second/third recount selection or describe the
 result as a validated final biological index.
 
+### Trend and breakdown (#414)
+
+`weeks=` (1–26, default 8) returns `trend`, the selected week and the preceding ones,
+oldest first, from one query grouped by retained `epi_week`. Missing weeks are
+filled with `readings: 0` and a null average (a gap, not a zero); `partial_week` is
+per week. `group_by=quadrant|center` (default quadrant) returns the paged
+`breakdown` of the selected week, paged by `breakdown_page`; each row's
+`link_filters` adds its own center/quadrant. Both reuse `visible_readings` (scope,
+effective sources, blind QA) and `aggregates()`, and their counts are disclosed with
+the rest. Tests: `tests/test_analytics_entomology_414.py` (gaps/partial, grouping,
+grant/organization isolation, constant query count).
+
 ## Drill-down
 
 Existing list reads support the complete route without another backend transport:

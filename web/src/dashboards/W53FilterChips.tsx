@@ -14,10 +14,10 @@ interface W53FilterChipsProps {
 export function W53FilterChips({ filters, centers, quadrants, onChange }: W53FilterChipsProps) {
   const { t } = useTranslation();
   const clear = () => {
-    onChange({ ...filters, center: "", quadrant: "", page: 1 });
+    onChange({ ...filters, center: "", quadrant: "", page: 1, breakdownPage: 1 });
   };
   const clearQuadrant = () => {
-    onChange({ ...filters, quadrant: "", page: 1 });
+    onChange({ ...filters, quadrant: "", page: 1, breakdownPage: 1 });
   };
   if (!filters.center && !filters.quadrant) return null;
   return (

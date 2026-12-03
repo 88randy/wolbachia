@@ -7,7 +7,7 @@ import { useOrganizationTimeZone } from "../format/use-time-zone";
 import { useMe } from "../session/use-me";
 import { useSessionIdentity } from "../session/use-session-identity";
 import { w53Options } from "./w53-query";
-import { currentW53Week } from "./w53-state";
+import { currentW53Week, W53_DEFAULT_VIEW } from "./w53-state";
 
 /**
  * The entomology stage of the dashboards home: positive ovitraps of the current epi week, read
@@ -20,7 +20,7 @@ export function useW53Home(allowed: boolean): Stage | undefined {
   const convention = useMe().organization?.epi_week ?? "iso";
   const week = currentW53Week(useOrganizationTimeZone(), convention);
   const query = useQuery({
-    ...w53Options(useApiClient(), identity, { week, center: "", quadrant: "", page: 1 }),
+    ...w53Options(useApiClient(), identity, { ...W53_DEFAULT_VIEW, week }),
     enabled: identity.isSettled && allowed,
   });
   if (!allowed) return undefined;

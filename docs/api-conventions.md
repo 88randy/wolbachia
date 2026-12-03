@@ -227,6 +227,18 @@ includes `value`, `numerator`, `denominator` and `reason`; denominator zero retu
 blind-QA rules apply before totals/paging; successful numeric publication records
 the existing durable disclosure. See [analytics](../backend/analytics/README.md).
 
+**Trend and breakdown (#414).** `weeks` (1–26, default 8) adds `trend`: one item per
+epi week ending at the selected one, oldest first, each with the same counts and
+average plus `week`, `partial_week`, `readings` (effective present paddles) and
+`link_filters` for that week. A week with `readings: 0` is a gap (null average), never
+a zero. `group_by` (`quadrant` default, or `center`) adds
+`breakdown:{group_by,count,next,previous,results}` with `group_id`, `group_code`, the
+same counts and `link_filters` narrowed to that group; it pages with
+`breakdown_page` (and the shared `page_size`). Block rows stay in `blocks`, so
+`group_by=block` is rejected (`400`). Both use one grouped query each, so query
+counts do not grow with weeks or groups, and their contributing counts join the
+same numeric disclosure.
+
 `bands` contains the configured entomology band versions at the selected week's
 organization-local closing instant, capped at `cutoff`; `previous_bands` resolves
 the previous week independently. Both are empty without configuration. No design
