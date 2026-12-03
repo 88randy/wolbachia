@@ -703,11 +703,6 @@
       "count": 1
     }
   },
-  "web/src/inventory/labels/NewOvitrapLabels.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "web/src/inventory/line-items/LineItemEditor.tsx": {
     "complexity": {
       "count": 1
