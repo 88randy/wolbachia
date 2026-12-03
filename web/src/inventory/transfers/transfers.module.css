@@ -9,7 +9,7 @@
   overflow-wrap: anywhere;
 }
 
-.proof input,
+.proof input:not([type="file"]),
 .proof select {
   width: 100%;
   max-width: 100%;

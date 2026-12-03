@@ -114,7 +114,10 @@ for (const language of LANGUAGES) {
       });
       await history.focus();
       await page.keyboard.press("Enter");
-      const dialog = page.getByRole("dialog");
+      // The history dialog opens over the type sheet, so both dialogs exist: scope by name.
+      const dialog = page.getByRole("dialog", {
+        name: language === "en" ? "Configuration history" : "Historial de configuración",
+      });
       await expect(dialog).toBeVisible();
       const versions = dialog.getByRole("listitem");
       await expect(versions).toHaveCount(2);

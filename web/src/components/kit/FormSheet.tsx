@@ -178,6 +178,7 @@ export function FormSheet(props: FormSheetProps) {
       {trigger !== undefined && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         side="right"
+        closeLabel="kit.formSheet.close"
         onInteractOutside={(event) => {
           if (sheet.isDirty) event.preventDefault();
         }}

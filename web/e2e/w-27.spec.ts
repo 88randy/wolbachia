@@ -154,7 +154,7 @@ for (const language of LANGUAGES) {
       await expect(page.getByText(copy["permits.zone.legendLabel"])).toBeVisible();
       await expectNoAxeViolations(page);
       await page
-        .locator("section[aria-labelledby=permit-zone]")
+        .getByRole("region", { name: copy["permits.zone.title"], exact: true })
         .screenshot({ path: testInfo.outputPath(`W45-${theme}-${language}.png`) });
     });
   }

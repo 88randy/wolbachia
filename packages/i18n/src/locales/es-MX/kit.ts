@@ -28,6 +28,7 @@ export const kit = {
     "Lo que escribiste en este formulario todavía no se guarda. Si cierras, se pierde.",
   "kit.formSheet.discard": "Descartar cambios",
   "kit.formSheet.keep": "Seguir editando",
+  "kit.formSheet.close": "Cerrar panel",
   "kit.area.screens": "Pantallas del área",
   "kit.area.sections": "Secciones",
   "kit.gallery.title": "Kit de interfaz",

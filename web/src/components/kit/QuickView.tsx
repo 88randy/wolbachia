@@ -114,7 +114,7 @@ export function QuickViewPanel(props: QuickViewPanelProps) {
       <SheetHeader className="gap-1 border-b border-line px-6 pt-6 pb-4">
         <SheetDescription className="text-label text-ink-2">{peek.kind}</SheetDescription>
         <div className="flex flex-wrap items-center gap-3 pr-8">
-          <SheetTitle className="font-mono text-xl leading-7 font-semibold text-ink">
+          <SheetTitle className="min-w-0 font-mono [overflow-wrap:anywhere] text-xl leading-7 font-semibold text-ink">
             {title ?? peek.code}
           </SheetTitle>
           {status}

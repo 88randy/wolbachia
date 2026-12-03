@@ -124,11 +124,12 @@ for (const theme of THEMES) {
           exact: true,
         }),
       ).toBeVisible();
-      const blockers = page.getByRole("region", {
+      const blockers = page.getByRole("table", {
         name: copy["closure.blocker.title"],
         exact: true,
       });
-      await expect(blockers.getByRole("listitem")).toHaveCount(2);
+      // The blockers are a table: the header row plus one row per blocker.
+      await expect(blockers.getByRole("row")).toHaveCount(3);
       await expect(blockers).toContainText(copy["closure.blocker.removalUnconfirmed"]);
       await expect(blockers).toContainText(copy["closure.blocker.removalUnrecovered"]);
       const close = page.getByRole("button", { name: copy["closure.actions.close"], exact: true });

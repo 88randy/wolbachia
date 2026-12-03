@@ -50,10 +50,8 @@ export function ClosureBlockers(props: Props) {
       </InlineNotice>
     );
   return (
-    <section
-      aria-label={t("closure.blocker.title")}
-      className="overflow-hidden rounded-md border border-line text-label"
-    >
+    // No landmark of its own: the table's scroll region already carries the name.
+    <div className="overflow-hidden rounded-md border border-line text-label">
       {readiness.is_closed && <p className="m-0 px-3 py-2">{t("closure.readiness.closed")}</p>}
       <CardTable
         label={t("closure.blocker.title")}
@@ -63,6 +61,6 @@ export function ClosureBlockers(props: Props) {
           `${blocker.reason}|${blocker.id ?? String(readiness.blockers.indexOf(blocker))}`
         }
       />
-    </section>
+    </div>
   );
 }
