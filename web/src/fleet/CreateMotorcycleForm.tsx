@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FieldGrid } from "../components/kit/FieldGrid";
 import { FormFooter } from "../components/kit/FormFooter";
 import { FormLayout } from "../components/kit/FormLayout";
-import { FormSheetCancel } from "../components/kit/FormSheet";
+import { FormSheetCancel, useFormSheetDirty } from "../components/kit/FormSheet";
 import { FormSection } from "../components/kit/FormSection";
 import { FormAlert } from "../forms/FormAlert";
 import { SubmitButton } from "../forms/SubmitButton";
@@ -29,6 +29,7 @@ export function CreateMotorcycleForm({ onCreated }: { onCreated: () => void }) {
   const { t } = useTranslation();
   const id = useId();
   const controller = useCreateMotorcycle(onCreated);
+  useFormSheetDirty(controller.form.formState.isDirty);
   const alert = controller.failure !== undefined && (
     <FormAlert
       id={id}

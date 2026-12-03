@@ -48,6 +48,16 @@ test("scan mode: a code that is not found says so and keeps the text", async () 
   expect(app.router.state.location.pathname).toBe("/operations");
 });
 
+test("scan mode: a prefix match is listed but a scan never opens it", async () => {
+  const longer = { type: "bag", code: "B-120", id: "b1", is_voided: false };
+  const { app, field } = await openScan([{ type: "bag", count: 1, hits: [longer] }]);
+  await userEvent.type(field, "B-12");
+  expect(await screen.findByRole("link", { name: /^B-120/ })).toBeDefined();
+  await userEvent.keyboard("{Enter}");
+  expect(await screen.findByText(/No encontramos ese código/)).toBeDefined();
+  expect(app.router.state.location.pathname).toBe("/operations");
+});
+
 test("scan mode: Esc closes it and returns focus to the button", async () => {
   const { button } = await openScan([]);
   await userEvent.keyboard("{Escape}");

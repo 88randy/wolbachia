@@ -239,3 +239,53 @@ def test_release_is_found_by_its_readers_only(
     api_client.force_authenticate(reader(make_member, org_a, ("lot.read",)))
     groups = api_client.get(SEARCH, {"q": release.code}).json()["groups"]
     assert "release" not in {group["type"] for group in groups}
+
+
+def test_partial_scope_shift_search_resolves_only_matching_codes(
+    api_client, org_a, make_member, monkeypatch
+):
+    """Review of #455: the code filter runs before the Python whole-shift check."""
+    from organizations.models import Center
+    from shifts import validation
+    from tests.factories import MotorcycleFactory
+
+    mine = Center.objects.create(organization=org_a, code="MINE", name="Mine")
+    target = ShiftFactory(
+        organization=org_a,
+        code="ZZZ-0001",
+        motorcycle=MotorcycleFactory(organization=org_a, center=mine),
+    )
+    user, membership = make_member(org_a, ("home.read", "shift.read"))
+    scope = {
+        "centers": {"mode": "selected", "ids": [str(mine.pk)]},
+        "quadrants": {"mode": "all", "ids": []},
+    }
+    for holder in (membership, *membership.profiles.all()):
+        holder.scope = scope
+        holder.save(update_fields=["scope"])
+    api_client.force_authenticate(user)
+    checked: list[str] = []
+    exact = validation.shift_scope_allows
+
+    def counting(scope_, shift, permission):
+        checked.append(str(shift.pk))
+        return exact(scope_, shift, permission)
+
+    monkeypatch.setattr(validation, "shift_scope_allows", counting)
+
+    def search():
+        checked.clear()
+        with CaptureQueriesContext(connection) as captured:
+            assert hits(api_client, "shift", "ZZZ") == [(str(target.pk), target.code, False)]
+            assert api_client.get(history_url("shift", target.code)).status_code == 200
+        return len(captured), set(checked)
+
+    few_queries, few_checked = search()
+    for _ in range(6):
+        ShiftFactory(
+            organization=org_a, motorcycle=MotorcycleFactory(organization=org_a, center=mine)
+        )
+
+    many_queries, many_checked = search()
+    assert many_queries == few_queries
+    assert many_checked == few_checked == {str(target.pk)}

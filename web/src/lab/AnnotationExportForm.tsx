@@ -4,6 +4,7 @@ import { FormFooter } from "../components/kit/FormFooter";
 import { FormLayout } from "../components/kit/FormLayout";
 import { FormSection } from "../components/kit/FormSection";
 import { FormSheet } from "../components/kit/FormSheet";
+import { useChangedFrom } from "../forms/use-changed-from";
 import { Button } from "../ui/Button";
 import { InlineNotice } from "../ui/InlineNotice";
 import type { LabScope } from "./lab-query";
@@ -46,10 +47,13 @@ export function AnnotationExportForm({ scope }: { scope: LabScope }) {
   const { t } = useTranslation();
   const form = useAnnotationExportForm(scope);
   const title = t("annotationExport.form.title");
+  const { from, to, author, includeVoided, format } = form.values;
+  const isDirty = useChangedFrom({ from, to, author, includeVoided, format });
   return (
     <FormSheet
       title={title}
       description={t("annotationExport.form.hint")}
+      isDirty={isDirty && form.command.status !== "queued"}
       trigger={<Button leadingIcon={<Plus aria-hidden="true" />}>{title}</Button>}
     >
       <FormLayout

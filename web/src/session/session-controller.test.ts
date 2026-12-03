@@ -13,6 +13,7 @@ import {
   leaveKnown,
 } from "./session-controller";
 import { bumpEpoch, currentRevision, sessionState } from "./session-revision";
+import { recalledSearch, rememberSearch } from "../shell/list-search-memory";
 
 const ME = makeMe();
 const CANDIDATE = { me: ME, attestation: "attested-A", slug: "norte" };
@@ -121,5 +122,25 @@ describe("only the latest begun operation can commit", () => {
     expect(commitSignedOut(queryClient, login)).toBeUndefined();
     expect(getOrganizationSlug()).toBe("previous"); // the rejected commit wrote nothing
     expect(commitKnown(queryClient, verify, CANDIDATE)).toBe(true);
+  });
+});
+
+describe("remembered list searches belong to one user in one organization", () => {
+  test("a confirmed sign-out forgets them", () => {
+    const queryClient = freshClient();
+    rememberSearch("/incidents", { status: "open" });
+    const token = begin(queryClient, "passive");
+
+    expect(commitSignedOut(queryClient, token)).toBeDefined();
+    expect(recalledSearch("/incidents")).toBeUndefined();
+  });
+
+  test("an organization switch (a leave) forgets them", () => {
+    const queryClient = freshClient();
+    rememberSearch("/lab/bags", { page: 2 });
+
+    begin(queryClient, "leave");
+
+    expect(recalledSearch("/lab/bags")).toBeUndefined();
   });
 });

@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { FormFooter } from "../components/kit/FormFooter";
 import { FormLayout } from "../components/kit/FormLayout";
 import { FormSection } from "../components/kit/FormSection";
+import { useFormSheetDirty } from "../components/kit/FormSheet";
+import { useChangedFrom } from "../forms/use-changed-from";
 import { FormAlert } from "../forms/FormAlert";
 import { FormNotice } from "../forms/FormNotice";
 import { SubmitButton } from "../forms/SubmitButton";
@@ -82,6 +84,8 @@ function BandFooter({ isBusy }: { isBusy: boolean }) {
 export function EntomologyBandVersionForm() {
   const { t } = useTranslation();
   const state = useBandVersionForm();
+  const isChanged = useChangedFrom(state.draft);
+  useFormSheetDirty(isChanged && !state.isSaved);
   const hasFeedback = state.error !== undefined || state.isSaved;
   return (
     <FormLayout

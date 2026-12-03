@@ -11,7 +11,7 @@ from tests.test_inventory_allocations_b_10 import allocation as allocation_fixtu
 allocation = allocation_fixture
 
 
-def declare_return(allocation, quantity="8"):
+def declare_return(allocation, *quantities):
     from tests.sync_support import event
     from tests.test_inventory_allocations_b_10 import receive_capture
 
@@ -33,6 +33,7 @@ def declare_return(allocation, quantity="8"):
                     "quantity": quantity,
                     "destination_id": str(allocation.context.location.pk),
                 }
+                for quantity in quantities or ("8",)
             ],
         },
     )
@@ -111,3 +112,32 @@ def test_pending_returns_list_scoped_and_shrink_as_they_are_accepted(
     reader, _ = make_member(allocation.context.actor.organization, ["lot.read"])
     client.force_login(reader)
     assert client.get("/api/v1/reconciliations/", {"pending_returns": "true"}).status_code == 403
+
+
+@pytest.mark.django_db
+def test_pending_remaining_is_capped_by_what_the_receipt_and_custody_still_hold(allocation):
+    """Review of #455: the read offers no more than `_accept_return` accepts."""
+    from inventory.allocations.models import ReturnDeclaration
+    from inventory.exceptions import InventoryConflictError
+
+    declare_return(allocation, "6", "6")
+    first, second = ReturnDeclaration.objects.order_by("created_at", "pk")
+    client = APIClient()
+    client.force_login(allocation.context.actor.user)
+
+    def remaining():
+        rows = client.get("/api/v1/reconciliations/", {"pending_returns": "true"}).data
+        return {
+            item["declaration_id"]: Decimal(item["remaining"])
+            for row in rows["results"]
+            for item in row["pending_returns"]
+        }
+
+    assert remaining() == {str(first.pk): Decimal(6), str(second.pk): Decimal(6)}
+    accept(allocation, first, "6")
+    # 8 received, 6 accepted: only 2 are left in the receipt and in the courier's custody.
+    assert remaining() == {str(second.pk): Decimal(2)}
+    with pytest.raises(InventoryConflictError):
+        accept(allocation, second, "3")
+    accept(allocation, second, "2")
+    assert remaining() == {}

@@ -20,6 +20,7 @@ import {
   setSignedOut,
 } from "./session-revision";
 import { broadcastSessionChanged } from "./session-sync";
+import { forgetListSearches } from "../shell/list-search-memory";
 
 /**
  * THE single writer of the session (#82). Orchestrator decision: one module owns the epoch, the
@@ -91,6 +92,7 @@ export function leaveKnown(queryClient: QueryClient): Promise<void> {
   removeOrganizationQueries(queryClient);
   forgetIdentity(queryClient);
   clearExpectedAttestation();
+  forgetListSearches();
   setSessionState("unknown");
   void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY, refetchType: "none" });
   return cancelled;
@@ -137,6 +139,7 @@ function write(queryClient: QueryClient, candidate: Candidate): void {
     // Another identity than the one recorded: everything of the old one is stale at once.
     bumpEpoch();
     removeOrganizationQueries(queryClient);
+    forgetListSearches();
     notifyIdentityChange();
   }
   queryClient.setQueryData(ME_QUERY_KEY, candidate.me);
@@ -196,6 +199,7 @@ export function commitSignedOut(queryClient: QueryClient, token: Token): number 
   forgetIdentity(queryClient);
   clearExpectedAttestation();
   clearOrganizationSlug();
+  forgetListSearches();
   endSessionExpiry();
   setSignedOut(true);
   setSessionState("known");

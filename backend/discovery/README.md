@@ -33,5 +33,12 @@ supply, location, transfer, discrepancy, permit, release, pcr, center). Each sou
 reuses its domain's read selector; `timeline.sources_for` gives them an empty
 history (their record pages show their own).
 
+Every source receives the code filter (prefix search or one exact code) and applies it to its
+base rows before any visibility check that runs in Python (the whole-shift vector), so a search
+never resolves records it cannot return. A transfer is voided exactly when
+`transfer_lifecycle(...) == "voided"` (`inventory.transfers.presentation.transfer_voided`).
+Releases and permits have no void state: a stored release refuses its void
+(`release_void_blocked`) and a permit suspension is a state of a valid permit.
+
 No new domain model, permission, migration, dependency or index is needed.
 See [API conventions](../../docs/api-conventions.md#home-universal-search-and-record-history-123-b-27).

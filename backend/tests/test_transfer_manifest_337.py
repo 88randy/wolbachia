@@ -324,6 +324,31 @@ def test_actual_pending_review_is_distinct_from_its_later_terminal_outcome(
         lifecycle = source_lifecycle(materialized)
         assert lifecycle["status"] == "in_review"
         assert lifecycle["is_effective"] is True
+    assert_search_void_flag(context, make_member, projected, is_voided=decision == "void")
+
+
+def assert_search_void_flag(context, make_member, transfer, *, is_voided):
+    """Review of #455: search hides a voided transfer and flags it when voided rows are asked for."""
+    from rest_framework.test import APIClient
+
+    from inventory.transfers.models import Transfer
+    from inventory.transfers.presentation import transfer_voided
+    from tests.inventory_support import allow_all
+
+    assert Transfer.objects.filter(transfer_voided(), pk=transfer.pk).exists() is is_voided
+    user, member = make_member(context.actor.organization, ("home.read", "transfer.read"))
+    allow_all(member)
+    client = APIClient()
+    client.force_authenticate(user)
+
+    def hits(**extra):
+        query = {"q": transfer.code, "type": "transfer", **extra}
+        response = client.get("/api/v1/search/", query)
+        assert response.status_code == 200, response.data
+        return [(hit["id"], hit["is_voided"]) for hit in response.json()["groups"][0]["hits"]]
+
+    assert hits() == ([] if is_voided else [(str(transfer.pk), False)])
+    assert hits(include_voided="true") == [(str(transfer.pk), is_voided)]
 
 
 @pytest.mark.django_db

@@ -1,6 +1,6 @@
 import type { MessageKey } from "@wolbachia/i18n";
 import { useQuery } from "@tanstack/react-query";
-import { statusOf } from "@wolbachia/i18n";
+import { statusLabelKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import { useApiClient } from "../api/ApiClientProvider";
 import type { ComponentProps } from "react";
@@ -50,10 +50,9 @@ function toStage(config: HomeStageConfig, { summary, t, error }: StageTools): St
   };
 }
 
-/** The registry label of a severity; an unknown one (a newer server) shows as sent. */
+/** The registry label of a severity; an unknown one (a newer server) is "Estado desconocido". */
 function severityLabel(severity: string, t: Translate): string {
-  const status = statusOf("incidentSeverity", severity);
-  return status ? t(status.labelKey) : severity;
+  return t(statusLabelKey("incidentSeverity", severity));
 }
 
 function useHomeInbox(summary: HomeSummary | undefined) {

@@ -26,9 +26,12 @@ const requestOf = (q: string) => ({
   pageSize: SUMMARY_PAGE_SIZE,
 });
 
-/** The exact code wins over a partial match; otherwise the first hit, as the palette does. */
-function pick(hits: readonly RecordHit[], q: string): RecordHit | undefined {
-  return hits.find((hit) => hit.code.toLowerCase() === q.toLowerCase()) ?? hits[0];
+/**
+ * A finished code (scan, camera or Enter) opens only the record with exactly that code: a prefix
+ * match (`B-120` for `B-12`) is a different record. Prefix matches stay in the typed results list.
+ */
+export function exactHit(hits: readonly RecordHit[], q: string): RecordHit | undefined {
+  return hits.find((hit) => hit.code.toLowerCase() === q.toLowerCase());
 }
 
 type Search = ReturnType<typeof useRecordSearch>;
@@ -48,13 +51,13 @@ function useRecordSearch(text: string) {
   return { client, identity, allowed, hits: hits.slice(0, SUMMARY_PAGE_SIZE) };
 }
 
-/** The record a finished code stands for: none when not found; a thrown error when the search fails. */
+/** The record a finished code stands for: none without an exact match; throws when the search fails. */
 async function findRecord(queryClient: QueryClient, search: Search, code: string) {
   const wanted = scannedCode(code);
   if (!search.allowed || wanted.length < MIN_QUERY_LENGTH) return undefined;
   const options = searchOptions(search.client, search.identity, requestOf(wanted));
   const found = await queryClient.query(options);
-  return pick(
+  return exactHit(
     found.groups.flatMap((group) => group.hits),
     wanted,
   );

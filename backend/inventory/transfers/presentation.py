@@ -25,7 +25,13 @@ from catalogs.models import CatalogItem
 from field_sync.models import FieldEvent
 from inventory.exceptions import InventoryConflictError
 from inventory.models import Piece
-from inventory.transfers.models import Transfer, TransferEvent, TransferLine
+from inventory.transfers.models import (
+    Transfer,
+    TransferEvent,
+    TransferLine,
+    TransferSourceLink,
+    TransferVoidAudit,
+)
 from ovitraps.qr import parse_code_qr, parse_qr
 from reviews.models import ReviewDecision, ReviewSourceSnapshot
 
@@ -187,6 +193,27 @@ def transfer_lifecycle(transfer: Transfer) -> str:
     ):
         return "in_review"
     return "active"
+
+
+def transfer_voided() -> Q:
+    """SQL twin of `transfer_lifecycle(transfer) == "voided"`, for row filters such as search.
+
+    A transfer is voided when one of its events carries a void audit, or when a linked or
+    captured source event is voided (directly or by a terminal review void).
+    """
+    terminal = terminal_source_voids().filter(
+        organization_id=OuterRef("organization_id"),
+        review_item__field_event_id=OuterRef("source_event_id"),
+    )
+    source_voided = Q(source_event__voided_at__isnull=False) | Q(Exists(terminal))
+    audited = TransferVoidAudit.objects.filter(target_event__transfer_id=OuterRef("pk"))
+    linked = TransferSourceLink.objects.filter(event__transfer_id=OuterRef("pk")).filter(
+        source_voided
+    )
+    captured = _captured_sources().filter(
+        source_voided | Q(source_event__transfer_source_link__event__void_audit__isnull=False)
+    )
+    return Q(Exists(audited)) | Q(Exists(linked)) | Q(Exists(captured))
 
 
 def _captured_sources() -> QuerySet[ReviewSourceSnapshot]:
