@@ -30,6 +30,15 @@ A QR encodes `wbf:1:<kind>:<value>`. `qrContent()` is the one place that decides
 The human code is always printed large on the label. An id is never visible: if a code looks like a uuid (`visibleText()`), the label and the list show the fallback (the ovitrap point) instead. Same design
 for every kind: QR, big code, up to two context lines (`label-records.ts`).
 
+## Label pools (ovitrap and bag)
+
+Two kinds have a pool of pre-registered stickers: the server mints `OVT-NNNN` / `B-NNNN` codes
+(`POST /api/v1/ovitrap-labels/`, `POST /api/v1/bag-labels/`, permission `lot.create`) and the
+unused ones can be reprinted (`GET .../unplaced/`, `GET /api/v1/bag-labels/unused/`). One flow
+serves both: `POOL_KINDS` in `label-kinds.ts`, `inventory/labels/label-pool-query.ts` (reads and
+mint per kind), `use-new-labels.ts` and `NewLabels.tsx`. The label is QR (`wbf:1:<kind>:<id>`) plus
+the large short code; the id is never shown. Printing stays client-side (backend printing is #454).
+
 ## Pieces
 
 - `label-kinds.ts`: the six kinds, their read permission and what the QR carries; the W19
