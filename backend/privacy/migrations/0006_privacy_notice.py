@@ -104,6 +104,7 @@ class Migration(migrations.Migration):
                         choices=[("web", "web"), ("mobile", "mobile")], max_length=10
                     ),
                 ),
+                ("version", models.CharField(max_length=40)),
                 ("consents", models.JSONField(default=dict)),
                 (
                     "created_by",
@@ -155,7 +156,8 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="noticereceipt",
             constraint=models.UniqueConstraint(
-                fields=("user", "notice"), name="privacy_notice_receipt_unique"
+                fields=("organization", "user", "version"),
+                name="privacy_notice_receipt_unique",
             ),
         ),
         # Both tables are new and empty: the insert-only guard takes no meaningful lock.

@@ -246,10 +246,14 @@ class NoticeReceipt(ImmutableMixin, OrgScopedModel):
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     notice = models.ForeignKey(NoticeVersion, on_delete=models.PROTECT, related_name="+")
+    # Copy of `notice.version`: one receipt per user and version whatever the locale row.
+    version = models.CharField(max_length=40)
     channel = models.CharField(max_length=10, choices=[("web", "web"), ("mobile", "mobile")])
     consents = models.JSONField(default=dict)
 
     class Meta(ImmutableMixin.Meta):
         constraints = [
-            models.UniqueConstraint(fields=["user", "notice"], name="privacy_notice_receipt_unique")
+            models.UniqueConstraint(
+                fields=["organization", "user", "version"], name="privacy_notice_receipt_unique"
+            )
         ]

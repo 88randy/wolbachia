@@ -7,7 +7,7 @@ legitimate work access. A notice change is a new version, so the next sign-in sh
 from dataclasses import dataclass
 from http import HTTPStatus
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from accounts.models import User
 from core.exceptions import DomainError
@@ -57,7 +57,7 @@ def has_receipt(user: User, notice: NoticeVersion) -> bool:
     return NoticeReceipt.objects.filter(
         organization_id=notice.organization_id,
         user=user,
-        notice__version=notice.version,
+        version=notice.version,
     ).exists()
 
 
@@ -70,6 +70,12 @@ class NoticeStatus:
 def notice_status(user: User, organization: Organization) -> NoticeStatus | None:
     notice = current_notice(organization)
     return None if notice is None else NoticeStatus(notice.version, has_receipt(user, notice))
+
+
+def _stored_receipt(user: User, organization: Organization, version: str) -> NoticeReceipt | None:
+    return NoticeReceipt.objects.filter(
+        organization=organization, user=user, version=version
+    ).first()
 
 
 @dataclass(frozen=True)
@@ -90,20 +96,20 @@ def acknowledge(user: User, organization: Organization, ack: Acknowledgment) -> 
         raise NoticeOutdatedError
     if not set(consents) <= set(notice.purposes):
         raise NoticePurposeUnknownError
-    existing = NoticeReceipt.objects.filter(
-        organization=organization, user=user, notice__version=version
-    ).first()
+    existing = _stored_receipt(user, organization, version)
     if existing is not None:
         return existing
-    with transaction.atomic():
-        receipt, _ = NoticeReceipt.objects.get_or_create(
-            user=user,
-            notice=notice,
-            defaults={
-                "organization": organization,
-                "created_by": user,
-                "channel": ack.channel,
-                "consents": consents,
-            },
-        )
-    return receipt
+    try:
+        with transaction.atomic():
+            return NoticeReceipt.objects.create(
+                organization=organization,
+                user=user,
+                created_by=user,
+                notice=notice,
+                version=version,
+                channel=ack.channel,
+                consents=consents,
+            )
+    except IntegrityError:
+        # A concurrent acknowledgment won (unique organization+user+version): same receipt.
+        return NoticeReceipt.objects.get(organization=organization, user=user, version=version)

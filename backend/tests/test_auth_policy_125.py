@@ -1,5 +1,6 @@
 """#125 auth policy gaps: absolute refresh cap, fixed web lifetime, correlation id, privacy notice."""
 
+import threading
 import uuid
 from datetime import timedelta
 
@@ -15,7 +16,9 @@ from accounts.models import DeviceSession, TokenPair, User
 from accounts.services import DeviceInfo, start_device_session
 from accounts.token_pairs import IssuedTokens, rotate_refresh_token
 from organizations.models import Organization
+from privacy import notice as notice_module
 from privacy.models import NoticeReceipt, NoticeVersion
+from privacy.notice import Acknowledgment
 from tests.conftest import MemberFactory
 from tests.factories import MembershipFactory, UserFactory
 from tests.test_login import ME, member, web_login
@@ -254,9 +257,59 @@ def test_me_exposes_support_contact_and_session_policy(
 def test_notice_and_receipts_are_insert_only(org_a: Organization, member_a: User) -> None:
     notice = _notice(org_a)
     receipt = NoticeReceipt.objects.create(
-        organization=org_a, user=member_a, created_by=member_a, notice=notice, channel="web"
+        organization=org_a,
+        user=member_a,
+        created_by=member_a,
+        notice=notice,
+        version=notice.version,
+        channel="web",
     )
 
     for table, pk in (("privacy_noticereceipt", receipt.pk), ("privacy_noticeversion", notice.pk)):
         with pytest.raises(DatabaseError), transaction.atomic():
             connection.cursor().execute(f"DELETE FROM {table} WHERE id = %s", [pk])  # noqa: S608
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("first", [0, 1])
+def test_concurrent_acknowledgments_leave_one_receipt_in_either_winner_order(
+    org_a: Organization, member_a: User, monkeypatch: pytest.MonkeyPatch, first: int
+) -> None:
+    """Both callers read "no receipt" before either inserts; the later insert hits the unique
+    constraint and returns the winner's receipt. `first` picks which caller wins."""
+    _notice(org_a)
+    real = notice_module._stored_receipt
+    both_checked = threading.Barrier(2)
+    winner_done = threading.Event()
+    results: dict[int, object] = {}
+
+    def run(index: int) -> None:
+        try:
+            ack = Acknowledgment("v1", "web" if index == 0 else "mobile", {})
+            results[index] = notice_module.acknowledge(member_a, org_a, ack)
+        except BaseException as error:  # noqa: BLE001 -- surfaced by the assertion below
+            results[index] = error
+        finally:
+            if index == first:
+                winner_done.set()
+            connection.close()
+
+    def checked(*args: object) -> object:
+        found = real(*args)  # type: ignore[arg-type]
+        both_checked.wait(timeout=10)
+        if threading.current_thread().name != f"ack-{first}":
+            assert winner_done.wait(timeout=10)
+        return found
+
+    monkeypatch.setattr(notice_module, "_stored_receipt", checked)
+    threads = [threading.Thread(target=run, args=(i,), name=f"ack-{i}") for i in (0, 1)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+
+    assert not any(isinstance(value, BaseException) for value in results.values()), results
+    assert NoticeReceipt.objects.count() == 1
+    stored = NoticeReceipt.objects.get()
+    assert stored.channel == ("web" if first == 0 else "mobile")
+    assert {r.pk for r in results.values()} == {stored.pk}  # type: ignore[attr-defined]
