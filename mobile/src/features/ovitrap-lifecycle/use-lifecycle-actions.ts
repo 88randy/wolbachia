@@ -35,10 +35,9 @@ function editLifecycle(input: Input, patch: DraftPatch, eventId: string): void {
         });
     });
 }
-export function useLifecycleActions(input: Input) {
+/** Counts overlapping work (an action and the background download) so one end never clears the other. */
+function usePendingWork(alive: { readonly current: boolean }) {
   const [pending, setPending] = useState(0);
-  const alive = useMounted();
-  /** Counts overlapping work (an action and the background download) so one end never clears the other. */
   const whileBusy = async <T>(task: () => Promise<T>): Promise<T> => {
     setPending((count) => count + 1);
     try {
@@ -47,6 +46,12 @@ export function useLifecycleActions(input: Input) {
       if (alive.current) setPending((count) => count - 1);
     }
   };
+  return { isBusy: pending > 0, whileBusy };
+}
+
+export function useLifecycleActions(input: Input) {
+  const alive = useMounted();
+  const { isBusy, whileBusy } = usePendingWork(alive);
   const run = async (
     action: () => Promise<Snapshot>,
     eventId: string | null,
@@ -65,7 +70,7 @@ export function useLifecycleActions(input: Input) {
   const edit = (patch: DraftPatch, eventId: string) => {
     editLifecycle(input, patch, eventId);
   };
-  return { isBusy: pending > 0, run, edit, whileBusy };
+  return { isBusy, run, edit, whileBusy };
 }
 
 function useMounted() {
