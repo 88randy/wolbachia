@@ -21,6 +21,10 @@ function readItem(value: unknown): ChecklistItem {
     requires_photo: value.requires_photo,
   };
 }
+/** Items already stored in a parsed catalog; anything else reads as no items. */
+export function readItemList(value: unknown): readonly ChecklistItem[] {
+  return Array.isArray(value) ? value.map(readItem) : [];
+}
 export function readCatalogItems(
   catalogs: readonly unknown[],
   slug: string,
@@ -42,6 +46,7 @@ export function readCatalog(value: unknown): Catalog {
     findings: readCatalogItems(value.catalogs, "ovitrap-finding"),
     paddleTypes: readCatalogItems(value.catalogs, "paddle-type"),
     voidReasons: readCatalogItems(value.catalogs, "void-reason"),
+    earlyReasons: readCatalogItems(value.catalogs, "early-capture-reason"),
   };
 }
 export function readParameter(parameters: readonly unknown[], key: string): number | null {

@@ -14,6 +14,8 @@ export const sync: Record<keyof typeof source, string> = {
   // Per-event and per-batch codes of the sync answer (the API returns codes, never text)
   "sync.result.lateWorkAfterQuadrantClose":
     "This capture predates the quadrant closure. A supervisor must verify its historical authority before applying it.",
+  "sync.result.captureBeforeDue":
+    "You captured this before the task's scheduled date. The office will review the record, and the task is not marked done early.",
   "sync.result.capturedAfterQuadrantClose":
     "This capture was made after the quadrant closed. It cannot authorize new work there. Contact your supervisor.",
   "sync.result.unsupportedEventType":

@@ -406,6 +406,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["reviews.block.reasonShort", ["min"]],
   ["reviews.change.km", ["value"]],
   ["reviews.change.severe", ["count"]],
+  ["reviews.early.summary", ["date", "reason"]],
   ["reviews.workspace.accuracy", ["meters"]],
   ["reviews.workspace.blocker", ["code"]],
   ["reviews.workspace.effectConfirmed", ["author", "time"]],

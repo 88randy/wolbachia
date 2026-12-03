@@ -7,13 +7,25 @@ import { StatusBadge } from "../../components/kit/StatusBadge";
 import { reviewEventKey } from "./review-event-label";
 import { useReviewReason } from "./use-review-reason";
 import { useCouriers } from "../../scheduling/use-directories";
+import { useEarlyCaptureSummary } from "./use-early-capture-summary";
 
 /** The cause opens the item in the quick view; review items have no record page of their own. */
-function causeColumn(reason: (code: string) => string): DataTableColumn<ReviewRow> {
+function causeColumn(
+  reason: (code: string) => string,
+  early: (row: ReviewRow) => string | null,
+): DataTableColumn<ReviewRow> {
   return {
     id: "code",
     headerKey: "reviews.workspace.causeColumn",
-    cell: (row) => <span className="inline-block min-w-44">{reason(row.code)}</span>,
+    cell: (row) => {
+      const detail = early(row);
+      return (
+        <span className="inline-block min-w-44">
+          {reason(row.code)}
+          {detail ? <span className="block text-caption text-ink-2">{detail}</span> : null}
+        </span>
+      );
+    },
     link: (row) => ({ to: ".", search: (previous) => ({ ...previous, [PEEK_PARAM]: row.id }) }),
   };
 }
@@ -30,7 +42,7 @@ export function useReviewColumns(): DataTableColumn<ReviewRow>[] {
   const format = useFormatDateTime();
   const courierName = useCouriers([]).nameOf;
   return [
-    causeColumn(useReviewReason()),
+    causeColumn(useReviewReason(), useEarlyCaptureSummary()),
     {
       id: "event_type",
       headerKey: "reviews.workspace.event",

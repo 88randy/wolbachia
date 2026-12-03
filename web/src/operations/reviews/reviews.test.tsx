@@ -474,6 +474,37 @@ test("a motorcycle change in review shows both motorcycles, the reason and the s
   expect(screen.getByText("Revisión con falla grave")).toBeDefined();
 });
 
+test("an early capture shows its due date and reason in the queue and in the detail (#391)", async () => {
+  const early = (reasonCode: string | null, payload: Record<string, unknown> = {}) =>
+    review({
+      event_type: "ovitrap.check",
+      kind: "in_review",
+      code: "capture_before_due",
+      params: { due_date: "2026-02-05", reason_code: reasonCode },
+      original_event: { ...review().original_event, payload },
+    });
+  await open({
+    [LIST]: () =>
+      Response.json({
+        count: 1,
+        next: null,
+        previous: null,
+        results: [{ ...early(null), decision_state: "pending" }],
+      }),
+    [DETAIL]: Response.json(early("other", { early_reason_note: "Portón cerrado" })),
+  });
+  const table = within(await screen.findByRole("table"));
+  expect(table.getByText(/Programada: 5 feb 2026 · Sin motivo/)).toBeDefined();
+  const section = within(
+    (await screen.findByRole("heading", { name: "Captura anticipada" })).closest(
+      "section",
+    ) as HTMLElement,
+  );
+  expect(section.getByText(/5 feb 2026/)).toBeDefined();
+  expect(section.getByText("Otro motivo")).toBeDefined();
+  expect(section.getByText("Portón cerrado")).toBeDefined();
+});
+
 test("a void decision shows the catalog label of its reason, not the stored code", async () => {
   const decision = { ...finalDecision("void"), reason: "No procede\nduplicate: dos veces" };
   await open({

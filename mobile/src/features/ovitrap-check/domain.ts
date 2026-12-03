@@ -72,6 +72,12 @@ export function needsOther(draft: Draft): boolean {
     draft.catalog?.paddleTypes.find((item) => item.code === draft.paddleType)?.is_other,
   );
 }
+/** The optional #391 fields: a note only travels with a code (the scanner keeps it for Other). */
+function earlyReasonFields(draft: Draft): Record<string, string> {
+  if (!draft.earlyReasonCode) return {};
+  const note = draft.earlyReasonNote?.trim() ?? "";
+  return { early_reason_code: draft.earlyReasonCode, ...(note ? { early_reason_note: note } : {}) };
+}
 /** Explicit whitelist: local provenance never leaks into the strict backend payload. */
 export function checkPayload(draft: Draft): Record<string, unknown> {
   const normalized = normalizePaddle(draft);
@@ -88,6 +94,7 @@ export function checkPayload(draft: Draft): Record<string, unknown> {
     ...(normalized.bagCode && normalized.bagLabelId ? { bag_label_id: normalized.bagLabelId } : {}),
     evidence_ids: normalized.evidence.map((item) => item.id),
     ...(needsOther(normalized) ? { other_text: normalized.otherText.trim() } : {}),
+    ...earlyReasonFields(normalized),
   };
 }
 export function placePayload(draft: Draft): Record<string, unknown> {

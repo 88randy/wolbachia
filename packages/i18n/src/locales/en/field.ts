@@ -9,6 +9,9 @@ export const field = {
   "field.scan.earlyWarning":
     "This check is scheduled for {day}. Capturing it today will not count toward this week's task.",
   "field.scan.continue": "Continue",
+  "field.scan.earlyReasonLabel": "Why are you capturing it early?",
+  "field.scan.earlyReasonNote": "Describe the reason",
+  "field.scan.earlyReviewHint": "The office will review this capture.",
   "field.action.cancel": "Cancel",
   "field.action.done": "Done",
   "field.action.next": "Next",

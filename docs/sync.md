@@ -655,8 +655,10 @@ evidence_ids: UUID[]}` (max 100 each, opaque/unverified; no inventory consumptio
 has_eggs: bool|null, temperature_c: number|null, humidity_pct: number|null,
 paddle_type: catalog code|null, is_lagged: bool, bag_code: human code|null,
 bag_label_id?: UUID|null (scanned bag label; needs bag_code),
-other_text?: string}`. Every unknown key, including any numeric egg-count key,
-is invalid_payload (`bag_label_id` is the optional exception). No paddle means null eggs/type/bag; present means boolean
+other_text?: string}`. Both place and check also accept the optional
+`early_reason_code?: early-capture-reason code|null` and `early_reason_note?: string`
+(#391, still schema 1: old phones omit them). Every other unknown key, including any
+numeric egg-count key, is invalid_payload (`bag_label_id` is the optional exception). No paddle means null eggs/type/bag; present means boolean
 eggs, type and bag. Closed-house/absent/missing/destroyed findings skip eggs.
 Other requires text, regular choices forbid it. Negative paddles still have bags
 and remain lab-countable. Lagged readings remain countable with exclusion provenance.
@@ -684,6 +686,18 @@ Original ingest status remains. QR parsing requires ASCII wbf:1:<kind>:<UUID>;
 manual_capture is the explicit fallback. Kinds: lot, ovitrap, bag, release-device,
 sample. Full decisions and assumptions: backend/ovitraps/README.md and ADR 99.
 
+Early capture (#391, ADR 195): the server, never the phone, decides it. Take the
+capture's organization-local date `d` and its organization epi week. When that week
+has a task for the point and the action (`place`/`check`) and every such task is due
+after `d`, the capture lands in_review `capture_before_due` with
+`params {due_date: earliest such due date, reason_code: code|null}`, after every
+other gate and before any write. A task due on or before `d` makes it on time; no task
+that week means no review. A later B33/replanned task counts like any other. A reason
+resolves in the delivered catalog snapshot like a finding (unknown rejects, inactive
+reviews); `other` requires `early_reason_note`, a regular choice or no code forbids it.
+Acceptance applies the capture once; ADR 180 still decides task completion, so an
+accepted early capture never completes the task. Replay returns the stored result.
+
 | Result code | Outcome |
 | --- | --- |
 | `ovitrap_point_inaccessible` | rejected, no operational effects |
@@ -706,6 +720,7 @@ sample. Full decisions and assumptions: backend/ovitraps/README.md and ADR 99.
 | `late_work_after_quadrant_close` | in_review, no effects before original historical authority/inputs are proved and accepted once by the existing review owner. |
 | `captured_after_quadrant_close` | in_review, no effects; supervisor decisions cannot grant retroactive work authority in the closed captured epoch. |
 | `ovitrap_void_blocked` | rejected, no operational effects |
+| `capture_before_due` | in_review, no operational effects: captured before its week's task was due; `params {due_date, reason_code}` (`reason_code` null = no reason) |
 
 Every code maps to sync.result.<camelCase> in es-MX/en. Lock contention retains
 retryable 429 sync_in_progress with Retry-After.

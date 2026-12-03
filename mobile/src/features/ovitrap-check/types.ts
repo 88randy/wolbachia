@@ -20,6 +20,13 @@ export interface Catalog {
   readonly findings: readonly ChecklistItem[];
   readonly paddleTypes: readonly ChecklistItem[];
   readonly voidReasons: readonly ChecklistItem[];
+  /** `early-capture-reason` items (#391); absent in catalogs stored before this field existed. */
+  readonly earlyReasons?: readonly ChecklistItem[];
+}
+/** Why a check happens before its task's due date (#391); the server decides whether it is early. */
+export interface EarlyReason {
+  readonly earlyReasonCode: string | null;
+  readonly earlyReasonNote: string;
 }
 export interface Rules {
   readonly isConfigured?: boolean;
@@ -87,6 +94,9 @@ export interface Draft {
   readonly voidEventId: string | null;
   readonly reasonCode: string;
   readonly reason: string;
+  /** Chosen on the scanner's early-capture warning (#391); absent in drafts saved before it. */
+  readonly earlyReasonCode?: string | null;
+  readonly earlyReasonNote?: string;
 }
 export type DraftPatch = Partial<
   Pick<
@@ -108,6 +118,8 @@ export type DraftPatch = Partial<
     | "reviewAcknowledged"
     | "reasonCode"
     | "reason"
+    | "earlyReasonCode"
+    | "earlyReasonNote"
   >
 >;
 export interface ScannerPort {

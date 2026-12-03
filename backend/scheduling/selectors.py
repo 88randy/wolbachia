@@ -15,6 +15,7 @@ from django.db.models import (
     F,
     Func,
     IntegerField,
+    Min,
     OuterRef,
     Q,
     QuerySet,
@@ -222,6 +223,28 @@ def _completing_captures(
         .filter(capture_date__gte=OuterRef("due_date"), capture_week=OuterRef("due_week"))
         .filter(~Exists(later_task)),
     )
+
+
+def capture_due_date(
+    organization: Organization, point_id: UUID, envelope: EventEnvelope
+) -> date | None:
+    """The due date a place/check capture comes before (#391), else None.
+
+    Same buckets as #374 (organization-local date, organization epi week): a capture is early
+    only when its week has a task for the point/action and every such task is due after the
+    capture's local date. The earliest of them (a later B33 or replanned task included) is the
+    due date it anticipates; a task due on or before the date makes the capture on time.
+    """
+    day = envelope.device_time.astimezone(ZoneInfo(organization.timezone)).date()
+    start = epi_week_start(day, organization.epi_week)
+    earliest = ScheduledTask.objects.filter(
+        organization=organization,
+        point_id=point_id,
+        action=envelope.type.removeprefix("ovitrap."),
+        due_date__gte=start,
+        due_date__lt=start + timedelta(days=DAYS_PER_WEEK),
+    ).aggregate(earliest=Min("due_date"))["earliest"]
+    return earliest if earliest is not None and earliest > day else None
 
 
 def _task_projection(

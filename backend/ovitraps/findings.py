@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Any
+from uuid import UUID
 
 from catalogs.models import CatalogItem, CatalogSnapshot
 from core.models import OTHER_ITEM_CODE
@@ -86,4 +87,41 @@ def validate_other_text(
         raise EventRejected(
             INVALID_PAYLOAD,
             {"fields": {"other_text": ["required_for_other" if is_other else "forbidden"]}},
+        )
+
+
+def validate_early_reason(ctx: EventContext, payload: dict[str, Any]) -> None:
+    """The optional early-capture reason (#391) resolves like a finding; Other needs its note."""
+    from core.void_reason import visible_length
+
+    code, note = payload["early_reason_code"], payload["early_reason_note"]
+    if code is None:
+        if note:
+            raise EventRejected(INVALID_PAYLOAD, {"fields": {"early_reason_note": ["forbidden"]}})
+        return
+    snapshot = CatalogSnapshot.objects.filter(
+        organization=ctx.organization, version=ctx.envelope.catalog_version
+    ).first()
+    if snapshot is None:
+        raise EventNeedsReview(codes.CATALOG_VERSION_UNAVAILABLE)
+    reason = resolve_item(snapshot, codes.EARLY_REASON_CATALOG, code)
+    is_other = reason.historical["is_other"] or code == OTHER_ITEM_CODE
+    if is_other != bool(visible_length(note)) or (not is_other and note):
+        raise EventRejected(
+            INVALID_PAYLOAD,
+            {"fields": {"early_reason_note": ["required_for_other" if is_other else "forbidden"]}},
+        )
+    if not reason.item.is_active:
+        raise EventNeedsReview(codes.CATALOG_DEACTIVATED)
+
+
+def check_capture_due(ctx: EventContext, payload: dict[str, Any], point_id: UUID) -> None:
+    """Server-derived early place/check (#391): review it unless a reviewer accepts this code."""
+    from scheduling.selectors import capture_due_date
+
+    due = capture_due_date(ctx.organization, point_id, ctx.envelope)
+    if due is not None and not ctx.acknowledges(codes.CAPTURE_BEFORE_DUE):
+        raise EventNeedsReview(
+            codes.CAPTURE_BEFORE_DUE,
+            {"due_date": due.isoformat(), "reason_code": payload["early_reason_code"]},
         )

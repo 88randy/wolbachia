@@ -643,6 +643,9 @@ def test_foreign_physical_uuid_and_unknown_uuid_share_gps_review(monkeypatch):
                     "ovitrap_id": identity,
                     "supply_refs": [],
                     "evidence_ids": [],
+                    # Validated-payload defaults of the optional #391 fields.
+                    "early_reason_code": None,
+                    "early_reason_note": "",
                 },
             )
         outcomes.append((type(outcome.value), outcome.value.code, outcome.value.params))
