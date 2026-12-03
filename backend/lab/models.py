@@ -581,3 +581,9 @@ from lab.pcr.models import (  # noqa: E402, I001 -- register same-app PCR facts 
     PcrResult as PcrResult,
     PcrResultVoid as PcrResultVoid,
 )
+
+from lab.larval.models import (  # noqa: E402, I001 -- register same-app larval facts after shared bases.
+    LarvalModuleSetting as LarvalModuleSetting,
+    LarvalSurvey as LarvalSurvey,
+    LarvalSurveyVoid as LarvalSurveyVoid,
+)
