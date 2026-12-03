@@ -73,6 +73,24 @@ class OvitrapLabel(ImmutableMixin, OrgScopedModel):
         ]
 
 
+class BagLabel(ImmutableMixin, OrgScopedModel):
+    """A printed bag sticker registered before the bag exists (QR `wbf:1:bag:<id>`).
+
+    `id` is what the QR carries; `code` (`B-0001`) is printed large and typed when the QR fails.
+    A label is unused while no `Bag` points to it (`Bag.label`); the bag keeps its own row.
+    """
+
+    code = models.CharField(max_length=50, editable=False)
+
+    class Meta(ImmutableMixin.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "id"], name="ovitraps_baglabel_org_id_uniq"
+            ),
+            models.UniqueConstraint(fields=["organization", "code"], name="ovitraps_baglabel_code"),
+        ]
+
+
 class PlacementAttempt(OvitrapRecord):
     ovitrap = models.OneToOneField(Ovitrap, on_delete=models.PROTECT, related_name="placement")
     supply_refs = models.JSONField()
@@ -124,6 +142,10 @@ class OvitrapReading(OvitrapRecord):
 
 class Bag(OvitrapRecord):
     code = models.CharField(max_length=50)
+    # Set when the bag came from a minted label (never changed: the row is insert-only).
+    label = models.ForeignKey(
+        BagLabel, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     reading = models.OneToOneField(OvitrapReading, on_delete=models.PROTECT, related_name="bag")
     collector = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
     field_flags = models.JSONField()
@@ -136,6 +158,7 @@ class Bag(OvitrapRecord):
         constraints = [
             models.UniqueConstraint(fields=["organization", "id"], name="ovitraps_bag_org_id_uniq"),
             models.UniqueConstraint(fields=["organization", "code"], name="ovitrap_bag_org_code"),
+            models.UniqueConstraint(fields=["label"], name="ovitrap_bag_label_uniq"),
         ]
 
 

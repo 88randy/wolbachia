@@ -91,6 +91,12 @@ export const sync = {
     "La semana ya tiene una lectura activa. Anula la lectura anterior antes de corregirla.",
   "sync.result.ovitrapBagCodeUsed":
     "El código de bolsa ya se utilizó. Revisa el código con tu supervisor.",
+  "sync.result.ovitrapBagLabelUsed":
+    "Esta etiqueta de bolsa ya pertenece a otra bolsa. Tu supervisor revisará la captura.",
+  "sync.result.ovitrapBagLabelUnknown":
+    "Esta etiqueta de bolsa no es válida para tu organización. Escribe el código impreso o consulta a tu supervisor.",
+  "sync.result.ovitrapBagLabelMismatch":
+    "La etiqueta escaneada y el código escrito no coinciden. Revisa el código impreso.",
   "sync.result.ovitrapCatalogItemUnknown":
     "La opción no pertenece al catálogo descargado. Consulta a tu supervisor.",
   "sync.result.ovitrapCatalogItemDeactivated":

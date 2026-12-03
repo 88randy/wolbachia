@@ -396,6 +396,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bag-labels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description `POST /bag-labels/` registers `count` new stickers (uuid + `B-0001` code);
+         *     `GET /bag-labels/unused/` lists the unused ones so they can be printed again.
+         */
+        post: operations["bag_labels_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bag-labels/unused/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description `POST /bag-labels/` registers `count` new stickers (uuid + `B-0001` code);
+         *     `GET /bag-labels/unused/` lists the unused ones so they can be printed again.
+         */
+        get: operations["bag_labels_unused_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bags/": {
         parameters: {
             query?: never;
@@ -2302,6 +2342,23 @@ export interface paths {
          *     `APIView`s do not have.
          */
         patch: operations["external_labs_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/field/bag-labels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET /field/bag-labels/`: unused labels a phone keeps to resolve a scan or code offline. */
+        get: operations["field_bag_labels_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/field/bootstrap/": {
@@ -9167,6 +9224,20 @@ export interface components {
          * @enum {string}
          */
         BagDisposalReadKindEnum: "bag";
+        /** @description `id` is the QR identity: the sticker carries `wbf:1:bag:<id>`. */
+        BagLabel: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        BagLabelMintRequest: {
+            count: number;
+        };
+        BagLabelPool: {
+            labels: components["schemas"]["BagLabel"][];
+        };
         BagTrace: {
             bag: components["schemas"]["TraceCode"];
             reading: components["schemas"]["TraceReading"];
@@ -20810,6 +20881,72 @@ export interface operations {
             };
         };
     };
+    bag_labels_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BagLabelMintRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BagLabelPool"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    bag_labels_unused_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BagLabelPool"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     bags_list: {
         parameters: {
             query?: {
@@ -24442,6 +24579,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExternalLab"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    field_bag_labels_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BagLabelPool"][];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

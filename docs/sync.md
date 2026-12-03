@@ -654,8 +654,9 @@ evidence_ids: UUID[]}` (max 100 each, opaque/unverified; no inventory consumptio
 `ovitrap.check`: `{ovitrap_id: UUID, finding: catalog code, paddle_present: bool,
 has_eggs: bool|null, temperature_c: number|null, humidity_pct: number|null,
 paddle_type: catalog code|null, is_lagged: bool, bag_code: human code|null,
+bag_label_id?: UUID|null (scanned bag label; needs bag_code),
 other_text?: string}`. Every unknown key, including any numeric egg-count key,
-is invalid_payload. No paddle means null eggs/type/bag; present means boolean
+is invalid_payload (`bag_label_id` is the optional exception). No paddle means null eggs/type/bag; present means boolean
 eggs, type and bag. Closed-house/absent/missing/destroyed findings skip eggs.
 Other requires text, regular choices forbid it. Negative paddles still have bags
 and remain lab-countable. Lagged readings remain countable with exclusion provenance.
@@ -691,6 +692,9 @@ sample. Full decisions and assumptions: backend/ovitraps/README.md and ADR 99.
 | `ovitrap_point_occupied` | rejected, no operational effects |
 | `ovitrap_reading_exists` | rejected, no operational effects |
 | `ovitrap_bag_code_used` | rejected, no operational effects |
+| `ovitrap_bag_label_unknown` | rejected, no operational effects: `bag_label_id` is not a label of the organization (never minted, or another organization's) |
+| `ovitrap_bag_label_mismatch` | rejected, no operational effects: `bag_label_id` and `bag_code` belong to different labels |
+| `ovitrap_bag_label_used` | in_review, no operational effects: the label already has a bag (two phones offline, or a reused sticker); not phone-acknowledgeable, a supervisor reconciles it like `ovitrap_stale_identity` |
 | `ovitrap_catalog_item_unknown` | rejected, no operational effects |
 | `ovitrap_catalog_item_deactivated` | in_review, no operational effects |
 | `ovitrap_catalog_version_unavailable` | in_review, no operational effects |

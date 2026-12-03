@@ -137,6 +137,7 @@ export const reviews = {
   "reviews.reason.ovitrapPointOccupied": "Punto de ovitrampa ocupado",
   "reviews.reason.ovitrapReadingExists": "Ya existe la lectura de la ovitrampa",
   "reviews.reason.ovitrapBagCodeUsed": "Código de bolsa ya usado",
+  "reviews.reason.ovitrapBagLabelUsed": "Etiqueta de bolsa ya usada",
   "reviews.reason.ovitrapCatalogItemUnknown": "Elemento de catálogo desconocido",
   "reviews.reason.ovitrapCatalogItemDeactivated": "Elemento de catálogo desactivado",
   "reviews.reason.ovitrapCatalogVersionUnavailable": "Catálogo no disponible",

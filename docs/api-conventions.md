@@ -1056,6 +1056,20 @@ and [Django queryset ordering](https://docs.djangoproject.com/en/5.2/ref/models/
 
 `Shift.code` (`JOR-0128`) and `Release.code` (`LIB-0042`) are read-only, sequential per organization and kind (4 digits, growing past 9999). They are allocated when the record is stored, by `organizations.codes.allocate_code`: a `CodeCounter` row per (organization, kind) locked with `FOR UPDATE NOWAIT` and held until the transaction ends, so numbers are gapless, a rolled back or replayed event consumes none, and a busy counter is the same retryable `429 sync_in_progress` as any other sync lock (leaf lock: taken after every other lock of the writer). `GET /shifts/` and `GET /releases/` accept `?code=`; `GET /shifts/{id}/` and `GET /releases/{id}/` keep working with the id (old links). Existing rows were numbered by creation time in the migrations `shifts.0005_readable_codes` and `releases.0007_readable_codes`.
 
+## Bag labels (#372)
+
+Pre-printed bag stickers, mirroring the ovitrap label pool. `BagLabel` is org-scoped and insert-only: `id` (the UUID the QR carries, `wbf:1:bag:<id>`), `code` (`B-0001`, sequential per organization from the `bag_label` `CodeCounter`; existing bag codes such as `B-MER-001` or `B-2026W45-0846` never match `B-` plus only digits, and minting skips any code an existing bag already carries), `created_at`.
+
+| Endpoint | Permission | Response |
+| --- | --- | --- |
+| `POST /api/v1/bag-labels/` `{count: 1..200}` | `lot.create` (same grant as ovitrap labels) | `201 {labels: [{id, code, created_at}]}`; bad count `400` |
+| `GET /api/v1/bag-labels/unused/` | `lot.create` | `{labels: [...]}`, oldest first, max 5000, for reprinting |
+| `GET /api/v1/field/bag-labels/` | `field.bootstrap` | same shape: the unused pool of the courier's organization that the phone keeps to resolve a scan or a typed code offline |
+
+A label is unused while no `Bag` points to it. Another organization's labels are never listed or accepted. The API returns codes and ids only, never text for the user.
+
+`ovitrap.check` keeps `bag_code` and adds the optional `bag_label_id` (UUID, only with a `bag_code`). Binding rules and result codes (`ovitrap_bag_label_unknown`, `ovitrap_bag_label_mismatch`, `ovitrap_bag_label_used`): `docs/sync.md` (Ovitrap placement/check) and `backend/ovitraps/README.md`. `Bag.label` is a nullable unique link; bags without label stay valid.
+
 ## QR label PDFs (#121, B-25 partial delivery)
 
 `GET /{lots|ovitraps|bags|release-devices|wolbachia-samples}/{id}/labels/`
