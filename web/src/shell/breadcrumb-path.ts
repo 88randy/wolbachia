@@ -69,6 +69,15 @@ function lotResourceKey(parts: string[], index: number): MessageKey | undefined 
   if (index === 3 && parts[index] === "conditions") return "conditions.page.title";
   return undefined;
 }
+/** Areas whose record page lives under the code (`/quadrants/Q-1` → `/quadrants/Q-1/versions`). */
+const RECORD_PAGE_SUFFIX: Readonly<Record<string, string>> = { quadrants: "/versions" };
+/** A sub-page (`/quadrants/Q-1/points/P-1`, `/closure`) links its code back to the parent record. */
+function recordPageOf(parts: string[], index: number): string | undefined {
+  const suffix = RECORD_PAGE_SUFFIX[parts[0] ?? ""];
+  if (suffix === undefined || index !== 1 || resourceKey(parts, index)) return undefined;
+  if (parts.length < 3 || `/${parts[2] ?? ""}` === suffix) return undefined;
+  return `/${parts[0] ?? ""}/${parts[1] ?? ""}${suffix}`;
+}
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Parent records with no page of their own: their code opens the W4 history of the record. */
 const HISTORY_PARENTS: Readonly<Record<string, string>> = { "/lab/egg-counts": "bag" };
@@ -115,4 +124,13 @@ function crumbOf(parts: string[], index: number, source?: CrumbSource) {
     isLinked: part !== "versions" && (history !== undefined || (isRoute ?? key !== undefined)),
     isCurrent,
   };
+}
+
+/** The trail with each entry's link target; a quadrant sub-page links its code to the record. */
+export function breadcrumbTrailOf(pathname: string, source?: CrumbSource) {
+  const parts = pathname.split("/").filter((part) => part && !UUID_PATTERN.test(part));
+  return breadcrumbsOf(pathname, source).map((entry, index) => {
+    const recordPage = recordPageOf(parts, index);
+    return recordPage ? { ...entry, to: recordPage, isLinked: true } : entry;
+  });
 }

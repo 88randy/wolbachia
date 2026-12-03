@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { FactList } from "../../components/kit/FactList";
 import type { Fact } from "../../components/kit/FactList";
@@ -17,6 +18,19 @@ function coordinateFormat(language: string) {
     maximumFractionDigits: DECIMALS,
   });
   return (value: number | undefined) => (value === undefined ? "—" : number.format(value));
+}
+
+/** Back to the quadrant record (the point page is only reachable with `quadrant.read`). */
+function QuadrantLink({ code }: { code: string }) {
+  return (
+    <Link
+      to="/quadrants/$code/versions"
+      params={{ code }}
+      className="text-action underline-offset-2 hover:underline"
+    >
+      {code}
+    </Link>
+  );
 }
 
 /** The ovitrap that is at the point now (only for who may see ovitraps). */
@@ -44,9 +58,10 @@ export function PointDataSection({ data }: { data: PointPageData }) {
   const [lng, lat] = point.current_version?.location ?? [];
   const coordinate = coordinateFormat(language);
   const since = point.current_version ? format(point.current_version.effective_from) : "—";
+  const quadrantLink = <QuadrantLink code={quadrant.code} />;
   const facts: Fact[] = [
     { id: "block", label: t("pointPage.field.block"), value: point.block_code ?? "—" },
-    { id: "quadrant", label: t("pointPage.field.quadrant"), value: quadrant.code },
+    { id: "quadrant", label: t("pointPage.field.quadrant"), value: quadrantLink },
     {
       id: "center",
       label: t("pointPage.field.center"),

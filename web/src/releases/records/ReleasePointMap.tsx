@@ -14,16 +14,17 @@ interface Point {
   lat: number;
 }
 
-function Coordinates({ point }: { point: Point }) {
+/** The coordinates as text (the map section's description), so nothing depends on WebGL. */
+export function PointCoordinates({ point }: { point: Point }) {
   const { t, i18n } = useTranslation();
   const format = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 6 });
   return (
-    <p className="m-0 text-sm font-semibold text-ink tabular-nums">
+    <span className="tabular-nums">
       {t("releases.detail.pointFallback", {
         lat: format.format(point.lat),
         lng: format.format(point.lng),
       })}
-    </p>
+    </span>
   );
 }
 
@@ -45,7 +46,7 @@ function MapBox({ point, source, onFailure }: MapBoxProps) {
   );
 }
 
-/** The release point on the map, with its coordinates as text so nothing depends on WebGL. */
+/** The release point on the map; its coordinates are the section description. */
 export function ReleasePointMap({ point }: { point: Point | null }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
@@ -56,20 +57,15 @@ export function ReleasePointMap({ point }: { point: Point | null }) {
     VITE_MAP_ATTRIBUTION: import.meta.env["VITE_MAP_ATTRIBUTION"],
   });
   const usable = !failed && source !== null && typeof WebGL2RenderingContext !== "undefined";
-  return (
-    <div className="flex flex-col gap-3">
-      <Coordinates point={point} />
-      {usable ? (
-        <MapBox
-          point={point}
-          source={source}
-          onFailure={() => {
-            setFailed(true);
-          }}
-        />
-      ) : (
-        <InlineNotice tone="info">{t("releases.detail.mapUnavailable")}</InlineNotice>
-      )}
-    </div>
+  return usable ? (
+    <MapBox
+      point={point}
+      source={source}
+      onFailure={() => {
+        setFailed(true);
+      }}
+    />
+  ) : (
+    <InlineNotice tone="info">{t("releases.detail.mapUnavailable")}</InlineNotice>
   );
 }

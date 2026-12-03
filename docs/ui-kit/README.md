@@ -29,7 +29,7 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `PageShell`                                                             | The page column: centered, max 80rem, 24 px gutters. The shell breadcrumb uses the same column.                                                      |
 | `PageHeader`                                                            | Title, one-line purpose, actions (primary last).                                                                                                     |
 | `Section`                                                               | The one card surface: title, optional description/actions, `inset="flush"` for maps and tables.                                                      |
-| `Stack`, `Cluster`, `Grid`, `Toolbar`                                   | Spacing-scale layout: vertical flow, wrapping row, container-query columns, filter/action row on the control line.                                   |
+| `Stack`, `Cluster`, `Grid`, `Toolbar`                                   | Spacing-scale layout: vertical flow, wrapping row, container-query columns, filter/action row on the control line. `Cluster align="end"`: fields and their button on one control line (W7 actions). |
 | `FormLayout`, `FormSection`, `FieldGrid`, `FormFooter`                  | Form template: one label column for every section, two field columns, sticky footer with a status line.                                              |
 | `ListPage`, `QuickView`, `QuickViewPanel`, `QuickViewButton`, `usePeek` | List template: header, saved views, one toolbar row, server table, side-panel quick view in `?peek=<code>`.                                          |
 | `RecordPage`, `FactList`, `Timeline`                                    | Record template: kind, code, status, actions; main column (`children`, then `related`) and right rail (`rail` facts, then `history`).                |
@@ -316,6 +316,12 @@ Data gaps (no value invented):
 - W44/W46 page maps show only the rows on the current page (zones from `current_version.geometry`, points from
   `location`); a row without them is left off the map and stays in the table.
 
+Nested sweep (2026-12-02, [`screens/nested/`](screens/nested/)): a quadrant sub-page (`/points/…`, `/closure`) links
+the quadrant code in the breadcrumb to its record (`/quadrants/<code>/versions`); W33 blockers are one `CardTable`
+and the blocked close button says why (`GuardedButton`); W7 actions sit on control lines and a closed or voided
+incident shows one notice instead of idle forms; file pickers use `forms/FileField` (catalog text, not the browser's).
+`ui-kit-screens.mjs` takes the button to open after `@@` in a path (`name-open=/path@@Button`).
+
 ## 5g. Nested routes sweep A (inventory, lab, dashboards, people, community, regulatory, settings, platform, W4)
 
 Every route below those area homes was shot at 1440/1024, light/dark, on an isolated seeded database
@@ -323,7 +329,8 @@ Every route below those area homes was shot at 1440/1024, light/dark, on an isol
 
 - **Breadcrumb back to the parent record.** A record code above the current page links to its record when a route
   matches it (`/inventory/lots/L-01/conditions` → `L-01`, `/lab/pcr/PCR-…/results` → the run, center close → the
-  center). The current page stays plain text.
+  center). A parent without a page opens its W4 history (`/lab/egg-counts/B-…/annotate` → `/records/bag/B-…`).
+  The current page stays plain text.
 - **`RecordPage` rail.** A rail whose slots render nothing (a record without history yet) gives its width back to
   the main column (`has-[>aside:empty]`), instead of a blank third of the page.
 - **Row actions column.** The header of the icon-button column is screen-reader only; the long visible name only

@@ -10,8 +10,10 @@ export const closure = {
   "closure.readiness.ready": "No blockers remain. You can review and confirm closure.",
   "closure.readiness.blocked":
     "Each blocker must be resolved by someone with the indicated permission. Refresh after resolution.",
-  "closure.blocker.unblocker": "The supervisor in charge of this item can resolve it.",
-  "closure.blocker.reference": "Reference: {reference}",
+  "closure.blocker.referenceHeader": "Reference",
+  "closure.blocker.actionsHeader": "Where to resolve",
+  "closure.actions.blockedByBlockers":
+    "Resolve the blockers in the list first; the supervisor in charge of each one can resolve it. Then refresh the readiness.",
   "closure.readiness.version": "Version: {version} · revision {revision}",
   "closure.actions.refresh": "Refresh readiness",
   "closure.actions.close": "Close quadrant",

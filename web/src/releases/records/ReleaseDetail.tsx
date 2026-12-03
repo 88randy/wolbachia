@@ -6,13 +6,14 @@ import { useFormatDateTime } from "../../format/use-format-date-time";
 import { PermitBlockers } from "../permits/PermitBlockers";
 import { releasePoint, releaseStatus } from "./release-status";
 import { ReleaseFacts } from "./ReleaseFacts";
-import { ReleasePointMap } from "./ReleasePointMap";
+import { PointCoordinates, ReleasePointMap } from "./ReleasePointMap";
 import type { Release } from "./releases-query";
 
 /** W46 record: the point on the map (and why it waits for review); facts on the rail. */
 export function ReleaseDetail({ release }: { release: Release }) {
   const { t } = useTranslation();
   const format = useFormatDateTime();
+  const point = releasePoint(release);
   return (
     <RecordPage
       code={release.code}
@@ -30,8 +31,11 @@ export function ReleaseDetail({ release }: { release: Release }) {
           <PermitBlockers blockers={release.blocked_by} />
         </Section>
       )}
-      <Section title={t("releases.detail.point")}>
-        <ReleasePointMap point={releasePoint(release)} />
+      <Section
+        title={t("releases.detail.point")}
+        description={point ? <PointCoordinates point={point} /> : undefined}
+      >
+        <ReleasePointMap point={point} />
       </Section>
     </RecordPage>
   );
