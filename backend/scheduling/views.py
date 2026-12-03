@@ -23,7 +23,7 @@ from core.views import OrgScopedViewSetMixin
 from organizations.models import Membership
 from scheduling import selectors, serializers, services
 from scheduling.csv_import import MAX_UPLOAD_BYTES
-from scheduling.models import RiskCategoryVersion, RiskImport, ScheduledTask
+from scheduling.models import AssignmentVersion, RiskCategoryVersion, RiskImport, ScheduledTask
 from scheduling.permissions import RISK_IMPORT_APPLY, SCHEDULE_MANAGE, SCHEDULE_READ
 from scheduling.uploads import BoundedRiskUploadHandler, RiskUploadThrottle
 
@@ -166,6 +166,28 @@ class AssignmentViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
             _membership(request), services.AssignmentChange(**payload.validated_data)
         )
         return Response(serializers.AssignmentResultSerializer(result).data)
+
+
+class AssignmentHistoryViewSet(
+    OrgScopedViewSetMixin, mixins.ListModelMixin, viewsets.GenericViewSet
+):
+    """Who moved which quadrant to whom, when, and at which revision (supersession only)."""
+
+    serializer_class = serializers.AssignmentHistorySerializer
+    required_permissions = {"list": SCHEDULE_READ}
+    pagination_class = StandardPagination
+    http_method_names = ["get", "head", "options"]
+
+    def get_queryset(self) -> QuerySet[AssignmentVersion]:
+        if getattr(self, "swagger_fake_view", False):
+            return AssignmentVersion.objects.none()
+        query = serializers.AssignmentHistoryQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        return selectors.assignment_history(_membership(self.request), query.validated_data)
+
+    @extend_schema(parameters=[serializers.AssignmentHistoryQuerySerializer])
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:  # noqa: ANN401
+        return super().list(request, *args, **kwargs)
 
 
 class ScheduleViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):

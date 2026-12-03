@@ -16,8 +16,8 @@ were retained; there is no second scheduling implementation.
 | Persisted risk provenance | Server-paged category/source/protocol table and code/week filters | Show source, protocol, revision, author and organization-zone timestamp; forward block/quadrant filters. |
 | Permissions/context | Org-scoped queries and action codes | Intersect both explicit scope dimensions; discard obsolete context and dialogs/previews; hide forbidden writes; guard asynchronous writes. |
 | Accessibility | Shared tokens, themes, dialogs and i18n | Keyboard picker regression fixed with the existing search input; live feedback and focus return covered by the journey. |
-| Schedule center filter | **Missing contract:** generated `schedule_list` has no `center` parameter | A URL or shell center displays the limitation and blocks reads/generation, with an action to view all authorized centers. Do not filter one server page locally. |
-| Historical offline assignment | Current assignment-version id and task ownership revision exist | **Missing contract:** no web history read for superseded assignment versions / late offline work. Do not manufacture history from current ownership. |
+| Schedule center filter | #419: `GET /schedule/?center=` | The URL or shell center is a removable chip ("Limpiar") and every schedule read sends it; generation stays scope-wide. |
+| Assignment history | #419: `GET /quadrant-assignments/history/` | Each W25 card opens its quick view (`?peek=<quadrant code>`): current courier and a server-paged `Timeline` (from → to, author, revision). |
 
 ## Contract boundaries
 
@@ -80,5 +80,18 @@ prove live backend integration or physical phone/tablet behavior.
 - Dates use the organization zone and ISO/MMWR epi convention, including labels.
 - No new library, API, backend table or production deployment is introduced.
 
-Issue #158 remains referenced rather than closed because the center-filter and
-historical-assignment contracts above belong to B-12 (#109).
+The center-filter and assignment-history contracts were added by #419.
+
+### #419 decisions
+
+- History lives under the assignment resource (`quadrant-assignments/history/`), page-number
+  paged like the board. `courier` matches both sides of a move, so a courier's history shows
+  the quadrants received and lost.
+- Assignment versions are superseded, never voided; the "voided assignment with its reason"
+  edge case has no data to show, and no void action is invented.
+- "Armar la semana" is no longer blocked by an active center: generation is idempotent and
+  scoped by the server to the caller's grants, so it may add missing tasks in other
+  authorized centers.
+- W25 shows history per quadrant in the list quick view; the per-courier filter is an API
+  capability for later screens (W25 has no courier record to peek).
+- Screenshots: `docs/ui-kit/screens/419/`.

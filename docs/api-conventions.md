@@ -1422,13 +1422,22 @@ Permissions default-deny, always intersected with center AND quadrant EffectiveS
   expected_revision}, returns the exact new assignment revision and schedule_revision.
   Couriers must be active members with applicable field_event.sync authority.
   Old assignments remain available to capture-time selectors after supersession.
+- GET /quadrant-assignments/history/ (#419) requires schedule.read, page-number
+  paging, order valid_from desc, version desc, id. Optional quadrant and center
+  (out of scope or foreign = 404) and courier (versions that gave that courier the
+  quadrant or took it away; an unknown or foreign courier is an empty page). Rows:
+  id, quadrant, code, center_id, courier|null, previous_courier|null, revision,
+  valid_from, created_by|null. Assignments are superseded, never voided: there is
+  no void reason to show.
 - POST /schedule/generate/ {week}, schedule.manage, appends only missing scoped
   place/check tasks; returns {created,revision}. GET never writes. remove is omitted:
   master has no accepted removal lifecycle. Check due dates use historical
   revisit_interval_days and retain the rule version ids. At most one earliest-due
   check is planned per ovitrap/epi week; an active reading in that week suppresses generation. Missing policy returns
   409 revisit_rule_not_configured and rolls back the entire generation.
-- GET /schedule/?week=&courier=&day=&quadrant=&code= requires schedule.read.
+- GET /schedule/?week=&courier=&day=&quadrant=&center=&code= requires schedule.read.
+  center (#419) keeps tasks of that center's sampling or release points; a center
+  outside the caller's scope or organization is 404 before any task query.
   Day is optional YYYY-MM-DD within the epi week. Exact task code is
   point:action:YYYY-MM-DD. Page-number response includes results plus organization
   schedule revision, pending load by courier (null=unassigned), daily target.

@@ -6063,6 +6063,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quadrant-assignments/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who moved which quadrant to whom, when, and at which revision (supersession only). */
+        get: operations["quadrant_assignments_history_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quadrants/": {
         parameters: {
             query?: never;
@@ -9023,6 +9040,24 @@ export interface components {
             load: number;
             target: number;
             blockers: components["schemas"]["Blocker"][];
+        };
+        AssignmentHistory: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            quadrant: string;
+            code: string;
+            /** Format: uuid */
+            center_id: string;
+            /** Format: uuid */
+            courier: string | null;
+            /** Format: uuid */
+            previous_courier: string | null;
+            revision: number;
+            /** Format: date-time */
+            valid_from: string;
+            /** Format: uuid */
+            created_by: string | null;
         };
         AssignmentLifecycle: {
             signature: components["schemas"]["AssignmentSignature"] | null;
@@ -13907,6 +13942,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["ArcoRequest"][];
+        };
+        PaginatedAssignmentHistoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AssignmentHistory"][];
         };
         PaginatedAssignmentList: {
             /** @example 123 */
@@ -31254,6 +31304,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssignmentResult"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    quadrant_assignments_history_list: {
+        parameters: {
+            query?: {
+                center?: string;
+                /** @description Versions that gave this courier a quadrant or took it away. */
+                courier?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                quadrant?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAssignmentHistoryList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

@@ -362,6 +362,11 @@ def filtered_tasks(
             Q(point__block__quadrant_id=query["quadrant"])
             | Q(release_point__quadrant_id=query["quadrant"])
         )
+    if query.get("center") is not None:
+        tasks = tasks.filter(
+            Q(point__block__quadrant__center_id=query["center"])
+            | Q(release_point__quadrant__center_id=query["center"])
+        )
     return tasks
 
 
@@ -385,8 +390,11 @@ def task_loads(tasks: QuerySet[ScheduledTask]) -> dict[str | None, int]:
 
 def task_rows(tasks: Iterable[ScheduledTask], loads: dict[str | None, int]) -> list[dict[str, Any]]:
     rows = []
+    targets: dict[date, int] = {}  # one rule read per due day, not per row
     for task in tasks:
         courier = str(task.courier_id) if task.courier_id else None
+        if task.due_date not in targets:
+            targets[task.due_date] = daily_target(task.organization, task.due_date)
         quadrant = task.quadrant
         rows.append(
             {
@@ -401,7 +409,7 @@ def task_rows(tasks: Iterable[ScheduledTask], loads: dict[str | None, int]) -> l
                 "courier": courier,
                 "revision": task.owner_revision,
                 "load": loads.get(courier, 0),
-                "target": daily_target(task.organization, task.due_date),
+                "target": targets[task.due_date],
                 "source": task.source,
                 "origin": str(task.origin) if task.origin else None,
                 "protocol": task.protocol,
@@ -457,6 +465,35 @@ def assignment_rows(membership: Membership, query: dict[str, Any]) -> list[dict[
             }
         )
     return rows
+
+
+def assignment_history(
+    membership: Membership, query: dict[str, Any]
+) -> QuerySet[AssignmentVersion]:
+    """Scoped assignment versions, newest first, each with the courier it replaced.
+
+    A courier matches the versions that gave them a quadrant or took it away; an unknown or
+    foreign courier is an empty history, while a quadrant or center out of scope is 404.
+    """
+    validate_filters(
+        membership, {key: query.get(key) for key in ("quadrant", "center")}, SCHEDULE_READ
+    )
+    previous = AssignmentVersion.objects.filter(
+        quadrant_id=OuterRef("quadrant_id"), version=OuterRef("version") - 1
+    ).values("courier_id")[:1]
+    versions = filter_by_effective_scope(
+        AssignmentVersion.objects.filter(organization=membership.organization)
+        .select_related("quadrant")
+        .annotate(previous_courier_id=Subquery(previous)),
+        membership,
+        SCHEDULE_READ,
+    )
+    for key, path in {"quadrant": "quadrant_id", "center": "quadrant__center_id"}.items():
+        if query.get(key) is not None:
+            versions = versions.filter(**{path: query[key]})
+    if (courier := query.get("courier")) is not None:
+        versions = versions.filter(Q(courier_id=courier) | Q(previous_courier_id=courier))
+    return cast("QuerySet[AssignmentVersion]", versions.order_by("-valid_from", "-version", "id"))
 
 
 def courier_current_rows(

@@ -2,6 +2,7 @@ import { GripVertical, LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
 import { cn } from "@/lib/utils";
+import { QuickViewButton } from "../components/kit/QuickViewButton";
 import { CenterChip } from "./CenterChip";
 import { MoveQuadrantDialog } from "./MoveQuadrantDialog";
 import { isAssignmentBlocked } from "./assignment-query";
@@ -66,6 +67,7 @@ export function QuadrantCard({
             {t("scheduling.assign.saving")}
           </span>
         )}
+        <QuickViewButton code={row.code} />
       </div>
       {isBlocked && <p className="m-0 text-xs text-warning-fg">{t("scheduling.assign.blocked")}</p>}
       {row.blockers.some((blocker) => blocker.code === "unassigned") && (
