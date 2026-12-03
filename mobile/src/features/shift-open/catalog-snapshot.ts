@@ -82,16 +82,16 @@ export function readCatalogSnapshot(value: unknown): ChecklistCatalog {
 export function readRulesSnapshot(value: unknown): {
   readonly version: string;
   readonly parameters: readonly unknown[];
-  readonly next_change_at: unknown;
-  readonly contacts: unknown;
+  readonly next_change_at?: unknown;
+  readonly contacts?: unknown;
 } {
   if (!isRecord(value) || typeof value.version !== "string" || !Array.isArray(value.parameters))
     throw new Error("Malformed rules snapshot.");
   return {
     version: value.version,
     parameters: value.parameters,
-    next_change_at: value.next_change_at ?? null,
-    contacts: value.contacts ?? null,
+    ...("next_change_at" in value ? { next_change_at: value.next_change_at } : {}),
+    ...("contacts" in value ? { contacts: value.contacts } : {}),
   };
 }
 
