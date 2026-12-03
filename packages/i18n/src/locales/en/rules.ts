@@ -87,7 +87,6 @@ export const rules: Record<keyof typeof source, string> = {
   "rules.unit.kmPerLiter": "km/l",
 
   // Parameter page.
-  "rules.detail.back": "Back to parameters",
   "rules.detail.key": "Key",
   "rules.detail.loading": "Loading the parameter",
   "rules.detail.refreshFailed":
@@ -166,4 +165,5 @@ export const rules: Record<keyof typeof source, string> = {
   "rules.option.signatureEither": "Warehouse or phone",
   "rules.option.signatureWarehouse": "Warehouse screen",
   "rules.option.signaturePhone": "Courier's phone",
+  "rules.detail.kind": "Rule parameter",
 };

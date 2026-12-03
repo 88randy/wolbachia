@@ -87,7 +87,6 @@ export const rules = {
   "rules.unit.kmPerLiter": "km/l",
 
   // Parameter page.
-  "rules.detail.back": "Volver a parámetros",
   "rules.detail.key": "Clave",
   "rules.detail.loading": "Cargando el parámetro",
   "rules.detail.refreshFailed":
@@ -167,4 +166,5 @@ export const rules = {
   "rules.option.signatureEither": "Almacén o teléfono",
   "rules.option.signatureWarehouse": "Pantalla de almacén",
   "rules.option.signaturePhone": "Teléfono del repartidor",
+  "rules.detail.kind": "Parámetro de regla",
 } as const satisfies AreaCatalog<"rules">;

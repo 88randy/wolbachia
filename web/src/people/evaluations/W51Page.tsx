@@ -1,7 +1,7 @@
 import { Link, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { PageFrame } from "../../components/templates/PageFrame";
-import { PageHeader } from "../../components/templates/PageHeader";
+import { PageShell } from "../../components/kit/PageShell";
+import { PageHeader } from "../../components/kit/PageHeader";
 import { useMe } from "../../session/use-me";
 import { useDocumentTitle } from "../../shell/use-document-title";
 import { buttonVariants } from "../../ui/button-variants";
@@ -22,7 +22,7 @@ export function W51Page() {
     return <InlineNotice tone="warning">{t("evaluations.page.denied")}</InlineNotice>;
   const owner = JSON.stringify([me.user.id, me.organization?.slug]);
   return (
-    <PageFrame>
+    <PageShell>
       <PageHeader
         title={t("evaluations.page.title")}
         actions={
@@ -32,6 +32,6 @@ export function W51Page() {
         }
       />
       <W51Workspace key={owner} scope={scope} item={item} />
-    </PageFrame>
+    </PageShell>
   );
 }

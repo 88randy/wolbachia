@@ -1,19 +1,32 @@
-/* eslint-disable max-lines-per-function -- fast mode (demo 2026-11-20): declarative screen pieces. */
 import { useTranslation } from "react-i18next";
 import { DataTable } from "../../data-table/DataTable";
 import { FilterBar } from "../../data-table/FilterBar";
+import { SavedStatus } from "./SavedStatus";
 import { ScopeDialog } from "./ScopeDialog";
 import { CopyProfileDialog } from "./CopyProfileDialog";
 import { useRolesTable } from "./use-roles-table";
+function CopyDialog({ table }: { table: ReturnType<typeof useRolesTable> }) {
+  const { i18n } = useTranslation();
+  if (!table.copying) return null;
+  return (
+    <CopyProfileDialog
+      profile={table.copying}
+      name={i18n.language === "en" ? table.copying.label_en : table.copying.label_es}
+      onClose={table.closeCopy}
+      onCopied={table.copied}
+    />
+  );
+}
+
+/** W65 profiles: the permission matrix; scope and copy are saved from their dialogs. */
 export function RolesTable() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const table = useRolesTable();
   return (
     <>
-      <p>{t("orgAdmin.roles.hint")}</p>
-      <p role="status">{table.isSaved ? t("orgAdmin.action.saved") : ""}</p>
-      <FilterBar controller={table.controller} />
+      <FilterBar controller={table.controller} actions={<SavedStatus isSaved={table.isSaved} />} />
       <DataTable
+        density="compact"
         caption={t("orgAdmin.roles.title")}
         columns={table.columns}
         getRowId={(profile) => profile.id}
@@ -29,14 +42,7 @@ export function RolesTable() {
           onSaved={table.saved}
         />
       )}
-      {table.copying && (
-        <CopyProfileDialog
-          profile={table.copying}
-          name={i18n.language === "en" ? table.copying.label_en : table.copying.label_es}
-          onClose={table.closeCopy}
-          onCopied={table.copied}
-        />
-      )}
+      <CopyDialog table={table} />
     </>
   );
 }

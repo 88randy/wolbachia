@@ -4,7 +4,7 @@ import { useApiClient } from "../api/ApiClientProvider";
 import { useSessionIdentity } from "../session/use-session-identity";
 import { NotFoundState } from "../states/NotFoundState";
 import { CardSkeleton } from "../ui/CardSkeleton";
-import page from "../styles/page.module.css";
+import { PageShell } from "../components/kit/PageShell";
 import { parameterQueryOptions } from "./rules-query";
 import { ParameterScreen } from "./ParameterScreen";
 import { ParameterRefreshState } from "./ParameterRefreshState";
@@ -20,16 +20,18 @@ export function ParameterLoader({ parameterKey }: { parameterKey: string }) {
   const view = useRetainedParameter(identity, parameterKey, query);
   const retry = () => void query.refetch();
   if (view.parameter !== undefined) {
-    const notice = (
-      <ParameterRefreshState error={error} onRetry={retry} isFetching={query.isFetching} />
-    );
+    // Only a refresh in flight or a failed one takes a row; an idle record has no gap above it.
+    const notice =
+      error !== null || query.isFetching ? (
+        <ParameterRefreshState error={error} onRetry={retry} isFetching={query.isFetching} />
+      ) : undefined;
     return <ParameterScreen key={view.scope} parameter={view.parameter} notice={notice} />;
   }
   if (error instanceof ApiError && error.status === HTTP_NOT_FOUND) return <NotFoundState />;
   if (error !== null) return <ParameterLoadFailed error={error} onRetry={retry} />;
   return (
-    <section className={page.page}>
+    <PageShell>
       <CardSkeleton />
-    </section>
+    </PageShell>
   );
 }

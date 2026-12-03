@@ -1,102 +1,106 @@
-/* eslint-disable max-lines-per-function, complexity -- page composition: one query and its states. */
-import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { ApiError } from "@wolbachia/api-client";
-import { ArrowLeft, History } from "lucide-react";
+import { History } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useApiClient } from "../api/ApiClientProvider";
-import { PageFrame } from "../components/templates/PageFrame";
-import { PageHeader } from "../components/templates/PageHeader";
+import { OpenRecordLink } from "../components/kit/OpenRecordLink";
+import { RecordPage } from "../components/kit/RecordPage";
+import { Section } from "../components/kit/Section";
+import { StatusBadge } from "../components/kit/StatusBadge";
+import { Timeline } from "../components/kit/Timeline";
 import { useSessionIdentity } from "../session/use-session-identity";
-import { useDocumentTitle } from "../shell/use-document-title";
 import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
+import { buttonVariants } from "../ui/button-variants";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { ErrorState } from "../ui/ErrorState";
 import { StateFrame } from "../ui/StateFrame";
 import { historyOptions, isRecordType } from "./discovery-query";
-import { HistoryEntryItem } from "./HistoryEntryItem";
+import type { RecordType } from "./discovery-query";
 import { ownScreen } from "./record-links";
+import { useHistoryEntries } from "./use-history-entries";
+
+function useHistory(type: RecordType | undefined, code: string | undefined) {
+  const identity = useSessionIdentity();
+  const query = useInfiniteQuery({
+    ...historyOptions(useApiClient(), identity, { type: type ?? "", code: code ?? "" }),
+    enabled: identity.isSettled && type !== undefined && code !== undefined,
+  });
+  const isMissing =
+    type === undefined || (query.error instanceof ApiError && query.error.status === 404);
+  return { query, isMissing, entries: query.data?.pages.flatMap((page) => page.results) ?? [] };
+}
+
+type HistoryModel = ReturnType<typeof useHistory>;
+
+function TimelineSection({ model }: { model: HistoryModel }) {
+  const { t } = useTranslation();
+  const title = t("discovery.history.timeline");
+  const entries = useHistoryEntries(model.entries);
+  const { query } = model;
+  return (
+    <Section title={title}>
+      {entries.length === 0 ? (
+        <StateFrame icon={History} message={t("discovery.history.empty")} />
+      ) : (
+        <Timeline label={title} entries={entries} />
+      )}
+      {query.hasNextPage && (
+        <div className="mt-4">
+          <Button
+            variant="secondary"
+            loading={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {t("discovery.history.loadMore")}
+          </Button>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+function HistoryBody({ model }: { model: HistoryModel }) {
+  const { t } = useTranslation();
+  const { query } = model;
+  if (model.isMissing)
+    return <StateFrame icon={History} message={t("discovery.history.notFound")} />;
+  if (query.isError)
+    return (
+      <ErrorState message={t("discovery.history.loadError")} onRetry={() => void query.refetch()} />
+    );
+  if (query.data === undefined) return <CardSkeleton />;
+  return <TimelineSection model={model} />;
+}
+
+function HistoryActions({ type, code }: { type?: RecordType; code: string }) {
+  const { t } = useTranslation();
+  const own = type === undefined ? null : ownScreen(type, code);
+  return (
+    <>
+      <Link to="/search" className={buttonVariants({ variant: "secondary" })}>
+        {t("discovery.history.backToSearch")}
+      </Link>
+      {own && <OpenRecordLink link={own} />}
+    </>
+  );
+}
 
 /** W4 Universal record history: the timeline of any record, newest first. */
 export function RecordHistoryPage() {
   const { t } = useTranslation();
-  const { recordType, code } = useParams({ strict: false });
+  const { recordType, code = "" } = useParams({ strict: false });
   const type = isRecordType(recordType) ? recordType : undefined;
-  const client = useApiClient();
-  const identity = useSessionIdentity();
-  const title = t("discovery.history.title", { code: code ?? "" });
-  useDocumentTitle(title);
-  const query = useInfiniteQuery({
-    ...historyOptions(client, identity, { type: type ?? "", code: code ?? "" }),
-    enabled: identity.isSettled && type !== undefined && code !== undefined,
-  });
-  const entries = query.data?.pages.flatMap((page) => page.results) ?? [];
-  const record = query.data?.pages[0]?.record;
-  const isMissing =
-    type === undefined || (query.error instanceof ApiError && query.error.status === 404);
-  const own = type !== undefined && code !== undefined ? ownScreen(type, code) : null;
+  const model = useHistory(type, code || undefined);
+  const isVoided = model.query.data?.pages[0]?.record.is_voided === true;
   return (
-    <PageFrame width="narrow">
-      <PageHeader
-        eyebrow={type === undefined ? undefined : t(`discovery.typeOne.${type}`)}
-        title={code ?? ""}
-        status={record?.is_voided ? <StatusBadge domain="record" state="voided" /> : undefined}
-        actions={
-          own ? (
-            <Link
-              {...own}
-              className="inline-flex min-h-9 items-center rounded-lg bg-action px-4 text-sm font-semibold text-on-action no-underline hover:bg-action-strong"
-            >
-              {t("discovery.history.openRecord")}
-            </Link>
-          ) : undefined
-        }
-      />
-      <Link
-        to="/search"
-        className="inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold text-action hover:underline"
-      >
-        <ArrowLeft aria-hidden="true" strokeWidth={1.75} className="size-4" />
-        {t("discovery.history.backToSearch")}
-      </Link>
-      {isMissing && <StateFrame icon={History} message={t("discovery.history.notFound")} />}
-      {!isMissing && query.isError && (
-        <ErrorState
-          message={t("discovery.history.loadError")}
-          onRetry={() => {
-            void query.refetch();
-          }}
-        />
-      )}
-      {!isMissing && query.data === undefined && !query.isError && <CardSkeleton />}
-      {!isMissing && query.data && (
-        <Card title={t("discovery.history.timeline")} headingLevel={2}>
-          {entries.length === 0 ? (
-            <StateFrame icon={History} message={t("discovery.history.empty")} />
-          ) : (
-            <ol className="m-0 flex list-none flex-col p-0">
-              {entries.map((entry) => (
-                <HistoryEntryItem key={`${entry.source_type}-${entry.source_id}`} entry={entry} />
-              ))}
-            </ol>
-          )}
-          {query.hasNextPage && (
-            <div className="mt-4">
-              <Button
-                variant="secondary"
-                loading={query.isFetchingNextPage}
-                onClick={() => {
-                  void query.fetchNextPage();
-                }}
-              >
-                {t("discovery.history.loadMore")}
-              </Button>
-            </div>
-          )}
-        </Card>
-      )}
-    </PageFrame>
+    <RecordPage
+      kind={type === undefined ? t("discovery.history.timeline") : t(`discovery.typeOne.${type}`)}
+      code={code}
+      status={isVoided ? <StatusBadge domain="record" state="voided" /> : undefined}
+      actions={<HistoryActions type={type} code={code} />}
+    >
+      <HistoryBody model={model} />
+    </RecordPage>
   );
 }

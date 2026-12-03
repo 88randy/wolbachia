@@ -1,0 +1,36 @@
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+
+const NAV_LINK =
+  "inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink-2 no-underline hover:bg-tint hover:text-ink";
+const NAV_ACTIVE = "bg-action text-on-action hover:bg-action hover:text-on-action";
+const ACTIVE = { className: `${NAV_LINK} ${NAV_ACTIVE}`, "aria-current": "page" } as const;
+
+/** Home always; trends and map only when the organization publishes their indicator. */
+const SECTIONS = [
+  { to: "/portal/$orgSlug", labelKey: "portal.nav.home", needs: null },
+  { to: "/portal/$orgSlug/trends", labelKey: "portal.nav.trends", needs: "releases_by_week" },
+  { to: "/portal/$orgSlug/map", labelKey: "portal.nav.map", needs: "coverage" },
+] as const;
+
+/** The portal sections the organization publishes. */
+export function PortalNav({ slug, enabled }: { slug: string; enabled: readonly string[] }) {
+  const { t } = useTranslation();
+  const sections = SECTIONS.filter((item) => item.needs === null || enabled.includes(item.needs));
+  return (
+    <nav aria-label={t("portal.nav.label")} className="flex flex-wrap gap-1.5">
+      {sections.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          params={{ orgSlug: slug }}
+          activeOptions={{ exact: item.needs === null }}
+          className={NAV_LINK}
+          activeProps={ACTIVE}
+        >
+          {t(item.labelKey)}
+        </Link>
+      ))}
+    </nav>
+  );
+}

@@ -1,43 +1,35 @@
-/* eslint-disable max-lines-per-function -- presentational JSX of a screen; splitting it into one-use fragments would hurt readability. */
-import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../../components/templates/ListPage";
-import { FolderTabs } from "../../ui/FolderTabs";
+import { ListPage } from "../../components/kit/ListPage";
+import { ViewLinks } from "../../components/kit/ViewLinks";
 import { AccessTab } from "./AccessTab";
 import { ReceiptsTab } from "./ReceiptsTab";
 
 export type AccessLogTab = "access" | "exports";
 
-/** W60: who viewed or exported personal data. Two tabs, one address each so each can be shared. */
+/** W60: who viewed or exported personal data. Two views, one address each so each can be shared. */
 export function AccessLogPage({ tab }: { tab: AccessLogTab }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const views = [
+    {
+      id: "access",
+      label: t("regulatory.access.tab.access"),
+      link: { to: "/regulatory/access-log" },
+      isCurrent: tab === "access",
+    },
+    {
+      id: "exports",
+      label: t("regulatory.access.tab.exports"),
+      link: { to: "/regulatory/access-log/export-receipts" },
+      isCurrent: tab === "exports",
+    },
+  ] as const;
   return (
-    <ListPage title={t("regulatory.access.title")} description={t("regulatory.access.description")}>
-      <FolderTabs
-        label={t("regulatory.access.tabs")}
-        value={tab}
-        onValueChange={(next) => {
-          void navigate({
-            to:
-              next === "exports"
-                ? "/regulatory/access-log/export-receipts"
-                : "/regulatory/access-log",
-          });
-        }}
-        items={[
-          {
-            value: "access",
-            label: t("regulatory.access.tab.access"),
-            content: tab === "access" ? <AccessTab /> : null,
-          },
-          {
-            value: "exports",
-            label: t("regulatory.access.tab.exports"),
-            content: tab === "exports" ? <ReceiptsTab /> : null,
-          },
-        ]}
-      />
+    <ListPage
+      title={t("regulatory.access.title")}
+      description={t("regulatory.access.description")}
+      views={<ViewLinks label={t("regulatory.access.tabs")} views={views} />}
+    >
+      {tab === "access" ? <AccessTab /> : <ReceiptsTab />}
     </ListPage>
   );
 }

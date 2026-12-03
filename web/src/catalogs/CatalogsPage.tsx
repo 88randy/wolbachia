@@ -6,7 +6,6 @@ import { Navigate, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useApiClient } from "../api/ApiClientProvider";
 
-import { useDocumentTitle } from "../shell/use-document-title";
 import { useBreadcrumbLabel } from "../shell/breadcrumb-labels";
 import { useLanguage } from "../i18n/use-language";
 import { displayLabel } from "./catalog-domain";
@@ -18,7 +17,14 @@ import { useSessionIdentity } from "../session/use-session-identity";
 import { CatalogItems } from "./CatalogItems";
 import { CatalogNavigation } from "./CatalogNavigation";
 import { useCatalogRefresh } from "./use-catalog-refresh";
-import page from "../styles/page.module.css";
+import { ListPage } from "../components/kit/ListPage";
+import { PageShell } from "../components/kit/PageShell";
+
+const LOADING = (
+  <PageShell>
+    <CardSkeleton />
+  </PageShell>
+);
 
 /** W63: API-defined tabs, first-catalog redirect, and an identity- and slug-scoped editor. */
 export function CatalogsPage() {
@@ -29,26 +35,24 @@ export function CatalogsPage() {
   const refresh = useCatalogRefresh();
   const { language } = useLanguage();
   const editorKey = catalogEditorKey(scope.identity, "tabs");
-  useDocumentTitle(t("catalogs.page.title"));
   const current = query.data?.find((entry) => entry.slug === slug);
   useBreadcrumbLabel(
     `/settings/catalogs/${slug ?? ""}`,
     current ? displayLabel(current, language).label : undefined,
   );
   if (query.error && query.data === undefined) throw query.error;
-  if (!query.data) return <CardSkeleton />;
+  if (!query.data) return LOADING;
   const first = query.data[0];
   if (first && !slug)
     return <Navigate to="/settings/catalogs/$slug" params={{ slug: first.slug }} replace />;
   return (
-    <section className={page.page}>
-      <h1 className={page.title}>{t("catalogs.page.title")}</h1>
+    <ListPage title={t("catalogs.page.title")}>
       <CatalogRefreshNotice error={query.error} onRetry={refresh} />
       <CatalogBody
         {...{ slug, editorKey, catalog: current, error: query.error }}
         hasCatalogs={!!first}
       />
-    </section>
+    </ListPage>
   );
 }
 

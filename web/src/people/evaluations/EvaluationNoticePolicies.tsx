@@ -36,6 +36,7 @@ export function EvaluationNoticePolicies({ scope }: { scope: EvaluationScope }) 
         <InlineNotice tone="warning">{t("evaluations.notice.unconfigured")}</InlineNotice>
       )}
       <DataTable
+        density="compact"
         embedded
         caption={t("evaluations.notice.policies")}
         columns={NOTICE_COLUMNS}

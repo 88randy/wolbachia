@@ -1,46 +1,79 @@
-/* eslint-disable max-lines-per-function, complexity -- fast mode (demo 2026-11-20): one declarative record page. */
-import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link } from "@tanstack/react-router";
 import { useApiClient } from "../api/ApiClientProvider";
-import { DescriptionGrid } from "../components/templates/DescriptionGrid";
-import { DetailPage } from "../components/templates/DetailPage";
-import { useSessionIdentity } from "../session/use-session-identity";
+import { FactList } from "../components/kit/FactList";
+import { PageShell } from "../components/kit/PageShell";
+import { RecordPage } from "../components/kit/RecordPage";
+import { Section } from "../components/kit/Section";
+import { StatusBadge } from "../components/kit/StatusBadge";
+import { useBreadcrumbLabel } from "../shell/breadcrumb-labels";
 import { useCan } from "../session/use-can";
+import { useSessionIdentity } from "../session/use-session-identity";
 import { NotFoundState } from "../states/NotFoundState";
-import { Card } from "../ui/Card";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { InlineNotice } from "../ui/InlineNotice";
-import { personQueryOptions } from "./users-query";
-import { usePeopleLookups } from "./use-people-lookups";
-import { RfcField } from "./RfcField";
 import { PersonActions } from "./PersonActions";
 import { RevokeSessionsButton } from "./RevokeSessionsButton";
+import { RfcField } from "./RfcField";
+import { usePeopleLookups } from "./use-people-lookups";
+import { usePersonFacts } from "./use-person-facts";
+import { personQueryOptions } from "./users-query";
+import type { Person } from "./users-query";
 
-/** W49 person record: data, masked RFC with logged "Show", and phone sign-out. */
-export function W49PersonPage({ id }: { id: string }) {
+/** Work data and the RFC: masked, revealed only by an explicit, logged action. */
+function PersonData({ person }: { person: Person }) {
   const { t } = useTranslation();
-  const client = useApiClient();
-  const identity = useSessionIdentity();
   const can = useCan();
-  const lookups = usePeopleLookups();
-  const query = useQuery(personQueryOptions(client, identity, id));
-  if (query.isPending) return <CardSkeleton />;
-  if (!query.data) return <NotFoundState />;
-  const person = query.data;
-  const profiles = lookups.profilesOf(person.membership_id);
+  const rfc = {
+    id: "rfc",
+    label: t("users.column.rfc"),
+    value: (
+      <RfcField personId={person.id} hasRfc={person.has_rfc} canReveal={can("user.reveal_rfc")} />
+    ),
+  };
+  const facts = usePersonFacts(person, usePeopleLookups());
   return (
-    <DetailPage
-      code={
-        <Link to="/settings/users" className="text-action hover:underline">
-          {t("users.page.title")}
-        </Link>
-      }
-      title={person.display_name}
+    <Section title={t("users.record.data")} description={t("users.record.privacy")}>
+      <FactList facts={[rfc, ...facts]} />
+    </Section>
+  );
+}
+
+/** Status and, for a deactivated person, the reason; the phone sign-out help. */
+function PersonSummary({ person }: { person: Person }) {
+  const { t } = useTranslation();
+  const reason = person.deactivation_reason;
+  return (
+    <Section title={t("users.record.summary")} description={t("users.revoke.help")}>
+      <div className="flex flex-col gap-3">
+        {!person.is_active && (
+          <InlineNotice tone="warning">{t("users.action.blockedInactive")}</InlineNotice>
+        )}
+        {reason && (
+          <FactList
+            facts={[
+              {
+                id: "reason",
+                label: t("users.record.deactivationReason"),
+                value: <span className="whitespace-pre-line">{reason}</span>,
+              },
+            ]}
+          />
+        )}
+      </div>
+    </Section>
+  );
+}
+
+function PersonRecord({ person }: { person: Person }) {
+  const { t } = useTranslation();
+  const can = useCan();
+  return (
+    <RecordPage
+      kind={t("users.record.kind")}
+      code={person.display_name}
       status={<StatusBadge domain="user" state={person.is_active ? "active" : "inactive"} />}
-      subtitle={profiles}
-      centerId={person.center_id}
+      subtitle={usePeopleLookups().profilesOf(person.membership_id)}
       actions={
         <>
           <PersonActions person={person} />
@@ -49,51 +82,23 @@ export function W49PersonPage({ id }: { id: string }) {
           )}
         </>
       }
-      aside={
-        <Card title={t("users.record.summary")}>
-          {!person.is_active && (
-            <InlineNotice tone="warning">{t("users.action.blockedInactive")}</InlineNotice>
-          )}
-          {person.deactivation_reason && (
-            <DescriptionGrid
-              columns={2}
-              items={[
-                {
-                  label: t("users.record.deactivationReason"),
-                  value: <span className="whitespace-pre-line">{person.deactivation_reason}</span>,
-                  wide: true,
-                },
-              ]}
-            />
-          )}
-          <InlineNotice tone="info">{t("users.revoke.help")}</InlineNotice>
-        </Card>
-      }
+      rail={<PersonSummary person={person} />}
     >
-      <Card title={t("users.record.data")}>
-        <DescriptionGrid
-          columns={2}
-          items={[
-            { label: t("users.column.name"), value: person.display_name },
-            {
-              label: t("users.column.rfc"),
-              value: (
-                <RfcField
-                  personId={person.id}
-                  hasRfc={person.has_rfc}
-                  canReveal={can("user.reveal_rfc")}
-                />
-              ),
-            },
-            ...(lookups.hasProfiles
-              ? [{ label: t("users.column.profiles"), value: profiles || null }]
-              : []),
-            { label: t("users.record.email"), value: person.work_email || null },
-            { label: t("users.record.phone"), value: person.work_phone || null },
-          ]}
-        />
-        <p className="m-0 pt-4 text-xs text-ink-2">{t("users.record.privacy")}</p>
-      </Card>
-    </DetailPage>
+      <PersonData person={person} />
+    </RecordPage>
   );
+}
+
+/** W49 person record: data, masked RFC with logged "Show", and phone sign-out. */
+export function W49PersonPage({ id }: { id: string }) {
+  const query = useQuery(personQueryOptions(useApiClient(), useSessionIdentity(), id));
+  useBreadcrumbLabel(`/settings/users/${id}`, query.data?.display_name);
+  if (query.isPending)
+    return (
+      <PageShell>
+        <CardSkeleton />
+      </PageShell>
+    );
+  if (!query.data) return <NotFoundState />;
+  return <PersonRecord person={query.data} />;
 }

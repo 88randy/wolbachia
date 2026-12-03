@@ -1,11 +1,8 @@
-import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
 import { useOnlineStatus } from "../../shell/use-online-status";
 import { useTypeForm } from "./use-type-form";
 import { TypeEditorForm } from "./TypeEditorForm";
 import type { TypeEditorProps } from "./type-editor-props";
 export function TypeEditor(props: TypeEditorProps) {
-  const { t } = useTranslation();
   const isOnline = useOnlineStatus();
   const controller = useTypeForm({
     scope: props.scope,
@@ -21,14 +18,12 @@ export function TypeEditor(props: TypeEditorProps) {
     !isOwnerBlocked &&
     !controller.writer.needsReview;
   return (
-    <Card title={props.item?.label ?? t("incidentTypes.page.create")}>
-      <TypeEditorForm
-        {...props}
-        controller={controller}
-        canSave={canSave}
-        isOwnerBlocked={isOwnerBlocked}
-        isOnline={isOnline}
-      />
-    </Card>
+    <TypeEditorForm
+      {...props}
+      controller={controller}
+      canSave={canSave}
+      isOwnerBlocked={isOwnerBlocked}
+      isOnline={isOnline}
+    />
   );
 }

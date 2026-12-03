@@ -42,4 +42,6 @@ export const community = {
   "community.form.saved": "Actividad guardada.",
   "community.empty.title": "Aún no hay actividades",
   "community.empty.body": "Registra la primera plática, reunión o aviso con la comunidad.",
+  "community.quickView.kind": "Actividad comunitaria",
+  "community.quickView.author": "Registró",
 } as const satisfies AreaCatalog<"community">;

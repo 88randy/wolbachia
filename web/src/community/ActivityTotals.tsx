@@ -1,23 +1,26 @@
-import { useTranslation } from "react-i18next";
 import type { Schemas } from "@wolbachia/api-client";
-import { Card } from "../ui/Card";
+import { useTranslation } from "react-i18next";
+import { useFormatNumber } from "../format/use-formatters";
 
-/** Active activities and attendance observations of every match, not only the visible page. */
+/**
+ * Active activities and attendance of every match (not only the visible page), as one quiet line
+ * in the toolbar row.
+ */
 export function ActivityTotals({ totals }: { totals: Schemas["CommunityTotals"] | undefined }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const formatNumber = useFormatNumber();
   if (totals === undefined) return null;
-  const number = new Intl.NumberFormat(i18n.language);
-  const items: [string, string][] = [
-    [t("community.totals.activities"), number.format(totals.active_activity_count)],
-    [t("community.totals.attendance"), number.format(Number(totals.attendance))],
-  ];
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {items.map(([label, value]) => (
-        <Card key={label} title={label} headingLevel={2}>
-          <p className="m-0 text-3xl font-bold text-ink tabular-nums">{value}</p>
-        </Card>
-      ))}
-    </div>
+    <p className="m-0 text-label whitespace-nowrap text-ink-2" aria-live="polite">
+      {t("community.totals.activities")}{" "}
+      <strong className="font-mono text-ink tabular-nums">
+        {formatNumber(totals.active_activity_count)}
+      </strong>
+      {" · "}
+      {t("community.totals.attendance")}{" "}
+      <strong className="font-mono text-ink tabular-nums">
+        {formatNumber(Number(totals.attendance))}
+      </strong>
+    </p>
   );
 }

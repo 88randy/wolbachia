@@ -9,8 +9,11 @@ import {
 } from "@/components/ui/sheet";
 
 interface FormSheetProps {
-  /** The control that opens the panel (usually the list's primary "Nuevo …" button). */
-  trigger: ReactNode;
+  /**
+   * The control that opens the panel (usually the list's primary "Nuevo …" button). Omit it when
+   * the URL owns the panel (`open` from a search param, e.g. W64 `?editor=<code>`).
+   */
+  trigger?: ReactNode;
   title: string;
   /** One line under the title: what the form creates. */
   description?: ReactNode;
@@ -27,7 +30,7 @@ interface FormSheetProps {
 export function FormSheet({ trigger, title, description, children, ...state }: FormSheetProps) {
   return (
     <Sheet open={state.open} onOpenChange={state.onOpenChange}>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
+      {trigger !== undefined && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         side="right"
         className="w-full gap-0 border-l border-line bg-surface p-0 shadow-overlay sm:max-w-xl"

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { RubricLookup } from "./RubricLookup";
 import { EvaluationEntry } from "./EvaluationEntry";
 import { useEvaluationForm } from "./use-evaluation-form";
@@ -13,9 +13,9 @@ export function EvaluationCapture({ scope }: { scope: EvaluationScope }) {
         scope={scope}
         {...(form.command.status === null ? { onSelect: form.select } : {})}
       />
-      <Card title={t("evaluations.form.title")}>
+      <Section title={t("evaluations.form.title")}>
         <EvaluationEntry form={form} />
-      </Card>
+      </Section>
     </div>
   );
 }

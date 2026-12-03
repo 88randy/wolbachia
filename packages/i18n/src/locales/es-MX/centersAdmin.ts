@@ -44,7 +44,6 @@ export const centersAdmin = {
     "Alguien está usando el centro en este momento. Intenta de nuevo en unos segundos.",
   "centersAdmin.error.generic": "No pudimos guardar. Intenta de nuevo.",
   "centersAdmin.detail.notFound": "No encontramos este centro o no tienes acceso a él.",
-  "centersAdmin.detail.back": "Centros",
   "centersAdmin.detail.data": "Datos",
   "centersAdmin.detail.belongs": "Lo que pertenece al centro",
   "centersAdmin.detail.created": "Creado",
@@ -120,4 +119,6 @@ export const centersAdmin = {
   "centersAdmin.reason.voided": "La moto se dio de baja.",
   "centersAdmin.reason.busy": "Está en uso en este momento. Reintenta.",
   "centersAdmin.reason.other": "Falló. Intenta de nuevo.",
+  "centersAdmin.detail.kind": "Centro",
+  "centersAdmin.close.blockedHint": "Resuelve primero cada pendiente de la lista.",
 } as const satisfies AreaCatalog<"centersAdmin">;

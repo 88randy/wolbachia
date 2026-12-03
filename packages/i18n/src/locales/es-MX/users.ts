@@ -73,7 +73,6 @@ export const users = {
     "Se creó el usuario {name}, pero todavía no tiene perfil ni alcance y no puede trabajar. Reintenta la asignación.",
   "users.new.assigned": "Se asignaron el perfil y el alcance.",
   "users.new.retry": "Reintentar asignación",
-  "users.new.close": "Cerrar",
 
   "users.password.action": "Generar contraseña temporal",
   "users.password.title": "Contraseña temporal de {name}",
@@ -125,4 +124,5 @@ export const users = {
   "users.error.sharedAccount":
     "Esta persona también inicia sesión en otra organización o plataforma, así que su contraseña no se puede restablecer desde aquí.",
   "users.error.inactive": "El usuario está de baja. Reactívalo primero.",
+  "users.record.kind": "Persona",
 } as const satisfies AreaCatalog<"users">;

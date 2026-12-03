@@ -46,6 +46,9 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `StatusBadge`                                                           | A registry state: tone color + tone icon + translated label.                                                                                         |
 | `FormSheet`                                                             | In-panel create/edit form of a list (#452): modal right panel with title and description; holds a `FormLayout surface="plain"` whose footer sticks.  |
 | `Steps`, `FormSteps`                                                    | Numbered steps (done = check, current = filled + `aria-current="step"`). `FormSteps` is the wizard header for `FormLayout steps` ("Paso 2 de 3").     |
+| `QuickViewRows`, `OpenRecordLink`                                        | Like `RowQuickView` (built in parallel) but the body is any node, so facts can come from hooks; merge both in hardening. A list's `QuickView` fed by the rows of its page (`codeOf`, `rows`, `isLoading`; `title` when `?peek=` is not a human code); skeleton while loading, `notOnPage` otherwise. `OpenRecordLink` is its primary "Abrir registro". |
+| `SheetForm`                                                             | `FormSheet` + `FormLayout surface="plain"` + `FormFooter` (Cancel, then the action; the blocked reason on the status line) for simple in-panel create forms. |
+| `ViewLinks`                                                             | `ListPage` `views` when each view is its own address (W60 access/receipts, W65 profiles/memberships): compact links, `aria-current="page"`. |
 
 **Kept (bespoke, still the kit's choice for that role)**
 
@@ -240,6 +243,33 @@ Data gaps (no field invented): egg-count voids carry no reason or author (`LabCo
 carry no void reason/author; shipment `source_snapshot` entries are untyped and the results list cannot filter by shipment;
 external labs have no human code.
 
+## 5f. People, community, settings, regulatory, platform and portal on the kit (#451, #452)
+
+Lists on `ListPage` (one toolbar row, `density="compact"`): W48 users, W52 community, W5 notifications (inbox and
+preferences as shadcn tabs in `views`), W3 search, W58 ARCO, W59 data transfers, W60 access log and export receipts
+(`ViewLinks`), W66 API keys, W67 phones, centers, W62 rule parameters, entomology bands, W63 catalogs, W64 incident
+types, W65 roles (profiles / memberships as `ViewLinks`), platform organizations. Quick views (`QuickViewRows`):
+centers (code), W62 (key), organizations (slug), W52 activities (folio) and W48 (user id, see gaps).
+
+Records on `RecordPage`: W49 person, center, organization (platform), W62 rule parameter (new version on `FormLayout`
+in the main column, value in the rail), W4 history (kit `Timeline`). Wizards on `FormLayout` + `FormSteps`: W57 official
+exports (data, period, recipient), center close (checklist, reason) and new organization (five steps). In-panel forms
+(`FormSheet`/`SheetForm`): W48 new user, W58, W59, W66, W63 catalog item, W64 type (the URL owns the panel:
+`FormSheet` takes no trigger), entomology band version. Config pages: W68 on `FormLayout` (data, brand + label preview,
+sticky save), W61 retention as a `CardTable` in a `Section`, portal settings on `FormLayout`. The portal brand uses
+`text-ink` (the `navy` token had no contrast in dark mode). Screenshots: [`screens/admin/`](screens/admin/).
+
+Deviations: W65 has no shared `FormFooter`: every change is saved from its own dialog (scope, copy), so the matrix is a
+list. W50 and W51 keep their workspaces (now on kit `PageShell`, `PageHeader` and `Section`); their in-panel forms
+were not moved to `FormSheet` in this pass.
+
+Number cells: centers list and center record counts → their lists (`NumberCell`). Not linked, by design: organization
+user/center counts (another organization's lists are not reachable from the platform view), W52 attendance (a head
+count), export receipt row counts and retention processed counts (archive or job totals, no records behind them).
+
+Data gaps (no field invented): persons have no human code, so W49 stays `/settings/users/$id` and W48 keeps the id in
+`?peek=` (backend dependency); ARCO requests, data transfers, API keys, phones, band versions and notifications have no
+human code or record page, so those lists have no quick view; ARCO and transfer lists page by cursor without a total.
 ## 5d. Inventory on the kit (#451, #452)
 
 - **Lists** (W8, W9, W11, W12, W14, W15, W16, W17, and W39 through the shared write-off workspace) render `kit/ListPage`.

@@ -30,6 +30,7 @@ export function CatalogTable({ items, table }: Props) {
         onMove={drag.move}
       >
         <DataTable
+          density="compact"
           caption={t("catalogs.page.title")}
           columns={columns}
           getRowId={rowId}

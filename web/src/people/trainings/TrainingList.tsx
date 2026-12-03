@@ -50,6 +50,7 @@ export function TrainingList({ scope }: { scope: TrainingScope }) {
     <>
       <FilterBar controller={table} />
       <DataTable
+        density="compact"
         caption={t("trainings.workspace.title")}
         columns={columns}
         controller={table}

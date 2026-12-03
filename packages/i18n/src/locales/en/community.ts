@@ -41,4 +41,6 @@ export const community: Record<keyof typeof source, string> = {
   "community.form.saved": "Activity saved.",
   "community.empty.title": "No activities yet",
   "community.empty.body": "Record the first talk, meeting or notice with the community.",
+  "community.quickView.kind": "Community activity",
+  "community.quickView.author": "Recorded by",
 };

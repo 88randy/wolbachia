@@ -1,78 +1,30 @@
-/* eslint-disable max-lines-per-function -- presentational JSX of a screen; splitting it into one-use fragments would hurt readability. */
-import { StatusBadge } from "@/components/kit/StatusBadge";
 import { useTranslation } from "react-i18next";
-import { ListPage } from "../../components/templates/ListPage";
+import { ListPage } from "../../components/kit/ListPage";
 import { DataTable } from "../../data-table/DataTable";
-import type { DataTableColumn } from "../../data-table/table-types";
-import { useFormatCalendarDate } from "../../format/use-formatters";
+import { FilterBar } from "../../data-table/FilterBar";
 import { useCan } from "../../session/use-can";
 import { ARCO_TABLE, arcoOptions } from "../reg-queries";
-import type { ArcoRow } from "../reg-queries";
-import { FilterBar } from "../../data-table/FilterBar";
 import { useRegList } from "../use-reg-list";
-import { ArcoCreateDialog } from "./ArcoCreateDialog";
-import { ArcoDeadline } from "./ArcoDeadline";
+import { ArcoCreateSheet } from "./ArcoCreateSheet";
 import { ArcoRowActions } from "./ArcoRowActions";
+import { useArcoColumns } from "./use-arco-columns";
 
 /** W58: register, track and resolve ARCO requests. */
 export function ArcoPage() {
   const { t } = useTranslation();
-  const can = useCan();
-  const formatDay = useFormatCalendarDate();
   const { controller, data } = useRegList(ARCO_TABLE, arcoOptions);
-  const canManage = can("arco_request.manage");
-  const columns: DataTableColumn<ArcoRow>[] = [
-    {
-      id: "type",
-      headerKey: "regulatory.arco.col.type",
-      cell: (row) => t(`regulatory.arco.type.${row.request_type as "access"}`),
-    },
-    {
-      id: "requester",
-      headerKey: "regulatory.arco.col.requester",
-      cell: (row) => (
-        <span className="flex flex-col">
-          <strong>{row.requester_reference}</strong>
-          {row.resolution_note && (
-            <span className="text-xs text-ink-2">
-              {t("regulatory.arco.resolutionNote", { note: row.resolution_note })}
-            </span>
-          )}
-        </span>
-      ),
-    },
-    {
-      id: "received",
-      headerKey: "regulatory.arco.col.received",
-      cell: (row) => formatDay(row.received_on),
-    },
-    {
-      id: "due",
-      headerKey: "regulatory.arco.col.due",
-      cell: (row) => (
-        <span className="flex flex-col items-start gap-1.5">
-          <span>{formatDay(row.due_on)}</span>
-          <ArcoDeadline remainingDays={row.remaining_days} />
-        </span>
-      ),
-    },
-    {
-      id: "owner",
-      headerKey: "regulatory.arco.col.owner",
-      cell: (row) => row.owner_name ?? t("regulatory.arco.noOwner"),
-    },
-    {
-      id: "status",
-      headerKey: "regulatory.arco.col.status",
-      cell: (row) => <StatusBadge domain="arcoRequest" state={row.status} />,
-    },
-  ];
+  const canManage = useCan()("arco_request.manage");
   return (
-    <ListPage title={t("regulatory.arco.title")} description={t("regulatory.arco.description")}>
-      <FilterBar controller={controller} actions={canManage ? <ArcoCreateDialog /> : undefined} />
+    <ListPage
+      title={t("regulatory.arco.title")}
+      description={t("regulatory.arco.description")}
+      actions={canManage ? <ArcoCreateSheet /> : undefined}
+    >
+      <FilterBar controller={controller} />
       <DataTable
+        density="compact"
         caption={t("regulatory.arco.title")}
-        columns={columns}
+        columns={useArcoColumns()}
         getRowId={(row) => row.id}
         controller={controller}
         data={data}

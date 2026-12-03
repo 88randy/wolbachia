@@ -1,14 +1,14 @@
 import { StatusBadge } from "@/components/kit/StatusBadge";
 import type { Schemas } from "@wolbachia/api-client";
 import { useTranslation } from "react-i18next";
-import { Card } from "../../ui/Card";
+import { Section } from "../../components/kit/Section";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { EligibilityFacts } from "./EligibilityFacts";
 import { eligibilityBlockerKey } from "./eligibility-blockers";
 export function EligibilityResult({ result }: { result: Schemas["EligibilityRead"] }) {
   const { t } = useTranslation();
   return (
-    <Card title={t("trainings.eligibility.title")}>
+    <Section title={t("trainings.eligibility.title")}>
       <StatusBadge
         domain="trainingEligibility"
         state={result.training_eligible ? "eligible" : "blocked"}
@@ -23,6 +23,6 @@ export function EligibilityResult({ result }: { result: Schemas["EligibilityRead
         ))}
       </ul>
       <EligibilityFacts result={result} />
-    </Card>
+    </Section>
   );
 }

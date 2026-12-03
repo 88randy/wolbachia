@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { UserPlus } from "lucide-react";
+import { FormSheet } from "../components/kit/FormSheet";
 import { useCan } from "../session/use-can";
 import { Button } from "../ui/Button";
 import { NewUserDialog } from "./NewUserDialog";
@@ -12,15 +13,14 @@ export function NewUserButton() {
   const [isOpen, setOpen] = useState(false);
   if (!can("user.create") || !can("role.update")) return null;
   return (
-    <>
-      <Button
-        leadingIcon={<UserPlus aria-hidden="true" />}
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        {t("users.new.action")}
-      </Button>
+    <FormSheet
+      title={t("users.new.title")}
+      open={isOpen}
+      onOpenChange={setOpen}
+      trigger={
+        <Button leadingIcon={<UserPlus aria-hidden="true" />}>{t("users.new.action")}</Button>
+      }
+    >
       {isOpen && (
         <NewUserDialog
           onClose={() => {
@@ -28,6 +28,6 @@ export function NewUserButton() {
           }}
         />
       )}
-    </>
+    </FormSheet>
   );
 }

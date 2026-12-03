@@ -82,4 +82,5 @@ export const orgAdmin = {
   "orgAdmin.brand.invalid":
     "Elige una imagen PNG, JPEG o WebP de hasta 1 MB. Revisa el archivo e intenta de nuevo.",
   "orgAdmin.brand.upload": "Guardar logotipo",
+  "orgAdmin.brand.title": "Marca",
 } as const satisfies AreaCatalog<"orgAdmin">;

@@ -15,6 +15,7 @@ export function TrainingVersions({ scope, course }: { scope: TrainingScope; cour
   const columns = useTrainingVersionColumns();
   return (
     <DataTable
+      density="compact"
       embedded
       caption={t("trainings.course.versions")}
       columns={columns}
