@@ -37,7 +37,7 @@ merge with a text color. Every `cn` import goes through `@/lib/utils`.
 | `NumberCell`                                                            | A count in a table cell: tabular figures, a link to the filtered list behind it (`link: { to, search }`), an accessible name that states the filter. |
 | `AreaHome`, `StatusStrip`, `Inbox`                                      | Area home: command bar, stage strip with exception badges, compact inbox with kind chips and "Ver todo".                                             |
 | `AreaHome variant="index"`, `AreaIndex`                | Index variant (Settings, public portal): header and one list of sections with their status, no strip, no inbox.    |
-| `AreaScan`, `AreaShortcuts`, `ShortcutList`            | Scan icon in the title row (opens the global palette for a code); 40 px link rows, two columns under the inbox.    |
+| `AreaScan`, `AreaShortcuts`, `ShortcutList`            | Scan icon in the title row: opens scan mode (below); 40 px link rows, two columns under the inbox.    |
 | `RowQuickView`                                         | A `QuickView` fed by the rows already on the page (no extra request): `facts(row)`, `status(row)`, "Abrir registro" (`record`), one `action`; a peek not on the page says so. |
 | `GuardedButton`                                        | A `Button` with `blockedReason`: blocked by state or scope it stays focusable (`aria-disabled`), refuses the click and says why (tooltip + `aria-description`). |
 | `DialogActions`                                        | The action row of a form inside a dialog or quick view (where a sticky `FormFooter` does not apply): hairline, secondary actions, primary last.            |
@@ -118,6 +118,15 @@ ref), so a screen that rebuilds its columns every render no longer remounts ever
 Screenshots of #449 in [`screens/449/`](screens/449/): `palette-mixed-palette` (quadrant + sampling point hits,
 `UI_KIT_PALETTE_QUERY=Q-MER-01`), `w29-record-full` (history + related slots, motorcycles table fitting its card),
 `w40-results-quickview` and `w40-results-peek-not-on-page` (lab list `QuickView`, entomologist).
+
+**Scan mode** (`AreaScan`, every area home): the scan icon opens a small popover anchored to it (not the Ctrl+K
+palette). It holds one focused `ScanField` (typed code, hardware scanner + Enter, or the camera button) with the hint
+"Escanea con el lector o la cámara, o escribe el código", and at most 5 record matches under it (no navigation
+groups). Enter resolves through the global search (`useRecordScan`; exact code first, else the first hit) and opens the
+record page like the palette jump (W4 history for types without a page). A code not found shows "No encontramos ese
+código" with a link to search all records, and keeps the text. Esc closes it and returns focus to the button.
+Screenshots in [`screens/scan/`](screens/scan/) (`scan-mode-scan`, mocked API via `UI_KIT_MOCKS`; the `-scan` suffix of
+`ui-kit-screens.mjs` opens it and types `UI_KIT_SCAN_QUERY`).
 
 Plus: forms use `FormLayout` (sticky footer).
 
