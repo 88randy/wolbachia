@@ -19,6 +19,10 @@ export const kit = {
   "kit.strip.retry": "No se pudo cargar esta cifra. Reintentar",
   "kit.strip.unavailable": "Esta cifra todavía no se consulta desde aquí.",
   "kit.area.scan": "Escanea o escribe un código",
+  "kit.area.scanHint": "Escanea con el lector o la cámara, o escribe el código",
+  "kit.area.scanNotFound":
+    "No encontramos ese código. Revísalo y vuelve a intentar, o búscalo en todos los registros.",
+  "kit.area.scanFailed": "No pudimos buscar el código. Inténtalo de nuevo.",
   "kit.area.screens": "Pantallas del área",
   "kit.area.sections": "Secciones",
   "kit.gallery.title": "Kit de interfaz",

@@ -12,16 +12,10 @@ import { useDebouncedValue } from "../discovery/use-debounced-value";
 import { can } from "../session/can";
 import { useMe } from "../session/use-me";
 import { useSessionIdentity } from "../session/use-session-identity";
-import { readScan } from "../scan/scan-label";
+import { scannedCode } from "../scan/scanned-code";
 import { MAIN_ID } from "./ids";
 
 const DEBOUNCE_MS = 300;
-
-/** A scanner types a printed label (`wbf:1:lot:L-0001`) into the bar: search its code. */
-function scannedCode(query: string): string {
-  const reading = readScan(query);
-  return reading.form === "label" && reading.ref.by === "code" ? reading.ref.code : query.trim();
-}
 
 interface CommandRecordSearchProps {
   query: string;
