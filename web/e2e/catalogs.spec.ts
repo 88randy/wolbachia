@@ -53,16 +53,21 @@ test("W63: add, edit, keyboard reorder, cancel a drag, deactivate with Undo", as
     "false",
   );
   await page.getByRole("button", { name: "Agregar elemento" }).click();
-  const cancelBox = await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Cancelar", exact: true })
-    .boundingBox();
-  const saveBox = await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Guardar", exact: true })
-    .boundingBox();
-  if (!cancelBox || !saveBox) throw new Error("Dialog actions must be visible.");
-  expect(Math.abs(cancelBox.width - saveBox.width)).toBeLessThanOrEqual(1);
+  // Kit footer: actions are content-sized (no equal widths), same height, primary last. Both boxes
+  // are read in one task so the panel's slide-in cannot move between the two reads.
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Guardar", exact: true })).toBeVisible();
+  const [cancelBox, saveBox] = await dialog.evaluate((root) => {
+    const box = (label: string) => {
+      const button = [...root.querySelectorAll("button")].find(
+        (candidate) => candidate.textContent?.trim() === label,
+      );
+      const { x, width, height } = (button ?? root).getBoundingClientRect();
+      return { x, width, height };
+    };
+    return [box("Cancelar"), box("Guardar")] as const;
+  });
+  expect(cancelBox.x + cancelBox.width).toBeLessThanOrEqual(saveBox.x);
   expect(Math.abs(cancelBox.height - saveBox.height)).toBeLessThanOrEqual(1);
   await page.getByLabel("Código", { exact: true }).fill("new");
   await page.getByLabel("Etiqueta en español (obligatoria)", { exact: true }).fill("Nueva");

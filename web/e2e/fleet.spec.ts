@@ -290,7 +290,8 @@ async function exerciseService(page: Page, cell: LocaleCell, fleet: FleetMock) {
     name: en ? "Register service" : "Registrar servicio",
     exact: true,
   });
-  await expect(button).toHaveAttribute("aria-disabled", "false");
+  await expect(button).toBeEnabled();
+  await expect(button).not.toHaveAttribute("aria-disabled", "true");
   await button.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
@@ -371,7 +372,8 @@ async function exerciseClearance(page: Page, cell: LocaleCell, fleet: FleetMock)
   const button = page.getByRole("button", {
     name: labels.clear,
   });
-  await expect(button).toHaveAttribute("aria-disabled", "false");
+  await expect(button).toBeEnabled();
+  await expect(button).not.toHaveAttribute("aria-disabled", "true");
   await button.focus();
   await expectReadableHistoryAction(button);
   await page.keyboard.press("Enter");
@@ -469,7 +471,7 @@ for (const language of LANGUAGES) {
       const fleet = await installFleet(page);
       await page.setViewportSize(VIEWPORT);
       await page.goto("/fleet/motorcycles?is_blocked=true");
-      const code = page.getByRole("link", { name: "M-03" });
+      const code = page.getByRole("link", { name: "M-03", exact: true });
       await expect(code).toBeVisible();
       await expectNoHorizontalScroll(page);
       await expectNoAxeViolations(page);
@@ -509,11 +511,12 @@ for (const language of LANGUAGES) {
       await expect(confirm).toBeDisabled();
       // Native modality must reject background focus; browser chrome is outside the page's trap.
       await page
-        .getByRole("link", {
-          name: language === "en" ? "Back to motorcycles" : "Volver a motos",
+        .getByRole("navigation", {
+          name: language === "en" ? "Breadcrumbs" : "Ruta de navegación",
           includeHidden: true,
-          exact: true,
         })
+        .getByRole("link", { includeHidden: true })
+        .first()
         .evaluate((element) => {
           element.focus();
         });

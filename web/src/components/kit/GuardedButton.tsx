@@ -12,10 +12,14 @@ interface GuardedButtonProps extends ButtonProps {
  * click and explains why in a tooltip and its accessible description.
  */
 export function GuardedButton({ blockedReason, ...props }: GuardedButtonProps) {
-  if (!blockedReason) return <Button {...props} />;
+  // One tree whether blocked or not: swapping it remounts the button and drops focus (a dialog
+  // opened from it could not return focus after a refresh).
   return (
     <Tooltip content={blockedReason}>
-      <Button {...props} aria-disabled={true} aria-description={blockedReason} />
+      <Button
+        {...props}
+        {...(blockedReason ? { "aria-disabled": true, "aria-description": blockedReason } : {})}
+      />
     </Tooltip>
   );
 }
