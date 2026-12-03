@@ -125,7 +125,7 @@ test("stock searches debounce into one page-one read and distinguish no matches 
   await selectRoute();
   await screen.findByText(es["transfers.new.noStock"]);
   await nextStockPage();
-  const popup = await openPicker(es["inventory.lineItems.lotOf"].replace("{number}", "1"));
+  const popup = await openPicker(es["transfers.new.pickLabel"]);
   const notice = es["transfers.new.noStockResults"].replace("{search}", "missing");
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {

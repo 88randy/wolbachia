@@ -35,12 +35,16 @@ export function PreparationQuantity(props: QuantityProps) {
     ? `${formatInventoryQuantity(selected.available, language)} ${unitLabel(t, selected.unit)}`
     : "—";
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <p className="m-0 text-sm text-ink-2">
+    <div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-2">
+      <div className="w-40 max-w-full">
+        <TextField {...field} />
+      </div>
+      <p className="m-0 pb-2 text-sm text-ink-2">
         {t("inventory.lineItems.available")}: {available}
       </p>
-      <TextField {...field} />
-      <PreparationSafety choice={selected} />
+      <div className="basis-full empty:hidden">
+        <PreparationSafety choice={selected} />
+      </div>
     </div>
   );
 }

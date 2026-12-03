@@ -26,7 +26,6 @@ export function TransferPhysicalCodeField(props: TransferScannerProps) {
       label={t("transfers.scan.label")}
       hint={t(model.isResolving ? "transfers.scan.loading" : "transfers.scan.hint")}
       value={model.scan}
-      disabled={model.isResolving}
       readOnly={isBlocked}
       onChange={(event) => {
         model.setScan(event.target.value);

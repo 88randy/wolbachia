@@ -7,14 +7,18 @@ export function useReceptionControls(
   model: ReturnType<typeof useTransferReception>,
 ) {
   const isOnline = useOnlineStatus();
-  const isLocked = model.write.isFrozen || model.write.isBusy || model.isResolving;
+  const isHeld = model.write.isFrozen || model.write.isBusy;
+  const isLocked = isHeld || model.isResolving;
   const hasEvidence =
     Boolean(model.draft.signature) && model.missing.every((line) => line.evidence_ids.length > 0);
-  const isScanBlocked =
-    isLocked || !isOnline || transfer.state !== "dispatched" || transfer.lifecycle !== "active";
+  const isUnavailable =
+    !isOnline || transfer.state !== "dispatched" || transfer.lifecycle !== "active";
+  const isScanBlocked = isLocked || isUnavailable;
   return {
     isLocked,
     isScanBlocked,
+    /** The scan input itself stays usable while earlier labels resolve (they queue). */
+    isScanInputBlocked: isHeld || isUnavailable,
     canReceive: hasEvidence && !isScanBlocked && model.matches.length === 0,
   };
 }

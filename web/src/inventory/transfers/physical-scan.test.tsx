@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { messages } from "@wolbachia/i18n";
@@ -76,53 +76,85 @@ test("W13 resolves a physical label within its manifest, keeps exact quantities 
   );
 });
 
-test("W13 captures and clears a scan before disabling input until its resolution finishes", async () => {
-  let release: ((response: Response) => void) | undefined;
-  const pending = new Promise<Response>((resolve) => {
-    release = resolve;
-  });
+const resolveCodes = (api: { requests: { path: string }[] }) =>
+  api.requests
+    .filter((request) => request.path.startsWith(resolvePath))
+    .map((request) => new URL(request.path, "https://test.invalid").searchParams.get("code"));
+test("W13 queues scans that arrive while one resolves: one request each, in order, input stays focused and enabled", async () => {
+  const gates = new Map<string, (response: Response) => void>();
   const { api } = await openInventory({
     path: "/inventory/transfers/T-152",
     me: transferMe(),
-    routes: { ...routes(), [`GET ${resolvePath}`]: () => pending },
+    routes: {
+      ...routes(),
+      [`GET ${resolvePath}`]: (request) =>
+        new Promise<Response>((resolve) => {
+          const code = new URL(request.path, "https://test.invalid").searchParams.get("code");
+          gates.set(code ?? "", resolve);
+        }),
+    },
   });
   const quantity = await emptyReceived();
   const input = screen.getByRole<HTMLInputElement>("textbox", { name: es["transfers.scan.label"] });
-  const scanQuantity = screen.getByRole<HTMLInputElement>("textbox", {
-    name: es["transfers.scan.quantity"],
-  });
-  await userEvent.type(input, "L-001");
-  act(() => {
-    fireEvent.keyDown(input, { key: "Enter" });
-    fireEvent.change(input, { target: { value: "OT-002" } });
-    fireEvent.change(scanQuantity, { target: { value: "3" } });
-  });
+  await userEvent.type(input, "L-001{Enter}");
   expect(input.value).toBe("");
-  expect(scanQuantity.value).toBe("1");
-  expect(input.disabled).toBe(true);
-  await waitFor(() => {
-    expect(api.requests.filter((request) => request.path.startsWith(resolvePath))).toHaveLength(1);
-  });
-  await userEvent.type(input, "OT-002{Enter}");
-  expect(input.value).toBe("");
-  expect(api.requests.filter((request) => request.path.startsWith(resolvePath))).toHaveLength(1);
-  await act(async () => {
-    release?.(Response.json({ status: "expected", revision: 2, matches: [match] }));
-    await pending;
-  });
-  await screen.findByText(es["transfers.scan.accepted"]);
   expect(input.disabled).toBe(false);
-  expect(document.activeElement).toBe(input);
+  await userEvent.type(input, "OT-002{Enter}");
+  await waitFor(() => {
+    expect(gates.has("L-001")).toBe(true);
+  });
+  expect(resolveCodes(api)).toEqual(["L-001"]);
+  const answer = Response.json({ status: "expected", revision: 2, matches: [match] });
+  await act(async () => {
+    gates.get("L-001")?.(answer.clone());
+    await Promise.resolve();
+  });
+  await waitFor(() => {
+    expect(gates.has("OT-002")).toBe(true);
+  });
+  expect(resolveCodes(api)).toEqual(["L-001", "OT-002"]);
+  await act(async () => {
+    gates.get("OT-002")?.(answer.clone());
+    await Promise.resolve();
+  });
+  // Both labels settled; the second never credited more than the manifest expects.
+  await waitFor(() => {
+    expect(screen.queryAllByText(es["transfers.scan.loading"])).toHaveLength(0);
+  });
   expect(quantity.value).toBe("1");
-  api.setRoute(`GET ${resolvePath}`, () =>
-    Response.json({ status: "unknown", revision: 2, matches: [] }),
-  );
-  await scan("OT-002");
-  await screen.findByText(es["transfers.scan.extra"]);
-  const codes = api.requests
-    .filter((request) => request.path.startsWith(resolvePath))
-    .map((request) => new URL(request.path, "https://test.invalid").searchParams.get("code"));
-  expect(codes).toEqual(["L-001", "OT-002"]);
+  expect(document.activeElement).toBe(input);
+});
+test("W13 keeps resolving after a failed code and clears the queue when the screen is left", async () => {
+  const gate: { release?: (response: Response) => void } = {};
+  const { api, app } = await openInventory({
+    path: "/inventory/transfers/T-152",
+    me: transferMe(),
+    routes: {
+      ...routes(),
+      [`GET ${resolvePath}`]: (request) => {
+        const code = new URL(request.path, "https://test.invalid").searchParams.get("code");
+        if (code === "BAD") return apiError(503, "service_unavailable");
+        return new Promise<Response>((resolve) => {
+          gate.release = resolve;
+        });
+      },
+    },
+  });
+  const quantity = await emptyReceived();
+  const input = screen.getByRole<HTMLInputElement>("textbox", { name: es["transfers.scan.label"] });
+  await userEvent.type(input, "BAD{Enter}L-001{Enter}OT-002{Enter}");
+  await waitFor(() => {
+    expect(resolveCodes(api)).toEqual(["BAD", "L-001"]);
+  });
+  await act(async () => {
+    await app.router.navigate({ to: "/inventory/transfers" });
+  });
+  await act(async () => {
+    gate.release?.(Response.json({ status: "expected", revision: 2, matches: [match] }));
+    await Promise.resolve();
+  });
+  expect(resolveCodes(api)).toEqual(["BAD", "L-001"]);
+  expect(quantity.isConnected).toBe(false);
 });
 test("W13 requires an explicit human piece choice for ambiguous lot codes", async () => {
   const second = transferLine({
