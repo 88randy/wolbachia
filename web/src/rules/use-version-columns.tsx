@@ -19,6 +19,20 @@ interface Writers {
   author: (username: string | null) => string;
 }
 
+/** When and who in one column (the author is a muted second line), so the table fits its card. */
+function createdColumn(write: Writers): Column {
+  return {
+    id: "created_at",
+    headerKey: "rules.history.created",
+    cell: (version) => (
+      <span className="flex flex-col">
+        <span className="whitespace-nowrap">{write.moment(version.created_at)}</span>
+        <span className="text-caption text-ink-2">{write.author(version.created_by_username)}</span>
+      </span>
+    ),
+  };
+}
+
 function detailColumns(write: Writers): Column[] {
   return [
     { id: "value", headerKey: "rules.history.value", align: "end", cell: write.value },
@@ -37,16 +51,7 @@ function detailColumns(write: Writers): Column[] {
       headerKey: "rules.history.reason",
       cell: (version) => <span className={styles.reasonText}>{version.reason}</span>,
     },
-    {
-      id: "author",
-      headerKey: "rules.history.author",
-      cell: (version) => write.author(version.created_by_username),
-    },
-    {
-      id: "created_at",
-      headerKey: "rules.history.created",
-      cell: (version) => write.moment(version.created_at),
-    },
+    createdColumn(write),
   ];
 }
 

@@ -3,33 +3,34 @@ import type { ChangeEvent } from "react";
 import { TextField } from "../../forms/TextField";
 import type { CaptureValues, useConditionCapture } from "./use-condition-capture";
 const LABELS = {
-  device_time: "conditions.field.instant",
+  time: "conditions.field.time",
   temperature_c: "conditions.field.temperature",
   humidity_pct: "conditions.field.humidity",
 } as const;
-const OFFSET_INSTANT =
-  "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|\\+[0-9]{2}:[0-9]{2}|-[0-9]{2}:[0-9]{2})";
+/** The time of day (on the organization's clock) and the two measured values. */
 export function ConditionCaptureField({
   field,
   capture,
 }: {
-  field: keyof CaptureValues;
+  field: Exclude<keyof CaptureValues, "day">;
   capture: ReturnType<typeof useConditionCapture>;
 }) {
   const { t } = useTranslation();
-  const isInstant = field === "device_time";
-  const attributes = {
-    id: `condition-${field}`,
-    label: t(LABELS[field]),
-    type: isInstant ? "text" : "number",
-    step: isInstant ? undefined : "any",
-    pattern: isInstant ? OFFSET_INSTANT : undefined,
-    required: true,
-    value: capture.values[field],
-    error: capture.state.errors[field] ? t(capture.state.errors[field]) : undefined,
-    onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      capture.setValues((previous) => ({ ...previous, [field]: event.target.value }));
-    },
-  };
-  return <TextField {...attributes} />;
+  const isTime = field === "time";
+  const error = capture.state.errors[field];
+  return (
+    <TextField
+      id={`condition-${field}`}
+      label={t(LABELS[field])}
+      type={isTime ? "time" : "number"}
+      step={isTime ? undefined : "any"}
+      required
+      disabled={capture.state.busy || capture.state.uncertain}
+      value={capture.values[field]}
+      error={error ? t(error) : undefined}
+      onChange={(event: ChangeEvent<HTMLInputElement>) => {
+        capture.setValues((previous) => ({ ...previous, [field]: event.target.value }));
+      }}
+    />
+  );
 }
