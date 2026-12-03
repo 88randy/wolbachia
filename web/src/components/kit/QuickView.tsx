@@ -9,7 +9,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { PEEK_PARAM } from "../../data-table/table-state";
-import { usePeek } from "./use-peek";
+import { useClosePeek, usePeek } from "./use-peek";
 
 interface QuickViewProps {
   /** What the record is ("Incidente"), read before the code. */
@@ -60,6 +60,7 @@ function useOpener(code: string | undefined) {
  */
 export function QuickView({ kind, children }: QuickViewProps) {
   const peek = usePeek();
+  const closePeek = useClosePeek();
   const restoreFocus = useOpener(peek.code);
   return (
     // Non-modal: no scrim and no focus trap, so the list stays readable and clickable; a click
@@ -68,7 +69,7 @@ export function QuickView({ kind, children }: QuickViewProps) {
       modal={false}
       open={peek.code !== undefined}
       onOpenChange={(next) => {
-        if (!next) peek.close();
+        if (!next) closePeek();
       }}
     >
       <SheetContent
