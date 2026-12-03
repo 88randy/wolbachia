@@ -39,7 +39,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["allocation.delivery.timeline.revision", ["number"]],
   ["allocation.field.reasonTextHint", ["count"]],
   ["allocation.piece.page", ["page"]],
-  ["allocation.piece.selected", ["id"]],
+  ["allocation.piece.selected", ["code"]],
   ["allocation.return.quantityHint", ["remaining"]],
   ["allocation.writeOff.recordLabel", ["date"]],
   ["analytics.chart.ciLabel", ["high", "low"]],
