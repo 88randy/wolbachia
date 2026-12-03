@@ -7,7 +7,7 @@ import { canOpenArea } from "../router/area-access";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import "../router/crumb";
 import { useTranslation } from "react-i18next";
-import { breadcrumbsOf } from "./breadcrumb-path";
+import { breadcrumbTrailOf } from "./breadcrumb-path";
 import styles from "./breadcrumbs.module.css";
 import type { MessageKey } from "@wolbachia/i18n";
 /** Shell-owned navigation remains mounted as only the page content changes. */
@@ -21,7 +21,7 @@ export function Breadcrumbs() {
   const router = useRouter();
   const routes: Record<string, { options: { staticData?: { crumb?: MessageKey } } }> =
     router.routesByPath;
-  const entries = breadcrumbsOf(pathname, {
+  const entries = breadcrumbTrailOf(pathname, {
     crumbOf: (path) => routes[path]?.options.staticData?.crumb,
     isRoute: (path) => path in routes,
   });

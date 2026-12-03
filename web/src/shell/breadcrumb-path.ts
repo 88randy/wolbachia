@@ -69,6 +69,15 @@ function lotResourceKey(parts: string[], index: number): MessageKey | undefined 
   if (index === 3 && parts[index] === "conditions") return "conditions.page.title";
   return undefined;
 }
+/** Areas whose record page lives under the code (`/quadrants/Q-1` → `/quadrants/Q-1/versions`). */
+const RECORD_PAGE_SUFFIX: Readonly<Record<string, string>> = { quadrants: "/versions" };
+/** A sub-page (`/quadrants/Q-1/points/P-1`, `/closure`) links its code back to the parent record. */
+function recordPageOf(parts: string[], index: number): string | undefined {
+  const suffix = RECORD_PAGE_SUFFIX[parts[0] ?? ""];
+  if (suffix === undefined || index !== 1 || resourceKey(parts, index)) return undefined;
+  if (parts.length < 3 || `/${parts[2] ?? ""}` === suffix) return undefined;
+  return `/${parts[0] ?? ""}/${parts[1] ?? ""}${suffix}`;
+}
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** What the router knows about a path: its declared crumb label, and whether it is a route. */
@@ -88,12 +97,16 @@ export function breadcrumbsOf(pathname: string, source?: CrumbSource) {
     const key = area
       ? (`shell.nav.${area.id}` as MessageKey)
       : (resourceKey(parts, index) ?? source?.crumbOf(path));
-    return {
-      path,
-      label: part,
-      key,
-      isLinked: key !== undefined && part !== "versions" && (source?.isRoute(path) ?? true),
-      isCurrent: index === parts.length - 1,
-    };
+    const isLinked = key !== undefined && part !== "versions" && (source?.isRoute(path) ?? true);
+    return { path, label: part, key, isLinked, isCurrent: index === parts.length - 1 };
+  });
+}
+
+/** The trail with each entry's link target; a quadrant sub-page links its code to the record. */
+export function breadcrumbTrailOf(pathname: string, source?: CrumbSource) {
+  const parts = pathname.split("/").filter((part) => part && !UUID_PATTERN.test(part));
+  return breadcrumbsOf(pathname, source).map((entry, index) => {
+    const recordPage = recordPageOf(parts, index);
+    return recordPage ? { ...entry, to: recordPage, isLinked: true } : { ...entry, to: entry.path };
   });
 }

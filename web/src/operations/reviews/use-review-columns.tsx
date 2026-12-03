@@ -3,7 +3,7 @@ import { useFormatDateTime } from "../../format/use-format-date-time";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { PEEK_PARAM } from "../../data-table/table-state";
 import type { ReviewRow } from "./review-query";
-import { reviewKindKey } from "./review-labels";
+import { StatusBadge } from "../../components/kit/StatusBadge";
 import { reviewEventKey } from "./review-event-label";
 import { useReviewReason } from "./use-review-reason";
 import { useCouriers } from "../../scheduling/use-directories";
@@ -32,7 +32,7 @@ export function useReviewColumns(): DataTableColumn<ReviewRow>[] {
     {
       id: "kind",
       headerKey: "reviews.workspace.ingestColumn",
-      cell: (row) => t(reviewKindKey(row.kind)),
+      cell: (row) => <StatusBadge domain="fieldEvent" state={row.kind} />,
     },
     {
       id: "courier",

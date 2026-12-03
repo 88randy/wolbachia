@@ -72,6 +72,8 @@ export const incidents = {
   "incidents.workspace.blockCleared": "Cleared blocker",
   "incidents.workspace.report": "Report",
   "incidents.workspace.actions": "Act on incident",
+  "incidents.workspace.notOpen":
+    "This incident is no longer open: it takes no comments, changes or closure. What happened stays in Comments and events.",
   "incidents.workspace.actionsBlocked":
     "Actions blocked. Review the current state; an authorized supervisor or coordinator can act on it.",
   "incidents.workspace.comment": "Comment",

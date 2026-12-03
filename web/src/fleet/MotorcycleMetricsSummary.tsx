@@ -20,9 +20,10 @@ function ServiceReference({ motorcycle }: MetricsProps) {
   const { t } = useTranslation();
   const source = motorcycle.metrics.last_service;
   if (!source) return <>{t("fleet.summary.unknown")}</>;
+  // Services have no human code: the link names the action, not the internal id.
   return (
     <FleetSourceLink code={motorcycle.code} target={{ tab: "services", id: source }}>
-      {source}
+      {t("fleet.summary.openService")}
     </FleetSourceLink>
   );
 }

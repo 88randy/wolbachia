@@ -376,7 +376,6 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["pointPage.event.replace", ["code", "next"]],
   ["pointPage.history.more", ["count"]],
   ["pointPage.ovitrap.installed", ["code", "date"]],
-  ["pointPage.subtitle", ["block", "quadrant"]],
   ["pointPage.voidedReason", ["reason"]],
   ["portal.cutoff", ["date"]],
   ["portal.footer.source", ["organization"]],

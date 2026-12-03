@@ -6,7 +6,7 @@ import { AREAS } from "../router/areas";
 import { createAppRouter } from "../router/router";
 import type { MessageKey } from "@wolbachia/i18n";
 import "../router/crumb";
-import { breadcrumbsOf } from "./breadcrumb-path";
+import { breadcrumbTrailOf, breadcrumbsOf } from "./breadcrumb-path";
 
 test("inventory ancestors and new-lot are translated while real record codes stay literal", () => {
   expect(breadcrumbsOf("/inventory/lots/new").map((part) => part.key)).toEqual([
@@ -31,6 +31,17 @@ test("permit segments are translated and the record code stays literal", () => {
   const record = breadcrumbsOf("/releases/permits/PERMIT-DEMO-01")[2];
   expect(record).toMatchObject({ label: "PERMIT-DEMO-01", isLinked: false });
   expect(record?.key).toBeUndefined();
+});
+
+test("a quadrant sub-page links its code back to the quadrant record", () => {
+  for (const path of ["/quadrants/Q-1/points/P-1", "/quadrants/Q-1/closure"])
+    expect(breadcrumbTrailOf(path)[1]).toMatchObject({
+      label: "Q-1",
+      isLinked: true,
+      to: "/quadrants/Q-1/versions",
+    });
+  // On the record itself the code is not a link to the same page.
+  expect(breadcrumbTrailOf("/quadrants/Q-1/versions")[1]).toMatchObject({ isLinked: false });
 });
 
 test("photo counting translates its last segment and preserves the bag code", () => {

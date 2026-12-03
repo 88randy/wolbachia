@@ -13,7 +13,7 @@ export function PermitFacts({ permit, version }: { permit: Permit; version: Perm
   const rows = factRows({ permit, version, t, format, formatEnd });
   const document = {
     id: "document",
-    label: t("permits.detail.revision", { revision: version.revision }),
+    label: t("permits.document.title"),
     value: (
       <PermitDocumentDownload
         permitId={permit.id}

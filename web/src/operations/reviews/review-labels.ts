@@ -1,9 +1,5 @@
 import type { Schemas } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
-const KIND_KEYS = {
-  in_review: "reviews.workspace.inReview",
-  rejected: "reviews.workspace.rejected",
-} as const satisfies Record<Schemas["ReviewKindEnum"], MessageKey>;
 const ACTION_KEYS = {
   accept: "reviews.workspace.accept",
   void: "reviews.workspace.void",
@@ -14,9 +10,6 @@ const STATE_KEYS = {
   accepted: "reviews.workspace.accepted",
   voided: "status.label.voided",
 } as const satisfies Record<Schemas["ReviewDecisionStateEnum"], MessageKey>;
-export function reviewKindKey(kind: Schemas["ReviewKindEnum"]): MessageKey {
-  return KIND_KEYS[kind];
-}
 export function reviewActionKey(action: Schemas["ReviewDecisionActionEnum"]): MessageKey {
   return ACTION_KEYS[action];
 }
