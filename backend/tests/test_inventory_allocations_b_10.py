@@ -278,6 +278,7 @@ def test_real_release_and_transfer_dispatch_share_one_spendable_balance(custody,
             "line_id": plan.body["assignment"]["lines"][0]["id"],
             "lot_id": str(context.lot.pk),
             "piece_id": None,
+            "piece_code": None,
         }
     assert OriginReleaseProof.objects.count() == (1 if first == "release" else 0)
     assert StockMovement.objects.filter(operation__source_kind="transfer_dispatch").count() == (

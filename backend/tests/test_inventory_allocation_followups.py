@@ -448,6 +448,7 @@ def test_piece_stock_is_pageable_and_reserved_piece_cannot_be_assigned(allocatio
         "line_id": str(new_line_id),
         "lot_id": str(context.lot.pk),
         "piece_id": str(piece.pk),
+        "piece_code": piece.code,
     }
 
 
