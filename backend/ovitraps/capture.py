@@ -57,7 +57,12 @@ def capture_context(ctx: EventContext, point: SamplingPoint) -> Capture:
     _check_speed(ctx, values, previous)
     if ctx.review_code is not None and not ctx.acknowledges(ctx.review_code):
         raise EventNeedsReview(ctx.review_code)
-    return Capture(version, values, identifiers)
+    # Persist only what the gates consume: voiding another rule version must not invalidate it.
+    return Capture(
+        version,
+        {key: values.get(key) for key in REQUIRED_RULES},
+        {key: identifiers[key] for key in REQUIRED_RULES if key in identifiers},
+    )
 
 
 def rule_snapshot(ctx: EventContext) -> tuple[dict[str, int | float | None], dict[str, str]]:

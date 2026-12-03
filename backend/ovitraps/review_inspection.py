@@ -9,7 +9,7 @@ from catalogs.models import CatalogSnapshot
 from field_sync.exceptions import EventNeedsReview, EventRejected
 from field_sync.models import FieldEvent
 from geography.models import PointVersion
-from ovitraps.capture import _usable_rules
+from ovitraps.capture import REQUIRED_RULES, _usable_rules
 from ovitraps.findings import resolve_item
 from ovitraps.lifecycle.models import (
     LifecycleRecord,
@@ -71,7 +71,9 @@ def _capture_valid(  # noqa: PLR0913 -- original owner row, exact selected geome
             organization=source.organization, pk__in=[UUID(value) for value in identifiers.values()]
         ).select_related("parameter")
     }
-    for key, value in row.evaluated_rules.items():
+    # Rows stored before #371 hold every rule; only the consumed ones are validated.
+    for key in REQUIRED_RULES:
+        value = row.evaluated_rules[key]
         if value is None:
             continue
         selected = versions.get(identifiers.get(key))

@@ -22,7 +22,9 @@ events P29 hides whose type is in the exact `UNSCOPED_TYPES` whitelist (fuel,
 supplies receive/reconcile, incident, emergency, shift open/close), that reference
 no point and that no server `history.*` row places outside the grant. A
 `record.void` qualifies only through such an original. They carry only id, type,
-device time and outbox status; P29 ignores them (`calendar-store.test.ts`).
+device time and outbox status; P29 ignores them (`calendar-store.test.ts`). `shift.open` and
+`shift.close` are listed even when their shift's validation falls outside the current grant
+(allowed by D1: they carry no point, code or subject).
 Code search uses explicit local code/reference fields; it searches no arbitrary
 payload notes. Timeline grouping uses the organization's timezone.
 
