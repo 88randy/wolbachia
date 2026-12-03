@@ -15,6 +15,7 @@ export const fleet = {
   "fleet.history.opaqueDocument": "Referencia de documento (descarga no acreditada)",
   "fleet.history.provenance": "Procedencia registrada",
   "fleet.service.kind": "Tipo de servicio",
+  "fleet.service.chooseKind": "Elige el tipo de servicio",
   "fleet.service.routine": "Preventivo",
   "fleet.service.repair": "Reparación",
   "fleet.service.inspection": "Inspección",

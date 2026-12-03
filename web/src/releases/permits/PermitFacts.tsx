@@ -1,3 +1,4 @@
+import { useCan } from "../../session/use-can";
 import { useTranslation } from "react-i18next";
 import { FactList } from "../../components/kit/FactList";
 import { useFormatDateTime, useFormatValidityEnd } from "../../format/use-format-date-time";
@@ -10,7 +11,8 @@ export function PermitFacts({ permit, version }: { permit: Permit; version: Perm
   const { t } = useTranslation();
   const format = useFormatDateTime();
   const formatEnd = useFormatValidityEnd();
-  const rows = factRows({ permit, version, t, format, formatEnd });
+  const canReadQuadrant = useCan()("quadrant.read");
+  const rows = factRows({ permit, version, t, format, formatEnd, canReadQuadrant });
   const document = {
     id: "document",
     label: t("permits.document.title"),

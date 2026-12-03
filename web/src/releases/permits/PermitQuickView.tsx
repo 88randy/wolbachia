@@ -1,3 +1,4 @@
+import { useCan } from "../../session/use-can";
 import { useTranslation } from "react-i18next";
 import type { Fact } from "../../components/kit/FactList";
 import { RowQuickView } from "../../components/kit/RowQuickView";
@@ -11,13 +12,14 @@ function usePermitFacts(): (row: Permit) => Fact[] {
   const { t } = useTranslation();
   const format = useFormatDateTime();
   const formatEnd = useFormatValidityEnd();
+  const canReadQuadrant = useCan()("quadrant.read");
   return (permit) => {
     const version = permit.current_version;
     if (!version)
       return [
         { id: "version", label: t("permits.detail.number"), value: t("permits.detail.noVersion") },
       ];
-    return factRows({ permit, version, t, format, formatEnd })
+    return factRows({ permit, version, t, format, formatEnd, canReadQuadrant })
       .slice(0, -1)
       .map(([label, value]) => ({ id: label, label, value: value || "—" }));
   };

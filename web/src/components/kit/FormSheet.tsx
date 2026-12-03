@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
+import { Button } from "../../ui/Button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -21,6 +25,18 @@ interface FormSheetProps {
   onOpenChange?: (open: boolean) => void;
   /** A `FormLayout surface="plain"`: its `FormFooter` sticks to the bottom of the panel. */
   children: ReactNode;
+  /** `wide` for forms with a map (W44/W45 permit zone): the label column fits beside the fields. */
+  size?: "default" | "wide";
+}
+
+/** "Cancelar" in the footer of a form inside a `FormSheet`: closes the panel, before the action. */
+export function FormSheetCancel() {
+  const { t } = useTranslation();
+  return (
+    <SheetClose asChild>
+      <Button variant="secondary">{t("common.actions.cancel")}</Button>
+    </SheetClose>
+  );
 }
 
 /**
@@ -33,7 +49,10 @@ export function FormSheet({ trigger, title, description, children, ...state }: F
       {trigger !== undefined && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         side="right"
-        className="w-full gap-0 border-l border-line bg-surface p-0 shadow-overlay sm:max-w-xl"
+        className={cn(
+          "w-full gap-0 border-l border-line bg-surface p-0 shadow-overlay",
+          state.size === "wide" ? "sm:max-w-4xl" : "sm:max-w-xl",
+        )}
       >
         <SheetHeader className="gap-1 border-b border-line px-6 pt-6 pb-4">
           <SheetTitle className="pr-8 text-lg leading-7 font-semibold text-ink">{title}</SheetTitle>

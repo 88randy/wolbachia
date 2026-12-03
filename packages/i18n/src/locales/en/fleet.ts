@@ -15,6 +15,7 @@ export const fleet = {
   "fleet.history.opaqueDocument": "Document reference (download not established)",
   "fleet.history.provenance": "Recorded provenance",
   "fleet.service.kind": "Service type",
+  "fleet.service.chooseKind": "Choose the service type",
   "fleet.service.routine": "Routine",
   "fleet.service.repair": "Repair",
   "fleet.service.inspection": "Inspection",

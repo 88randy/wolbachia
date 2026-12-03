@@ -11,6 +11,7 @@ export const incidents = {
   "incidents.workspace.draftRestored": "Borrador restaurado.",
   "incidents.workspace.discardDraft": "Descartar borrador",
   "incidents.evidence.download": "Descargar evidencia {id}",
+  "incidents.evidence.downloadShort": "Descargar",
   "incidents.evidence.downloadFailed":
     "No se pudo descargar. Reintenta para verificar tu permiso actual.",
   "incidents.workspace.title": "Incidentes",

@@ -11,6 +11,7 @@ export const incidents = {
   "incidents.workspace.draftRestored": "Draft restored.",
   "incidents.workspace.discardDraft": "Discard draft",
   "incidents.evidence.download": "Download evidence {id}",
+  "incidents.evidence.downloadShort": "Download",
   "incidents.evidence.downloadFailed":
     "Could not download. Retry to check your current permission.",
   "incidents.workspace.title": "Incidents",

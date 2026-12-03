@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { FieldGrid } from "../components/kit/FieldGrid";
 import { FormFooter } from "../components/kit/FormFooter";
 import { FormLayout } from "../components/kit/FormLayout";
+import { FormSheetCancel } from "../components/kit/FormSheet";
 import { FormSection } from "../components/kit/FormSection";
 import { TextField } from "../forms/TextField";
 import { Button } from "../ui/Button";
@@ -124,6 +125,7 @@ export function InterventionForm({ onDone }: { onDone: () => void }) {
   );
   const footer = (
     <FormFooter>
+      <FormSheetCancel />
       <Button type="submit" loading={form.create.isPending}>
         {t("common.actions.save")}
       </Button>
