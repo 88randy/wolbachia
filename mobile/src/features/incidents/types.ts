@@ -39,6 +39,8 @@ export interface LocalReply {
 }
 export interface IncidentState {
   readonly ready: boolean;
+  /** No unlocked session: nothing local is read, drafts stay untouched on the phone. */
+  readonly isLocked: boolean;
   readonly canBegin: boolean;
   readonly canUpload: boolean;
   readonly canRead: boolean;

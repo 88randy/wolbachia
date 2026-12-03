@@ -21,9 +21,17 @@ const FALLBACK_HINT_KEY: Readonly<Partial<Record<OutboxStatus, MessageKey>>> = {
   error: "mobile.inbox.parkedHint",
 };
 
+/**
+ * The message of a server result: `code` + `params.reason` when this app knows that pair
+ * (`motorcycle_blocked` + `pending_severe_review`), else the message of the code alone.
+ */
 export function resultMessageKey(result: EventResult | null): MessageKey | null {
   if (result === null) return null;
   const key = `sync.result.${snakeToCamel(result.code)}`;
+  const reason = result.params["reason"];
+  const reasonKey =
+    typeof reason === "string" ? `sync.result.${snakeToCamel(`${result.code}_${reason}`)}` : "";
+  if (isMessageKey(reasonKey)) return reasonKey;
   return isMessageKey(key) ? key : null;
 }
 

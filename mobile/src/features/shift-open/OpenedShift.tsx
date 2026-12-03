@@ -10,7 +10,7 @@ import { DepartureSummary } from "./DepartureSummary.tsx";
 import { SaveFeedback } from "./SaveFeedback.tsx";
 import type { ShiftSnapshot } from "./service.ts";
 import type { M04Model } from "./use-m-04.ts";
-import { deliveryKey } from "./domain.ts";
+import { openedNoticeKey } from "./domain.ts";
 
 /** After "Salir": the shift is open on the phone. One button leads to the route. */
 export function OpenedShift({
@@ -60,7 +60,7 @@ export function OpenedShift({
         title={t(isRejected ? "field.open.rejectedTitle" : "field.open.openedTitle")}
         body={t(isRejected ? "field.open.rejectedBody" : "field.open.openedBody")}
       />
-      <InfoNotice tone={isRejected ? "danger" : "info"} message={t(deliveryKey(opening))} />
+      <InfoNotice tone={isRejected ? "danger" : "info"} message={t(openedNoticeKey(opening))} />
       <DepartureSummary state={state} />
     </ScreenScaffold>
   );

@@ -1,6 +1,6 @@
 import type { Schemas } from "@wolbachia/api-client";
 import type { FieldEventEnvelope } from "../../outbox/outbox-event.ts";
-import type { IncidentDraft, IncidentErrorCode } from "./types.ts";
+import type { IncidentDraft, IncidentErrorCode, IncidentState } from "./types.ts";
 
 export const MAX_INCIDENT_DESCRIPTION = 4000;
 export const MAX_INCIDENT_EVIDENCE = 100;
@@ -80,6 +80,22 @@ export function readCallContacts(snapshot: unknown): CallContacts {
     work: e164(contacts?.work_phone),
     emergency: e164(contacts?.emergency_phone),
   };
+}
+/**
+ * Why capture is off, as an i18n key; null when it is on. `ready` is false with `canBegin` true
+ * only when the selected draft belongs to another shift: it stays on the phone, and the footer
+ * offers to begin a new one for this shift.
+ */
+export function unavailableKey(
+  state: IncidentState,
+):
+  | "mobile.incidents.locked"
+  | "mobile.incidents.otherShiftDraft"
+  | "mobile.incidents.unavailable"
+  | null {
+  if (state.ready) return null;
+  if (state.isLocked) return "mobile.incidents.locked";
+  return state.canBegin ? "mobile.incidents.otherShiftDraft" : "mobile.incidents.unavailable";
 }
 export type CallAvailability = "available" | "missing" | "locked";
 /**

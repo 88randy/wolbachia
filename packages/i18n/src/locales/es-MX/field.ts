@@ -192,6 +192,8 @@ export const field = {
   "field.hint.checkAll": "Contesta todos los puntos para seguir.",
   "field.hint.odometer": "Escribe los kilómetros (y toma la foto si la piden) para seguir.",
   "field.hint.decidePending": "Decide qué hacer con cada punto para seguir.",
+  "field.hint.correctRepeat":
+    "Esta ovitrampa ya se revisó esta semana. Para guardar, regresa al inicio y toca «Corregir la revisión anterior».",
   "field.close.leaveAll": "Dejar todos pendientes",
   "field.lifecycle.acknowledge": "Entiendo que la oficina lo va a revisar",
   "field.lifecycle.advisoryNotSuggested": "No se recomienda mover esta ovitrampa.",

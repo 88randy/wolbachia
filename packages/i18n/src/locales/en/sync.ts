@@ -52,6 +52,8 @@ export const sync: Record<keyof typeof source, string> = {
     "The server doesn't know this motorcycle. Check the code and try again; if it keeps happening, tell your supervisor.",
   "sync.result.motorcycleBlocked":
     "This motorcycle can't be used right now. Choose another one or tell your supervisor.",
+  "sync.result.motorcycleBlockedPendingSevereReview":
+    "This motorcycle is blocked because a severe review is pending. Choose another motorcycle to open your shift.",
   "sync.result.odometerOutOfRange":
     "The odometer reading is not possible. Check the number on the dashboard and enter it again.",
   "sync.result.shiftNotOpen":
