@@ -546,3 +546,36 @@ def test_voided_change_releases_close_on_real_use_and_next_day_open(
     response = next_day_phone.sync([opening])
     assert response.status_code == 200, response.data
     assert response.data["results"][0]["status"] == "accepted"
+
+
+def test_pending_change_lookup_costs_the_same_queries_for_one_event_or_many(frame):
+    """#424: `pending_shift_change` is one query per sync batch, not one per event and phase."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from tests.test_fleet_b_05 import fuel
+
+    frame.capture["payload"]["from_odometer_km"] = 11_999
+    assert frame.phone.sync([frame.capture]).data["results"][0]["code"] == "odometer_decreased"
+
+    def lookups(count, first_km):
+        batch = [
+            {
+                **fuel(frame.shift.pk, frame.target.code, first_km + index),
+                "device_time": (CHANGED + timedelta(minutes=10 + index)).isoformat(),
+            }
+            for index in range(count)
+        ]
+        with CaptureQueriesContext(connection) as captured:
+            results = frame.phone.sync(batch).data["results"]
+        assert {(row["status"], row["code"]) for row in results} == {
+            ("in_review", "causal_parent_pending")
+        }
+        marker = "\"type\" = 'shift.motorcycle_change'"
+        return sum(marker in query["sql"] for query in captured)
+
+    one = lookups(1, 20_010)
+    many = lookups(6, 20_100)
+
+    assert many == one
+    assert 1 <= one <= 3  # two preparation passes and the ingest, whatever the number of events

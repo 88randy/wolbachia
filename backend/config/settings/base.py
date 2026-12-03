@@ -193,6 +193,22 @@ SYNC_MAX_EVENTS = env.int("SYNC_MAX_EVENTS", default=200)
 SYNC_MAX_EVENT_PAYLOAD_BYTES = env.int("SYNC_MAX_EVENT_PAYLOAD_BYTES", default=16_384)  # 16 KB
 SYNC_CURSOR_MAX_AGE_SECONDS = env.int("SYNC_CURSOR_MAX_AGE_SECONDS", default=2_592_000)  # 30 days
 SYNC_LOCK_TIMEOUT_MS = env.int("SYNC_LOCK_TIMEOUT_MS", default=3_000)
+# Critical notification email retries (#424). Defaults keep retrying for about 30 minutes
+# (60 s doubling: 1, 2, 4, 8, 16 min) so a short SMTP outage does not end in failed_final.
+NOTIFICATION_EMAIL_MAX_ATTEMPTS = env.int("NOTIFICATION_EMAIL_MAX_ATTEMPTS", default=6)
+NOTIFICATION_EMAIL_RETRY_BASE_SECONDS = env.int("NOTIFICATION_EMAIL_RETRY_BASE_SECONDS", default=60)
+NOTIFICATION_EMAIL_RETRY_MAX_SECONDS = env.int(
+    "NOTIFICATION_EMAIL_RETRY_MAX_SECONDS", default=1_800
+)
+if (
+    NOTIFICATION_EMAIL_MAX_ATTEMPTS < 1
+    or NOTIFICATION_EMAIL_RETRY_BASE_SECONDS < 1
+    or NOTIFICATION_EMAIL_RETRY_MAX_SECONDS < NOTIFICATION_EMAIL_RETRY_BASE_SECONDS
+):
+    raise ImproperlyConfigured(
+        "NOTIFICATION_EMAIL_MAX_ATTEMPTS and NOTIFICATION_EMAIL_RETRY_BASE_SECONDS must be "
+        "positive and NOTIFICATION_EMAIL_RETRY_MAX_SECONDS must not be below the base."
+    )
 SYNC_MAX_FANOUT_COURIERS = env.int("SYNC_MAX_FANOUT_COURIERS", default=1000)
 if SYNC_MAX_FANOUT_COURIERS < 1:
     raise ImproperlyConfigured("SYNC_MAX_FANOUT_COURIERS must be positive.")

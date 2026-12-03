@@ -167,12 +167,9 @@ def _roles(member: Membership) -> set[str]:
 
 
 def _reasons(member: Membership, source: NoticeSource) -> tuple[str, ...]:
-    roles = _roles(member)
-    if (
-        member.user_id != source.event.created_by_id
-        and "coordinator" in roles
-        and "supervisor" not in roles
-    ):
+    # Only a supervisor follows every rejected/in_review notice. A coordinator, and the terminal
+    # (duty manager, OP18 critical-only backup) when not also a supervisor, get critical events.
+    if member.user_id != source.event.created_by_id and "supervisor" not in _roles(member):
         return tuple(reason for reason in source.reasons if reason == "critical_event")
     return source.reasons
 

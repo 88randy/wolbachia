@@ -1,8 +1,13 @@
 """Causal quarantine retains identity; it never grants authority or replays children."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
+
+from django.db.models import QuerySet
 
 from accounts.models import User
 from field_sync.codes import CAUSAL_PARENT_PENDING
@@ -130,25 +135,77 @@ def _shift_dependency(
     return HandlerPreparation()
 
 
+@dataclass(frozen=True)
+class PendingChangeIndex:
+    """Undecided `shift.motorcycle_change` rows of one courier for the shifts of one batch."""
+
+    organization_id: UUID
+    user_id: UUID
+    by_shift: dict[UUID, list[FieldEvent]]
+
+
+_pending_changes: ContextVar[PendingChangeIndex | None] = ContextVar(
+    "review_pending_changes", default=None
+)
+# A change or a void inside the batch can alter the set mid-batch: those batches keep the
+# per-event query.
+_MUTATING_TYPES = frozenset({"shift.motorcycle_change", "record.void"})
+
+
+def _undecided_changes(organization: Organization, user: User) -> QuerySet[FieldEvent]:
+    return (
+        FieldEvent.objects.filter(
+            organization=organization,
+            created_by=user,
+            type="shift.motorcycle_change",
+            status="in_review",
+            review_effect_receipt__isnull=True,
+            voided_at__isnull=True,
+        )
+        .exclude(review_item__decisions__is_terminal=True)
+        .order_by("-device_time", "-pk")
+    )
+
+
+@contextmanager
+def pending_change_index(
+    organization: Organization, user: User, envelopes: list[EventEnvelope]
+) -> Iterator[None]:
+    """One query per batch for `pending_shift_change` (call after the courier lock is held)."""
+    shift_ids = sorted({e.shift_id for e in envelopes if e.shift_id is not None}, key=str)
+    if not shift_ids or any(e.type in _MUTATING_TYPES for e in envelopes):
+        yield
+        return
+    by_shift: dict[UUID, list[FieldEvent]] = {shift_id: [] for shift_id in shift_ids}
+    for change in _undecided_changes(organization, user).filter(shift_id__in=shift_ids):
+        if change.shift_id is not None:
+            by_shift[change.shift_id].append(change)
+    token = _pending_changes.set(PendingChangeIndex(organization.pk, user.pk, by_shift))
+    try:
+        yield
+    finally:
+        _pending_changes.reset(token)
+
+
 def pending_shift_change(
     organization: Organization, user: User, envelope: EventEnvelope
 ) -> FieldEvent | None:
     """Only an undecided transition can hold later captures."""
     if envelope.shift_id is None:
         return None
-    return (
-        FieldEvent.objects.filter(
-            organization=organization,
-            created_by=user,
-            shift_id=envelope.shift_id,
-            type="shift.motorcycle_change",
-            status="in_review",
-            device_time__lt=envelope.device_time,
-            review_effect_receipt__isnull=True,
-            voided_at__isnull=True,
+    index = _pending_changes.get()
+    if (
+        index is not None
+        and (index.organization_id, index.user_id) == (organization.pk, user.pk)
+        and envelope.shift_id in index.by_shift
+    ):
+        return next(
+            (c for c in index.by_shift[envelope.shift_id] if c.device_time < envelope.device_time),
+            None,
         )
-        .exclude(review_item__decisions__is_terminal=True)
-        .order_by("-device_time", "-pk")
+    return (
+        _undecided_changes(organization, user)
+        .filter(shift_id=envelope.shift_id, device_time__lt=envelope.device_time)
         .first()
     )
 
