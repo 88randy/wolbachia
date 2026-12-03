@@ -949,5 +949,13 @@ def test_capture_review_compares_only_the_rules_the_gates_consume(make_member, c
         return
     decide_review(actor, item.pk, request)
     placement = PlacementAttempt.objects.get(event_id=sent.id)
-    assert placement.evaluated_rules == original["owner"]["ovitrap"]["rules"]
+    # Only the consumed rules are stored (the unrelated one stays in the review proof).
+    assert placement.evaluated_rules == {
+        key: original["owner"]["ovitrap"]["rules"][key] for key in placement.evaluated_rules
+    }
+    assert set(placement.evaluated_rules) == {
+        "max_distance_to_point_m",
+        "max_gps_accuracy_m",
+        "speed_lock_kmh",
+    }
     assert "track_unrelated_m" not in placement.rule_version_ids
