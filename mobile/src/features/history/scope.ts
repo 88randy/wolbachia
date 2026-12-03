@@ -93,9 +93,7 @@ const POINT_KEYS = ["sampling_point_id", "point_id", "ovitrap_id"] as const;
 function isUnplaced(event: OutboxEvent, scope: Scope): boolean {
   return (
     !POINT_KEYS.some((key) => text(event.envelope.payload, key) !== null) &&
-    serverSources(event, scope).every(
-      (row) => row.subjects.length === 0 || permitsSubjects(scope.grants, row.subjects),
-    )
+    serverSources(event, scope).every((row) => permitsSubjects(scope.grants, row.subjects))
   );
 }
 /**
