@@ -823,9 +823,10 @@ conflict (`stale_completion_sequence`) on any other value. Foreign and unknown i
 a missing evaluation.create grant over the context are `404`; no evaluation.create
 anywhere, or an operational training.read holder, gets `403`.
 `GET /users/{subject_id}/evaluation-notices/` pages the subject's third-adverse causes
-under evaluation.read and accepts no filters (a known filter of another route is a
-`400 unsupported_filter`). A row exists only when ONE grant covers the contexts of every
-fact it projects (cause, trigger, routed policy versions, latest observation; a
+under evaluation.read and accepts only `page` and `page_size`: any other parameter,
+`ordering` included, is a `400 unsupported_filter`. A row exists only when ONE grant covers
+the contexts of every fact it projects (cause, trigger, every policy version any retained
+route or intent pinned, latest observation; a
 `superseded` outcome also inherits the contexts of every completion since the episode
 began, because the superseding fact is not retained), and it is
 absent from `count` otherwise. `is_current`/`adverse_count` are non-null only on the
@@ -837,7 +838,7 @@ rubric_version, context), routing (`route_revision`, `policy_version_ids`),
 `recipient_unconfigured`, `recipient_unavailable`, `delivery_unavailable` (absent
 transport) or `superseded`. `is_published` is true only for a latest publication
 proven delivered; none exists today. No recipient identity is exposed. Certificate-expiry
-causes are not part of this projection.
+causes are not part of this projection (W51 needs only the three-low-results notice; #413).
 
 `GET /users/{id}/eligibility/?action=&center=&quadrant=&at=` is factual qualification
 under current training.read. Retrospective/future queries never mint capture proof
@@ -2590,7 +2591,9 @@ The `bag` type requires `egg_count.read` and reuses `lab.access.scoped_bags`:
 one grant must cover the actual Reading's center/quadrant pair before search,
 counts or history. History includes reception (`bag.receive`, requiring the
 existing reception selector's paired `bag.receive` authority), counts
-(`lab.count`, with `value` and `ordinal`), rejections (`lab.rejection`), each real
+(`lab.count`, with `value` and `ordinal`), independent recounts (`lab.recount`, with `count_id`,
+`request_id`, `role` and `value`), adjudications (`lab.adjudication`, with `count_id`,
+`request_id` and the selected `value`), rejections (`lab.rejection`), each real
 result void (`record.void`, with `count_id` or `rejection_id` and `reason_code`)
 and the Bag source event's void provenance.
 Voiding a count does not void the Bag; voided source Bags are hidden from search
