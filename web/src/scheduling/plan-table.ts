@@ -1,5 +1,6 @@
 import type { TableQueryConfig } from "../data-table/table-types";
-import { PERSON_LOOKUP, QUADRANT_LOOKUP } from "../lookups/lookup-sources";
+import { CENTER_FILTER } from "../centers/center-filter";
+import { CENTER_LOOKUP, PERSON_LOOKUP, QUADRANT_LOOKUP } from "../lookups/lookup-sources";
 
 export const PLAN_PAGE_SIZE = 25;
 export const PLAN_TABLE: TableQueryConfig = {
@@ -8,6 +9,7 @@ export const PLAN_TABLE: TableQueryConfig = {
   supportsVoided: false,
   sortableIds: [],
   filters: [
+    { ...CENTER_FILTER, input: "lookup", lookup: CENTER_LOOKUP },
     {
       kind: "text",
       key: "code",
@@ -33,4 +35,4 @@ export const PLAN_TABLE: TableQueryConfig = {
     },
   ],
 };
-export const PLAN_TABLE_SCOPE = { ignoredPrefixes: ["week", "day", "center"] };
+export const PLAN_TABLE_SCOPE = { ignoredPrefixes: ["week", "day"] };

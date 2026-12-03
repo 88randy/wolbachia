@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarPlus, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { GuardedButton } from "../components/kit/GuardedButton";
 import { ListPage } from "../components/kit/ListPage";
 import { useFormatCalendarDate } from "../format/use-formatters";
 import { useCan } from "../session/use-can";
@@ -35,17 +34,8 @@ function ThisWeek() {
 }
 
 function GenerateAction({ plan }: { plan: Plan }) {
-  const { t } = useTranslation();
   if (!useCan()("schedule.manage")) return null;
-  if (!plan.isCenterUnsupported) return <GenerateWeekButton week={plan.week} />;
-  return (
-    <GuardedButton
-      leadingIcon={<CalendarPlus aria-hidden="true" />}
-      blockedReason={t("scheduling.plan.centerGap")}
-    >
-      {t("scheduling.generate.action")}
-    </GuardedButton>
-  );
+  return <GenerateWeekButton week={plan.week} />;
 }
 
 /** Pending points of past days: one line with a jump to the first courier and day that has some. */

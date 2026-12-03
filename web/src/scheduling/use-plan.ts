@@ -10,7 +10,7 @@ import { scheduleOptions, weekLoadsOptions } from "./scheduling-queries";
 import { daysOfWeek, todayIn, planningWeek } from "./week-dates";
 import { PLAN_PAGE_SIZE, PLAN_TABLE, PLAN_TABLE_SCOPE } from "./plan-table";
 import { DEFAULT_TIME_ZONE } from "../format/time-zone";
-import { useCenterChange } from "../centers/use-center-change";
+import { centerIdentity, centerQuery } from "../centers/center-filter";
 
 /** Pending points of days before today, and the first courier and day that still has some. */
 function pastPending(days: readonly string[], loads: ReturnType<typeof loadTable>, today: string) {
@@ -34,7 +34,6 @@ export function usePlan() {
   const search: Record<string, string | undefined> = useSearch({ strict: false });
   const controller = useTableUrlState(PLAN_TABLE, PLAN_TABLE_SCOPE);
   const navigate = useNavigate();
-  const changeCenter = useCenterChange([]);
   const today = todayIn(me.organization?.timezone ?? DEFAULT_TIME_ZONE);
   const week = planningWeek(search["week"], today, me.organization?.epi_week ?? "iso");
   const days = useMemo(() => daysOfWeek(week), [week]);
@@ -42,17 +41,13 @@ export function usePlan() {
   const fallbackDay = days.includes(today) ? today : week;
   const day = requestedDay && days.includes(requestedDay) ? requestedDay : fallbackDay;
 
+  const urlCenter = controller.state.filters["center"];
   const filters = {
     quadrant: controller.state.filters["quadrant"],
     code: controller.state.filters["code"],
+    ...centerQuery(identity, urlCenter),
   };
-  const center = search["center"] || identity.activeCenter;
-  const isOnlyAuthorizedCenter =
-    me.scope.centers.mode === "selected" &&
-    me.scope.centers.ids.length === 1 &&
-    me.scope.centers.ids[0] === center;
-  const isCenterUnsupported = Boolean(center) && !isOnlyAuthorizedCenter;
-  const readIdentity = { ...identity, isSettled: identity.isSettled && !isCenterUnsupported };
+  const readIdentity = centerIdentity(identity, urlCenter);
   const weekQuery = useQuery(weekLoadsOptions(client, readIdentity, week, days, filters));
   const loads = useMemo(() => loadTable(days, weekQuery.data), [weekQuery.data, days]);
   const selected =
@@ -85,11 +80,6 @@ export function usePlan() {
   return {
     convention: me.organization?.epi_week ?? "iso",
     controller,
-    isCenterUnsupported,
-    viewAllCenters: () => {
-      changeCenter("");
-      void navigate({ to: ".", search: {} });
-    },
     paging: {
       mode: "page" as const,
       page: controller.state.page,

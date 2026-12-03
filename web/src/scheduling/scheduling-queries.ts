@@ -33,6 +33,7 @@ export interface ScheduleFilter {
   courier?: string;
   quadrant?: string;
   code?: string;
+  center?: string;
   page?: number;
   pageSize: number;
 }
@@ -54,6 +55,7 @@ export function scheduleOptions(client: ApiClient, identity: SessionIdentity, f:
               ...(f.courier ? { courier: f.courier } : {}),
               ...(f.quadrant ? { quadrant: f.quadrant } : {}),
               ...(f.code ? { code: f.code } : {}),
+              ...(f.center ? { center: f.center } : {}),
             },
           },
           signal,
@@ -230,7 +232,7 @@ export function weekLoadsOptions(
   identity: SessionIdentity,
   week: string,
   days: readonly string[],
-  filters: { quadrant?: string; code?: string } = {},
+  filters: { quadrant?: string; code?: string; center?: string } = {},
 ) {
   const options = orgScopedQueryOptions(identity, {
     key: ["schedule", "week-loads", week, filters],
