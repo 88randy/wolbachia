@@ -43,6 +43,8 @@ import { createSupplyReceipt } from "../features/supply-receipt/create-supply-re
 import type { SupplyReceiptService } from "../features/supply-receipt/service.ts";
 import { createFuel } from "../features/fuel/create-fuel.ts";
 import type { FuelService } from "../features/fuel/service.ts";
+import { createCommunity } from "../features/community/create-community.ts";
+import type { CommunityService } from "../features/community/service.ts";
 import { createIncidents } from "../features/incidents/create-incidents.ts";
 import { createMotorcycleChange } from "../features/motorcycle-change/create-motorcycle-change.ts";
 import type { MotorcycleChangeService } from "../features/motorcycle-change/service.ts";
@@ -76,6 +78,7 @@ export interface AppServices {
   readonly supplyReceipt: SupplyReceiptService;
   readonly fuel: FuelService;
   readonly incidents: IncidentService;
+  readonly community: CommunityService;
   readonly motorcycleChange: MotorcycleChangeService;
   readonly day: DayService;
   readonly auth: AuthController;
@@ -209,6 +212,7 @@ function createLocalForms(
     supplyReceipt: createSupplyReceipt(input),
     fuel: createFuel(input),
     incidents,
+    community: createCommunity(input),
     motorcycleChange: createMotorcycleChange({ ...input, incidents }),
     releases: createReleases(input),
     samples: createSamples(input),
