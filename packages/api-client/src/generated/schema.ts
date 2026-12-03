@@ -3672,6 +3672,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/larval-module/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The organization's module gate: one current state, written as appended history. */
+        get: operations["larval_module_list"];
+        put?: never;
+        /** @description The organization's module gate: one current state, written as appended history. */
+        post: operations["larval_module_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/larval-protocols/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Named calculation versions with this organization's adoption of each metric. */
+        get: operations["larval_protocols_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/larval-surveys/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["larval_surveys_list"];
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["larval_surveys_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/larval-surveys/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["larval_surveys_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/larval-surveys/{id}/void/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["larval_surveys_void_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/locations/": {
         parameters: {
             query?: never;
@@ -12515,6 +12638,59 @@ export interface components {
          * @enum {string}
          */
         LanguagesEnum: "es-MX" | "en";
+        LarvalBand: {
+            status: components["schemas"]["LarvalBandStatusEnum"];
+            code: string | null;
+            protocol: string | null;
+        };
+        /**
+         * @description * `classified` - classified
+         *     * `unconfigured` - unconfigured
+         *     * `not_applicable` - not_applicable
+         * @enum {string}
+         */
+        LarvalBandStatusEnum: "classified" | "unconfigured" | "not_applicable";
+        LarvalCalculation: {
+            metric: string;
+            numerator: number;
+            denominator: number;
+            /** Format: double */
+            value: number | null;
+            unit: string;
+            protocol: string;
+            reason: (components["schemas"]["LarvalCalculationReasonEnum"] | components["schemas"]["NullEnum"]) | null;
+            band: components["schemas"]["LarvalBand"];
+        };
+        /**
+         * @description * `zero_denominator` - zero_denominator
+         *     * `protocol_not_verified` - protocol_not_verified
+         * @enum {string}
+         */
+        LarvalCalculationReasonEnum: "zero_denominator" | "protocol_not_verified";
+        LarvalMetricDefinition: {
+            code: string;
+            numerator: string;
+            denominator: string;
+            unit: string;
+            aliases: string[];
+            adopted: boolean;
+            banded: boolean;
+        };
+        LarvalModuleState: {
+            enabled: boolean;
+            adopted_metrics: string[];
+            /** Format: date-time */
+            since: string | null;
+        };
+        LarvalModuleWriteRequest: {
+            enabled: boolean;
+            adopted_metrics?: string[];
+        };
+        LarvalProtocol: {
+            code: string;
+            species: string[];
+            metrics: components["schemas"]["LarvalMetricDefinition"][];
+        };
         /** @description The last stored position of an open shift. `recorded_at` is the phone's clock. */
         LastPosition: {
             /** Format: uuid */
@@ -14467,6 +14643,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["LabelPrintReceipt"][];
         };
+        PaginatedLarvalModuleStateList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["LarvalModuleState"][];
+        };
         PaginatedLocationList: {
             /** @example 123 */
             count: number;
@@ -15301,6 +15492,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["SupplyReconciliationRead"][];
+        };
+        PaginatedSurveyList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Survey"][];
         };
         PaginatedTrainingReadList: {
             /** @example 123 */
@@ -19232,6 +19438,50 @@ export interface components {
         };
         Support: {
             contact: string;
+        };
+        Survey: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            center_id: string;
+            /** Format: uuid */
+            quadrant_id: string;
+            /** Format: date */
+            surveyed_on: string;
+            species: string;
+            protocol: string;
+            houses_inspected: number;
+            houses_positive: number;
+            containers_inspected: number;
+            containers_positive: number;
+            total_pupae: number;
+            houses_positive_pupae: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            is_voided: boolean;
+            void_reason: string | null;
+            calculations: components["schemas"]["LarvalCalculation"][];
+        };
+        SurveyVoidRequest: {
+            reason: string;
+        };
+        SurveyWriteRequest: {
+            /** Format: uuid */
+            quadrant: string;
+            /** Format: date */
+            surveyed_on: string;
+            species: string;
+            /** @default op08-historical-v1 */
+            protocol: string;
+            houses_inspected: number;
+            houses_positive: number;
+            containers_inspected: number;
+            containers_positive: number;
+            total_pupae: number;
+            houses_positive_pupae: number;
         };
         /**
          * @description The batch: who sends it, the phone's clock at send time, the pull cursor and the events.
@@ -27082,6 +27332,266 @@ export interface operations {
                 content: {
                     "application/zip": string;
                 };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_module_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedLarvalModuleStateList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_module_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LarvalModuleWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LarvalModuleState"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_protocols_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LarvalProtocol"][];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_surveys_list: {
+        parameters: {
+            query?: {
+                center?: string;
+                /** @description Exact human code of the resource (for example `OV-010`); returns 0 or 1 results. Blank values are rejected. */
+                code?: string;
+                date_from?: string;
+                date_to?: string;
+                include_voided?: boolean;
+                /**
+                 * @description * `-surveyed_on` - -surveyed_on
+                 *     * `surveyed_on` - surveyed_on
+                 *     * `code` - code
+                 *     * `-code` - -code
+                 */
+                ordering?: "-surveyed_on" | "surveyed_on" | "code" | "-code";
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                protocol?: string;
+                quadrant?: string;
+                species?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSurveyList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_surveys_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_surveys_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this larval survey. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_surveys_void_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this larval survey. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyVoidRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
             default: {

@@ -356,6 +356,11 @@ with reason and author. `SupplyDiscrepancy` remains distinct from facility-trans
 | causa de aviso de capacitación | TrainingNoticeCause | Unique actual third-adverse episode or certificate-expiry cause, distinct from delivery. |
 | intención de aviso | TrainingNoticeIntent, TrainingNoticeRoute, TrainingNoticePublication | Current authorized retained routing and truthful unpublished/unavailable observations. |
 | comando de capacitación | PeopleCommand | Immutable exact UUID/body/subject response receipt, independently reauthorized on replay. |
+| encuesta larvaria | larval survey (`LarvalSurvey`) | Immutable EA-1 house/container/larval/pupal counts of one quadrant and day, pinned to a named protocol. Never fed by ovitrap egg data. |
+| protocolo de cálculo | calculation protocol (`op08-historical-v1`) | Code-owned named formulas and units; not an editable formula. |
+| índice de pupas por casa | pupae per 100 houses index (`ipp`; display alias `pupae_index`) | `100 × total pupae / inspected houses`. Not a third calculation. |
+| índice de casas con pupas | houses positive for pupae index (`icpp`) | `100 × houses positive for pupae / inspected houses`, percent. |
+| índice de casas / recipientes / Breteau | house, container and Breteau indices (`icp`, `irp`, `breteau`) | Planner proposal, unverified until the organization adopts them (decision 206). |
 
 ## Independent observations and physical paddle reuse (#115)
 
