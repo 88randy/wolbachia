@@ -1251,7 +1251,9 @@ replay after a lost response returns the stored result and never adds a second
 comment, even when the case closed meanwhile. The FieldEvent keeps the original
 `device_time`; the feed exposes it on the comment. The handler opts out of the shift
 envelope check: a reply is not shift work. An existing review_code (clock skew,
-final upload) still keeps the reply `in_review` without effects. It needs current
+final upload) still keeps the reply `in_review` without effects; its review
+adapter applies it exactly once on acceptance, and a void decision leaves the source
+voided with its reason. Review scope is the incident's center/quadrant. It needs current
 `incident.read` (own feed) and `incident.create` on the incident's center/quadrant.
 
 | Code | Verdict / client consequence |
