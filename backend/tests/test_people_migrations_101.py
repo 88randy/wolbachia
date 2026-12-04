@@ -94,6 +94,14 @@ WRITE_OFF_ADDITIVE_TRIGGERS = {
     "inventory_writeoffvoid_movement_complete",
 }
 
+# Larval survey guards (lab 0022) restored through People's Lab dependents.
+LARVAL_SURVEY_ADDITIVE_TRIGGERS = {
+    "lab_larvalmodulesetting_guard",
+    "lab_larvalsurvey_guard",
+    "lab_larvalsurveyvoid_guard",
+    "larval_survey_center_guard",
+}
+
 
 def trigger_definitions():
     with connection.cursor() as cursor:
@@ -196,6 +204,7 @@ def test_people_upgrade_retains_legacy_and_raw_guards_preserve_real_private_chai
             | SHIPMENT_ADDITIVE_TRIGGERS
             | ANNOTATION_PCR_ADDITIVE_TRIGGERS
             | WRITE_OFF_ADDITIVE_TRIGGERS
+            | LARVAL_SURVEY_ADDITIVE_TRIGGERS
         )
         assert set(upgraded) - set(baseline) == additions
         assert Training.objects.count() == Certification.objects.count() == 0

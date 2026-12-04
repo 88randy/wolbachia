@@ -22,6 +22,10 @@ def release_context(request, org_a, make_member, monkeypatch, settings, tmp_path
     try:
         if request.param:
             executor.migrate([("geography", "0006_org_id_unique_targets")])
+        else:
+            # The preflight (geography 0007) must be the first step of the rejected plan: a
+            # later independent leaf such as larval surveys would otherwise be reversed first.
+            executor.migrate([("lab", "0021_immutable_guard_names")])
         yield release_setup(org_a, make_member, monkeypatch, settings, tmp_path)
     finally:
         MigrationExecutor(connection).migrate(latest)

@@ -1,7 +1,7 @@
 """The `shift_id` of an event is a real reference (issue #68, docs/sync.md "Shifts").
 
-Every event that names a shift (except `shift.open`, `shift.close` and `record.void`, which opt
-out with `EventHandler.checks_shift=False`) is checked here by the sync pipeline:
+Every event that names a shift (except the handlers listed in docs/sync.md "Events that name a
+shift", which opt out with `EventHandler.checks_shift=False`) is checked here by the sync pipeline:
 
 - a shift that does not exist, belongs to another organization or to another courier is
   `rejected` with `shift_not_open` (one answer for all three, so nothing leaks);
