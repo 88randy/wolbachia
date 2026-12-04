@@ -76,9 +76,29 @@ def resolve_active_membership(user: User, organization_slug: str | None) -> Memb
     return _for_request(candidates[0], user)
 
 
+def list_active_memberships(user: User) -> list[Membership]:
+    """Active memberships (with their organization loaded) ordered by organization name."""
+    return list(_active_memberships(user).order_by("organization__name"))
+
+
 def list_active_organizations(user: User) -> list[Organization]:
-    memberships = _active_memberships(user).order_by("organization__name")
-    return [membership.organization for membership in memberships]
+    return [membership.organization for membership in list_active_memberships(user)]
+
+
+def _pick_membership(
+    memberships: list[Membership], user: User, organization_slug: str | None
+) -> Membership:
+    """`resolve_active_membership` over memberships already loaded (no second query)."""
+    if organization_slug:
+        chosen = [m for m in memberships if m.organization.slug == organization_slug]
+        if not chosen:
+            raise NoActiveMembershipError
+        return _for_request(chosen[0], user)
+    if not memberships:
+        raise NoActiveMembershipError
+    if len(memberships) > 1:
+        raise OrganizationHeaderRequiredError
+    return _for_request(memberships[0], user)
 
 
 def list_active_profiles(membership: Membership) -> list[Profile]:
@@ -133,10 +153,11 @@ def get_scope(membership: Membership) -> dict[str, dict[str, object]]:
 def get_me_context(user: User, organization_slug: str | None) -> MeContext:
     from platform_admin.selectors import is_platform_admin
 
-    organizations = list_active_organizations(user)
+    memberships = list_active_memberships(user)
+    organizations = [membership.organization for membership in memberships]
     platform = is_platform_admin(user)
     try:
-        membership = resolve_active_membership(user, organization_slug)
+        membership = _pick_membership(memberships, user, organization_slug)
     except OrganizationHeaderRequiredError:
         return MeContext(
             user=user,
