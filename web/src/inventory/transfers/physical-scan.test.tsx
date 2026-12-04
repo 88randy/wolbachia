@@ -320,3 +320,47 @@ test("an unmaterialized voided source shows its retained reason and author along
   expect(screen.getByText(es["transfers.state.prepared"]).isConnected).toBe(true);
   expect(screen.queryByRole("button", { name: /anular|void/i })).toBeNull();
 });
+test("W13 scan field offers the camera and looks a printed label up by its human code", async () => {
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: {
+      getUserMedia: () => Promise.reject(new DOMException("denied", "NotAllowedError")),
+      enumerateDevices: () => Promise.resolve([{ kind: "videoinput" }]),
+    },
+  });
+  try {
+    const { api } = await openInventory({
+      path: "/inventory/transfers/T-152",
+      me: transferMe(),
+      routes: {
+        ...routes(),
+        [`GET ${resolvePath}`]: () =>
+          Response.json({ status: "expected", revision: 2, matches: [match] }),
+      },
+    });
+    await screen.findByRole("button", { name: es["scan.camera.open"] });
+    await emptyReceived();
+    await scan("wbf:1:paddle:OT-001");
+    await screen.findByText(es["transfers.scan.accepted"]);
+    expect(resolveCodes(api)).toEqual(["OT-001"]);
+  } finally {
+    Reflect.deleteProperty(navigator, "mediaDevices");
+  }
+});
+test("W13 has no scan field and so no camera button once the shipment is resolved", async () => {
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia: () => Promise.resolve({}) },
+  });
+  try {
+    await openInventory({
+      path: "/inventory/transfers/T-152",
+      me: transferMe(),
+      routes: { ...routes(transfer({ state: "resolved" })) },
+    });
+    await screen.findByText("T-152");
+    expect(screen.queryByRole("button", { name: es["scan.camera.open"] })).toBeNull();
+  } finally {
+    Reflect.deleteProperty(navigator, "mediaDevices");
+  }
+});

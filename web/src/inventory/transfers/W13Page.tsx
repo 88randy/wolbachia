@@ -17,7 +17,10 @@ export function W13Page({ scope: current, code }: { scope: TransferScope; code: 
   const query = useQuery(transferRecordOptions(scope, code));
   const memory = useMemo<TransferMemory>(() => ({}), []);
   const retirement = useTransferRetirement({ scope, memory, query, code });
-  if (query.isPending || query.isPlaceholderData) return <CardSkeleton />;
+  // A session blip (window focus re-checks /me/) swaps the query for its placeholder: the same
+  // record stays mounted so drafts, chosen photos and the scan queue survive.
+  const isOtherRecord = query.isPlaceholderData && query.data?.code !== code;
+  if (query.isPending || isOtherRecord) return <CardSkeleton />;
   if (query.error instanceof ApiError && [403, 404].includes(query.error.status))
     return <NotFoundState />;
   if (query.isError)
