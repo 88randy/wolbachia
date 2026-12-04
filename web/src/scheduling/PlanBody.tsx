@@ -1,10 +1,7 @@
-import { useTranslation } from "react-i18next";
 import { Pager } from "../data-table/Pager";
 import { useCan } from "../session/use-can";
-import { Button } from "../ui/Button";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { ErrorState } from "../ui/ErrorState";
-import { InlineNotice } from "../ui/InlineNotice";
 import { GenerateWeekButton } from "./GenerateWeekButton";
 import { ReassignCard } from "./ReassignCard";
 import { ScheduleDayList } from "./ScheduleDayList";
@@ -47,25 +44,10 @@ function DayWork({ plan, nameOf, ids }: Props) {
   );
 }
 
-function CenterGap({ plan }: { plan: Plan }) {
-  const { t } = useTranslation();
-  const action = (
-    <Button variant="secondary" size="sm" onClick={plan.viewAllCenters}>
-      {t("scheduling.plan.allCenters")}
-    </Button>
-  );
-  return (
-    <InlineNotice tone="warning" action={action}>
-      <p>{t("scheduling.plan.centerGap")}</p>
-    </InlineNotice>
-  );
-}
-
 /** W26 body: the couriers × days matrix, then the chosen day; each state scoped to its part. */
 export function PlanBody(props: Props) {
   const { plan, nameOf } = props;
   const canManage = useCan()("schedule.manage");
-  if (plan.isCenterUnsupported) return <CenterGap plan={plan} />;
   if (plan.isError && plan.taskCount === 0) return <ErrorState onRetry={plan.refetch} />;
   if (plan.isLoading) return <CardSkeleton />;
   const emptyAction = canManage ? (

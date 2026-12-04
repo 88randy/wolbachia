@@ -376,6 +376,7 @@ Rules for handlers: keep row locks short: the batch runs under `SET LOCAL lock_t
 | `ovitrap.place`, `ovitrap.check`, `ovitrap.replace`, `ovitrap.relocate`, `ovitrap.remove` | #9 (`ovitrap.check` carries `paddle_present` and `has_eggs`, `null` without a paddle; feeds `/bags/receive/`, W34) |
 | `fuel.load` | `fleet` app (#103) |
 | `incident.report`, `emergency.accident` | `incidents` app (#104) |
+| `incident.comment` | `incidents` app (#327); the courier's offline reply to an own incident |
 | `release.record` | `releases` app (#116); authoritative permit/training/task/stock revalidation |
 | `sample.collect` | Existing `lab.samples` module (#117); immutable source/method/origin collection proof |
 | `track.segment` | `tracks` app (#370); courier track during an open shift, replaces the planned `location.ping` |
@@ -479,7 +480,7 @@ device stays on `Shift.device`; the closing device is retained on
 `Shift.closed_event.device`. No new event, permission, office close or automatic
 close is introduced. #389 motorcycle changes remain outside this contract.
 
-**Events that name a shift.** Every other event with a `shift_id` (except `record.void`, which may correct an event of any day) is checked first: a shift that does not exist, is another courier's or another organization's is `rejected` `shift_not_open`; a closed shift accepts events whose `device_time` is not after `closed_at_device` (offline work often reaches the server after the close) and stores later ones `in_review` `captured_after_shift_close` (no operational effects, `ctx.review_code` set). `shift_not_open` is only ever a rejection. The check is a registered envelope check (`field_sync.registry.register_envelope_check`, registered by `shifts` in `AppConfig.ready()`); with none registered the pipeline validates nothing. Handlers that must not run outside a shift (`track.segment`, #370) also require `shift_id`, which the pipeline cannot know.
+**Events that name a shift.** Every other event with a `shift_id` (except `record.void`, which may correct an event of any day) is checked first: a shift that does not exist, is another courier's or another organization's is `rejected` `shift_not_open`; a closed shift accepts events whose `device_time` is not after `closed_at_device` (offline work often reaches the server after the close) and stores later ones `in_review` `captured_after_shift_close` (no operational effects, `ctx.review_code` set). `shift_not_open` is only ever a rejection. The check is a registered envelope check (`field_sync.registry.register_envelope_check`, registered by `shifts` in `AppConfig.ready()`); with none registered the pipeline validates nothing. Handlers that must not run outside a shift (`track.segment`, #370) also require `shift_id`, which the pipeline cannot know. The only handlers that opt out of this check (`checks_shift=False`) are `shift.open`, `shift.close`, `shift.motorcycle_change`, `shift.observation_reply`, `record.void`, `transfer.dispatch`, `transfer.receive`, `track.segment` and `incident.comment` (#327: a reply to an own incident is not shift work and may arrive after the shift closed); `tests/test_shift_guard.py` pins the list.
 
 **Ordering.** Inside one batch events are processed by `(device_time, id)`, so an open and its close work in any array order. Across batches the phone sends its outbox in order. A close/child with a proven owned pending typed parent is retained `in_review` with `causal_parent_pending`; unknown/foreign/ambiguous parents keep the existing safe denial. No parent row/FK or automatic child replay is invented. Two events with the same `device_time` are ordered by id, which is arbitrary: the app must not stamp an open and its close with the same instant.
 
@@ -655,8 +656,10 @@ evidence_ids: UUID[]}` (max 100 each, opaque/unverified; no inventory consumptio
 has_eggs: bool|null, temperature_c: number|null, humidity_pct: number|null,
 paddle_type: catalog code|null, is_lagged: bool, bag_code: human code|null,
 bag_label_id?: UUID|null (scanned bag label; needs bag_code),
-other_text?: string}`. Every unknown key, including any numeric egg-count key,
-is invalid_payload (`bag_label_id` is the optional exception). No paddle means null eggs/type/bag; present means boolean
+other_text?: string}`. Both place and check also accept the optional
+`early_reason_code?: early-capture-reason code|null` and `early_reason_note?: string`
+(#391, still schema 1: old phones omit them). Every other unknown key, including any
+numeric egg-count key, is invalid_payload (`bag_label_id` is the optional exception). No paddle means null eggs/type/bag; present means boolean
 eggs, type and bag. Closed-house/absent/missing/destroyed findings skip eggs.
 Other requires text, regular choices forbid it. Negative paddles still have bags
 and remain lab-countable. Lagged readings remain countable with exclusion provenance.
@@ -684,6 +687,18 @@ Original ingest status remains. QR parsing requires ASCII wbf:1:<kind>:<UUID>;
 manual_capture is the explicit fallback. Kinds: lot, ovitrap, bag, release-device,
 sample. Full decisions and assumptions: backend/ovitraps/README.md and ADR 99.
 
+Early capture (#391, ADR 200): the server, never the phone, decides it. Take the
+capture's organization-local date `d` and its organization epi week. When that week
+has a task for the point and the action (`place`/`check`) and every such task is due
+after `d`, the capture lands in_review `capture_before_due` with
+`params {due_date: earliest such due date, reason_code: code|null}`, after every
+other gate and before any write. A task due on or before `d` makes it on time; no task
+that week means no review. A later B33/replanned task counts like any other. A reason
+resolves in the delivered catalog snapshot like a finding (unknown rejects, inactive
+reviews); `other` requires `early_reason_note`, a regular choice or no code forbids it.
+Acceptance applies the capture once; ADR 180 still decides task completion, so an
+accepted early capture never completes the task. Replay returns the stored result.
+
 | Result code | Outcome |
 | --- | --- |
 | `ovitrap_point_inaccessible` | rejected, no operational effects |
@@ -706,6 +721,7 @@ sample. Full decisions and assumptions: backend/ovitraps/README.md and ADR 99.
 | `late_work_after_quadrant_close` | in_review, no effects before original historical authority/inputs are proved and accepted once by the existing review owner. |
 | `captured_after_quadrant_close` | in_review, no effects; supervisor decisions cannot grant retroactive work authority in the closed captured epoch. |
 | `ovitrap_void_blocked` | rejected, no operational effects |
+| `capture_before_due` | in_review, no operational effects: captured before its week's task was due; `params {due_date, reason_code}` (`reason_code` null = no reason) |
 
 Every code maps to sync.result.<camelCase> in es-MX/en. Lock contention retains
 retryable 429 sync_in_progress with Retry-After.
@@ -1239,6 +1255,26 @@ severity and evidence requirements; no sample-screen defaults are invented.
 | `incident_scope_unavailable` | In review: no verified work scope. Keep capture/evidence for authorized review. |
 | `incident_inaccessible` | Rejected: unknown, foreign or unauthorized reference; no existence disclosure. |
 | `incident_evidence_required` | In review: missing/unfinished/other-case required photo evidence. Keep local files and retry their independent upload. |
+
+### Offline incident replies (#327)
+
+`incident.comment` v1 payload is `{incident_id, text}` (text 1–4000 characters after
+trimming). It appends one `comment` IncidentEvent at the current revision of one of
+the sender's own incidents (see `GET /incidents/mine/`) and links it to the source
+FieldEvent through `IncidentCommentSource`. The client UUID is the event id, so a
+replay after a lost response returns the stored result and never adds a second
+comment, even when the case closed meanwhile. The FieldEvent keeps the original
+`device_time`; the feed exposes it on the comment. The handler opts out of the shift
+envelope check: a reply is not shift work. An existing review_code (clock skew,
+final upload) still keeps the reply `in_review` without effects; its review
+adapter applies it exactly once on acceptance, and a void decision leaves the source
+voided with its reason. Review scope is the incident's center/quadrant. It needs current
+`incident.read` (own feed) and `incident.create` on the incident's center/quadrant.
+
+| Code | Verdict / client consequence |
+| --- | --- |
+| `incident_inaccessible` | Rejected: not one of the sender's own incidents in current scope. |
+| `incident_comment_closed` | Rejected: the case is closed or voided; the reply stays on the phone as rejected. |
 
 Existing review_code (clock/final upload/shift) wins before operational writes.
 New in_review captures have no Incident, owner, blocker or escalation effects.

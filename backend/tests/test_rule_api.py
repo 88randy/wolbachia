@@ -39,7 +39,11 @@ def speed(org_a):
     parameter = RuleParameterFactory(
         organization=org_a, key="speed_lock_kmh", unit="km_h", min_value=0, max_value=100
     )
-    RuleParameterVersionFactory(parameter=parameter, value=10)
+    # In force for the last month, on the wall clock like the rest of this module's dates.
+    in_force = timezone.now() - timedelta(days=30)
+    RuleParameterVersionFactory(
+        parameter=parameter, value=10, effective_from=in_force, effective_date=in_force.date()
+    )
     return parameter
 
 

@@ -7,6 +7,8 @@ import { invalidateOrgScoped } from "../../session/org-scoped-query";
 import { reportSessionError } from "../../session/session-events";
 import { fileNameOf } from "../../data-table/request-export";
 
+const HTTP_ACCEPTED = 202;
+
 export type Dataset = "releases" | "readings" | "lab_results";
 export type FileFormat = "csv" | "xlsx";
 
@@ -22,6 +24,7 @@ export type ExportStatus =
   | { kind: "idle" }
   | { kind: "pending" }
   | { kind: "done" }
+  | { kind: "job"; jobId: string; request: ExportRequest }
   | { kind: "failed"; reason: "tooMany" | "invalid" | "generic" };
 
 function save(blob: Blob, fileName: string): void {
@@ -57,6 +60,12 @@ export function useOfficialExport() {
         parseAs: "blob",
       });
       const blob = unwrap(result);
+      if (result.response.status === HTTP_ACCEPTED) {
+        // Too large for one response: the body is the job to follow, not the file.
+        const accepted = JSON.parse(await blob.text()) as { job_id: string };
+        setStatus({ kind: "job", jobId: accepted.job_id, request });
+        return;
+      }
       save(blob, fileNameOf(result.response.headers.get("content-disposition")));
       void invalidateOrgScoped(cache, "regulatory");
       setStatus({ kind: "done" });
@@ -70,5 +79,8 @@ export function useOfficialExport() {
       });
     }
   };
-  return { status, start };
+  const retry = (): void => {
+    if (status.kind === "job") void start(status.request);
+  };
+  return { status, start, retry };
 }

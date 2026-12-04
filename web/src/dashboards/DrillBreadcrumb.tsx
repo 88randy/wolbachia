@@ -15,9 +15,8 @@ export function DrillBreadcrumb({ week }: { week: string }) {
           <li key={crumb.label}>
             {crumb.search ? (
               <Link
-                to="/dashboards/entomology/blocks/$blockCode"
-                params={{ blockCode }}
-                search={crumb.search}
+                to="/dashboards/entomology"
+                search={{ ...crumb.search, peek: blockCode }}
                 className="inline-flex min-h-8 items-center text-action-strong underline"
               >
                 {crumb.label}

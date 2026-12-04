@@ -180,7 +180,7 @@ mistaking page read context for capture authority.
 
 | Method | Path | Returns | Who | Screens |
 |---|---|---|---|---|
-| GET | /dashboards/entomology/?week=&center=&quadrant=&page=&page_size= | built in #38: current lab observations/average, numerator/denominator/null reason, exclusions and paged block `link_filters`; bands empty until an organization protocol/configuration exists | ENT, COO, SUP | W53 |
+| GET | /dashboards/entomology/?week=&center=&quadrant=&page=&page_size=&weeks=&group_by=&breakdown_page= | built in #38, trend and center/quadrant breakdown in #414: current lab observations/average, numerator/denominator/null reason, exclusions and paged block `link_filters`; bands empty until an organization protocol/configuration exists | ENT, COO, SUP | W53 |
 | GET | /dashboards/prevalence/ | prevalence per quadrant with CI, release periods, threshold | ENT, COO | W54 |
 | GET | /dashboards/operations/ | coverage, productivity vs target, closed houses, readings without count, fleet, supplies, sync | SUP, COO | W55 |
 | GET | /analytics/comparison/?indicator=&group_by=&center=&date_from=&date_to= | values per center/quadrant with the previous period (built, replaces `/dashboards/compare/`) | COO | W56 |

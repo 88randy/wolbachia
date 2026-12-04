@@ -14,6 +14,8 @@ export const sync: Record<keyof typeof source, string> = {
   // Per-event and per-batch codes of the sync answer (the API returns codes, never text)
   "sync.result.lateWorkAfterQuadrantClose":
     "This capture predates the quadrant closure. A supervisor must verify its historical authority before applying it.",
+  "sync.result.captureBeforeDue":
+    "You captured this before the task's scheduled date. The office will review the record, and the task is not marked done early.",
   "sync.result.capturedAfterQuadrantClose":
     "This capture was made after the quadrant closed. It cannot authorize new work there. Contact your supervisor.",
   "sync.result.unsupportedEventType":
@@ -50,6 +52,8 @@ export const sync: Record<keyof typeof source, string> = {
     "The server doesn't know this motorcycle. Check the code and try again; if it keeps happening, tell your supervisor.",
   "sync.result.motorcycleBlocked":
     "This motorcycle can't be used right now. Choose another one or tell your supervisor.",
+  "sync.result.motorcycleBlockedPendingSevereReview":
+    "This motorcycle is blocked because a severe review is pending. Choose another motorcycle to open your shift.",
   "sync.result.odometerOutOfRange":
     "The odometer reading is not possible. Check the number on the dashboard and enter it again.",
   "sync.result.shiftNotOpen":
@@ -123,6 +127,8 @@ export const sync: Record<keyof typeof source, string> = {
     "The incident has no verified work scope. Keep its evidence for supervisor review.",
   "sync.result.incidentInaccessible":
     "The incident reference is unavailable in your authorized work scope.",
+  "sync.result.incidentCommentClosed":
+    "The incident is already closed; the reply was not added. Contact your supervisor.",
   "sync.result.incidentEvidenceRequired":
     "Verified incident evidence is missing. Keep pending files; this capture needs review.",
   "sync.result.causalParentPending":

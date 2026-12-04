@@ -312,8 +312,10 @@ def test_snapshot_exposes_values_as_numbers_and_null_without_version() -> None:
         organization=organization, key="b_ratio", value_type=ValueType.DECIMAL
     )
     RuleParameterFactory(organization=organization, key="c_unset")
-    RuleParameterVersionFactory(parameter=meters, value=50)
-    RuleParameterVersionFactory(parameter=ratio, value="1.500")
+    RuleParameterVersionFactory(parameter=meters, value=50, effective_from=NOW - timedelta(days=1))
+    RuleParameterVersionFactory(
+        parameter=ratio, value="1.500", effective_from=NOW - timedelta(days=1)
+    )
 
     snapshot = build_rules_snapshot(organization, NOW)
 
@@ -371,7 +373,9 @@ def test_rules_version_changes_when_a_scheduled_version_becomes_effective() -> N
 
 def test_rules_version_changes_when_a_future_version_is_scheduled() -> None:
     parameter = RuleParameterFactory()
-    RuleParameterVersionFactory(parameter=parameter, value=50)
+    RuleParameterVersionFactory(
+        parameter=parameter, value=50, effective_from=NOW - timedelta(days=1)
+    )
     before = build_rules_snapshot(parameter.organization, NOW)["version"]
 
     RuleParameterVersionFactory(

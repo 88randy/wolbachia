@@ -143,6 +143,11 @@ export const STATUS_REGISTRY = {
     active: { tone: "warning", labelKey: "discrepancies.holds.active" },
     released: { tone: "success", labelKey: "discrepancies.holds.released" },
   },
+  /** A line of the transfer being prepared (W12): can it go, from the stock read's blockers. */
+  transferDraftLine: {
+    ready: { tone: "success", labelKey: "transfers.new.lineReady" },
+    blocked: { tone: "critical", labelKey: "transfers.new.lineBlocked" },
+  },
   /** `AssignmentLifecycleStatusEnum`. */
   delivery: {
     planned: { tone: "neutral", labelKey: "allocation.delivery.status.planned" },
@@ -390,6 +395,14 @@ export const STATUS_REGISTRY = {
     scheduled: { tone: "info", labelKey: "regulatory.transfers.status.scheduled" },
     expired: { tone: "warning", labelKey: "regulatory.transfers.status.expired" },
     revoked: { tone: "critical", labelKey: "regulatory.transfers.status.revoked" },
+  },
+  /** W57: `ExportJob.status` of an export too large for one response. */
+  exportJob: {
+    queued: { tone: "neutral", labelKey: "regulatory.exports.jobStatusQueued" },
+    running: { tone: "info", labelKey: "regulatory.exports.jobStatusRunning" },
+    ready: { tone: "success", labelKey: "regulatory.exports.jobStatusReady" },
+    failed: { tone: "critical", labelKey: "regulatory.exports.jobStatusFailed" },
+    expired: { tone: "warning", labelKey: "regulatory.exports.jobStatusExpired" },
   },
   /** `ArcoStatusEnum`. */
   arcoRequest: {

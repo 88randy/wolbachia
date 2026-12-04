@@ -8,6 +8,7 @@ export interface DeliveredLine {
   supplyVersionId: string;
   quantity: string;
   pieceId?: string | null;
+  pieceCode?: string | null;
   isPieceTracked?: boolean;
 }
 export type DeliveryState = "complete" | "short" | "over" | "unsuggested" | "invalid";

@@ -2,7 +2,9 @@ import { useTranslation } from "react-i18next";
 import { FieldGrid } from "../../../components/kit/FieldGrid";
 import { FormSection } from "../../../components/kit/FormSection";
 import type { NewTransfer } from "./use-new-transfer";
+import { TextField } from "../../../forms/TextField";
 import { PreparationLocationField } from "./PreparationLocationField";
+import { useFixedOrigin } from "./use-fixed-origin";
 function useRouteFields(form: NewTransfer) {
   const { t } = useTranslation();
   const isDisabled = form.isBusy || form.isFrozen;
@@ -28,12 +30,24 @@ function useRouteFields(form: NewTransfer) {
 export function PreparationRoute({ form }: { form: NewTransfer }) {
   const { t } = useTranslation();
   const fields = useRouteFields(form);
+  const fixed = useFixedOrigin(form);
   return (
     <FormSection title={t("transfers.new.section.route")}>
       <FieldGrid>
-        {fields.map((field) => (
-          <PreparationLocationField key={field.id} {...field} />
-        ))}
+        {fields.map((field) =>
+          fixed && field.id === "transfer-origin" ? (
+            <TextField
+              key={field.id}
+              id={field.id}
+              label={field.label}
+              value={`${fixed.name} · ${fixed.code}`}
+              readOnly
+              hint={t("transfers.new.originFixed")}
+            />
+          ) : (
+            <PreparationLocationField key={field.id} {...field} />
+          ),
+        )}
       </FieldGrid>
     </FormSection>
   );

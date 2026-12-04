@@ -11,6 +11,7 @@ function snapshot(values: Record<string, number | null>): Schemas["RulesSnapshot
   return {
     version: "test",
     next_change_at: null,
+    contacts: { work_phone: null, emergency_phone: null },
     parameters: Object.entries(values).map(([key, value]) => ({
       key,
       value,

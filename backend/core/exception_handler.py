@@ -53,7 +53,8 @@ def _log_unhandled(exc: Exception, context: dict[str, Any]) -> None:
     user = getattr(request, "user", None)
     organization = getattr(request, "organization", None)
     logger.error(
-        "Unhandled error: organization=%s user=%s path=%s",
+        "Unhandled error: correlation_id=%s organization=%s user=%s path=%s",
+        getattr(request, "correlation_id", None),
         getattr(organization, "pk", None),
         getattr(user, "pk", None),
         getattr(request, "path", None),

@@ -103,6 +103,8 @@ test.each([
   ["sample.result", "discovery.kind.sampleResult"],
   ["bag.receive", "discovery.kind.bagReceive"],
   ["lab.rejection", "discovery.kind.labRejection"],
+  ["lab.recount", "discovery.kind.labRecount"],
+  ["lab.adjudication", "discovery.kind.labAdjudication"],
 ])("%s uses its dedicated timeline message", (kind, key) => {
   expect(historyText(kind, {}).key).toBe(key);
 });

@@ -1,0 +1,25 @@
+/* Heat map levels (#414): one hue plus a pattern per level, tokens only, so both themes repaint. */
+.unavailable {
+  background:
+    repeating-linear-gradient(90deg, var(--color-line-strong) 0 1px, transparent 1px 8px),
+    var(--color-surface-muted);
+}
+
+.low {
+  background:
+    radial-gradient(var(--color-action) 1.5px, transparent 1.6px) 0 0 / 8px 8px,
+    var(--color-tint);
+}
+
+.medium {
+  background:
+    repeating-linear-gradient(45deg, var(--color-action) 0 2px, transparent 2px 7px),
+    var(--color-tint);
+}
+
+.high {
+  background:
+    repeating-linear-gradient(45deg, var(--color-navy) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, var(--color-navy) 0 2px, transparent 2px 6px),
+    var(--color-action);
+}

@@ -8,12 +8,25 @@ from field_sync.exceptions import EventNeedsReview, EventRejected
 from field_sync.models import FieldEvent
 from field_sync.permissions import FIELD_EVENT_SYNC
 from field_sync.registry import EventContext
+from incidents.conversation import own_incidents
 from incidents.exceptions import IncidentConflictError
-from incidents.models import IncidentOrigin
+from incidents.models import Incident, IncidentCommentSource, IncidentOrigin
 from incidents.permissions import INCIDENT_CREATE
-from incidents.selectors import ResourceContext, latest_types, require_context, resource_context
-from incidents.services import IncidentCapture, capture_version, create_incident
-from organizations.models import Organization
+from incidents.selectors import (
+    ResourceContext,
+    current_event,
+    latest_types,
+    require_context,
+    resource_context,
+)
+from incidents.services import (
+    IncidentCapture,
+    append_event,
+    capture_version,
+    create_incident,
+    next_values,
+)
+from organizations.models import Membership, Organization
 from ovitraps.codes import EVIDENCE_REQUIRED
 from uploads.access import UploadActor, current_scope
 from uploads.gates import require_event_evidence
@@ -28,6 +41,8 @@ CODES = (
     INCIDENT_INACCESSIBLE,
     INCIDENT_EVIDENCE_REQUIRED,
 )
+INCIDENT_COMMENT_CLOSED = "incident_comment_closed"
+COMMENT_CODES = (INCIDENT_INACCESSIBLE, INCIDENT_COMMENT_CLOSED)
 
 
 def apply_incident(ctx: EventContext, data: dict[str, Any]) -> None:
@@ -95,6 +110,41 @@ def _require_source_evidence(ctx: EventContext, data: dict[str, Any], minimum: i
             if error.code == EVIDENCE_REQUIRED:
                 raise EventNeedsReview(INCIDENT_EVIDENCE_REQUIRED) from error
             raise
+
+
+def apply_incident_comment(ctx: EventContext, data: dict[str, Any]) -> None:
+    """Append the reply once; the FieldEvent UUID and its comment source dedupe replays."""
+    if ctx.review_code and not ctx.acknowledges(ctx.review_code):
+        raise EventNeedsReview(ctx.review_code)
+    actor = UploadActor(ctx.user, ctx.organization, ctx.device.pk)
+    member = Membership.objects.filter(organization=ctx.organization, user=ctx.user).first()
+    visible = (
+        None if member is None else own_incidents(member).filter(pk=data["incident_id"]).first()
+    )
+    if visible is None:
+        raise EventRejected(INCIDENT_INACCESSIBLE)
+    try:
+        require_context(
+            current_scope(actor),
+            INCIDENT_CREATE,
+            ResourceContext(visible.center_id, visible.quadrant_id),
+        )
+    except Http404:
+        raise EventRejected(INCIDENT_INACCESSIBLE) from None
+    Organization.objects.select_for_update(nowait=True, no_key=True).get(pk=ctx.organization.pk)
+    incident = Incident.objects.select_for_update(nowait=True, no_key=True).get(pk=visible.pk)
+    previous = current_event(incident)
+    if previous.state != "open":
+        raise EventRejected(INCIDENT_COMMENT_CLOSED)
+    event = append_event(
+        incident, {**next_values(previous, "comment"), "text": data["text"].strip()}, actor
+    )
+    IncidentCommentSource.objects.create(
+        organization=ctx.organization,
+        created_by=ctx.user,
+        event=event,
+        source_event_id=ctx.envelope.id,
+    )
 
 
 def _source_context(ctx: EventContext, data: dict[str, Any]) -> ResourceContext:

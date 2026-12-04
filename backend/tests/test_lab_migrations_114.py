@@ -188,6 +188,11 @@ OBSERVATION_REPLY_ADDITIVE_TRIGGERS = {
     ("reviews_shiftobservationreply", "reviews_shiftobservationreply_guard"),
 }
 
+# Explicit #327 insert-only guard added by incidents/0004, after the legacy incidents state.
+INCIDENT_CONVERSATION_ADDITIVE_TRIGGERS = {
+    ("incidents_incidentcommentsource", "incidents_incidentcommentsource_guard"),
+}
+
 
 def insert_genuine_legacy_lab_observation(apps, context, bag):
     """Construct a real source/pins/command chain in the supplied model state.
@@ -578,6 +583,7 @@ def test_lab_upgrade_preserves_real_legacy_sources_and_reverse_never_deletes_aud
             | ANNOTATION_ADDITIVE_TRIGGERS
             | WRITE_OFF_ADDITIVE_TRIGGERS
             | OBSERVATION_REPLY_ADDITIVE_TRIGGERS
+            | INCIDENT_CONVERSATION_ADDITIVE_TRIGGERS
         )
         assert legacy_before == [
             type(row).objects.filter(pk=row.pk).values().get() for row in legacy

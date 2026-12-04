@@ -3,7 +3,14 @@
 from discovery.timeline import EntrySource, RowSource, TimelineEntry, _entry
 from field_sync.models import FieldEvent
 from lab.independent_qa.services import publish_history_batch
-from lab.models import BagReceipt, EggCountAttempt, LabRejection, LabResultVoid
+from lab.models import (
+    BagReceipt,
+    EggCountAttempt,
+    LabRejection,
+    LabResultVoid,
+    RecountAttempt,
+    RecountResolution,
+)
 from lab.samples.models import SampleReceipt, WolbachiaResultAttempt, WolbachiaSample
 from lab.selectors import reception_rows, result_rows
 from ovitraps.models import Bag
@@ -107,6 +114,36 @@ def bag_sources(record: Bag, actor: UploadActor) -> list[RowSource]:
             reason=row.reason,
         )
 
+    def recounted(row: RecountAttempt) -> TimelineEntry:
+        return _entry(
+            "lab_recount",
+            row,
+            "lab.recount",
+            row.created_at,
+            row.created_by,
+            params={
+                "count_id": str(row.request.count_id),
+                "request_id": str(row.request_id),
+                "role": row.role,
+                "value": row.value,
+            },
+        )
+
+    def adjudicated(row: RecountResolution) -> TimelineEntry:
+        selected = row.selected_count if row.selected_count is not None else row.selected_attempt
+        return _entry(
+            "lab_adjudication",
+            row,
+            "lab.adjudication",
+            row.created_at,
+            row.created_by,
+            params={
+                "count_id": str(row.request.count_id),
+                "request_id": str(row.request_id),
+                "value": None if selected is None else selected.value,
+            },
+        )
+
     def result_voided(row: LabResultVoid) -> TimelineEntry:
         is_count = row.count_id is not None
         target = (
@@ -142,6 +179,22 @@ def bag_sources(record: Bag, actor: UploadActor) -> list[RowSource]:
         ),
         RowSource("lab_count", counts.select_related("created_by"), "created_at", counted),
         RowSource("lab_rejection", rejections.select_related("created_by"), "created_at", rejected),
+        RowSource(
+            "lab_recount",
+            RecountAttempt.objects.filter(
+                organization_id=record.organization_id, request__count__in=counts
+            ).select_related("created_by", "request"),
+            "created_at",
+            recounted,
+        ),
+        RowSource(
+            "lab_adjudication",
+            RecountResolution.objects.filter(
+                organization_id=record.organization_id, request__count__in=counts
+            ).select_related("created_by", "request", "selected_count", "selected_attempt"),
+            "created_at",
+            adjudicated,
+        ),
         RowSource(
             "lab_count_void",
             LabResultVoid.objects.filter(
@@ -179,4 +232,6 @@ def publish_bag_history(actor: UploadActor, entries: list[TimelineEntry]) -> Non
             payloads.append({"kind": "lab_count", "count_id": entry["source_id"]})
         elif entry["source_type"] == "lab_count_void":
             payloads.append({"kind": "lab_void", "count_id": entry["params"]["count_id"]})
+        elif entry["source_type"] in {"lab_recount", "lab_adjudication"}:
+            payloads.append({"kind": entry["source_type"], "count_id": entry["params"]["count_id"]})
     publish_history_batch(actor, payloads)

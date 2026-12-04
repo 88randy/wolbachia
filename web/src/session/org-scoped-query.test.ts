@@ -172,14 +172,11 @@ describe("findUnscopedQueries (the guard itself)", () => {
 describe("org-scoped queries", () => {
   const SRC = join(import.meta.dirname, "..");
   // `portal/` is the public read-only portal: no session, keyed by the organization slug in its
-  // URL. The record history is the one infinite (cursor) query: it carries the full scope prefix
-  // by hand because the helper only builds single-page queries.
+  // URL. Paged reads use `orgScopedInfiniteQueryOptions`, so no feature file is exempt.
   const EXEMPT = ["session", "api", "test", "portal"];
-  const EXEMPT_FILES = ["discovery/discovery-query.ts"];
   const files = readdirSync(SRC, { recursive: true, encoding: "utf8" })
     .filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.(ts|tsx)$/.test(file))
-    .filter((file) => !EXEMPT.includes(file.split(/[\\/]/)[0] ?? ""))
-    .filter((file) => !EXEMPT_FILES.includes(file.replaceAll("\\", "/")));
+    .filter((file) => !EXEMPT.includes(file.split(/[\\/]/)[0] ?? ""));
 
   test("finds the screens' files", () => {
     expect(files.length).toBeGreaterThan(20);
@@ -193,5 +190,6 @@ describe("org-scoped queries", () => {
     );
 
     expect(offenders).toEqual([]);
-  });
+    // Parses every source file; under a loaded machine it outruns the 30 s default (2026-12-03).
+  }, 120_000);
 });

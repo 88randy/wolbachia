@@ -13,6 +13,7 @@ import type { ScannerResource } from "./resource-source.ts";
 import type { BagEntry } from "./bag-entry.ts";
 import type { Route } from "../../navigation/routes.ts";
 import type { FutureTaskWarning } from "./future-task.ts";
+import type { EarlyReason } from "../ovitrap-check/types.ts";
 
 interface Dependencies {
   readonly sample?: (
@@ -32,11 +33,17 @@ interface Dependencies {
     turn: LifecycleSourceTurn,
   ) => Promise<FutureTaskWarning | null>;
 }
+interface CaptureStart {
+  readonly manualCapture: boolean;
+  /** Chosen on the early-capture warning (#391). */
+  readonly early?: EarlyReason;
+}
 interface OpenInput {
   readonly input: ScannerInput;
   readonly eventId: string | null;
   readonly isCurrent: () => boolean;
-  readonly confirmFuture?: (warning: FutureTaskWarning) => Promise<boolean>;
+  /** Resolves the courier's #391 reason to continue, or null to cancel. */
+  readonly confirmFuture?: (warning: FutureTaskWarning) => Promise<EarlyReason | null>;
 }
 export type ScannerDestination =
   | { readonly route: Route }
@@ -93,18 +100,18 @@ export class ScannerService {
     const { resource, manualCapture } = result;
     const readRoute = readOnlyRoute(resource, manualCapture);
     if (readRoute) return { route: readRoute };
-    const refused = await this.#confirmFuture(request, resource);
-    if (refused) return refused;
-    return this.#continueCapture(request, resource, manualCapture);
+    const future = await this.#confirmFuture(request, resource);
+    if (future && !("earlyReasonCode" in future)) return future;
+    return this.#continueCapture(request, resource, { manualCapture, early: future ?? undefined });
   }
   async #continueCapture(
     request: OpenInput,
     resource: ScannerResource,
-    manualCapture: boolean,
+    capture: CaptureStart,
   ): Promise<ScannerDestination> {
     const { input, eventId, isCurrent } = request;
     await this.#deps.ovitrap.draftBuffer.persist(this.#deps.ovitrap, eventId);
-    if (!isCurrent() || !(await this.#startCapture(resource, eventId, manualCapture)))
+    if (!isCurrent() || !(await this.#startCapture(resource, eventId, capture)))
       return { error: "unavailable" };
     const current = await this.resolve(input);
     return isCurrent() && stillMatches(current, resource)
@@ -117,13 +124,14 @@ export class ScannerService {
   async #confirmFuture(
     request: OpenInput,
     resource: ScannerResource,
-  ): Promise<ScannerDestination | null> {
+  ): Promise<ScannerDestination | EarlyReason | null> {
     const warning = await this.#futureTask(resource);
     if (warning && "error" in warning) return warning;
     if (!warning) return null;
     if (!request.isCurrent()) return { error: "unavailable" };
-    if (!(await request.confirmFuture?.(warning))) return { cancelled: true };
-    return this.#recheckFuture(request, { warning, resource });
+    const early = await request.confirmFuture?.(warning);
+    if (!early) return { cancelled: true };
+    return (await this.#recheckFuture(request, { warning, resource })) ?? early;
   }
   async #recheckFuture(
     request: OpenInput,
@@ -197,10 +205,16 @@ export class ScannerService {
   async #startCapture(
     resource: ScannerResource,
     eventId: string | null,
-    manualCapture: boolean,
+    { manualCapture, early }: CaptureStart,
   ): Promise<boolean> {
     if (resource.kind === "ovitrap") {
-      await this.#deps.ovitrap.startCheck(`wbf:1:ovitrap:${resource.id}`, manualCapture, eventId);
+      const started = await this.#deps.ovitrap.startCheck(
+        `wbf:1:ovitrap:${resource.id}`,
+        manualCapture,
+        eventId,
+      );
+      // The #391 reason joins the new (or pending same-target) draft before navigation.
+      if (early && started.draft) await this.#deps.ovitrap.update(early, started.draft.eventId);
       return true;
     }
     if (resource.kind !== "bag" || eventId === null) return false;

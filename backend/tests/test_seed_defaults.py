@@ -72,7 +72,7 @@ def test_create_organization_seeds_catalogs_and_downloadable_rules(api_client, m
     assert (
         Catalog.objects.filter(organization=organization).count()
         == len(DEFAULT_CATALOG_SEEDS)
-        == 13
+        == 14
     )
     assert RuleParameter.objects.filter(organization=organization).count() == len(
         DEFAULT_PARAMETER_SEEDS
@@ -207,6 +207,7 @@ def test_catalogs_have_the_expected_initial_items() -> None:
                 "other",
             ],
             "damage-reason": ["broken", "weather", "animal", "vandalism", "other"],
+            "early-capture-reason": ["damaged", "not_found", "flooded", "other"],
         }.get(catalog.slug, expected)
         assert codes_in_catalog == expected
     other = CatalogItem.objects.filter(organization=organization, is_other=True).first()
@@ -316,9 +317,9 @@ def test_seed_does_not_cross_organizations() -> None:
     first = create_organization(SPEC)
     second = create_organization(OrganizationSpec("Beta", "beta", "MX", "America/Mexico_City"))
 
-    assert Catalog.objects.filter(organization=first).count() == 13
-    assert Catalog.objects.filter(organization=second).count() == 13
-    assert Catalog.objects.count() == 26
+    assert Catalog.objects.filter(organization=first).count() == 14
+    assert Catalog.objects.filter(organization=second).count() == 14
+    assert Catalog.objects.count() == 28
 
 
 def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
@@ -409,6 +410,8 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         "egg_count.read",
         "lab_rejection.create",
         "lab_method.read",
+        "larval_survey.read",
+        "larval_survey.create",
         FIELD_UPLOAD,
         "intervention.read",
         "intervention.create",
@@ -568,6 +571,10 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         "lab_method.read",
         "lab_method.manage",
         "lab_method.verify",
+        "larval_survey.read",
+        "larval_survey.create",
+        "larval_survey.void",
+        "larval_module.enable",
         "transfer.read",
         "transfer.create",
         "transfer.dispatch",
@@ -822,7 +829,7 @@ def test_command_apply_updates_an_existing_organization() -> None:
     output = run_command("--organization", organization.slug, "--apply")
 
     assert "Applied" in output
-    assert Catalog.objects.filter(organization=organization).count() == 13
+    assert Catalog.objects.filter(organization=organization).count() == 14
     assert RuleParameter.objects.filter(organization=organization).count() == len(
         DEFAULT_PARAMETER_SEEDS
     )

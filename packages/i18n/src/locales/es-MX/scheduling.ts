@@ -30,10 +30,14 @@ export const scheduling = {
   "scheduling.import.manualRetry":
     "La sesión cambió durante el envío. Revisa los datos y vuelve a intentarlo.",
   "scheduling.import.previewProvenance": "Vista previa {id}, revisión {revision} · {day}",
+  "scheduling.history.moved": "{from} → {to}",
+  "scheduling.history.byRevision": "Por {name} · revisión {revision}",
+  "scheduling.history.revision": "Revisión {revision}",
+  "scheduling.history.current": "Hoy: {name} · revisión {revision}",
+  "scheduling.history.title": "Historial de asignación",
+  "scheduling.history.empty": "Este cuadrante aún no se ha asignado.",
   "scheduling.plan.taskCode": "Código exacto de tarea",
   "scheduling.plan.serverOrder": "Orden del servidor: riesgo, fecha, código de punto y acción.",
-  "scheduling.plan.centerGap":
-    "La programación aún no puede filtrar por centro. Consulta todos tus centros autorizados para continuar o pide el filtro a quien administra la programación.",
   "scheduling.reassign.owners": "Asignación actual",
   "scheduling.reassign.review":
     "La asignación cambió. Revisa quién tiene cada tarea y confirma de nuevo; conservamos tu destino.",
@@ -280,7 +284,6 @@ export const scheduling = {
   "scheduling.assign.saving": "Guardando…",
   "scheduling.assign.move": "Mover a…",
   "scheduling.assign.moveAria": "Mover a… (cuadrante {code})",
-  "scheduling.plan.allCenters": "Ver todos mis centros",
   "scheduling.assign.unassign": "Dejar sin repartidor",
   "scheduling.assign.moved":
     "{code} ahora es de {name}. Los puntos ya programados esta semana siguen con su repartidor anterior.",

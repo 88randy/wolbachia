@@ -3561,10 +3561,27 @@ paths:
         description: Slug of the active organization. Required only for users with
           more than one active membership; when sent it is always validated.
       - in: query
+        name: breakdown_page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
         name: center
         schema:
           type: string
           format: uuid
+      - in: query
+        name: group_by
+        schema:
+          enum:
+          - quadrant
+          - center
+          type: string
+          default: quadrant
+          minLength: 1
+        description: |-
+          * `quadrant` - quadrant
+          * `center` - center
       - in: query
         name: page
         schema:
@@ -3587,6 +3604,13 @@ paths:
           type: string
           minLength: 1
           pattern: ^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$
+      - in: query
+        name: weeks
+        schema:
+          type: integer
+          maximum: 26
+          minimum: 1
+          default: 8
       tags:
       - dashboards
       security:
@@ -5960,7 +5984,90 @@ paths:
       - bearerAuth: []
       responses:
         '200':
-          description: CSV or XLSX file.
+          description: CSV or XLSX file (at most 10,000 rows).
+        '202':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExportAccepted'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/export-jobs/{id}/:
+    get:
+      operationId: export_jobs_retrieve
+      description: Progress and private download of a large W57 export; only its requester,
+        always re-checked.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this export job.
+        required: true
+      tags:
+      - export-jobs
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/export-jobs/{id}/download/:
+    get:
+      operationId: export_jobs_download_retrieve
+      description: Progress and private download of a large W57 export; only its requester,
+        always re-checked.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this export job.
+        required: true
+      tags:
+      - export-jobs
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
           content:
@@ -7791,6 +7898,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/incidents/{id}/read-cursor/:
+    post:
+      operationId: incidents_read_cursor_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this motorcycle block event.
+        required: true
+      tags:
+      - incidents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadCursorRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadCursor'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/incidents/{id}/reassign/:
     post:
       operationId: incidents_reassign_create
@@ -7965,6 +8122,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedIncidentContextOptionList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/incidents/mine/:
+    get:
+      operationId: incidents_mine_list
+      description: The caller's own incidents, newest first, cursor-paged and complete
+        under scope.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      tags:
+      - incidents
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOwnIncidentList'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -9412,6 +9605,357 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/larval-module/:
+    get:
+      operationId: larval_module_list
+      description: 'The organization''s module gate: one current state, written as
+        appended history.'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - larval-module
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLarvalModuleStateList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: larval_module_create
+      description: 'The organization''s module gate: one current state, written as
+        appended history.'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - larval-module
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LarvalModuleWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LarvalModuleState'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/larval-protocols/:
+    get:
+      operationId: larval_protocols_list
+      description: Named calculation versions with this organization's adoption of
+        each metric.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - larval-protocols
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LarvalProtocol'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/larval-surveys/:
+    get:
+      operationId: larval_surveys_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: center
+        schema:
+          type: string
+          format: uuid
+      - name: code
+        required: false
+        in: query
+        description: Exact human code of the resource (for example `OV-010`); returns
+          0 or 1 results. Blank values are rejected.
+        schema:
+          type: string
+          maxLength: 50
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: include_voided
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: ordering
+        schema:
+          enum:
+          - -surveyed_on
+          - surveyed_on
+          - code
+          - -code
+          type: string
+          default: -surveyed_on
+          minLength: 1
+        description: |-
+          * `-surveyed_on` - -surveyed_on
+          * `surveyed_on` - surveyed_on
+          * `code` - code
+          * `-code` - -code
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: protocol
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - in: query
+        name: quadrant
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: species
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 32
+      tags:
+      - larval-surveys
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSurveyList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: larval_surveys_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - larval-surveys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SurveyWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Survey'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/larval-surveys/{id}/:
+    get:
+      operationId: larval_surveys_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this larval survey.
+        required: true
+      tags:
+      - larval-surveys
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Survey'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/larval-surveys/{id}/void/:
+    post:
+      operationId: larval_surveys_void_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this larval survey.
+        required: true
+      tags:
+      - larval-surveys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SurveyVoidRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/locations/:
     get:
       operationId: locations_list
@@ -9806,6 +10350,10 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: piece_code
+        schema:
+          type: string
       - in: query
         name: piece_id
         schema:
@@ -15106,6 +15654,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/privacy-notice/:
+    get:
+      operationId: privacy_notice_retrieve
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - privacy-notice
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notice'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/privacy-notice/acknowledgments/:
+    post:
+      operationId: privacy_notice_acknowledgments_create
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - privacy-notice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgmentRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcknowledgmentResult'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/quadrant-assignments/:
     get:
       operationId: quadrant_assignments_list
@@ -15226,6 +15836,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssignmentResult'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/quadrant-assignments/history/:
+    get:
+      operationId: quadrant_assignments_history_list
+      description: Who moved which quadrant to whom, when, and at which revision (supersession
+        only).
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: center
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: courier
+        schema:
+          type: string
+          format: uuid
+        description: Versions that gave this courier a quadrant or took it away.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: quadrant
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - quadrant-assignments
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAssignmentHistoryList'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -22862,6 +23530,54 @@ components:
       - kind
       - line_id
       - quantity
+    AcknowledgmentChannelEnum:
+      enum:
+      - web
+      - mobile
+      type: string
+      description: |-
+        * `web` - web
+        * `mobile` - mobile
+    AcknowledgmentRequest:
+      type: object
+      properties:
+        version:
+          type: string
+          minLength: 1
+          maxLength: 40
+        channel:
+          $ref: '#/components/schemas/AcknowledgmentChannelEnum'
+        locale:
+          type: string
+          minLength: 1
+          default: es-MX
+          maxLength: 5
+        optional_purpose_consents:
+          type: object
+          additionalProperties:
+            type: boolean
+      required:
+      - channel
+      - version
+    AcknowledgmentResult:
+      type: object
+      properties:
+        version:
+          type: string
+        channel:
+          type: string
+        acknowledged_at:
+          type: string
+          format: date-time
+        consents:
+          type: object
+          additionalProperties:
+            type: boolean
+      required:
+      - acknowledged_at
+      - channel
+      - consents
+      - version
     ActorKindEnum:
       enum:
       - human
@@ -23347,6 +24063,47 @@ components:
       - quadrant
       - revision
       - target
+    AssignmentHistory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        quadrant:
+          type: string
+          format: uuid
+        code:
+          type: string
+        center_id:
+          type: string
+          format: uuid
+        courier:
+          type: string
+          format: uuid
+          nullable: true
+        previous_courier:
+          type: string
+          format: uuid
+          nullable: true
+        revision:
+          type: integer
+        valid_from:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - center_id
+      - code
+      - courier
+      - created_by
+      - id
+      - previous_courier
+      - quadrant
+      - revision
+      - valid_from
     AssignmentLifecycle:
       type: object
       properties:
@@ -23420,6 +24177,9 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+        piece_code:
+          type: string
+          nullable: true
       required:
       - id
       - lot_id
@@ -23537,7 +24297,7 @@ components:
         channel:
           nullable: true
           oneOf:
-          - $ref: '#/components/schemas/ChannelEnum'
+          - $ref: '#/components/schemas/AssignmentSignatureChannelEnum'
           - $ref: '#/components/schemas/NullEnum'
         captured_by:
           type: string
@@ -23546,6 +24306,14 @@ components:
       - captured_by
       - channel
       - state
+    AssignmentSignatureChannelEnum:
+      enum:
+      - warehouse_screen
+      - courier_device
+      type: string
+      description: |-
+        * `warehouse_screen` - warehouse_screen
+        * `courier_device` - courier_device
     AssignmentSignatureStateEnum:
       enum:
       - signed
@@ -25088,14 +25856,6 @@ components:
       - rules_version
       - sampling_points
       - supplies
-    ChannelEnum:
-      enum:
-      - warehouse_screen
-      - courier_device
-      type: string
-      description: |-
-        * `warehouse_screen` - warehouse_screen
-        * `courier_device` - courier_device
     Chart:
       type: object
       properties:
@@ -28159,6 +28919,79 @@ components:
       - humidity_pct
       - location_id
       - temperature_c
+    ExportAccepted:
+      type: object
+      description: '202: the export is too large for one response and runs as a job.'
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status_url:
+          type: string
+      required:
+      - job_id
+      - status_url
+    ExportJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        dataset:
+          type: string
+          readOnly: true
+        file_format:
+          type: string
+          readOnly: true
+        date_from:
+          type: string
+          format: date
+          readOnly: true
+        date_to:
+          type: string
+          format: date
+          readOnly: true
+        include_voided:
+          type: boolean
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        row_count:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+      required:
+      - created_at
+      - dataset
+      - date_from
+      - date_to
+      - error_code
+      - expires_at
+      - file_format
+      - finished_at
+      - id
+      - include_voided
+      - row_count
+      - status
     ExportLog:
       type: object
       properties:
@@ -29163,6 +29996,58 @@ components:
       - center_name
       - quadrant_code
       - quadrant_id
+    IncidentDeliveryReceipt:
+      type: object
+      description: One real B-07 delivery row; never source ingestion or intent publication.
+      properties:
+        channel:
+          $ref: '#/components/schemas/IncidentDeliveryReceiptChannelEnum'
+        recipient_role:
+          $ref: '#/components/schemas/RecipientRoleEnum'
+        outcome:
+          allOf:
+          - $ref: '#/components/schemas/IncidentDeliveryReceiptOutcomeEnum'
+          description: |-
+            in_app: delivered to the inbox or read; email: the latest attempt status.
+
+            * `delivered` - delivered
+            * `read` - read
+            * `sent` - sent
+            * `failed` - failed
+            * `skipped` - skipped
+            * `failed_final` - failed_final
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - channel
+      - outcome
+      - recipient_role
+    IncidentDeliveryReceiptChannelEnum:
+      enum:
+      - in_app
+      - email
+      type: string
+      description: |-
+        * `in_app` - in_app
+        * `email` - email
+    IncidentDeliveryReceiptOutcomeEnum:
+      enum:
+      - delivered
+      - read
+      - sent
+      - failed
+      - skipped
+      - failed_final
+      type: string
+      description: |-
+        * `delivered` - delivered
+        * `read` - read
+        * `sent` - sent
+        * `failed` - failed
+        * `skipped` - skipped
+        * `failed_final` - failed_final
     IncidentEvent:
       type: object
       description: |-
@@ -31555,6 +32440,147 @@ components:
       description: |-
         * `es-MX` - es-MX
         * `en` - en
+    LarvalBand:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/LarvalBandStatusEnum'
+        code:
+          type: string
+          nullable: true
+        protocol:
+          type: string
+          nullable: true
+      required:
+      - code
+      - protocol
+      - status
+    LarvalBandStatusEnum:
+      enum:
+      - classified
+      - unconfigured
+      - not_applicable
+      type: string
+      description: |-
+        * `classified` - classified
+        * `unconfigured` - unconfigured
+        * `not_applicable` - not_applicable
+    LarvalCalculation:
+      type: object
+      properties:
+        metric:
+          type: string
+        numerator:
+          type: integer
+        denominator:
+          type: integer
+        value:
+          type: number
+          format: double
+          nullable: true
+        unit:
+          type: string
+        protocol:
+          type: string
+        reason:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/LarvalCalculationReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        band:
+          $ref: '#/components/schemas/LarvalBand'
+      required:
+      - band
+      - denominator
+      - metric
+      - numerator
+      - protocol
+      - reason
+      - unit
+      - value
+    LarvalCalculationReasonEnum:
+      enum:
+      - zero_denominator
+      - protocol_not_verified
+      type: string
+      description: |-
+        * `zero_denominator` - zero_denominator
+        * `protocol_not_verified` - protocol_not_verified
+    LarvalMetricDefinition:
+      type: object
+      properties:
+        code:
+          type: string
+        numerator:
+          type: string
+        denominator:
+          type: string
+        unit:
+          type: string
+        aliases:
+          type: array
+          items:
+            type: string
+        adopted:
+          type: boolean
+        banded:
+          type: boolean
+      required:
+      - adopted
+      - aliases
+      - banded
+      - code
+      - denominator
+      - numerator
+      - unit
+    LarvalModuleState:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        adopted_metrics:
+          type: array
+          items:
+            type: string
+        since:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - adopted_metrics
+      - enabled
+      - since
+    LarvalModuleWriteRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        adopted_metrics:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 16
+          maxItems: 5
+      required:
+      - enabled
+    LarvalProtocol:
+      type: object
+      properties:
+        code:
+          type: string
+        species:
+          type: array
+          items:
+            type: string
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/LarvalMetricDefinition'
+      required:
+      - code
+      - metrics
+      - species
     LastPosition:
       type: object
       description: The last stored position of an open shift. `recorded_at` is the
@@ -32506,20 +33532,40 @@ components:
             $ref: '#/components/schemas/MeOrganizationChoice'
         limits:
           $ref: '#/components/schemas/MeLimits'
+        auth_policy:
+          $ref: '#/components/schemas/MeAuthPolicy'
+        support:
+          allOf:
+          - $ref: '#/components/schemas/MeSupport'
+          nullable: true
+        notice:
+          allOf:
+          - $ref: '#/components/schemas/MeNotice'
+          nullable: true
         is_platform_admin:
           type: boolean
         must_change_password:
           type: boolean
       required:
+      - auth_policy
       - is_platform_admin
       - limits
       - must_change_password
+      - notice
       - organization
       - organizations
       - permissions
       - profiles
       - scope
+      - support
       - user
+    MeAuthPolicy:
+      type: object
+      properties:
+        web_session_seconds:
+          type: integer
+      required:
+      - web_session_seconds
     MeLimits:
       type: object
       properties:
@@ -32530,6 +33576,16 @@ components:
       required:
       - void_reason_max_length
       - void_reason_min_length
+    MeNotice:
+      type: object
+      properties:
+        version:
+          type: string
+        acknowledged:
+          type: boolean
+      required:
+      - acknowledged
+      - version
     MeOrganization:
       type: object
       properties:
@@ -32615,6 +33671,16 @@ components:
       required:
       - centers
       - quadrants
+    MeSupport:
+      type: object
+      properties:
+        contact:
+          type: string
+        work_phone:
+          type: string
+      required:
+      - contact
+      - work_phone
     MeUser:
       type: object
       properties:
@@ -33204,6 +34270,10 @@ components:
           format: uuid
           nullable: true
           readOnly: true
+        piece_code:
+          type: string
+          readOnly: true
+          nullable: true
         quantity:
           type: string
           format: decimal
@@ -33293,6 +34363,7 @@ components:
       - lot_code
       - lot_id
       - operation_id
+      - piece_code
       - piece_id
       - quantity
       - source_id
@@ -33317,6 +34388,31 @@ components:
       - code
       - due_date
       - id
+    Notice:
+      type: object
+      properties:
+        version:
+          type: string
+        locale:
+          type: string
+        effective_from:
+          type: string
+          format: date-time
+        body:
+          type: string
+        purposes:
+          type: array
+          items:
+            type: string
+        acknowledged:
+          type: boolean
+      required:
+      - acknowledged
+      - body
+      - effective_from
+      - locale
+      - purposes
+      - version
     NoticeContext:
       type: object
       properties:
@@ -34003,8 +35099,13 @@ components:
           readOnly: true
         revision:
           type: integer
+        work_phone:
+          type: string
+        emergency_phone:
+          type: string
       required:
       - country
+      - emergency_phone
       - epi_week
       - id
       - label_phone
@@ -34015,6 +35116,7 @@ components:
       - slug
       - support_contact
       - timezone
+      - work_phone
     OriginEnum:
       enum:
       - field_event
@@ -34491,6 +35593,118 @@ components:
       enum:
       - active
       - voided
+    OwnIncident:
+      type: object
+      description: The courier's own incident with its conversation, read cursor and
+        delivery receipts.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        type_id:
+          type: string
+          format: uuid
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        source_event:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        device_time:
+          type: string
+          format: date-time
+          readOnly: true
+        server_received_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+        state:
+          type: string
+          readOnly: true
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          readOnly: true
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnIncidentComment'
+          readOnly: true
+        last_read_revision:
+          type: integer
+          readOnly: true
+        receipts:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncidentDeliveryReceipt'
+          readOnly: true
+      required:
+      - code
+      - comments
+      - created_at
+      - description
+      - device_time
+      - id
+      - last_read_revision
+      - receipts
+      - revision
+      - server_received_at
+      - severity
+      - source_event
+      - state
+      - type_id
+    OwnIncidentComment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        device_time:
+          type: string
+          format: date-time
+          nullable: true
+          description: Original phone clock of an offline reply; null for web.
+        source_event_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The incident.comment FieldEvent UUID, when it came offline.
+        author_is_me:
+          type: boolean
+        author_display:
+          type: string
+          nullable: true
+      required:
+      - author_display
+      - author_is_me
+      - created_at
+      - device_time
+      - id
+      - revision
+      - source_event_id
+      - text
     OwnerOption:
       type: object
       properties:
@@ -34802,6 +36016,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ArcoRequest'
+    PaginatedAssignmentHistoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignmentHistory'
     PaginatedAssignmentList:
       type: object
       required:
@@ -35665,6 +36902,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LabelPrintReceipt'
+    PaginatedLarvalModuleStateList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LarvalModuleState'
     PaginatedLocationList:
       type: object
       required:
@@ -35918,6 +37178,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Ovitrap'
+    PaginatedOwnIncidentList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnIncident'
     PaginatedOwnerOptionList:
       type: object
       required:
@@ -36931,6 +38210,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SupplyReconciliationRead'
+    PaginatedSurveyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Survey'
     PaginatedTrainingReadList:
       type: object
       required:
@@ -37379,6 +38681,12 @@ components:
         support_contact:
           type: string
           maxLength: 200
+        work_phone:
+          type: string
+          maxLength: 16
+        emergency_phone:
+          type: string
+          maxLength: 16
     PatchedPersonnelWriteRequest:
       type: object
       properties:
@@ -38085,6 +39393,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        piece_code:
+          type: string
+          nullable: true
         declared:
           type: string
         remaining:
@@ -38098,6 +39409,7 @@ components:
       - declared_at
       - destination_id
       - lot_id
+      - piece_code
       - piece_id
       - remaining
     PeopleReceipt:
@@ -40299,6 +41611,22 @@ components:
         * `current` - current
         * `retrospective` - retrospective
         * `future` - future
+    ReadCursor:
+      type: object
+      properties:
+        last_read_revision:
+          type: integer
+          minimum: 1
+      required:
+      - last_read_revision
+    ReadCursorRequest:
+      type: object
+      properties:
+        last_read_revision:
+          type: integer
+          minimum: 1
+      required:
+      - last_read_revision
     Reading:
       type: object
       description: |-
@@ -40764,6 +42092,18 @@ components:
       - expected_revision
       - missing_type_version
       - no_reading_type_version
+    RecipientRoleEnum:
+      enum:
+      - supervisor
+      - coordinator
+      - terminal
+      - other
+      type: string
+      description: |-
+        * `supervisor` - supervisor
+        * `coordinator` - coordinator
+        * `terminal` - terminal
+        * `other` - other
     ReconcileJustifyIntentKindEnum:
       enum:
       - reconcile_justify
@@ -43897,7 +45237,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SnapshotParameter'
+        contacts:
+          $ref: '#/components/schemas/SnapshotContacts'
       required:
+      - contacts
       - next_change_at
       - parameters
       - version
@@ -45343,6 +46686,20 @@ components:
       - label_en
       - label_es
       - slug
+    SnapshotContacts:
+      type: object
+      description: Purpose-specific organization telephones (E.164); null means not
+        configured.
+      properties:
+        work_phone:
+          type: string
+          nullable: true
+        emergency_phone:
+          type: string
+          nullable: true
+      required:
+      - emergency_phone
+      - work_phone
     SnapshotItem:
       type: object
       description: Documents the field snapshot (the payload is built by `build_catalog_snapshot`).
@@ -45526,6 +46883,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        piece_code:
+          type: string
+          nullable: true
         unit_version_id:
           type: string
           format: uuid
@@ -45543,6 +46903,7 @@ components:
       required:
       - lot
       - lot_code
+      - piece_code
       - piece_id
       - quantity
       - source_ids
@@ -45783,8 +47144,8 @@ components:
       - version_id
     SupplyBundleLine:
       type: object
-      description: A courier bundle line also carries the supply name, so the phone
-        never shows a number.
+      description: 'supplies2 line: real lot code, supply/unit labels and expiry;
+        null means not recorded.'
       properties:
         id:
           type: string
@@ -45805,11 +47166,31 @@ components:
           pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
         name:
           type: string
+        lot_code:
+          type: string
+          nullable: true
+        supply_name:
+          type: string
+          nullable: true
+        unit_version_label:
+          type: string
+          nullable: true
+        expiry_date:
+          type: string
+          format: date
+          nullable: true
+        expiry_state:
+          $ref: '#/components/schemas/SupplyExpiryStateEnum'
       required:
+      - expiry_date
+      - expiry_state
       - id
+      - lot_code
       - lot_id
       - quantity
+      - supply_name
       - unit_version_id
+      - unit_version_label
     SupplyCancellation:
       type: object
       properties:
@@ -45955,6 +47336,12 @@ components:
           $ref: '#/components/schemas/SupplyJustification'
         write_off:
           $ref: '#/components/schemas/WriteOffRead'
+    SupplyExpiryStateEnum:
+      type: string
+      enum:
+      - known
+      - unknown
+      - not_applicable
     SupplyFrame:
       type: object
       properties:
@@ -46469,6 +47856,134 @@ components:
           type: string
       required:
       - contact
+    Survey:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        center_id:
+          type: string
+          format: uuid
+        quadrant_id:
+          type: string
+          format: uuid
+        surveyed_on:
+          type: string
+          format: date
+        species:
+          type: string
+        protocol:
+          type: string
+        houses_inspected:
+          type: integer
+        houses_positive:
+          type: integer
+        containers_inspected:
+          type: integer
+        containers_positive:
+          type: integer
+        total_pupae:
+          type: integer
+        houses_positive_pupae:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        is_voided:
+          type: boolean
+        void_reason:
+          type: string
+          nullable: true
+        calculations:
+          type: array
+          items:
+            $ref: '#/components/schemas/LarvalCalculation'
+      required:
+      - calculations
+      - center_id
+      - code
+      - containers_inspected
+      - containers_positive
+      - created_at
+      - created_by
+      - houses_inspected
+      - houses_positive
+      - houses_positive_pupae
+      - id
+      - is_voided
+      - protocol
+      - quadrant_id
+      - species
+      - surveyed_on
+      - total_pupae
+      - void_reason
+    SurveyVoidRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - reason
+    SurveyWriteRequest:
+      type: object
+      properties:
+        quadrant:
+          type: string
+          format: uuid
+        surveyed_on:
+          type: string
+          format: date
+        species:
+          type: string
+          minLength: 1
+          maxLength: 32
+        protocol:
+          type: string
+          minLength: 1
+          default: op08-historical-v1
+          maxLength: 64
+        houses_inspected:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        houses_positive:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        containers_inspected:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        containers_positive:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        total_pupae:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        houses_positive_pupae:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+      required:
+      - containers_inspected
+      - containers_positive
+      - houses_inspected
+      - houses_positive
+      - houses_positive_pupae
+      - quadrant
+      - species
+      - surveyed_on
+      - total_pupae
     SyncBatchRequest:
       type: object
       description: |-
@@ -48533,6 +50048,32 @@ components:
       - next
       - previous
       - results
+    W53BreakdownPage:
+      type: object
+      properties:
+        group_by:
+          $ref: '#/components/schemas/GroupByEnum'
+        count:
+          type: integer
+          minimum: 0
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/W53Group'
+      required:
+      - count
+      - group_by
+      - next
+      - previous
+      - results
     W53Counts:
       type: object
       properties:
@@ -48589,15 +50130,60 @@ components:
           nullable: true
         blocks:
           $ref: '#/components/schemas/W53BlockPage'
+        trend:
+          type: array
+          items:
+            $ref: '#/components/schemas/W53TrendWeek'
+        breakdown:
+          $ref: '#/components/schemas/W53BreakdownPage'
       required:
       - bands
       - blocks
+      - breakdown
       - cutoff
       - partial_week
       - previous_bands
       - previous_totals
       - totals
+      - trend
       - week
+    W53Group:
+      type: object
+      properties:
+        counted:
+          type: integer
+          minimum: 0
+        positive:
+          type: integer
+          minimum: 0
+        eggs:
+          type: integer
+          minimum: 0
+        excluded:
+          type: integer
+          minimum: 0
+        missing_count:
+          type: integer
+          minimum: 0
+        eggs_per_counted:
+          $ref: '#/components/schemas/W53Metric'
+        link_filters:
+          $ref: '#/components/schemas/W53LinkFilters'
+        group_id:
+          type: string
+          format: uuid
+        group_code:
+          type: string
+      required:
+      - counted
+      - eggs
+      - eggs_per_counted
+      - excluded
+      - group_code
+      - group_id
+      - link_filters
+      - missing_count
+      - positive
     W53LinkFilters:
       type: object
       properties:
@@ -48639,6 +50225,46 @@ components:
       - zero_denominator
       type: string
       description: '* `zero_denominator` - zero_denominator'
+    W53TrendWeek:
+      type: object
+      properties:
+        counted:
+          type: integer
+          minimum: 0
+        positive:
+          type: integer
+          minimum: 0
+        eggs:
+          type: integer
+          minimum: 0
+        excluded:
+          type: integer
+          minimum: 0
+        missing_count:
+          type: integer
+          minimum: 0
+        eggs_per_counted:
+          $ref: '#/components/schemas/W53Metric'
+        link_filters:
+          $ref: '#/components/schemas/W53LinkFilters'
+        week:
+          type: string
+        partial_week:
+          type: boolean
+        readings:
+          type: integer
+          minimum: 0
+      required:
+      - counted
+      - eggs
+      - eggs_per_counted
+      - excluded
+      - link_filters
+      - missing_count
+      - partial_week
+      - positive
+      - readings
+      - week
     WebLoginResponse:
       type: object
       properties:

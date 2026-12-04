@@ -64,8 +64,9 @@ use the existing seed-once tracking, preserving explicit revocations and custom
 profiles. See [accounts](../accounts/README.md#personnel-administration-and-protected-rfc-100--b02).
 
 - `GET/PATCH /organization/`: current settings, revision and `expected_revision`.
-  Settings include name, timezone, languages, epi_week, label_phone and work
-  support_contact. Slug, country and organization identity are not tenant selectors.
+  Settings include name, timezone, languages, epi_week, label_phone, work
+  support_contact and the typed E.164 `work_phone` / `emergency_phone` (#327) that
+  phones read from the rules snapshot; support_contact is display text, never dialled. Slug, country and organization identity are not tenant selectors.
 - `GET /roles/`; `PUT /roles/{id}/permissions/` takes permissions, scope,
   expected_revision. `GET/POST /memberships/`; `POST /memberships/{id}/change-scope/`
   takes scope, expected_revision and optional profiles/is_active. List filters and

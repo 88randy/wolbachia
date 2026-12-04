@@ -55,6 +55,53 @@ test("keyboard move asks for a destination before sending the assignment revisio
   expect(trigger.isConnected).toBe(false);
 });
 
+function version(revision: number, courier: string | null, previous: string | null) {
+  return {
+    id: `v${String(revision)}`,
+    quadrant: W25_QUADRANT,
+    code: "Q-158",
+    center_id: W25_CENTER,
+    courier,
+    previous_courier: previous,
+    revision,
+    valid_from: "2026-11-10T16:00:00Z",
+    created_by: W25_TO,
+  };
+}
+
+test("the card's quick view pages the quadrant's assignment history from the server", async () => {
+  const user = userEvent.setup();
+  const api = assignmentApi();
+  api.setRoute("GET /api/v1/quadrant-assignments/history/", ({ path }) => {
+    const isSecond = new URL(path, "https://example.org").searchParams.get("page") === "2";
+    return Response.json(
+      isSecond
+        ? { count: 2, next: null, previous: "?page=1", results: [version(1, W25_TO, null)] }
+        : {
+            count: 2,
+            next: "?page=2",
+            previous: null,
+            results: [version(2, W25_FROM, W25_TO)],
+          },
+    );
+  });
+  await renderApp({ path: "/scheduling/assignments", fetch: api.fetch });
+  await user.click(await screen.findByRole("link", { name: "Vista rápida Q-158" }));
+  const panel = await screen.findByRole("dialog");
+  expect(within(panel).getByText(/Hoy: Courier One · revisión 7/)).toBeDefined();
+  expect(await within(panel).findByText("Courier Two → Courier One")).toBeDefined();
+  expect(within(panel).getByText("Por Courier Two · revisión 2")).toBeDefined();
+  await user.click(within(panel).getByRole("button", { name: "Ver movimientos anteriores" }));
+  expect(await within(panel).findByText("Sin repartidor → Courier Two")).toBeDefined();
+  const reads = api.requests
+    .filter(({ path }) => path.startsWith("/api/v1/quadrant-assignments/history/"))
+    .map(({ path }) => new URL(path, "https://example.org").searchParams);
+  expect(reads.map((query) => [query.get("quadrant"), query.get("page")])).toEqual([
+    [W25_QUADRANT, "1"],
+    [W25_QUADRANT, "2"],
+  ]);
+});
+
 test("a retained Undo cannot write after changing the active center", async () => {
   const user = userEvent.setup();
   const api = assignmentApi();

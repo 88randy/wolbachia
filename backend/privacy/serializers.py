@@ -1,14 +1,18 @@
 """Wire shapes of the privacy endpoints; services own the writes."""
 
+from datetime import datetime
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.time import localdate, server_now
+from privacy.export_jobs import ARTIFACT_RETENTION
 from privacy.models import (
     ApiKey,
     ArcoRequest,
     DataTransferAuthorization,
+    ExportJob,
     ExportLog,
     PortalSettings,
 )
@@ -150,6 +154,39 @@ class ExportQuerySerializer(serializers.Serializer[Any]):
         if attrs["date_to"] < attrs["date_from"]:
             raise serializers.ValidationError({"date_to": "invalid_interval"})
         return attrs
+
+
+class ExportJobSerializer(serializers.ModelSerializer[ExportJob]):
+    expires_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ExportJob
+        fields = [
+            "id",
+            "dataset",
+            "file_format",
+            "date_from",
+            "date_to",
+            "include_voided",
+            "status",
+            "error_code",
+            "row_count",
+            "created_at",
+            "finished_at",
+            "expires_at",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(serializers.DateTimeField(allow_null=True))
+    def get_expires_at(self, job: ExportJob) -> datetime | None:
+        return None if job.finished_at is None else job.finished_at + ARTIFACT_RETENTION
+
+
+class ExportAcceptedSerializer(serializers.Serializer[Any]):
+    """202: the export is too large for one response and runs as a job."""
+
+    job_id = serializers.UUIDField()
+    status_url = serializers.CharField()
 
 
 class PortalSettingsSerializer(serializers.ModelSerializer[PortalSettings]):

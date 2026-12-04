@@ -19,6 +19,7 @@ class OvitrapReviewAdapter(ReviewAdapter):
             "motorcycle_safety_hold",
             "ovitrap_evidence_required",
             "late_work_after_quadrant_close",
+            "capture_before_due",
         }
     )
 

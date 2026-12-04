@@ -14,7 +14,7 @@ export function TransferReception(props: TransferRecordProps) {
   return (
     <section className="flex min-w-0 flex-col gap-5">
       <p className="m-0 text-sm text-ink-2">{t("transfers.receive.intro")}</p>
-      <TransferScanner model={model} isBlocked={controls.isScanBlocked} />
+      <TransferScanner model={model} isBlocked={controls.isScanInputBlocked} />
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {props.transfer.lines.map((line) => (
           <ReceptionLine

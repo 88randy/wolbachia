@@ -68,10 +68,33 @@ def _policy_ids(cause: TrainingNoticeCause) -> list[str]:
     return [str(value) for value in identifiers or []]
 
 
-def _policy_contexts(
+def _retained_policy_ids(
     organization: Organization, causes: list[TrainingNoticeCause]
+) -> dict[UUID, set[str]]:
+    """Every policy version any retained route or intent of a cause ever pinned.
+
+    `route_revision` and `has_intent` summarize all of that history, so the reader must cover the
+    contexts of all of it, not only of the latest route (R1).
+    """
+    pinned = {cause.pk: {*_policy_ids(cause)} for cause in causes}
+    rows = {"cause__in": [cause.pk for cause in causes], "organization": organization}
+    for cause_id, ids in TrainingNoticeRoute.objects.filter(**rows).values_list(
+        "cause_id", "policy_ids"
+    ):
+        pinned[cause_id].update(str(value) for value in ids)
+    for cause_id, ids, policy_id in TrainingNoticeIntent.objects.filter(**rows).values_list(
+        "cause_id", "policy_ids", "policy_id"
+    ):
+        pinned[cause_id].update(str(value) for value in ids)
+        if policy_id is not None:
+            pinned[cause_id].add(str(policy_id))
+    return pinned
+
+
+def _policy_contexts(
+    organization: Organization, pinned: dict[UUID, set[str]]
 ) -> dict[str, PeopleContext]:
-    identifiers = {value for cause in causes for value in _policy_ids(cause)}
+    identifiers = set().union(*pinned.values())
     rows = EvaluationNoticePolicyVersion.objects.filter(
         organization=organization, pk__in=identifiers
     ).values_list("pk", "center_id", "quadrant_id")
@@ -91,14 +114,14 @@ def _later_completions(
 
 def _fact_contexts(
     cause: TrainingNoticeCause,
-    policies: dict[str, PeopleContext],
+    policy_contexts: list[PeopleContext],
     later: list[tuple[int, PeopleContext]],
 ) -> tuple[PeopleContext, ...]:
     """Contexts of every fact the row projects; the current episode state is handled apart."""
     evaluation = cast(EvaluationCompletion, cause.completion).attempt.evaluation
     contexts = {PeopleContext(evaluation.center_id, evaluation.quadrant_id)}
     contexts.update(_context(row) for row in cause.contexts)
-    contexts.update(policies[value] for value in _policy_ids(cause) if value in policies)
+    contexts.update(policy_contexts)
     if cause._latest_assessment is not None:
         contexts.update(_context(row) for row in cause._latest_assessment["contexts"])
     if cause._status == "superseded":
@@ -158,11 +181,13 @@ def authorized_notice_outcomes(
         return []
     state, episode = current_episode(organization, subject_id)
     episode_vector = episode_contexts(episode)
-    policies = _policy_contexts(organization, causes)
+    pinned = _retained_policy_ids(organization, causes)
+    policies = _policy_contexts(organization, pinned)
     later = _later_completions(organization, subject_id, causes)
     rows = []
     for cause in causes:
-        contexts = _fact_contexts(cause, policies, later)
+        pinned_contexts = [policies[value] for value in pinned[cause.pk] if value in policies]
+        contexts = _fact_contexts(cause, pinned_contexts, later)
         if not allows_contexts(scope, EVALUATION_READ, contexts):
             continue
         shows_episode = episode_confirms_cause(cause, state) and allows_contexts(

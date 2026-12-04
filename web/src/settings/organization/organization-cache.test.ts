@@ -5,7 +5,12 @@ import { makeOrganization } from "../../test/fake-api";
 import { organizationOptions } from "./use-w-03";
 import type { AdminContext } from "./use-w-03";
 import { publishOrganization } from "./organization-cache";
-const ORGANIZATION = { ...makeOrganization("norte", "Programa"), revision: 4 };
+const ORGANIZATION = {
+  ...makeOrganization("norte", "Programa"),
+  revision: 4,
+  work_phone: "",
+  emergency_phone: "",
+};
 function context() {
   return {
     queryClient: new QueryClient(),

@@ -100,6 +100,8 @@ export const discovery = {
   "discovery.kind.reading.withEggs": "Revisión: la papeleta tiene huevos",
   "discovery.kind.reading.noEggs": "Revisión: la papeleta no tiene huevos",
   "discovery.kind.lab.count": "Conteo de laboratorio: {value} huevos",
+  "discovery.kind.labRecount": "Reconteo independiente: {value} huevos",
+  "discovery.kind.labAdjudication": "Reconteo arbitrado: {value} huevos",
   "discovery.kind.relocation.decision": "Decisión sobre una reubicación",
   "discovery.kind.record.void": "Registro anulado",
   "discovery.kind.quadrant.closed": "Cuadrante cerrado",

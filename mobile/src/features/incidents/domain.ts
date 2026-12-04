@@ -1,5 +1,6 @@
+import type { Schemas } from "@wolbachia/api-client";
 import type { FieldEventEnvelope } from "../../outbox/outbox-event.ts";
-import type { IncidentDraft, IncidentErrorCode } from "./types.ts";
+import type { IncidentDraft, IncidentErrorCode, IncidentState } from "./types.ts";
 
 export const MAX_INCIDENT_DESCRIPTION = 4000;
 export const MAX_INCIDENT_EVIDENCE = 100;
@@ -58,27 +59,103 @@ export function incidentEvent(draft: IncidentDraft, resourceRef?: ResourceRef): 
     payload: incidentPayload(draft, resourceRef),
   };
 }
-/** Work contacts are free text upstream; only a complete telephone value can reach a URI. */
-export function telephoneNumber(value: string | null): string | null {
-  if (!value || !/^\+?[\d ()-]+$/.test(value.trim())) return null;
-  const number = value.trim().replace(/[ ()-]/g, "");
-  return /^\+?\d{3,15}$/.test(number) ? number : null;
+/** ITU-T E.164 as the backend validates it; anything else never reaches a `tel:` URI. */
+const E164 = /^\+[1-9]\d{1,14}$/;
+export function e164(value: unknown): string | null {
+  return typeof value === "string" && E164.test(value) ? value : null;
+}
+export type CallPurpose = "work" | "emergency";
+export interface CallContacts {
+  readonly work: string | null;
+  readonly emergency: string | null;
+}
+export const NO_CONTACTS: CallContacts = { work: null, emergency: null };
+/** Typed numbers from the downloaded rules snapshot (`contacts`); absent or invalid is null. */
+export function readCallContacts(snapshot: unknown): CallContacts {
+  const contacts =
+    typeof snapshot === "object" && snapshot !== null && "contacts" in snapshot
+      ? (snapshot.contacts as Record<string, unknown> | null)
+      : null;
+  return {
+    work: e164(contacts?.work_phone),
+    emergency: e164(contacts?.emergency_phone),
+  };
+}
+/**
+ * Why capture is off, as an i18n key; null when it is on. `ready` is false with `canBegin` true
+ * only when the selected draft belongs to another shift: it stays on the phone, and the footer
+ * offers to begin a new one for this shift.
+ */
+export function unavailableKey(
+  state: IncidentState,
+):
+  | "mobile.incidents.locked"
+  | "mobile.incidents.otherShiftDraft"
+  | "mobile.incidents.unavailable"
+  | null {
+  if (state.ready) return null;
+  if (state.isLocked) return "mobile.incidents.locked";
+  return state.canBegin ? "mobile.incidents.otherShiftDraft" : "mobile.incidents.unavailable";
+}
+export type CallAvailability = "available" | "missing" | "locked";
+/**
+ * Safety policy (#327): the emergency call is reachable whenever a number is configured, even
+ * while moving or locked; the work call needs the unlocked, stationary app.
+ */
+export function callAvailability(
+  purpose: CallPurpose,
+  input: { readonly contacts: CallContacts; readonly isLocked: boolean },
+): CallAvailability {
+  if (!input.contacts[purpose]) return "missing";
+  return purpose === "work" && input.isLocked ? "locked" : "available";
 }
 export interface Dialer {
   readonly open: (uri: string) => Promise<void>;
 }
-export type DialOutcome = "opened" | "unavailable" | "missing";
+export type DialOutcome = "opened" | "unavailable" | "missing" | "locked";
 /** Opening a dialer proves neither a completed call nor that help was dispatched. */
-export async function callWorkContact(
-  dialer: Dialer,
-  contact: string | null,
-): Promise<DialOutcome> {
-  const number = telephoneNumber(contact);
-  if (!number) return "missing";
+export async function dial(dialer: Dialer, number: string | null): Promise<DialOutcome> {
+  const valid = e164(number);
+  if (!valid) return "missing";
   try {
-    await dialer.open(`tel:${number}`);
+    await dialer.open(`tel:${valid}`);
     return "opened";
   } catch {
     return "unavailable";
   }
+}
+export type ReplyIssue = "empty" | "tooLong";
+export function replyIssue(text: string): ReplyIssue | null {
+  const trimmed = text.trim();
+  if (!trimmed) return "empty";
+  return trimmed.length > MAX_INCIDENT_DESCRIPTION ? "tooLong" : null;
+}
+/** `incident.comment` v1: the UUID is generated once per reply, so a replay never duplicates it. */
+export function commentEvent(input: {
+  readonly id: string;
+  readonly incidentId: string;
+  readonly text: string;
+  readonly deviceTime: string;
+  readonly rulesVersion: string;
+}): FieldEventEnvelope {
+  return {
+    id: input.id,
+    type: "incident.comment",
+    schema_version: 1,
+    device_time: input.deviceTime,
+    shift_id: null,
+    gps: null,
+    rules_version: input.rulesVersion,
+    catalog_version: "",
+    manual_capture: true,
+    voids_event_id: null,
+    payload: { incident_id: input.incidentId, text: input.text.trim() },
+  };
+}
+/** The newest comment from someone else after the read cursor, or null when all are read. */
+export function unreadRevision(incident: Schemas["OwnIncident"]): number | null {
+  const unread = incident.comments.filter(
+    (comment) => !comment.author_is_me && comment.revision > incident.last_read_revision,
+  );
+  return unread.at(-1)?.revision ?? null;
 }

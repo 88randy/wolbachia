@@ -22,6 +22,7 @@ from rules.models import BandVersion
 from uploads.access import UploadActor
 
 DAYS_PER_WEEK = 7
+DEFAULT_TREND_WEEKS = 8
 BLOCK = "ovitrap__sampling_point__block"
 QUADRANT = f"{BLOCK}__quadrant"
 
@@ -32,6 +33,9 @@ class W53Filters:
     area: DashboardFilters
     partial_week: bool
     convention: str
+    today: date
+    weeks: int = DEFAULT_TREND_WEEKS
+    group_by: str = "quadrant"
 
     def links(self) -> dict[str, str]:
         links = {"week": self.week}
@@ -53,6 +57,9 @@ def parse_w53_filters(
         area=DashboardFilters(start, last, "week", values.get("center"), values.get("quadrant")),
         partial_week=today <= last,
         convention=convention,
+        today=today,
+        weeks=values.get("weeks", DEFAULT_TREND_WEEKS),
+        group_by=values.get("group_by", "quadrant"),
     )
 
 
@@ -83,14 +90,21 @@ def _previous_filters(filters: W53Filters) -> W53Filters:
 
 
 def _visible_readings(actor: UploadActor, filters: W53Filters) -> QuerySet[Any]:
+    return visible_readings(actor, filters.area, (filters.week,))
+
+
+def visible_readings(
+    actor: UploadActor, area: DashboardFilters, weeks: tuple[str, ...]
+) -> QuerySet[Any]:
+    """Effective present paddles of `weeks` in the area, without counts hidden by blind QA."""
     # Source lists use the retained capture week; current calendar settings cannot rebucket it.
     readings = effective_effects(
         apply_area(
             scoped_readings(actor, ENTOMOLOGY_READ),
-            filters.area,
+            area,
             f"{QUADRANT}__center_id",
             f"{QUADRANT}_id",
-        ).filter(paddle_present=True, epi_week=filters.week),
+        ).filter(paddle_present=True, epi_week__in=weeks),
         "event",
     )
     visible = blind_visible_counts(
@@ -112,7 +126,8 @@ def with_current_lab_result(readings: QuerySet[Any], organization: Organization)
     )
 
 
-def _aggregates() -> dict[str, Any]:
+def aggregates() -> dict[str, Any]:
+    """Laboratory counts of one cohort; group with `.values(...)` before annotating."""
     eligible = Q(is_index_excluded=False)
     counted = eligible & Q(selected_count__isnull=False)
     return {
@@ -143,6 +158,8 @@ class W53ReadModel:
     totals: dict[str, Any]
     previous_totals: dict[str, Any] | None
     blocks: QuerySet[Any]
+    trend: list[dict[str, Any]]
+    breakdown: QuerySet[Any]
     counts: QuerySet[EggCountAttempt]
 
 
@@ -161,18 +178,82 @@ def weekly_entomology(member: Membership, filters: W53Filters) -> W53ReadModel:
     readings = _visible_readings(actor, filters)
     previous_filters = _previous_filters(filters)
     previous = _visible_readings(actor, previous_filters)
-    counts = EggCountAttempt.objects.filter(
-        organization=member.organization,
-    ).filter(
-        Q(pk__in=readings.filter(is_index_excluded=False).values("selected_count"))
-        | Q(pk__in=previous.filter(is_index_excluded=False).values("selected_count"))
-    )
+    weeks = trend_weeks(filters)
+    trend_readings = visible_readings(actor, filters.area, tuple(label for label, _ in weeks))
+    contributing = Q()
+    for cohort in (readings, previous, trend_readings):
+        contributing |= Q(pk__in=cohort.filter(is_index_excluded=False).values("selected_count"))
     return W53ReadModel(
-        totals={**metrics(readings.aggregate(**_aggregates())), "link_filters": filters.links()},
+        totals={**metrics(readings.aggregate(**aggregates())), "link_filters": filters.links()},
         previous_totals=_previous_totals(previous, previous_filters),
         blocks=_block_rows(readings),
-        counts=counts,
+        trend=_trend(trend_readings, weeks, filters),
+        breakdown=_group_rows(readings, filters.group_by),
+        counts=EggCountAttempt.objects.filter(organization=member.organization).filter(
+            contributing
+        ),
     )
+
+
+def trend_weeks(filters: W53Filters) -> list[tuple[str, date]]:
+    """The labels and first days of the `weeks` epi weeks ending at the selected one, oldest first."""
+    starts = (
+        filters.area.date_from - timedelta(weeks=back) for back in reversed(range(filters.weeks))
+    )
+    return [(epi_week_label(start, filters.convention), start) for start in starts]
+
+
+EMPTY_WEEK = {
+    "readings": 0,
+    "counted": 0,
+    "positive": 0,
+    "eggs": 0,
+    "excluded": 0,
+    "missing_count": 0,
+}
+
+
+def _trend(
+    readings: QuerySet[Any], weeks: list[tuple[str, date]], filters: W53Filters
+) -> list[dict[str, Any]]:
+    """One grouped query; a week without readings stays a gap (`readings: 0`, null average)."""
+    rows = {
+        row.pop("epi_week"): row
+        for row in readings.order_by()
+        .values("epi_week")
+        .annotate(readings=Count("pk"), **aggregates())
+    }
+    return [
+        {
+            **metrics(rows.get(label, EMPTY_WEEK)),
+            "week": label,
+            "partial_week": filters.today <= start + timedelta(days=DAYS_PER_WEEK - 1),
+            "link_filters": {**filters.links(), "week": label},
+        }
+        for label, start in weeks
+    ]
+
+
+GROUP_FIELDS = {
+    "quadrant": (f"{QUADRANT}_id", f"{QUADRANT}__code"),
+    "center": (f"{QUADRANT}__center_id", f"{QUADRANT}__center__code"),
+}
+
+
+def _group_rows(readings: QuerySet[Any], group_by: str) -> QuerySet[Any]:
+    identifier, code = GROUP_FIELDS[group_by]
+    return (
+        readings.order_by()
+        .values(group_id=F(identifier), group_code=F(code))
+        .annotate(**aggregates())
+        .order_by("group_code", "group_id")
+    )
+
+
+def group_projection(row: dict[str, Any], filters: W53Filters) -> dict[str, Any]:
+    """A group figure links to the dashboard narrowed to that center or quadrant."""
+    links = {**filters.links(), filters.group_by: str(row["group_id"])}
+    return {**metrics(row), "link_filters": links}
 
 
 def _block_rows(readings: QuerySet[Any]) -> QuerySet[Any]:
@@ -184,13 +265,13 @@ def _block_rows(readings: QuerySet[Any]) -> QuerySet[Any]:
             quadrant_id=F(f"{QUADRANT}_id"),
             quadrant_code=F(f"{QUADRANT}__code"),
         )
-        .annotate(**_aggregates())
+        .annotate(**aggregates())
         .order_by("block_code", "block_id")
     )
 
 
 def _previous_totals(readings: QuerySet[Any], filters: W53Filters) -> dict[str, Any] | None:
-    row = readings.aggregate(source_count=Count("pk"), **_aggregates())
+    row = readings.aggregate(source_count=Count("pk"), **aggregates())
     if row.pop("source_count") == 0:
         return None
     return {**metrics(row), "link_filters": filters.links()}

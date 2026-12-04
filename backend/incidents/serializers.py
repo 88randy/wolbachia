@@ -139,6 +139,84 @@ class IncidentEventSerializer(OrgScopedModelSerializer):
         read_only_fields = fields
 
 
+class OwnIncidentCommentSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    revision = serializers.IntegerField(min_value=1)
+    text = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    device_time = serializers.DateTimeField(
+        allow_null=True, help_text="Original phone clock of an offline reply; null for web."
+    )
+    source_event_id = serializers.UUIDField(
+        allow_null=True, help_text="The incident.comment FieldEvent UUID, when it came offline."
+    )
+    author_is_me = serializers.BooleanField()
+    author_display = serializers.CharField(allow_null=True)
+
+
+class IncidentDeliveryReceiptSerializer(serializers.Serializer[Any]):
+    """One real B-07 delivery row; never source ingestion or intent publication."""
+
+    channel = serializers.ChoiceField(choices=["in_app", "email"])
+    recipient_role = serializers.ChoiceField(
+        choices=["supervisor", "coordinator", "terminal", "other"]
+    )
+    outcome = serializers.ChoiceField(
+        choices=["delivered", "read", "sent", "failed", "skipped", "failed_final"],
+        help_text="in_app: delivered to the inbox or read; email: the latest attempt status.",
+    )
+    at = serializers.DateTimeField()
+
+
+class OwnIncidentSerializer(OrgScopedModelSerializer):
+    """The courier's own incident with its conversation, read cursor and delivery receipts."""
+
+    type_id = serializers.UUIDField(source="type_version_id", read_only=True)
+    revision = serializers.IntegerField(read_only=True)
+    state = serializers.CharField(read_only=True)
+    severity = serializers.ChoiceField(choices=Severity.choices, read_only=True)
+    comments = serializers.SerializerMethodField()
+    last_read_revision = serializers.SerializerMethodField()
+    receipts = serializers.SerializerMethodField()
+
+    @extend_schema_field(OwnIncidentCommentSerializer(many=True))
+    def get_comments(self, obj: Incident) -> list[dict[str, Any]]:
+        rows = self.context["details"].comments[obj.pk]
+        return cast(list[dict[str, Any]], OwnIncidentCommentSerializer(rows, many=True).data)
+
+    def get_last_read_revision(self, obj: Incident) -> int:
+        return int(self.context["details"].cursors.get(obj.pk, 0))
+
+    @extend_schema_field(IncidentDeliveryReceiptSerializer(many=True))
+    def get_receipts(self, obj: Incident) -> list[dict[str, Any]]:
+        rows = self.context["details"].receipts[obj.pk]
+        return cast(list[dict[str, Any]], IncidentDeliveryReceiptSerializer(rows, many=True).data)
+
+    class Meta:
+        model = Incident
+        fields = [
+            "id",
+            "code",
+            "type_id",
+            "description",
+            "source_event",
+            "device_time",
+            "server_received_at",
+            "created_at",
+            "revision",
+            "state",
+            "severity",
+            "comments",
+            "last_read_revision",
+            "receipts",
+        ]
+        read_only_fields = fields
+
+
+class ReadCursorSerializer(StrictPayloadSerializer):
+    last_read_revision = serializers.IntegerField(min_value=1)
+
+
 class ReportedIncidentSerializer(OrgScopedModelSerializer):
     revision = serializers.IntegerField(read_only=True)
     state = serializers.CharField(read_only=True)

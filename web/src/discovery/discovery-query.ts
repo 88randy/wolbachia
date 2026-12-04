@@ -1,8 +1,6 @@
-/* eslint-disable max-lines-per-function -- presentational/composition unit; splitting it into one-use fragments would hurt readability. */
-import { infiniteQueryOptions } from "@tanstack/react-query";
 import { unwrap } from "@wolbachia/api-client";
 import type { ApiClient, Schemas } from "@wolbachia/api-client";
-import { ORG_SCOPE, orgScopedQueryOptions } from "../session/org-scoped-query";
+import { orgScopedInfiniteQueryOptions, orgScopedQueryOptions } from "../session/org-scoped-query";
 import type { SessionIdentity } from "../session/org-scoped-query";
 
 export type HomeSummary = Schemas["HomeSummary"];
@@ -81,16 +79,8 @@ export function historyOptions(
   identity: SessionIdentity,
   record: { type: string; code: string },
 ) {
-  return infiniteQueryOptions({
-    queryKey: [
-      ORG_SCOPE,
-      identity.userId,
-      identity.organizationSlug,
-      "discovery",
-      "history",
-      record,
-    ],
-    enabled: identity.isSettled,
+  return orgScopedInfiniteQueryOptions(identity, {
+    key: ["discovery", "history", record],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ signal, pageParam }) =>
       unwrap(

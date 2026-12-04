@@ -244,6 +244,7 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | versi?n de categor?a de riesgo | risk category version | RiskCategoryVersion, /risk-categories/ | Block/epi-week, source/origin/protocol provenance; never permit authority. |
 | versi?n de asignaci?n | assignment version | AssignmentVersion, /quadrant-assignments/ | Retained quadrant/courier validity history. |
 | tarea programada | scheduled task | ScheduledTask, /schedule/ | Unique point/action/local due date. |
+| captura anticipada | early capture (`capture_before_due`, `early_reason_code`) | Place/check captured before every same-week task of its point/action is due (#391). Office review; never completes the task early (ADR 180/195). |
 | titularidad de tarea | task ownership | TaskOwnership, revision | Append-only courier decision; highest revision owns the task. |
 | revisi?n de agenda | schedule revision | ScheduleRevision, expected_revision | Organization counter serializes planning changes. |
 | meta diaria de tareas | daily task target | daily_task_target | Configurable operational target, never a hard cap. |
@@ -340,7 +341,13 @@ material cannot support another physical act even when its audit can be correcte
 
 #357 adds `WriteOffVoid`: an immutable correction of one actual write-off execution,
 with reason and author. `SupplyDiscrepancy` remains distinct from facility-transfer
-`Discrepancy`; its `SD-` human code identifies the real courier reconciliation case.
+`Discrepancy`; its `SD-0001` human code identifies the real courier reconciliation case.
+
+#406: `Piece` and `SupplyDiscrepancy` carry a `code` (`P-0001`, `SD-0001`), sequential per
+organization from `organizations.codes` (kinds `piece`, `supply_discrepancy`), unique per
+organization and never reused. A piece's UUID stays its QR/API identity; the UI shows the code.
+The old `SD-<32 hex>` form is not accepted any more (the web always resolved it through the
+list by code). The transfer-line `piece_code` is the EggPaddle label, a different thing.
 
 ## Training and evaluations (#101)
 
@@ -355,6 +362,11 @@ with reason and author. `SupplyDiscrepancy` remains distinct from facility-trans
 | causa de aviso de capacitación | TrainingNoticeCause | Unique actual third-adverse episode or certificate-expiry cause, distinct from delivery. |
 | intención de aviso | TrainingNoticeIntent, TrainingNoticeRoute, TrainingNoticePublication | Current authorized retained routing and truthful unpublished/unavailable observations. |
 | comando de capacitación | PeopleCommand | Immutable exact UUID/body/subject response receipt, independently reauthorized on replay. |
+| encuesta larvaria | larval survey (`LarvalSurvey`) | Immutable EA-1 house/container/larval/pupal counts of one quadrant and day, pinned to a named protocol. Never fed by ovitrap egg data. |
+| protocolo de cálculo | calculation protocol (`op08-historical-v1`) | Code-owned named formulas and units; not an editable formula. |
+| índice de pupas por casa | pupae per 100 houses index (`ipp`; display alias `pupae_index`) | `100 × total pupae / inspected houses`. Not a third calculation. |
+| índice de casas con pupas | houses positive for pupae index (`icpp`) | `100 × houses positive for pupae / inspected houses`, percent. |
+| índice de casas / recipientes / Breteau | house, container and Breteau indices (`icp`, `irp`, `breteau`) | Planner proposal, unverified until the organization adopts them (decision 206). |
 
 ## Independent observations and physical paddle reuse (#115)
 

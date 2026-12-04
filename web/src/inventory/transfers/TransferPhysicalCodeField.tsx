@@ -1,38 +1,22 @@
-import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { TextField } from "../../forms/TextField";
+import { ScanField } from "../../scan/ScanField";
+import { scannedCode } from "../../scan/scanned-code";
 import type { TransferScannerProps } from "./TransferScanner";
-const IDENTIFIER_INPUT = {
-  name: "physical_code",
-  autoComplete: "off",
-  autoCorrect: "off",
-  autoCapitalize: "none",
-  spellCheck: false,
-  maxLength: 200,
-};
-function scanOnEnter(event: KeyboardEvent<HTMLInputElement>, props: TransferScannerProps) {
-  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-  event.preventDefault();
-  if (!props.isBlocked) props.model.add(event.currentTarget.value);
-}
-export function TransferPhysicalCodeField(props: TransferScannerProps) {
+
+/** The shared scan field: keyboard wedge, typing and the camera button all feed the same queue. */
+export function TransferPhysicalCodeField({ model, isBlocked }: TransferScannerProps) {
   const { t } = useTranslation();
-  const { model, isBlocked } = props;
   return (
-    <TextField
-      {...IDENTIFIER_INPUT}
+    <ScanField
       id="transfer-scan"
-      ref={model.scanner}
+      inputRef={model.scanner}
       label={t("transfers.scan.label")}
       hint={t(model.isResolving ? "transfers.scan.loading" : "transfers.scan.hint")}
       value={model.scan}
-      disabled={model.isResolving}
       readOnly={isBlocked}
-      onChange={(event) => {
-        model.setScan(event.target.value);
-      }}
-      onKeyDown={(event) => {
-        scanOnEnter(event, props);
+      onChange={model.setScan}
+      onScan={(code) => {
+        if (!isBlocked) model.add(scannedCode(code));
       }}
     />
   );

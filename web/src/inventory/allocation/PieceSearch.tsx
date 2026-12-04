@@ -20,13 +20,10 @@ export function PieceSearch({ picker }: { picker: PiecePickerState }) {
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 flex-wrap items-end gap-2">
         <TextField {...field} />
-        <Button variant="secondary" disabled={!picker.hasValidSearch} onClick={picker.filter}>
+        <Button variant="secondary" onClick={picker.filter}>
           {t("allocation.piece.find")}
         </Button>
       </div>
-      {!picker.hasValidSearch && (
-        <p className="m-0 text-xs text-ink-2">{t("allocation.piece.invalidId")}</p>
-      )}
     </div>
   );
 }

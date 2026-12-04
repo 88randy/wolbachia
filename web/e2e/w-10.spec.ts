@@ -268,6 +268,15 @@ async function choosePreparationOption(page: Page, label: string, option: string
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(popup).toHaveCount(0);
 }
+/** A keyboard wedge types the label character by character and ends with Enter. */
+async function wedgeScan(page: Page, label: string, code: string) {
+  const input = page.getByRole("textbox", { name: label, exact: true });
+  await input.click();
+  await page.keyboard.type(code);
+  await page.keyboard.press("Enter");
+  await expect(input).toHaveValue("");
+  await expect(input).toBeFocused();
+}
 test("W12 preparation and W13 physical labels preserve exact selected identities", async ({
   page,
 }) => {
@@ -276,7 +285,8 @@ test("W12 preparation and W13 physical labels preserve exact selected identities
   await page.goto("/inventory/transfers/new");
   await choosePreparationOption(page, "Sale de", "Origin warehouse · WH-337");
   await choosePreparationOption(page, "Llega a", "Destination warehouse · DST-337");
-  await choosePreparationOption(page, "Lote de la línea 1", /OT-337/);
+  await wedgeScan(page, "Escanea piezas o lotes", "wbf:1:paddle:OT-337");
+  await expect(page.getByRole("list", { name: "Qué se manda" })).toContainText("OT-337");
   await page.getByRole("button", { name: "Preparar envío", exact: true }).click();
   await expect(page.getByRole("button", { name: "Firmar y despachar", exact: true })).toBeVisible();
   await drawSignature(page);
@@ -343,10 +353,9 @@ async function prepareAccessibilityDraft(page: Page, language: Language) {
     text["transfers.new.destination"],
     "Destination warehouse · DST-337",
   );
-  await choosePreparationOption(
-    page,
-    text["inventory.lineItems.lotOf"].replace("{number}", "1"),
-    /OT-337/,
+  await wedgeScan(page, text["transfers.new.scanLabel"], "wbf:1:paddle:OT-337");
+  await expect(page.getByRole("list", { name: text["transfers.new.section.items"] })).toContainText(
+    "OT-337",
   );
 }
 async function auditPage(page: Page, context: { path: string; language: Language; theme: string }) {

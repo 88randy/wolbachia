@@ -88,6 +88,8 @@ test.each([
             {
               lot: lot.id,
               piece_id: PIECE,
+              piece_code: "P-0005",
+              lot_code: lot.code,
               quantity: "1",
               unit: "piece",
               unit_version_id: RECON_ID,
@@ -133,6 +135,7 @@ test.each([
                   line_id: submittedLine?.id,
                   lot_id: lot.id,
                   piece_id: scenario.pieceId,
+                  piece_code: scenario.pieceId ? "P-0005" : null,
                 },
               },
             ],
@@ -144,7 +147,7 @@ test.each([
     });
     const failure = await screen.findByRole("alert");
     expect(failure.textContent).toContain(lot.code);
-    if (scenario.pieceId) expect(failure.textContent).toContain(PIECE);
+    if (scenario.pieceId) expect(failure.textContent).toContain("P-0005");
     expect(failure.textContent).toMatch(
       scenario.pieceId ? /ya no está disponible/ : /no longer has enough stock/,
     );

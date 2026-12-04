@@ -47,6 +47,9 @@ export const orgAdmin = {
     "Este perfil está restringido a consulta. Revisa sus permisos con una persona administradora.",
   "orgAdmin.error.validation":
     "No pudimos guardar. Revisa los valores, el alcance y el formato de la imagen antes de intentar de nuevo.",
+  "orgAdmin.error.invalidPhone":
+    "Este número no tiene formato internacional. Escríbelo con + y la lada del país, por ejemplo +525555550100.",
+  "orgAdmin.error.invalidField": "Revisa este valor antes de guardar.",
   "orgAdmin.error.offline":
     "Sin conexión. Vuelve a conectarte para guardar; tus cambios permanecen en esta pantalla.",
   "orgAdmin.action.saving": "Guardando…",
@@ -70,6 +73,10 @@ export const orgAdmin = {
   "orgAdmin.organization.languageRequired": "Selecciona al menos un idioma para guardar.",
   "orgAdmin.organization.phone": "Teléfono en etiquetas de ovitrampa",
   "orgAdmin.organization.support": "Contacto de soporte",
+  "orgAdmin.organization.workPhone": "Teléfono de trabajo que marca la app del repartidor",
+  "orgAdmin.organization.emergencyPhone": "Teléfono de emergencia que marca la app del repartidor",
+  "orgAdmin.organization.phoneFormat":
+    "Formato internacional con + y lada del país, por ejemplo +525555550100. Déjalo vacío si no hay.",
   "orgAdmin.brand.saved": "Logotipo guardado",
   "orgAdmin.brand.logo": "Logotipo",
   "orgAdmin.brand.initials": "Iniciales de la organización",

@@ -26,7 +26,7 @@ function scannerModel(read: (code: string, isManual: boolean) => Promise<void>) 
     start: () => Promise.resolve(),
     settings: noop,
     retry: noop,
-    future: { warning: null, continue: noop, cancel: noop },
+    future: { warning: null, reason: null, setReason: noop, continue: noop, cancel: noop },
   };
 }
 void test("P11 future warning gives only localized Continue and Cancel at 130 percent in both themes", () => {
@@ -36,7 +36,9 @@ void test("P11 future warning gives only localized Continue and Cancel at 130 pe
       `${FEATURE}FutureTaskNotice.tsx`,
       "FutureTaskNotice",
       {
-        warning: { taskId: "future-task", dueDate: "2026-12-02" },
+        warning: { taskId: "future-task", dueDate: "2026-12-02", reasons: [] },
+        reason: { earlyReasonCode: null, earlyReasonNote: "" },
+        onReasonChange: noop,
         onContinue: () => choices.push(true),
         onCancel: () => choices.push(false),
       },
@@ -59,6 +61,57 @@ void test("P11 future warning gives only localized Continue and Cancel at 130 pe
       nodes.some(({ type }) => type === "TextInput"),
       false,
     );
+  }
+});
+void test("P11 early warning lists catalog reasons; Continue waits for one, and Other for its note (#391)", () => {
+  const item = (code: string, is_other = false) => ({
+    code,
+    label_es: `${code} es`,
+    label_en: `${code} en`,
+    is_other,
+    requires_photo: false,
+  });
+  const warning = {
+    taskId: "future-task",
+    dueDate: "2026-12-02",
+    reasons: [item("flooded"), item("other", true)],
+  };
+  for (const config of UI_CASES) {
+    const render = (reason: { earlyReasonCode: string | null; earlyReasonNote: string }) => {
+      const changes: unknown[] = [];
+      const nodes = componentHarness(config).render(
+        `${FEATURE}FutureTaskNotice.tsx`,
+        "FutureTaskNotice",
+        {
+          warning,
+          reason,
+          onReasonChange: (next: unknown) => changes.push(next),
+          onContinue: noop,
+          onCancel: noop,
+        },
+      );
+      const proceed = nodes.find(
+        ({ props }) => props.accessibilityLabel === messages[config.locale]["field.scan.continue"],
+      );
+      return { nodes, changes, isBlocked: Boolean(proceed?.props.disabled) };
+    };
+    const empty = render({ earlyReasonCode: null, earlyReasonNote: "" });
+    assert.ok(texts(empty.nodes).includes(messages[config.locale]["field.scan.earlyReasonLabel"]));
+    assert.equal(empty.isBlocked, true);
+    const label = config.locale === "en" ? "flooded en" : "flooded es";
+    const option = empty.nodes.find(({ props }) => props.accessibilityLabel === label);
+    assert.ok(option);
+    (option.props.onPress as () => void)();
+    // The render harness evaluates the component in its own realm: compare plain JSON.
+    assert.equal(
+      JSON.stringify(empty.changes),
+      JSON.stringify([{ earlyReasonCode: "flooded", earlyReasonNote: "" }]),
+    );
+    assert.equal(render({ earlyReasonCode: "flooded", earlyReasonNote: "" }).isBlocked, false);
+    const other = render({ earlyReasonCode: "other", earlyReasonNote: "" });
+    assert.equal(other.isBlocked, true);
+    assert.ok(other.nodes.some(({ type }) => type === "TextInput"));
+    assert.equal(render({ earlyReasonCode: "other", earlyReasonNote: "Gate" }).isBlocked, false);
   }
 });
 void test("P11 a typed code is always offered, and a camera problem opens it by itself across locales/themes at 130 percent", () => {
@@ -114,38 +167,81 @@ void test("P11 a typed code is always offered, and a camera problem opens it by 
       assert.equal(text.props.numberOfLines, undefined);
   }
 });
-void test("P12 shows what the supply is and for which day, never internal ids, and explains an unknown code", () => {
+const P12_RESOURCE = {
+  kind: "lot",
+  id: "lot-uuid",
+  code: "L-SYN-7",
+  supply: {
+    assignmentId: "assignment-uuid",
+    revision: 7,
+    date: "2026-11-09",
+    lineId: "line-uuid",
+    unitId: "unit-version-uuid",
+    expected: "2.500000",
+    supplyName: "Synthetic bag of eggs",
+    unitLabel: "Bag of 500",
+    expiryDate: "2026-12-09",
+    expiryState: "known",
+  },
+};
+function p12(config: (typeof UI_CASES)[number], resource: object) {
+  return texts(
+    componentHarness(config).render(`${FEATURE}SupplyDetails.tsx`, "SupplyDetails", { resource }),
+  );
+}
+void test("P12 shows lot code, supply and unit labels and expiry with its source, never internal ids", () => {
   for (const config of UI_CASES) {
-    const { locale } = config;
-    const { render } = componentHarness(config);
-    const resource = {
-      kind: "lot",
-      id: "lot-uuid",
-      code: null,
-      supply: {
-        assignmentId: "assignment-uuid",
-        revision: 7,
-        date: "2026-11-09",
-        lineId: "line-uuid",
-        unitId: "unit-version-uuid",
-        expected: "2.500000",
-      },
-    };
-    const content = texts(render(`${FEATURE}SupplyDetails.tsx`, "SupplyDetails", { resource }));
+    const m = messages[config.locale];
+    const content = p12(config, P12_RESOURCE);
     for (const value of [
-      messages[locale]["field.scan.supplyTitle"],
-      messages[locale]["field.scan.supplyQuantity"].replace("{quantity}", "2.500000"),
-      messages[locale]["field.scan.supplyDate"].replace("{date}", "2026-11-09"),
+      "Synthetic bag of eggs",
+      m["field.scan.supplyLot"].replace("{code}", "L-SYN-7"),
+      m["field.scan.supplyUnit"].replace("{unit}", "Bag of 500"),
+      m["field.scan.supplyQuantity"].replace("{quantity}", "2.500000"),
+      m["field.scan.supplyDate"].replace("{date}", "2026-11-09"),
+      m["field.scan.supplyExpiry"].replace("{date}", "2026-12-09"),
     ])
       assert.ok(content.includes(value), value);
+    for (const absent of [
+      m["field.scan.supplyMissing"],
+      m["field.scan.supplyExpiryUnknown"],
+      m["field.scan.supplyNoExpiry"],
+    ])
+      assert.ok(!content.includes(absent), absent);
     for (const internal of ["lot-uuid", "unit-version-uuid", "assignment-uuid", "line-uuid", "7"])
       assert.ok(!content.includes(internal), internal);
-    assert.ok(!content.includes(messages[locale]["mobile.ovitrap.serverReceived"]));
-    const unknown = texts(
-      render(`${FEATURE}SupplyDetails.tsx`, "SupplyDetails", {
-        resource: { ...resource, supply: null },
-      }),
-    );
-    assert.ok(unknown.includes(messages[locale]["field.scan.unavailable"]));
+  }
+});
+void test("P12 keeps unknown expiry apart from a non-expiring supply and explains missing metadata", () => {
+  for (const config of UI_CASES) {
+    const m = messages[config.locale];
+    const notApplicable = p12(config, {
+      ...P12_RESOURCE,
+      supply: { ...P12_RESOURCE.supply, expiryDate: null, expiryState: "not_applicable" },
+    });
+    assert.ok(notApplicable.includes(m["field.scan.supplyNoExpiry"]));
+    assert.ok(!notApplicable.includes(m["field.scan.supplyExpiryUnknown"]));
+    const missing = p12(config, {
+      ...P12_RESOURCE,
+      code: null,
+      supply: {
+        ...P12_RESOURCE.supply,
+        supplyName: null,
+        unitLabel: null,
+        expiryDate: null,
+        expiryState: "unknown",
+      },
+    });
+    for (const value of [
+      m["field.scan.supplyTitle"],
+      m["field.scan.supplyExpiryUnknown"],
+      m["field.scan.supplyMissing"],
+      m["field.scan.supplyQuantity"].replace("{quantity}", "2.500000"),
+    ])
+      assert.ok(missing.includes(value), value);
+    assert.ok(!missing.includes(m["field.scan.supplyNoExpiry"]));
+    assert.ok(!missing.some((text) => String(text).includes("{")), "no raw placeholder");
+    const unknown = p12(config, { ...P12_RESOURCE, supply: null });
+    assert.ok(unknown.includes(m["field.scan.unavailable"]));
   }
 });

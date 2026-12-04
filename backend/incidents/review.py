@@ -4,10 +4,30 @@ from typing import Any
 
 from field_sync.models import FieldEvent
 from field_sync.registry import EventContext
-from incidents.handlers import apply_incident
-from incidents.models import Incident
+from incidents.handlers import apply_incident, apply_incident_comment
+from incidents.models import Incident, IncidentCommentSource
 from reviews.contracts import ReviewAdapter
 from reviews.inspection import ExistingEffect
+
+
+class IncidentCommentReviewAdapter(ReviewAdapter):
+    """Office acceptance of a held `incident.comment` appends it once; rejection voids the source."""
+
+    reviewable_codes = frozenset({"clock_skew", "final_upload_after_revoke"})
+
+    def prepare_boundary(self, ctx: EventContext, data: dict[str, Any]) -> dict[str, Any]:
+        return {}
+
+    def inspect_existing(self, source: FieldEvent, ctx: EventContext) -> ExistingEffect:
+        link = IncidentCommentSource.objects.filter(source_event=source).first()
+        if link is None:
+            return ExistingEffect()
+        return ExistingEffect("complete_owned", {"incident_event_id": str(link.event_id)})
+
+    def execute_review(self, ctx: EventContext, data: dict[str, Any]) -> dict[str, Any]:
+        apply_incident_comment(ctx, data)
+        link = IncidentCommentSource.objects.get(source_event_id=ctx.envelope.id)
+        return {"incident_event_id": str(link.event_id)}
 
 
 class IncidentReviewAdapter(ReviewAdapter):

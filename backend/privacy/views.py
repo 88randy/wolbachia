@@ -4,7 +4,8 @@ from datetime import timedelta
 from typing import Any, cast
 
 from django.db.models import Q
-from django.http import Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
+from django.urls import reverse
 from django.utils.dateparse import parse_datetime
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -15,7 +16,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import BaseThrottle, ScopedRateThrottle
 from rest_framework.views import APIView
 
 from accounts.models import User
@@ -26,11 +27,20 @@ from core.views import OrgScopedViewSetMixin
 from organizations.models import Membership, Organization
 from privacy import portal
 from privacy.api_keys import ApiKeyInput, issue_api_key, revoke_api_key
-from privacy.exports import ExportRequest, build_export, to_csv, to_xlsx
+from privacy.export_jobs import create_export_job, job_rows, open_export_artifact
+from privacy.exports import (
+    SYNC_MAX_ROWS,
+    ExportRequest,
+    ExportTooLargeError,
+    build_export,
+    to_csv,
+    to_xlsx,
+)
 from privacy.models import (
     ApiKey,
     ArcoRequest,
     DataTransferAuthorization,
+    ExportJob,
     ExportLog,
     PortalSettings,
 )
@@ -55,6 +65,8 @@ from privacy.serializers import (
     ArcoRequestSerializer,
     ArcoResolveSerializer,
     ArcoUpdateSerializer,
+    ExportAcceptedSerializer,
+    ExportJobSerializer,
     ExportLogSerializer,
     ExportQuerySerializer,
     PortalCoverageSerializer,
@@ -181,23 +193,31 @@ class ExportViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
 
     @extend_schema(
         parameters=[ExportQuerySerializer],
-        responses={200: OpenApiResponse(description="CSV or XLSX file.")},
+        responses={
+            200: OpenApiResponse(description="CSV or XLSX file (at most 10,000 rows)."),
+            202: ExportAcceptedSerializer,
+        },
     )
-    def list(self, request: Request, *args: object, **kwargs: object) -> HttpResponse:
+    def list(self, request: Request, *args: object, **kwargs: object) -> HttpResponse | Response:
         query = ExportQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         data = query.validated_data
-        header, table = build_export(
-            actor_from_request(request),
-            ExportRequest(
-                data["dataset"],
-                data["date_from"],
-                data["date_to"],
-                data.get("recipient_institution", ""),
-                include_voided=data["include_voided"],
-                purpose=data["purpose"],
-            ),
+        actor = actor_from_request(request)
+        export = ExportRequest(
+            data["dataset"],
+            data["date_from"],
+            data["date_to"],
+            data.get("recipient_institution", ""),
+            include_voided=data["include_voided"],
+            purpose=data["purpose"],
+            max_rows=SYNC_MAX_ROWS,
         )
+        try:
+            header, table = build_export(actor, export)
+        except ExportTooLargeError:
+            job = create_export_job(actor, export, data["file_format"])
+            url = reverse("export-job-detail", kwargs={"pk": job.pk})
+            return Response({"job_id": job.pk, "status_url": url}, status=status.HTTP_202_ACCEPTED)
         name = f"{data['dataset']}_{data['date_from']}_{data['date_to']}"
         if data["file_format"] == "xlsx":
             content = to_xlsx(header, table)
@@ -208,6 +228,46 @@ class ExportViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
         response = HttpResponse(content, content_type=content_type)
         response["Content-Disposition"] = f'attachment; filename="{name}.{data["file_format"]}"'
         response["Cache-Control"] = "no-store"
+        return response
+
+
+@method_decorator(never_cache, name="dispatch")
+class ExportJobViewSet(
+    OrgScopedViewSetMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet[ExportJob]
+):
+    """Progress and private download of a large W57 export; only its requester, always re-checked."""
+
+    queryset = ExportJob.objects.none()
+    serializer_class = ExportJobSerializer
+    pagination_class = None
+    required_permissions = {"retrieve": EXPORT_RUN, "download": EXPORT_RUN}
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        if self.action == "download":
+            self.throttle_scope = "export_download"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
+
+    def get_queryset(self) -> Any:  # noqa: ANN401
+        if getattr(self, "swagger_fake_view", False):
+            return ExportJob.objects.none()
+        return job_rows(actor_from_request(self.request))
+
+    @extend_schema(responses={(200, "application/octet-stream"): OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"])
+    def download(self, request: Request, pk: str | None = None) -> FileResponse:
+        job, stream = open_export_artifact(actor_from_request(request), self.get_object().pk)
+        name = f"{job.dataset}_{job.date_from}_{job.date_to}.{job.file_format}"
+        content_type = (
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            if job.file_format == "xlsx"
+            else "text/csv; charset=utf-8"
+        )
+        response = FileResponse(
+            stream, content_type=content_type, as_attachment=True, filename=name
+        )
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
         return response
 
 

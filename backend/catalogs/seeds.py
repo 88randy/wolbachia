@@ -45,6 +45,7 @@ DEFAULT_CATALOG_SEEDS = (
     CatalogSeed("ovitrap-finding", "Hallazgo en ovitrampa", "Ovitrap finding", is_open=False),
     CatalogSeed("paddle-type", "Tipo de papeleta", "Egg paddle type"),
     CatalogSeed("intervention-type", "Tipo de intervención", "Intervention type"),
+    CatalogSeed("early-capture-reason", "Motivo de captura anticipada", "Early capture reason"),
 )
 
 
@@ -121,6 +122,13 @@ VOID_REASON_ITEMS = (
 )
 
 
+EARLY_CAPTURE_REASON_ITEMS = (
+    ("damaged", "Dañada", "Damaged", 10),
+    ("not_found", "No encontrada", "Not found", 20),
+    ("flooded", "Inundada", "Flooded", 30),
+)
+
+
 # [PENDING] Lifecycle reasons: P15/P17 options of design S09-Ovitrampa; relocation and damage
 # lists are our default (owner delegated it). The org admin edits them; "Other" stays last.
 OPEN_CATALOG_ITEMS = {
@@ -144,6 +152,8 @@ OPEN_CATALOG_ITEMS = {
         ("resident-request", "Lo pidió el morador", "Resident asked", 30),
         ("supervisor-instruction", "Indicación del supervisor", "Supervisor instruction", 40),
     ),
+    # Owner decision (#391): why a courier captures before the task's due date.
+    "early-capture-reason": EARLY_CAPTURE_REASON_ITEMS,
     "damage-reason": (
         ("broken", "Rota", "Broken", 10),
         ("weather", "Lluvia, sol o viento", "Rain, sun or wind", 20),

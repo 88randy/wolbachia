@@ -20,7 +20,11 @@ from organizations.models import Organization
 from ovitraps import codes
 from ovitraps.bag_labels import resolve_bag_label
 from ovitraps.capture import Capture, capture_context, epi_week
-from ovitraps.findings import CatalogChoice, validate_choices
+from ovitraps.findings import (
+    CatalogChoice,
+    check_capture_due,
+    validate_choices,
+)
 from ovitraps.labels import code_for_new_ovitrap
 from ovitraps.models import Bag, BagLabel, Ovitrap, OvitrapReading, OvitrapVoid, PlacementAttempt
 from ovitraps.selectors import (
@@ -66,6 +70,7 @@ def place_ovitrap(ctx: EventContext, payload: dict[str, Any]) -> None:
 
     if active_ovitraps(ctx.organization).filter(sampling_point=point).exists():
         raise EventRejected(codes.POINT_OCCUPIED)
+    check_capture_due(ctx, payload, point.pk)
     scope = point_fanout_scope(point)
     try:
         with transaction.atomic(), fanout_courier_changes(scope) as emit:
@@ -130,6 +135,7 @@ def check_ovitrap(ctx: EventContext, payload: dict[str, Any]) -> None:
     ):
         raise EventNeedsReview(codes.BAG_CODE_USED)
     capture = capture_context(ctx, ovitrap.sampling_point)
+    check_capture_due(ctx, payload, ovitrap.sampling_point_id)
     with fanout_courier_changes(point_fanout_scope(ovitrap.sampling_point)) as emit:
         if any(
             choice is not None and choice.historical.get("requires_photo")

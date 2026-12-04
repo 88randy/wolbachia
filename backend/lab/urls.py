@@ -4,6 +4,7 @@ from rest_framework.routers import SimpleRouter
 from lab.annotation_export_views import EggAnnotationExportViewSet
 from lab.annotation_views import EggAnnotationViewSet
 from lab.independent_qa.views import EggPaddleViewSet, LabQAPolicyViewSet, RecountViewSet
+from lab.larval.views import LarvalModuleViewSet, LarvalProtocolViewSet, LarvalSurveyViewSet
 from lab.pcr.views import ExternalLabViewSet, PcrBatchViewSet
 from lab.shipments.views import MaterialRequestViewSet, UiebShipmentViewSet
 from lab.views import (
@@ -41,4 +42,7 @@ router.register(
 router.register("external-labs", ExternalLabViewSet, basename="external-lab")
 router.register("pcr-batches", PcrBatchViewSet, basename="pcr-batch")
 router.register("recount-requests", RecountRequestViewSet, basename="recount-request")
+router.register("larval-surveys", LarvalSurveyViewSet, basename="larval-survey")
+router.register("larval-protocols", LarvalProtocolViewSet, basename="larval-protocol")
+router.register("larval-module", LarvalModuleViewSet, basename="larval-module")
 urlpatterns = [path("", include("lab.samples.urls")), *router.urls]

@@ -3,7 +3,12 @@ import { expect, test } from "vitest";
 import { makeOrganization } from "../../test/fake-api";
 import { useOrganizationDraft } from "./use-organization-draft";
 
-const INITIAL = { ...makeOrganization("norte", "Programa"), revision: 4 };
+const INITIAL = {
+  ...makeOrganization("norte", "Programa"),
+  revision: 4,
+  work_phone: "",
+  emergency_phone: "",
+};
 
 test("newer organization versions synchronize a clean form while preserving pending edits and their revision", () => {
   const { result, rerender } = renderHook(useOrganizationDraft, { initialProps: INITIAL });

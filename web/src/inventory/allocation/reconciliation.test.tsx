@@ -83,9 +83,7 @@ test("Open discrepancy uses the exact human code, including a closed record", as
   await openRowMenu(user, difference as HTMLElement);
   await user.click(await screen.findByRole("menuitem", { name: "Abrir diferencia" }));
   await waitFor(() => {
-    expect(app.router.state.location.pathname).toBe(
-      "/inventory/discrepancies/SD-10700000000040008000000000000002",
-    );
+    expect(app.router.state.location.pathname).toBe("/inventory/discrepancies/SD-0001");
   });
 });
 

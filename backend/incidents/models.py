@@ -253,3 +253,32 @@ class IncidentNoticeIntent(SystemRecord):
                 fields=["publication", "recipient", "kind"], name="incident_notice_recipient"
             ),
         ]
+
+
+class IncidentCommentSource(IncidentRecord):
+    """The phone `incident.comment` that produced a comment event; its UUID dedupes replays."""
+
+    event = models.OneToOneField(
+        IncidentEvent, on_delete=models.PROTECT, related_name="comment_source"
+    )
+    source_event = models.OneToOneField(
+        "field_sync.FieldEvent", on_delete=models.PROTECT, related_name="incident_comment"
+    )
+
+
+class IncidentReadCursor(OrgScopedModel):
+    """Mutable bookkeeping: the last comment revision one Membership has read; only advances."""
+
+    membership = models.ForeignKey(
+        "organizations.Membership", on_delete=models.PROTECT, related_name="+"
+    )
+    incident = models.ForeignKey(Incident, on_delete=models.PROTECT, related_name="read_cursors")
+    last_read_revision = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["membership", "incident"], name="incident_read_cursor_member"
+            )
+        ]

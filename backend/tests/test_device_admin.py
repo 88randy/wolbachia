@@ -418,7 +418,7 @@ def test_revoking_a_user_without_sessions_answers_zero(
     assert response.data == {"revoked_sessions": 0}
 
 
-@pytest.mark.parametrize("user_id", [str(uuid.uuid4()), "not-a-uuid"])
+@pytest.mark.parametrize("user_id", ["3f2b8c1e-5d4a-4e7b-9a60-1c2d3e4f5a6b", "not-a-uuid"])
 def test_an_unknown_user_is_404(
     api_client: APIClient, org_a: Organization, make_member: MemberFactory, user_id: str
 ) -> None:

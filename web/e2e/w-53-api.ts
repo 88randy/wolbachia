@@ -56,6 +56,31 @@ const DASHBOARD: Schemas["W53Dashboard"] = {
       link_filters: { week: WEEK },
     },
   ]),
+  trend: [
+    {
+      ...totals,
+      counted: 0,
+      positive: 0,
+      eggs: 0,
+      eggs_per_counted: { value: null, numerator: 0, denominator: 0, reason: "zero_denominator" },
+      week: "2026-W45",
+      partial_week: false,
+      readings: 0,
+      link_filters: { week: "2026-W45" },
+    },
+    { ...totals, week: WEEK, partial_week: true, readings: 1 },
+  ],
+  breakdown: {
+    group_by: "quadrant",
+    ...pageOf([
+      {
+        ...totals,
+        group_id: QUADRANT_ID,
+        group_code: "C-07",
+        link_filters: { week: WEEK, quadrant: QUADRANT_ID },
+      },
+    ]),
+  },
 };
 const BLOCK: Schemas["Block"] = {
   id: BLOCK_ID,

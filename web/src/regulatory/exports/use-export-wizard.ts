@@ -17,7 +17,7 @@ export function useExportWizard() {
   const [step, setStep] = useState(1);
   const choices = useExportChoices();
   const { dataset, format, range, recipient } = choices;
-  const { status, start } = useOfficialExport();
+  const { status, start, retry } = useOfficialExport();
   const hasDates = range.from !== undefined;
   const download = () => {
     if (range.from === undefined) return;
@@ -28,6 +28,7 @@ export function useExportWizard() {
     ...choices,
     step,
     status,
+    retry,
     hasDates,
     back: () => {
       setStep((current) => Math.max(1, current - 1));

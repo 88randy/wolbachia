@@ -55,8 +55,9 @@ not include evidence, attestation, issuer reference or private evaluations.
 pinned original rubric version), `GET /evaluations/{id}/correction-frame/` (also
 evaluation.create; subject-global `expected_completion_sequence`) and
 `GET /users/{id}/evaluation-notices/` (`notice_outcomes.py`: cause, intent and
-observed outcome kept distinct; one grant must cover every projected fact, and the
-current-episode fields need it to cover the whole episode). `expected_completion_sequence`
+observed outcome kept distinct; one grant must cover every projected fact, including the
+policies of every retained route and intent, and the current-episode fields need it to cover
+the whole episode; only `page`/`page_size` are accepted, anything else is `unsupported_filter`). `expected_completion_sequence`
 is `completion_state_sequence`: it also grows on voids and revisions to incomplete.
 
 Evaluation lists accept center/quadrant, subject and include_voided; certification

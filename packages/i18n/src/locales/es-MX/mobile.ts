@@ -1151,6 +1151,10 @@ export const mobile = {
   "mobile.incidents.accident": "Accidente",
   "mobile.incidents.unavailable":
     "La captura no está habilitada con el contexto actual. Conservamos tus borradores; desbloquea la app o actualiza tu jornada.",
+  "mobile.incidents.otherShiftDraft":
+    "Este borrador es de una jornada anterior y ya no se puede enviar desde esta jornada. Se conserva en el teléfono; usa el botón de abajo para capturar uno nuevo.",
+  "mobile.incidents.locked":
+    "La app está bloqueada. Desbloquéala para capturar; tus borradores se conservan. La llamada de emergencia sigue disponible.",
   "mobile.incidents.shiftRequired":
     "Abre o revisa tu jornada para reportar. La llamada de apoyo no requiere guardar un reporte.",
   "mobile.incidents.staleDraft":
@@ -1198,15 +1202,13 @@ export const mobile = {
   "mobile.incidents.mine": "Mis incidentes y comentarios",
   "mobile.incidents.pageHint":
     "Solo tus reportes disponibles en la página descargada. Actualiza con conexión para consultar respuestas; esta lista puede estar incompleta.",
-  "mobile.incidents.repliesUnavailable":
-    "Los comentarios del equipo se consultan con conexión. La respuesta desde el móvil aún no está disponible.",
   "mobile.incidents.noIncidents": "Aún no has reportado nada hoy.",
   "mobile.incidents.readUnavailable":
     "El contexto actual no permite consultar esta conversación. Los borradores siguen guardados.",
   "mobile.incidents.readFailed":
     "No se pudo actualizar. Conservamos la captura y lo que aún está autorizado en este teléfono. Reintenta con conexión.",
   "mobile.incidents.refreshing": "Actualizando tipos y comentarios...",
-  "mobile.incidents.refresh": "Actualizar tipos, contacto y comentarios",
+  "mobile.incidents.refresh": "Actualizar tipos y comentarios",
   "mobile.incidents.onPhone": "Capturas guardadas en este teléfono",
   "mobile.incidents.draftPending":
     "Hay texto pendiente de guardar. Reintenta antes de cerrar la captura.",
@@ -1228,8 +1230,37 @@ export const mobile = {
     "Se abrió el teléfono. Esto no confirma una llamada ni que alguien recibió el aviso; depende del dispositivo y la red.",
   "mobile.incidents.dialerUnavailable":
     "No se pudo abrir la llamada. Usa la app Teléfono del dispositivo y busca ayuda cuando sea seguro. El reporte se conserva.",
-  "mobile.incidents.contactMissing":
-    "No hay un teléfono laboral validado disponible. No se configuró un número de emergencias para esta app.",
+  "mobile.incidents.callEmergency": "Llamar al número de emergencia",
+  "mobile.incidents.emergencyMissing":
+    "No hay número de emergencia configurado. Usa la app de teléfono del equipo; tu captura sigue guardada en el teléfono.",
+  "mobile.incidents.workMissing":
+    "No hay número de trabajo configurado. Tu captura sigue guardada en el teléfono.",
+  "mobile.incidents.workLocked":
+    "Desbloquea la app y detente para llamar al número de trabajo. La llamada de emergencia sigue disponible.",
+  "mobile.incidents.replyLabel": "Responder a tu equipo",
+  "mobile.incidents.replySave": "Guardar respuesta en el teléfono",
+  "mobile.incidents.replyRequired": "Escribe una respuesta antes de guardarla.",
+  "mobile.incidents.replyLong": "Acorta la respuesta a 4000 caracteres y guárdala de nuevo.",
+  "mobile.incidents.replyClosed":
+    "Este incidente está cerrado. La oficina ya no acepta respuestas.",
+  "mobile.incidents.you": "Tú",
+  "mobile.incidents.unread": "Comentario nuevo",
+  "mobile.incidents.receipts": "Registros de entrega",
+  "mobile.incidents.noReceipts":
+    "Aún no hay registro de entrega. Que la oficina lo reciba no significa que tu equipo lo vio.",
+  "mobile.incidents.roleSupervisor": "Supervisor",
+  "mobile.incidents.roleCoordinator": "Coordinación",
+  "mobile.incidents.roleTerminal": "Responsable de guardia",
+  "mobile.incidents.roleOther": "Integrante del equipo",
+  "mobile.incidents.channelInApp": "Bandeja de la app",
+  "mobile.incidents.channelEmail": "Correo",
+  "mobile.incidents.outcomeDelivered": "Entregado",
+  "mobile.incidents.outcomeRead": "Leído",
+  "mobile.incidents.outcomeSent": "Enviado",
+  "mobile.incidents.outcomeFailed": "Aún no enviado, se reintenta",
+  "mobile.incidents.outcomeSkipped": "No enviado",
+  "mobile.incidents.outcomeFailedFinal": "No se pudo enviar",
+  "mobile.eventType.incidentComment": "Respuestas a incidentes",
   "mobile.incidents.callFallback": "En una emergencia, llama también al 911.",
   "mobile.history.title": "Mi historial",
   "mobile.history.search": "Buscar código o referencia",
@@ -1426,4 +1457,24 @@ export const mobile = {
   "mobile.reply.saveFailed": "No se pudo guardar la respuesta. Intenta de nuevo.",
   "mobile.reply.back": "Volver a los avisos",
   "mobile.noticeDetail.title": "Detalle del aviso",
+  "mobile.community.errorType": "Elige qué actividad hiciste.",
+  "mobile.community.errorZone": "Elige la manzana.",
+  "mobile.community.errorAttendance": "El total de personas debe ser 0 o más.",
+  "mobile.community.errorOther": "Escribe cuál fue la otra actividad.",
+  "mobile.community.errorTextLong": "El texto es muy largo. Acórtalo.",
+  "mobile.community.errorIncident": "Ese incidente ya no está disponible. Elige otro o ninguno.",
+  "mobile.community.errorScope":
+    "No se pudo abrir la actividad en este teléfono. Inicia sesión de nuevo.",
+  "mobile.community.noIncident": "Sin incidente ligado",
+  "mobile.community.incidentTitle": "Queja o incidente (opcional)",
+  "mobile.community.incidentBody":
+    "Si es por una queja, liga el incidente que reportaste. No se guarda quién se quejó.",
+  "mobile.community.incidentHint": "Incidente reportado",
+  "mobile.community.reportIncident": "Reportar un incidente",
+  "mobile.community.statusSaved": "Guardada en el teléfono. Falta que la reciba la oficina.",
+  "mobile.community.statusReceived": "La oficina ya la recibió.",
+  "mobile.community.statusReview": "La oficina la recibió y la está revisando.",
+  "mobile.community.statusRejected": "La oficina no la aceptó. Avisa a tu supervisor.",
+  "mobile.community.statusError": "No se pudo enviar. Revisa Pendientes por enviar.",
+  "mobile.community.staleCopy": "Sin señal: usas la última lista descargada.",
 } as const satisfies AreaCatalog<"mobile">;

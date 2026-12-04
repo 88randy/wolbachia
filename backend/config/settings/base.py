@@ -54,6 +54,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.correlation.CorrelationIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -132,6 +133,10 @@ INSTITUTION_ALLOW_DISABLED_PORTAL = env.bool("INSTITUTION_ALLOW_DISABLED_PORTAL"
 # organization is unknown before login), env-configurable defaults [PENDING client].
 AUTH_ACCESS_TOKEN_TTL_SECONDS = env.int("AUTH_ACCESS_TOKEN_TTL_SECONDS", default=900)
 AUTH_REFRESH_TOKEN_TTL_DAYS = env.int("AUTH_REFRESH_TOKEN_TTL_DAYS", default=30)  # idle, slides
+# Absolute device-session maximum from the initial login; rotation never extends it (ADR 204).
+AUTH_REFRESH_ABSOLUTE_TTL_DAYS = env.int("AUTH_REFRESH_ABSOLUTE_TTL_DAYS", default=90)
+if AUTH_REFRESH_ABSOLUTE_TTL_DAYS < AUTH_REFRESH_TOKEN_TTL_DAYS:
+    raise ImproperlyConfigured("AUTH_REFRESH_ABSOLUTE_TTL_DAYS must be >= the idle refresh TTL.")
 # Security metadata retention (#54): invalid configuration must fail before a worker starts.
 try:
     AUTH_TOKEN_PAIR_RETENTION_DAYS = env.int("AUTH_TOKEN_PAIR_RETENTION_DAYS", default=90)
@@ -411,6 +416,14 @@ CELERY_BEAT_SCHEDULE = {
     },
     "expire-annotation-exports": {
         "task": "lab.tasks.expire_annotation_exports",
+        "schedule": 3600.0,
+    },
+    "recover-export-jobs": {
+        "task": "privacy.tasks.recover_export_jobs",
+        "schedule": 300.0,
+    },
+    "expire-export-jobs": {
+        "task": "privacy.tasks.expire_export_jobs",
         "schedule": 3600.0,
     },
     "maintain-training-notices": {

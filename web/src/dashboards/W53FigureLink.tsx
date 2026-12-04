@@ -11,18 +11,14 @@ interface W53FigureLinkProps {
   className?: string;
 }
 
-/** Links carry server-provided filters; record permissions gate the destination. */
-export function W53FigureLink({ block, totals, children, className }: W53FigureLinkProps) {
+/** Links carry server-provided filters; a block opens the side panel over the dashboard. */
+export function W53FigureLink({ block, totals, children, ...props }: W53FigureLinkProps) {
   const can = useCan();
   const search = useSearch({ strict: false });
   if (block?.block_code && can("reading.read") && can("quadrant.read")) {
+    const origin = drillOriginSearch({ ...block.link_filters, ...search }, block.link_filters.week);
     return (
-      <Link
-        to="/dashboards/entomology/blocks/$blockCode"
-        params={{ blockCode: block.block_code }}
-        search={drillOriginSearch({ ...block.link_filters, ...search }, block.link_filters.week)}
-        className={className}
-      >
+      <Link to="/dashboards/entomology" search={{ ...origin, peek: block.block_code }} {...props}>
         {children}
       </Link>
     );
@@ -33,11 +29,11 @@ export function W53FigureLink({ block, totals, children, className }: W53FigureL
         to="/dashboards/entomology"
         search={{ ...totals.link_filters, view: "table" }}
         hash="entomology-blocks"
-        className={className}
+        {...props}
       >
         {children}
       </Link>
     );
   }
-  return <span className={className}>{children}</span>;
+  return <span {...props}>{children}</span>;
 }

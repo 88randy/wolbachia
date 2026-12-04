@@ -12,6 +12,7 @@ import type { ScannerDestination } from "./service.ts";
 import type { Route } from "../../navigation/routes.ts";
 import { useFutureTaskWarning } from "./use-future-task-warning.ts";
 import type { FutureTaskWarning } from "./future-task.ts";
+import type { EarlyReason } from "../ovitrap-check/types.ts";
 
 const SCAN_FEEDBACK_MS = 30;
 
@@ -89,7 +90,7 @@ function useScanCommand(
   options: {
     readonly expected?: QrKind;
     readonly bindsLabel?: ScannerInput["bindsLabel"];
-    readonly confirmFuture: (warning: FutureTaskWarning) => Promise<boolean>;
+    readonly confirmFuture: (warning: FutureTaskWarning) => Promise<EarlyReason | null>;
   },
   lifecycle: ReturnType<typeof useScannerLifecycle>,
   eventId: string | null | undefined,
@@ -200,7 +201,7 @@ interface ScanCommand {
   readonly setBusy: (isBusy: boolean) => void;
   readonly input: import("./domain.ts").ScannerInput;
   readonly eventId: string | null;
-  readonly confirmFuture: (warning: FutureTaskWarning) => Promise<boolean>;
+  readonly confirmFuture: (warning: FutureTaskWarning) => Promise<EarlyReason | null>;
 }
 async function performScan(command: ScanCommand): Promise<void> {
   const { lifecycle, input, scanner } = command;

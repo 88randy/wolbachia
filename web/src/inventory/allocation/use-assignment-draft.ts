@@ -142,10 +142,11 @@ function useDraftLines() {
   const removeLine = (key: string) => {
     setLines((current) => current.filter((line) => line.key !== key));
   };
-  const setPiece = (key: string, pieceId: string, supplyVersionId: string) => {
-    setLines((current) =>
-      current.map((line) => (line.key === key ? { ...line, pieceId, supplyVersionId } : line)),
-    );
+  const setPiece = (
+    key: string,
+    piece: { pieceId: string; supplyVersionId: string; pieceCode: string },
+  ) => {
+    setLines((current) => current.map((line) => (line.key === key ? { ...line, ...piece } : line)));
   };
   return { ...capture, setQuantity, removeLine, setPiece };
 }
@@ -158,7 +159,7 @@ export function useAssignmentDraft(scope: AllocationScope, context: Context) {
   const blockers = assignmentBlockers(originId, lines);
   const setOriginId = (next: string) => {
     changeOriginId(next);
-    setLines((current) => current.map((line) => ({ ...line, pieceId: null })));
+    setLines((current) => current.map((line) => ({ ...line, pieceId: null, pieceCode: null })));
   };
   const hydrate = (saved: { origin_id: string }, next: DeliveredLine[]) => {
     changeOriginId(saved.origin_id);

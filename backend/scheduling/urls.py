@@ -4,6 +4,7 @@ from django.urls import path
 from rest_framework.routers import SimpleRouter
 
 from scheduling.views import (
+    AssignmentHistoryViewSet,
     AssignmentViewSet,
     ImportViewSet,
     RiskCategoryViewSet,
@@ -19,6 +20,11 @@ router.register("risk-category-imports", ImportViewSet, basename="risk-category-
 router.register("risk-categories", RiskCategoryViewSet, basename="risk-category")
 router.register("schedule", ScheduleViewSet, basename="schedule")
 urlpatterns = [
+    path(
+        "quadrant-assignments/history/",
+        AssignmentHistoryViewSet.as_view({"get": "list"}),
+        name="quadrant-assignment-history",
+    ),
     path(
         "quadrant-assignments/",
         AssignmentViewSet.as_view({"get": "list", "put": "update"}),

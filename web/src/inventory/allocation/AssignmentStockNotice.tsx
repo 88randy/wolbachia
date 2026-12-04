@@ -16,7 +16,7 @@ export function AssignmentStockNotice(props: {
       <InlineNotice tone="critical">
         {props.line.pieceId
           ? t("allocation.command.stockPieceUnavailable", {
-              piece: props.line.pieceId,
+              piece: props.failure?.pieceCode ?? props.line.pieceCode ?? "",
               lot: props.line.lotCode || props.line.lotId,
             })
           : t("allocation.command.stockLotUnavailable", {

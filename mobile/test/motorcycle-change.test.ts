@@ -113,8 +113,8 @@ function stack(journal: Journal) {
   });
   const remote = {
     readTypes: () => Promise.resolve([INCIDENT_TYPE]),
-    readReported: (): Promise<Schemas["ReportedIncident"][]> => Promise.resolve([]),
-    readSupportContact: () => Promise.resolve(null),
+    readMine: (): Promise<Schemas["OwnIncident"][]> => Promise.resolve([]),
+    markRead: (_id: string, revision: number) => Promise.resolve(revision),
   } satisfies IncidentRemote;
   const incidents = new IncidentService({
     ...journal,

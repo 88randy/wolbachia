@@ -10,6 +10,7 @@ import { InlineNotice } from "../ui/InlineNotice";
 import { Refreshing } from "../ui/Refreshing";
 import { AssignmentBoardContent } from "./AssignmentBoardContent";
 import { AssignmentFilters } from "./AssignmentFilters";
+import { AssignmentQuickView } from "./AssignmentQuickView";
 import { useAssignmentBoard } from "./use-assignment-board";
 import { WeekSwitcher } from "./WeekSwitcher";
 
@@ -49,7 +50,7 @@ function LoadError({ board }: { board: Board }) {
 
 /**
  * W25 (owner work-tool exception) on the kit list frame: couriers as columns, quadrants as cards.
- * Drag, or "Mover a…" with the keyboard; saves at once.
+ * Drag, or "Mover a…" with the keyboard; saves at once. Each card's quick view is its history.
  */
 export function W25Page() {
   const { t } = useTranslation();
@@ -68,6 +69,7 @@ export function W25Page() {
         !board.canMove && <InlineNotice tone="info">{t("scheduling.assign.readOnly")}</InlineNotice>
       }
       footnote={t("scheduling.assign.scopeLoad")}
+      quickView={<AssignmentQuickView board={board} />}
     >
       <AssignmentFilters controller={board.controller} />
       {board.isRefreshing && <Refreshing />}

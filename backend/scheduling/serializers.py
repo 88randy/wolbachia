@@ -111,6 +111,26 @@ class AssignmentQuerySerializer(serializers.Serializer[Any]):
     ordering = serializers.ChoiceField(choices=("code", "-code", "load", "-load"), required=False)
 
 
+class AssignmentHistoryQuerySerializer(serializers.Serializer[Any]):
+    quadrant = serializers.UUIDField(required=False)
+    center = serializers.UUIDField(required=False)
+    courier = serializers.UUIDField(
+        required=False, help_text="Versions that gave this courier a quadrant or took it away."
+    )
+
+
+class AssignmentHistorySerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    quadrant = serializers.UUIDField(source="quadrant_id")
+    code = serializers.CharField(source="quadrant.code")
+    center_id = serializers.UUIDField(source="quadrant.center_id")
+    courier = serializers.UUIDField(source="courier_id", allow_null=True)
+    previous_courier = serializers.UUIDField(source="previous_courier_id", allow_null=True)
+    revision = serializers.IntegerField(source="version")
+    valid_from = serializers.DateTimeField()
+    created_by = serializers.UUIDField(source="created_by_id", allow_null=True)
+
+
 class AssignmentRequestSerializer(RevisionSerializer):
     quadrant_id = serializers.UUIDField()
     courier_id = serializers.UUIDField(allow_null=True)
@@ -143,6 +163,9 @@ class AssignmentResultSerializer(serializers.Serializer[Any]):
 
 class ScheduleQuerySerializer(WeekQuerySerializer):
     courier = serializers.UUIDField(required=False)
+    center = serializers.UUIDField(
+        required=False, help_text="Center in the caller's scope; another center is 404."
+    )
     day = PlanningDateField(required=False)
     quadrant = serializers.UUIDField(required=False)
     code = serializers.CharField(

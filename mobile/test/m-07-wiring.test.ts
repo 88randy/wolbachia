@@ -15,6 +15,7 @@ import { PROJECTION_IDENTITY, PROJECTION_NOW } from "./support/lifecycle-project
 import { scriptedTransport, answer, accepted } from "./support/scripted-transport.ts";
 import { upsertTask } from "../src/features/day/projection-statements.ts";
 import type { FutureTaskWarning } from "../src/features/scanner/future-task.ts";
+import { NO_EARLY_REASON } from "../src/features/scanner/use-future-task-warning.ts";
 
 async function scannerHarness(
   overrides: Parameters<typeof harness>[1] = {},
@@ -84,10 +85,11 @@ void test("M07 future task warns before any capture write and cancellation prese
     isCurrent: () => true,
     confirmFuture: (next) => {
       warning = next;
-      return Promise.resolve(false);
+      return Promise.resolve(null);
     },
   });
-  assert.deepEqual(warning, { taskId: "check:2026-12-02", dueDate: "2026-12-02" });
+  // A catalog stored before #391 offers no reasons: the courier may continue without one.
+  assert.deepEqual(warning, { taskId: "check:2026-12-02", dueDate: "2026-12-02", reasons: [] });
   assert.deepEqual(result, { cancelled: true });
   assert.equal((await local.store.read()).draft, null);
   assert.deepEqual(await local.db.query("SELECT id FROM outbox_event"), []);
@@ -100,7 +102,7 @@ void test("M07 continuing a future check keeps the existing capture payload and 
     input: { value: "OV-1", isManual: true },
     eventId: null,
     isCurrent: () => true,
-    confirmFuture: () => Promise.resolve(true),
+    confirmFuture: () => Promise.resolve(NO_EARLY_REASON),
   });
   assert.deepEqual(result, { route: { name: "ovitrapCapture" } });
   const draft = (await local.store.read()).draft;
@@ -113,6 +115,73 @@ void test("M07 continuing a future check keeps the existing capture payload and 
   assert.equal(event.envelope.manual_capture, true);
   assert.equal(Object.hasOwn(event.envelope.payload, "early_reason_code"), false);
   assert.equal(Object.hasOwn(event.envelope.payload, "early_reason_note"), false);
+});
+
+void test("M07 the reason picked on the early warning fills the check payload (#391)", async () => {
+  const local = await scannerHarness({}, () => new Date("2026-11-30T12:00:00Z"));
+  await scheduleCheck(local, "2026-12-02");
+  const other = { code: "other", label_es: "Otro", label_en: "Other", is_other: true };
+  await local.db.query(
+    "UPDATE kv SET value=json_set(value,'$.catalog.earlyReasons',json(?)) WHERE key='ovitrap_snapshots'",
+    [JSON.stringify([{ ...other, requires_photo: false }])],
+  );
+  let offered: FutureTaskWarning | null = null;
+  const result = await local.scanner.open({
+    input: { value: "OV-1", isManual: true },
+    eventId: null,
+    isCurrent: () => true,
+    confirmFuture: (next) => {
+      offered = next;
+      return Promise.resolve({ earlyReasonCode: "other", earlyReasonNote: " Portón cerrado " });
+    },
+  });
+  assert.deepEqual(result, { route: { name: "ovitrapCapture" } });
+  assert.deepEqual(
+    (offered as FutureTaskWarning | null)?.reasons.map((item) => item.code),
+    ["other"],
+  );
+  const draft = (await local.store.read()).draft;
+  assert.ok(draft);
+  assert.deepEqual(
+    [checkPayload(draft).early_reason_code, checkPayload(draft).early_reason_note],
+    ["other", "Portón cerrado"],
+  );
+});
+
+void test("M07 a pending draft offers the reasons of its own catalog, not the newer download (#391)", async () => {
+  const local = await scannerHarness({}, () => new Date("2026-11-30T12:00:00Z"));
+  await scheduleCheck(local, "2026-12-02");
+  const open = (
+    eventId: string | null,
+    confirmFuture: NonNullable<Parameters<typeof local.scanner.open>[0]["confirmFuture"]>,
+  ) =>
+    local.scanner.open({
+      input: { value: "OV-1", isManual: true },
+      eventId,
+      isCurrent: () => true,
+      confirmFuture,
+    });
+  // The draft is created with a catalog that has no early reasons.
+  await open(null, () => Promise.resolve(NO_EARLY_REASON));
+  const pending = (await local.store.read()).draft;
+  assert.ok(pending);
+  const item = {
+    code: "other",
+    label_es: "Otro",
+    label_en: "Other",
+    is_other: true,
+    requires_photo: false,
+  };
+  await local.db.query(
+    "UPDATE kv SET value=json_set(value,'$.catalog.earlyReasons',json(?)) WHERE key='ovitrap_snapshots'",
+    [JSON.stringify([item])],
+  );
+  let offered: FutureTaskWarning | null = null;
+  await open(pending.eventId, (next) => {
+    offered = next;
+    return Promise.resolve(NO_EARLY_REASON);
+  });
+  assert.deepEqual((offered as FutureTaskWarning | null)?.reasons, []);
 });
 
 void test("M07 today's pending task takes precedence over the future check for the same point", async () => {
@@ -148,7 +217,7 @@ void test("M07 a warning cannot resume a retired lease or a task whose scheduled
             "UPDATE day_assignment SET payload=json_set(payload,'$.date','2026-12-03')",
           );
         }
-        return true;
+        return NO_EARLY_REASON;
       },
     });
     assert.deepEqual(result, { error: "unavailable" }, change);

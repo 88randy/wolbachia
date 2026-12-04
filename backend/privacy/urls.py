@@ -4,9 +4,11 @@ from django.urls import path
 from rest_framework.routers import SimpleRouter
 
 from privacy.institution_views import InstitutionIndicatorView
+from privacy.notice_views import PrivacyNoticeAcknowledgmentView, PrivacyNoticeView
 from privacy.views import (
     ApiKeyViewSet,
     ArcoRequestViewSet,
+    ExportJobViewSet,
     ExportLogViewSet,
     ExportViewSet,
     PortalCoverageView,
@@ -21,12 +23,19 @@ from privacy.views import (
 router = SimpleRouter()
 router.register("data-transfers", TransferAuthorizationViewSet, basename="data-transfer")
 router.register("export", ExportViewSet, basename="export")
+router.register("export-jobs", ExportJobViewSet, basename="export-job")
 router.register("export-log", ExportLogViewSet, basename="export-log")
 router.register("arco-requests", ArcoRequestViewSet, basename="arco-request")
 router.register("portal-settings", PortalSettingsViewSet, basename="portal-settings")
 router.register("api-keys", ApiKeyViewSet, basename="api-key")
 
 urlpatterns = [
+    path("privacy-notice/", PrivacyNoticeView.as_view(), name="privacy-notice"),
+    path(
+        "privacy-notice/acknowledgments/",
+        PrivacyNoticeAcknowledgmentView.as_view(),
+        name="privacy-notice-acknowledgment",
+    ),
     path(
         "institution/<slug:indicator>/",
         InstitutionIndicatorView.as_view(),

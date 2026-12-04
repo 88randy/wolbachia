@@ -38,14 +38,25 @@ class OpaqueUUIDField(serializers.CharField):
         return value
 
 
-class PlacePayloadSerializer(StrictPayloadSerializer):
+class EarlyCapturePayloadSerializer(StrictPayloadSerializer):
+    """Optional early-capture reason (#391): additive to schema 1, so old phones omit it."""
+
+    early_reason_code = serializers.CharField(
+        max_length=64, allow_null=True, required=False, default=None
+    )
+    early_reason_note = serializers.CharField(
+        max_length=1000, allow_blank=True, required=False, default=""
+    )
+
+
+class PlacePayloadSerializer(EarlyCapturePayloadSerializer):
     sampling_point_id = serializers.UUIDField()
     ovitrap_id = serializers.UUIDField()
     supply_refs = serializers.ListField(child=OpaqueUUIDField(), max_length=MAX_REFERENCES)
     evidence_ids = serializers.ListField(child=OpaqueUUIDField(), max_length=MAX_REFERENCES)
 
 
-class CheckPayloadSerializer(StrictPayloadSerializer):
+class CheckPayloadSerializer(EarlyCapturePayloadSerializer):
     evidence_ids = serializers.ListField(
         child=OpaqueUUIDField(), max_length=MAX_REFERENCES, required=False, default=list
     )

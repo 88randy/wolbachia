@@ -227,44 +227,38 @@ test("W26 preserves highest-risk-first summaries and counts completed work witho
   });
 });
 
-test.each(["url", "shell", "selected-shell"])(
-  "W26 clears the unsupported %s center filter through an explicit recovery action",
+const centerOf = (path: string) => new URL(path, "https://example.org").searchParams.get("center");
+
+test.each(["url", "shell"])(
+  "W26 reads only the %s center's tasks from the server and the chip clears it",
   async (source) => {
     const api = fixture();
     const key = centerStorageKey(makeMe());
-    if (source === "selected-shell") {
-      api.setRoute("GET /api/v1/me/", () =>
-        Response.json(
-          makeMe({
-            permissions: ["schedule.read", "schedule.manage", "user.lookup", "quadrant.lookup"],
-            scope: { ...SCOPE, centers: { mode: "selected", ids: ["center-a", "center-b"] } },
-          }),
-        ),
-      );
-    }
-    if (source !== "url") writeCenter(key, "center-a");
+    if (source === "shell") writeCenter(key, "center-a");
     try {
       const app = await renderApp({
         path: source === "url" ? `${PATH}&center=center-a` : PATH,
         fetch: api.fetch,
         language: "en",
       });
-      await screen.findByRole("button", { name: "View all my centers" });
-      expect(api.requests.filter(({ path }) => path.startsWith("/api/v1/schedule/"))).toHaveLength(
-        0,
-      );
-      const generate = screen.getByRole("button", { name: /Build the week/ });
-      expect(generate.getAttribute("aria-disabled")).toBe("true");
-      expect(generate.getAttribute("aria-description")).toBeTruthy();
-      await userEvent.click(generate);
-      expect(screen.queryByRole("dialog")).toBeNull();
-      await userEvent.click(screen.getByRole("button", { name: "View all my centers" }));
       await screen.findByText("C-01");
-      expect(readCenter(key)).toBe("");
-      expect(app.router.state.location.search["center"]).toBeUndefined();
+      const reads = () => api.requests.filter(({ path }) => path.startsWith("/api/v1/schedule/"));
+      expect(reads().length).toBeGreaterThan(0);
+      expect(reads().every(({ path }) => centerOf(path) === "center-a")).toBe(true);
+      expect(screen.queryByText(/cannot filter by center/)).toBeNull();
       expect(
         screen.getByRole("button", { name: /Build the week/ }).getAttribute("aria-disabled"),
       ).not.toBe("true");
+      if (source === "url") {
+        await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+        await waitFor(() => {
+          expect(app.router.state.location.search["center"]).toBeUndefined();
+        });
+        await waitFor(() => {
+          expect(centerOf(reads().at(-1)?.path ?? "")).toBeNull();
+        });
+      }
+      expect(readCenter(key)).toBe(source === "shell" ? "center-a" : "");
     } finally {
       act(() => {
         writeCenter(key, "");

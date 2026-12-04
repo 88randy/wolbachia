@@ -2255,6 +2255,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/export-jobs/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Progress and private download of a large W57 export; only its requester, always re-checked. */
+        get: operations["export_jobs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-jobs/{id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Progress and private download of a large W57 export; only its requester, always re-checked. */
+        get: operations["export_jobs_download_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/export-log/": {
         parameters: {
             query?: never;
@@ -2959,6 +2993,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incidents/{id}/read-cursor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["incidents_read_cursor_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/incidents/{id}/reassign/": {
         parameters: {
             query?: never;
@@ -3029,6 +3089,23 @@ export interface paths {
          *     `APIView`s do not have.
          */
         get: operations["incidents_context_options_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidents/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The caller's own incidents, newest first, cursor-paged and complete under scope. */
+        get: operations["incidents_mine_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3623,6 +3700,129 @@ export interface paths {
         get: operations["lab_egg_annotation_exports_download_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/larval-module/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The organization's module gate: one current state, written as appended history. */
+        get: operations["larval_module_list"];
+        put?: never;
+        /** @description The organization's module gate: one current state, written as appended history. */
+        post: operations["larval_module_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/larval-protocols/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Named calculation versions with this organization's adoption of each metric. */
+        get: operations["larval_protocols_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/larval-surveys/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["larval_surveys_list"];
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["larval_surveys_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/larval-surveys/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["larval_surveys_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/larval-surveys/{id}/void/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["larval_surveys_void_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5984,6 +6184,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/privacy-notice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["privacy_notice_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy-notice/acknowledgments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["privacy_notice_acknowledgments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quadrant-assignments/": {
         parameters: {
             query?: never;
@@ -6013,6 +6245,23 @@ export interface paths {
          *     `APIView`s do not have.
          */
         put: operations["quadrant_assignments_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quadrant-assignments/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who moved which quadrant to whom, when, and at which revision (supersession only). */
+        get: operations["quadrant_assignments_history_list"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -8797,6 +9046,30 @@ export interface components {
             quantity: string;
         };
         /**
+         * @description * `web` - web
+         *     * `mobile` - mobile
+         * @enum {string}
+         */
+        AcknowledgmentChannelEnum: "web" | "mobile";
+        AcknowledgmentRequest: {
+            version: string;
+            channel: components["schemas"]["AcknowledgmentChannelEnum"];
+            /** @default es-MX */
+            locale: string;
+            optional_purpose_consents?: {
+                [key: string]: boolean;
+            };
+        };
+        AcknowledgmentResult: {
+            version: string;
+            channel: string;
+            /** Format: date-time */
+            acknowledged_at: string;
+            consents: {
+                [key: string]: boolean;
+            };
+        };
+        /**
          * @description * `human` - human
          *     * `system` - system
          * @enum {string}
@@ -8981,6 +9254,24 @@ export interface components {
             target: number;
             blockers: components["schemas"]["Blocker"][];
         };
+        AssignmentHistory: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            quadrant: string;
+            code: string;
+            /** Format: uuid */
+            center_id: string;
+            /** Format: uuid */
+            courier: string | null;
+            /** Format: uuid */
+            previous_courier: string | null;
+            revision: number;
+            /** Format: date-time */
+            valid_from: string;
+            /** Format: uuid */
+            created_by: string | null;
+        };
         AssignmentLifecycle: {
             signature: components["schemas"]["AssignmentSignature"] | null;
             status: components["schemas"]["AssignmentLifecycleStatusEnum"];
@@ -9014,6 +9305,7 @@ export interface components {
             unit_version_id: string;
             /** Format: decimal */
             quantity: string;
+            piece_code?: string | null;
         };
         AssignmentLineRequest: {
             /** Format: uuid */
@@ -9069,9 +9361,15 @@ export interface components {
         };
         AssignmentSignature: {
             state: components["schemas"]["AssignmentSignatureStateEnum"];
-            channel: (components["schemas"]["ChannelEnum"] | components["schemas"]["NullEnum"]) | null;
+            channel: (components["schemas"]["AssignmentSignatureChannelEnum"] | components["schemas"]["NullEnum"]) | null;
             captured_by: string | null;
         };
+        /**
+         * @description * `warehouse_screen` - warehouse_screen
+         *     * `courier_device` - courier_device
+         * @enum {string}
+         */
+        AssignmentSignatureChannelEnum: "warehouse_screen" | "courier_device";
         /**
          * @description * `signed` - signed
          *     * `pending_phone` - pending_phone
@@ -9693,12 +9991,6 @@ export interface components {
             sampling_points: components["schemas"]["SamplingPointChange"][];
             ovitraps: components["schemas"]["OvitrapChange"][];
         };
-        /**
-         * @description * `warehouse_screen` - warehouse_screen
-         *     * `courier_device` - courier_device
-         * @enum {string}
-         */
-        ChannelEnum: "warehouse_screen" | "courier_device";
         Chart: {
             key: string;
             kind: components["schemas"]["ChartKindEnum"];
@@ -11033,6 +11325,32 @@ export interface components {
             /** Format: uuid */
             location_id: string;
         };
+        /** @description 202: the export is too large for one response and runs as a job. */
+        ExportAccepted: {
+            /** Format: uuid */
+            job_id: string;
+            status_url: string;
+        };
+        ExportJob: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly dataset: string;
+            readonly file_format: string;
+            /** Format: date */
+            readonly date_from: string;
+            /** Format: date */
+            readonly date_to: string;
+            readonly include_voided: boolean;
+            readonly status: string;
+            readonly error_code: string;
+            readonly row_count: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly finished_at: string | null;
+            /** Format: date-time */
+            readonly expires_at: string | null;
+        };
         ExportLog: {
             /** Format: uuid */
             readonly id: string;
@@ -11449,6 +11767,40 @@ export interface components {
             quadrant_id: string | null;
             quadrant_code: string | null;
         };
+        /** @description One real B-07 delivery row; never source ingestion or intent publication. */
+        IncidentDeliveryReceipt: {
+            channel: components["schemas"]["IncidentDeliveryReceiptChannelEnum"];
+            recipient_role: components["schemas"]["RecipientRoleEnum"];
+            /**
+             * @description in_app: delivered to the inbox or read; email: the latest attempt status.
+             *
+             *     * `delivered` - delivered
+             *     * `read` - read
+             *     * `sent` - sent
+             *     * `failed` - failed
+             *     * `skipped` - skipped
+             *     * `failed_final` - failed_final
+             */
+            outcome: components["schemas"]["IncidentDeliveryReceiptOutcomeEnum"];
+            /** Format: date-time */
+            at: string;
+        };
+        /**
+         * @description * `in_app` - in_app
+         *     * `email` - email
+         * @enum {string}
+         */
+        IncidentDeliveryReceiptChannelEnum: "in_app" | "email";
+        /**
+         * @description * `delivered` - delivered
+         *     * `read` - read
+         *     * `sent` - sent
+         *     * `failed` - failed
+         *     * `skipped` - skipped
+         *     * `failed_final` - failed_final
+         * @enum {string}
+         */
+        IncidentDeliveryReceiptOutcomeEnum: "delivered" | "read" | "sent" | "failed" | "skipped" | "failed_final";
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -12438,6 +12790,59 @@ export interface components {
          * @enum {string}
          */
         LanguagesEnum: "es-MX" | "en";
+        LarvalBand: {
+            status: components["schemas"]["LarvalBandStatusEnum"];
+            code: string | null;
+            protocol: string | null;
+        };
+        /**
+         * @description * `classified` - classified
+         *     * `unconfigured` - unconfigured
+         *     * `not_applicable` - not_applicable
+         * @enum {string}
+         */
+        LarvalBandStatusEnum: "classified" | "unconfigured" | "not_applicable";
+        LarvalCalculation: {
+            metric: string;
+            numerator: number;
+            denominator: number;
+            /** Format: double */
+            value: number | null;
+            unit: string;
+            protocol: string;
+            reason: (components["schemas"]["LarvalCalculationReasonEnum"] | components["schemas"]["NullEnum"]) | null;
+            band: components["schemas"]["LarvalBand"];
+        };
+        /**
+         * @description * `zero_denominator` - zero_denominator
+         *     * `protocol_not_verified` - protocol_not_verified
+         * @enum {string}
+         */
+        LarvalCalculationReasonEnum: "zero_denominator" | "protocol_not_verified";
+        LarvalMetricDefinition: {
+            code: string;
+            numerator: string;
+            denominator: string;
+            unit: string;
+            aliases: string[];
+            adopted: boolean;
+            banded: boolean;
+        };
+        LarvalModuleState: {
+            enabled: boolean;
+            adopted_metrics: string[];
+            /** Format: date-time */
+            since: string | null;
+        };
+        LarvalModuleWriteRequest: {
+            enabled: boolean;
+            adopted_metrics?: string[];
+        };
+        LarvalProtocol: {
+            code: string;
+            species: string[];
+            metrics: components["schemas"]["LarvalMetricDefinition"][];
+        };
         /** @description The last stored position of an open shift. `recorded_at` is the phone's clock. */
         LastPosition: {
             /** Format: uuid */
@@ -12838,12 +13243,22 @@ export interface components {
             scope: components["schemas"]["MeScope"];
             organizations: components["schemas"]["MeOrganizationChoice"][];
             limits: components["schemas"]["MeLimits"];
+            auth_policy: components["schemas"]["MeAuthPolicy"];
+            support: components["schemas"]["MeSupport"] | null;
+            notice: components["schemas"]["MeNotice"] | null;
             is_platform_admin: boolean;
             must_change_password: boolean;
+        };
+        MeAuthPolicy: {
+            web_session_seconds: number;
         };
         MeLimits: {
             void_reason_min_length: number;
             void_reason_max_length: number;
+        };
+        MeNotice: {
+            version: string;
+            acknowledged: boolean;
         };
         MeOrganization: {
             /** Format: uuid */
@@ -12874,6 +13289,10 @@ export interface components {
         MeScopeRequest: {
             centers: components["schemas"]["ScopeDimensionRequest"];
             quadrants: components["schemas"]["ScopeDimensionRequest"];
+        };
+        MeSupport: {
+            contact: string;
+            work_phone: string;
         };
         MeUser: {
             /** Format: uuid */
@@ -13120,6 +13539,7 @@ export interface components {
             readonly location_code: string;
             /** Format: uuid */
             readonly piece_id: string | null;
+            readonly piece_code: string | null;
             /** Format: decimal */
             readonly quantity: string;
             readonly unit: string;
@@ -13157,6 +13577,15 @@ export interface components {
             code: string;
             /** Format: date */
             due_date: string;
+        };
+        Notice: {
+            version: string;
+            locale: string;
+            /** Format: date-time */
+            effective_from: string;
+            body: string;
+            purposes: string[];
+            acknowledged: boolean;
         };
         NoticeContext: {
             /** Format: uuid */
@@ -13455,6 +13884,8 @@ export interface components {
             support_contact: string;
             readonly logo_url: string | null;
             revision: number;
+            work_phone: string;
+            emergency_phone: string;
         };
         /**
          * @description * `field_event` - field_event
@@ -13645,6 +14076,49 @@ export interface components {
         };
         /** @enum {string} */
         OvitrapLifecycleStatusEnum: "active" | "voided";
+        /** @description The courier's own incident with its conversation, read cursor and delivery receipts. */
+        OwnIncident: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            /** Format: uuid */
+            readonly type_id: string;
+            readonly description: string;
+            /** Format: uuid */
+            readonly source_event: string | null;
+            /** Format: date-time */
+            readonly device_time: string;
+            /** Format: date-time */
+            readonly server_received_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly revision: number;
+            readonly state: string;
+            readonly severity: components["schemas"]["SeverityEnum"];
+            readonly comments: components["schemas"]["OwnIncidentComment"][];
+            readonly last_read_revision: number;
+            readonly receipts: components["schemas"]["IncidentDeliveryReceipt"][];
+        };
+        OwnIncidentComment: {
+            /** Format: uuid */
+            id: string;
+            revision: number;
+            text: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description Original phone clock of an offline reply; null for web.
+             */
+            device_time: string | null;
+            /**
+             * Format: uuid
+             * @description The incident.comment FieldEvent UUID, when it came offline.
+             */
+            source_event_id: string | null;
+            author_is_me: boolean;
+            author_display: string | null;
+        };
         OwnerOption: {
             /** Format: uuid */
             membership_id: string;
@@ -13785,6 +14259,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["ArcoRequest"][];
+        };
+        PaginatedAssignmentHistoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AssignmentHistory"][];
         };
         PaginatedAssignmentList: {
             /** @example 123 */
@@ -14345,6 +14834,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["LabelPrintReceipt"][];
         };
+        PaginatedLarvalModuleStateList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["LarvalModuleState"][];
+        };
         PaginatedLocationList: {
             /** @example 123 */
             count: number;
@@ -14509,6 +15013,19 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Ovitrap"][];
+        };
+        PaginatedOwnIncidentList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["OwnIncident"][];
         };
         PaginatedOwnerOptionList: {
             /** @example 123 */
@@ -15167,6 +15684,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["SupplyReconciliationRead"][];
         };
+        PaginatedSurveyList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Survey"][];
+        };
         PaginatedTrainingReadList: {
             /** @example 123 */
             count: number;
@@ -15393,6 +15925,8 @@ export interface components {
             epi_week?: components["schemas"]["EpiWeekEnum"];
             label_phone?: string;
             support_contact?: string;
+            work_phone?: string;
+            emergency_phone?: string;
         };
         PatchedPersonnelWriteRequest: {
             /** Format: uuid */
@@ -15674,6 +16208,7 @@ export interface components {
             lot_id: string;
             /** Format: uuid */
             piece_id: string | null;
+            piece_code: string | null;
             declared: string;
             remaining: string;
             /** Format: date-time */
@@ -16515,6 +17050,12 @@ export interface components {
          * @enum {string}
          */
         QueryKindEnum: "current" | "retrospective" | "future";
+        ReadCursor: {
+            last_read_revision: number;
+        };
+        ReadCursorRequest: {
+            last_read_revision: number;
+        };
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -16706,6 +17247,14 @@ export interface components {
             /** Format: uuid */
             no_reading_type_version: string;
         };
+        /**
+         * @description * `supervisor` - supervisor
+         *     * `coordinator` - coordinator
+         *     * `terminal` - terminal
+         *     * `other` - other
+         * @enum {string}
+         */
+        RecipientRoleEnum: "supervisor" | "coordinator" | "terminal" | "other";
         /**
          * @description * `reconcile_justify` - reconcile_justify
          * @enum {string}
@@ -18018,6 +18567,7 @@ export interface components {
              */
             next_change_at: string | null;
             parameters: components["schemas"]["SnapshotParameter"][];
+            contacts: components["schemas"]["SnapshotContacts"];
         };
         SafetyDispositionRequestRequest: {
             /** Format: uuid */
@@ -18589,6 +19139,11 @@ export interface components {
             is_open: boolean;
             items: components["schemas"]["SnapshotItem"][];
         };
+        /** @description Purpose-specific organization telephones (E.164); null means not configured. */
+        SnapshotContacts: {
+            work_phone: string | null;
+            emergency_phone: string | null;
+        };
         /** @description Documents the field snapshot (the payload is built by `build_catalog_snapshot`). */
         SnapshotItem: {
             /** Format: uuid */
@@ -18686,6 +19241,7 @@ export interface components {
             supply: string;
             /** Format: uuid */
             piece_id: string | null;
+            piece_code: string | null;
             /** Format: uuid */
             unit_version_id: string;
             /** Format: decimal */
@@ -18784,7 +19340,7 @@ export interface components {
             releases: components["schemas"]["SupplyReleaseBundle"][];
             receipts: components["schemas"]["SupplyReceiptBundle"][];
         };
-        /** @description A courier bundle line also carries the supply name, so the phone never shows a number. */
+        /** @description supplies2 line: real lot code, supply/unit labels and expiry; null means not recorded. */
         SupplyBundleLine: {
             /** Format: uuid */
             id: string;
@@ -18797,6 +19353,12 @@ export interface components {
             /** Format: decimal */
             quantity: string;
             name?: string;
+            lot_code: string | null;
+            supply_name: string | null;
+            unit_version_label: string | null;
+            /** Format: date */
+            expiry_date: string | null;
+            expiry_state: components["schemas"]["SupplyExpiryStateEnum"];
         };
         SupplyCancellation: {
             /** Format: uuid */
@@ -18860,6 +19422,8 @@ export interface components {
             justification?: components["schemas"]["SupplyJustification"];
             write_off?: components["schemas"]["WriteOffRead"];
         };
+        /** @enum {string} */
+        SupplyExpiryStateEnum: "known" | "unknown" | "not_applicable";
         SupplyFrame: {
             /** Format: uuid */
             assignment_id: string;
@@ -19067,6 +19631,50 @@ export interface components {
         };
         Support: {
             contact: string;
+        };
+        Survey: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            center_id: string;
+            /** Format: uuid */
+            quadrant_id: string;
+            /** Format: date */
+            surveyed_on: string;
+            species: string;
+            protocol: string;
+            houses_inspected: number;
+            houses_positive: number;
+            containers_inspected: number;
+            containers_positive: number;
+            total_pupae: number;
+            houses_positive_pupae: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            is_voided: boolean;
+            void_reason: string | null;
+            calculations: components["schemas"]["LarvalCalculation"][];
+        };
+        SurveyVoidRequest: {
+            reason: string;
+        };
+        SurveyWriteRequest: {
+            /** Format: uuid */
+            quadrant: string;
+            /** Format: date */
+            surveyed_on: string;
+            species: string;
+            /** @default op08-historical-v1 */
+            protocol: string;
+            houses_inspected: number;
+            houses_positive: number;
+            containers_inspected: number;
+            containers_positive: number;
+            total_pupae: number;
+            houses_positive_pupae: number;
         };
         /**
          * @description The batch: who sends it, the phone's clock at send time, the pull cursor and the events.
@@ -19924,6 +20532,15 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["W53Block"][];
         };
+        W53BreakdownPage: {
+            group_by: components["schemas"]["GroupByEnum"];
+            count: number;
+            /** Format: uri */
+            next: string | null;
+            /** Format: uri */
+            previous: string | null;
+            results: components["schemas"]["W53Group"][];
+        };
         W53Counts: {
             counted: number;
             positive: number;
@@ -19943,6 +20560,20 @@ export interface components {
             totals: components["schemas"]["W53Counts"];
             previous_totals: components["schemas"]["W53Counts"] | null;
             blocks: components["schemas"]["W53BlockPage"];
+            trend: components["schemas"]["W53TrendWeek"][];
+            breakdown: components["schemas"]["W53BreakdownPage"];
+        };
+        W53Group: {
+            counted: number;
+            positive: number;
+            eggs: number;
+            excluded: number;
+            missing_count: number;
+            eggs_per_counted: components["schemas"]["W53Metric"];
+            link_filters: components["schemas"]["W53LinkFilters"];
+            /** Format: uuid */
+            group_id: string;
+            group_code: string;
         };
         W53LinkFilters: {
             week: string;
@@ -19963,6 +20594,18 @@ export interface components {
          * @enum {string}
          */
         W53MetricReasonEnum: "zero_denominator";
+        W53TrendWeek: {
+            counted: number;
+            positive: number;
+            eggs: number;
+            excluded: number;
+            missing_count: number;
+            eggs_per_counted: components["schemas"]["W53Metric"];
+            link_filters: components["schemas"]["W53LinkFilters"];
+            week: string;
+            partial_week: boolean;
+            readings: number;
+        };
         WebLoginResponse: {
             me: components["schemas"]["Me"];
             /** Format: date-time */
@@ -22756,11 +23399,18 @@ export interface operations {
     dashboards_entomology_retrieve: {
         parameters: {
             query?: {
+                breakdown_page?: number;
                 center?: string;
+                /**
+                 * @description * `quadrant` - quadrant
+                 *     * `center` - center
+                 */
+                group_by?: "quadrant" | "center";
                 page?: number;
                 page_size?: number;
                 quadrant?: string;
                 week?: string;
+                weeks?: number;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
@@ -24395,12 +25045,88 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description CSV or XLSX file. */
+            /** @description CSV or XLSX file (at most 10,000 rows). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportAccepted"][];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_jobs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this export job. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportJob"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_jobs_download_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this export job. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
             default: {
@@ -25762,6 +26488,44 @@ export interface operations {
             };
         };
     };
+    incidents_read_cursor_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this motorcycle block event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadCursorRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadCursor"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     incidents_reassign_create: {
         parameters: {
             query?: never;
@@ -25882,6 +26646,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedIncidentContextOptionList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    incidents_mine_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedOwnIncidentList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -26857,6 +27655,266 @@ export interface operations {
             };
         };
     };
+    larval_module_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedLarvalModuleStateList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_module_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LarvalModuleWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LarvalModuleState"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_protocols_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LarvalProtocol"][];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_surveys_list: {
+        parameters: {
+            query?: {
+                center?: string;
+                /** @description Exact human code of the resource (for example `OV-010`); returns 0 or 1 results. Blank values are rejected. */
+                code?: string;
+                date_from?: string;
+                date_to?: string;
+                include_voided?: boolean;
+                /**
+                 * @description * `-surveyed_on` - -surveyed_on
+                 *     * `surveyed_on` - surveyed_on
+                 *     * `code` - code
+                 *     * `-code` - -code
+                 */
+                ordering?: "-surveyed_on" | "surveyed_on" | "code" | "-code";
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                protocol?: string;
+                quadrant?: string;
+                species?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSurveyList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_surveys_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_surveys_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this larval survey. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    larval_surveys_void_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this larval survey. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyVoidRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     locations_list: {
         parameters: {
             query?: {
@@ -27070,6 +28128,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                piece_code?: string;
                 piece_id?: string;
                 supply?: string;
             };
@@ -30948,6 +32007,72 @@ export interface operations {
             };
         };
     };
+    privacy_notice_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notice"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    privacy_notice_acknowledgments_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgmentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcknowledgmentResult"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     quadrant_assignments_list: {
         parameters: {
             query?: {
@@ -31017,6 +32142,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssignmentResult"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    quadrant_assignments_history_list: {
+        parameters: {
+            query?: {
+                center?: string;
+                /** @description Versions that gave this courier a quadrant or took it away. */
+                courier?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                quadrant?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAssignmentHistoryList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

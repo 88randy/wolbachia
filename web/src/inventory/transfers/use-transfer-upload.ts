@@ -16,6 +16,8 @@ interface UploadState {
 }
 interface UploadContext {
   scope: TransferUploadScope;
+  /** The scope of the latest render: a session blip (window focus) must not cancel an upload. */
+  latest: { current: TransferUploadScope };
   cache: ReturnType<typeof useQueryClient>;
   locked: { current: symbol | null };
   setState: Dispatch<SetStateAction<UploadState>>;
@@ -23,7 +25,7 @@ interface UploadContext {
   isMounted: { current: boolean };
 }
 function isCurrent(context: UploadContext, guard: ReturnType<TransferUploadScope["beginWrite"]>) {
-  return context.isMounted.current && !guard.isStale() && context.scope.isCurrentRead();
+  return context.isMounted.current && !guard.isStale() && context.latest.current.isCurrentRead();
 }
 async function verifyUpload(
   context: UploadContext,
@@ -61,10 +63,9 @@ async function upload(context: UploadContext, proof: TransferUpload) {
   try {
     await verifyUpload(context, proof, guard);
   } catch (error) {
-    if (isCurrent(context, guard)) {
-      context.setState((state) => ({ ...state, status: "failed" }));
-      reportSessionError(error, context.cache);
-    }
+    // Never leave a mounted chooser "uploading" forever: a stale answer is a failure to retry.
+    if (context.isMounted.current) context.setState((state) => ({ ...state, status: "failed" }));
+    if (isCurrent(context, guard)) reportSessionError(error, context.cache);
   } finally {
     if (context.locked.current === token) context.locked.current = null;
   }
@@ -107,8 +108,10 @@ export function useTransferUpload(scope: TransferUploadScope, onVerified: (id: s
   const cache = useQueryClient();
   const locked = useRef<symbol | null>(null);
   const lifecycle = useUploadLifecycle(onVerified);
+  const latest = useRef(scope);
+  latest.current = scope;
   const [state, setState] = useState<UploadState>({ proof: null, status: "idle" });
-  const context = { scope, cache, locked, setState, ...lifecycle };
+  const context = { scope, latest, cache, locked, setState, ...lifecycle };
   useInterruptedUpload(context, state);
   return {
     ...state,

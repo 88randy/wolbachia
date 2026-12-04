@@ -5,6 +5,7 @@ import { ReviewState } from "./ReviewState";
 import { ReviewMetadata } from "./ReviewMetadata";
 import { ReviewSafety } from "./ReviewSafety";
 import { ReviewMotorcycleChange } from "./ReviewMotorcycleChange";
+import { ReviewEarlyCapture } from "./ReviewEarlyCapture";
 import styles from "./reviews.module.css";
 
 const SECONDS_PER_MINUTE = 60;
@@ -58,6 +59,7 @@ export function ReviewFacts({ review }: { review: Review }) {
         <ReviewMetadata review={review} />
       </dl>
       <ReviewMotorcycleChange review={review} />
+      <ReviewEarlyCapture review={review} />
       <ReviewSafety review={review} />
       <details>
         <summary>{t("reviews.workspace.original")}</summary>

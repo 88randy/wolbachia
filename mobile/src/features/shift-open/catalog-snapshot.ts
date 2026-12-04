@@ -74,13 +74,25 @@ export function readCatalogSnapshot(value: unknown): ChecklistCatalog {
     changeReasons: readItems(value.catalogs, "motorcycle-change-reason"),
   };
 }
+/**
+ * Keeps every published section: `contacts` (#327) feeds the call buttons and `next_change_at`
+ * tells the phone when to ask again. Dropping a section here hides it from all readers of the
+ * stored snapshot.
+ */
 export function readRulesSnapshot(value: unknown): {
   readonly version: string;
   readonly parameters: readonly unknown[];
+  readonly next_change_at?: unknown;
+  readonly contacts?: unknown;
 } {
   if (!isRecord(value) || typeof value.version !== "string" || !Array.isArray(value.parameters))
     throw new Error("Malformed rules snapshot.");
-  return { version: value.version, parameters: value.parameters };
+  return {
+    version: value.version,
+    parameters: value.parameters,
+    ...("next_change_at" in value ? { next_change_at: value.next_change_at } : {}),
+    ...("contacts" in value ? { contacts: value.contacts } : {}),
+  };
 }
 
 /** Rule `departure_requires_offline_map` (0/1). Missing, malformed or 0 means "recommended, not required". */

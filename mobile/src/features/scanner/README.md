@@ -42,9 +42,15 @@ Continue rechecks the current task/date, physical identity and interaction lease
 Cancel returns to the scanner's origin without changing local work. Lock, token
 changes, backgrounding and unmount settle any outstanding choice as cancelled.
 Both camera and typed-code entry use this path; label binding and lifecycle flows
-retain their existing behavior. The warning adds no draft or event payload fields
-and promises no office review. The reason picker and server review are tracked
-separately in [#391](https://github.com/88randy/wolbachia/issues/391).
+retain their existing behavior.
+
+Early reason (#391): the warning lists the downloaded `early-capture-reason` items.
+Continue needs one (Other also needs its note); a catalog stored before #391 offers
+none, so Continue proceeds without a reason. A pending draft of the same ovitrap offers the list of
+its own catalog (its envelope sends that `catalog_version`), not the newer download. The choice is written into the new (or
+the pending same-target) check draft as `earlyReasonCode`/`earlyReasonNote` and the
+check payload sends `early_reason_code`/`early_reason_note`. The server alone decides
+whether the capture is early and sends it to office review.
 
 `test/m-07-wiring.test.ts` covers warning/cancel, Continue with the unchanged
 payload, today's-task precedence and retirement/reprogramming while choosing.
@@ -65,12 +71,17 @@ unverified by these Node tests.
   origin are selected from authentic downloaded facts before Save. Human sample
   code is entered in P20 and is independent from the canonical QR UUID. This route
   does not read, flush or mutate an unrelated ovitrap draft.
-- Supplies1 exposes lot/unit UUIDs, declared plan quantities and original assignment
-  pins. It has no lot human code, unit/supply label or expiry. P12 shows those actual
-  references and an explicit missing-metadata notice. It never says expiry does not
-  apply, invents stock/remaining quantities, or converts packaging. Human lot entry
-  is unavailable until a real code is downloaded (B10 [#107](https://github.com/88randy/wolbachia/issues/107)).
-  The remaining producer/consumer metadata contract is tracked in [#332](https://github.com/88randy/wolbachia/issues/332).
+- Supplies2 ([#332](https://github.com/88randy/wolbachia/issues/332), ADR199) adds per line
+  `lot_code`, `supply_name`, `unit_version_label`, `expiry_date` and `expiry_state`
+  from real records. P12 shows the lot code, supply/unit labels, the planned quantity
+  and day, and the expiry with its source ("from the lot record"), or "does not expire"
+  only for `not_applicable`. `unknown` expiry and any missing label show explicit
+  warnings; it never invents stock/remaining quantities or converts packaging. Typed
+  lot codes are trimmed and compared ignoring case; two downloaded lots equal after
+  that, or one lot on two lines, stay ambiguous and unavailable, like unknown, foreign
+  and wrong-courier codes. A row stored without the fields reads as not recorded.
+  The local projection requires the `supplies2` readiness marker: rows saved by an
+  older app are unreadable until a full bootstrap commits new rows and cursor together.
 - S06's foreign-courier name/code disclosure is replaced with generic unavailable
   feedback, as required by #136. P21 recovery stays inline with P11 so entered text
   and scanner context remain available. The scrollable native form preserves actions
@@ -94,6 +105,8 @@ unverified by these Node tests.
 | Typed bag/ovitrap route, manual provenance, no routing event/inventory mutation                                | `test/m-07-wiring.test.ts` real M08 writer and canonical local projections                                                    |
 | Local save/restart/retry original UUID once; failed write has no destination                                   | `test/m-07-wiring.test.ts` cold service recreation, existing outbox and scripted sync                                         |
 | Localized named manual controls, large targets and truthful P12 metadata across both themes at 130% host scale | `test/m-07-ui.test.ts` actual component host-prop matrix; no native rendering claim                                           |
+| supplies2 metadata, typed lot code (case/trim), foreign/ambiguous codes, legacy readiness, scope removal keeps draft | `test/m-07-source.test.ts` canonical SQLite bundle and readiness marker |
+| P12 lot code, labels, expiry provenance, unknown vs. not applicable, missing metadata | `test/m-07-ui.test.ts` both locales/themes at 130% |
 | TalkBack, 130% text, light/dark and es-MX/en native journey                                                    | UNRUN; Node host checks cannot qualify native layout or hardware                                                              |
 
 The cold-service test uses the production SQLite schema in Node; it does not prove

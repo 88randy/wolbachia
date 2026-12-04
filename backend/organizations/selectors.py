@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from django.conf import settings
 from django.db.models import QuerySet
 
 from accounts.models import User
@@ -18,6 +19,11 @@ def default_limits() -> dict[str, int]:
     }
 
 
+def default_auth_policy() -> dict[str, int]:
+    """Session policy the web shows instead of inventing it (fixed lifetime, no keep-alive)."""
+    return {"web_session_seconds": settings.AUTH_WEB_SESSION_AGE_SECONDS}
+
+
 @dataclass(frozen=True)
 class MeContext:
     """What `GET /me/` returns. `organization` is None when the user must still choose one."""
@@ -30,6 +36,9 @@ class MeContext:
     organizations: list[Organization] = field(default_factory=list)
     limits: dict[str, int] = field(default_factory=default_limits)
     is_platform_admin: bool = False
+    auth_policy: dict[str, int] = field(default_factory=default_auth_policy)
+    support: dict[str, str] | None = None
+    notice: dict[str, Any] | None = None
 
 
 def _active_memberships(user: User) -> QuerySet[Membership]:
@@ -67,9 +76,29 @@ def resolve_active_membership(user: User, organization_slug: str | None) -> Memb
     return _for_request(candidates[0], user)
 
 
+def list_active_memberships(user: User) -> list[Membership]:
+    """Active memberships (with their organization loaded) ordered by organization name."""
+    return list(_active_memberships(user).order_by("organization__name"))
+
+
 def list_active_organizations(user: User) -> list[Organization]:
-    memberships = _active_memberships(user).order_by("organization__name")
-    return [membership.organization for membership in memberships]
+    return [membership.organization for membership in list_active_memberships(user)]
+
+
+def _pick_membership(
+    memberships: list[Membership], user: User, organization_slug: str | None
+) -> Membership:
+    """`resolve_active_membership` over memberships already loaded (no second query)."""
+    if organization_slug:
+        chosen = [m for m in memberships if m.organization.slug == organization_slug]
+        if not chosen:
+            raise NoActiveMembershipError
+        return _for_request(chosen[0], user)
+    if not memberships:
+        raise NoActiveMembershipError
+    if len(memberships) > 1:
+        raise OrganizationHeaderRequiredError
+    return _for_request(memberships[0], user)
 
 
 def list_active_profiles(membership: Membership) -> list[Profile]:
@@ -124,10 +153,11 @@ def get_scope(membership: Membership) -> dict[str, dict[str, object]]:
 def get_me_context(user: User, organization_slug: str | None) -> MeContext:
     from platform_admin.selectors import is_platform_admin
 
-    organizations = list_active_organizations(user)
+    memberships = list_active_memberships(user)
+    organizations = [membership.organization for membership in memberships]
     platform = is_platform_admin(user)
     try:
-        membership = resolve_active_membership(user, organization_slug)
+        membership = _pick_membership(memberships, user, organization_slug)
     except OrganizationHeaderRequiredError:
         return MeContext(
             user=user,
@@ -150,8 +180,18 @@ def get_me_context(user: User, organization_slug: str | None) -> MeContext:
                 is_platform_admin=True,
             )
         raise
+    from privacy.notice import notice_status
+
+    status = notice_status(user, membership.organization)
     return MeContext(
         is_platform_admin=platform,
+        support={
+            "contact": membership.organization.support_contact,
+            "work_phone": membership.organization.work_phone,
+        },
+        notice=None
+        if status is None
+        else {"version": status.version, "acknowledged": status.acknowledged},
         user=user,
         organization=membership.organization,
         profiles=list_active_profiles(membership),

@@ -454,10 +454,6 @@ class EvaluationCorrectionFrameSerializer(serializers.Serializer[Any]):
     is_voided = serializers.BooleanField()
 
 
-class NoticeOutcomeFilterSerializer(serializers.Serializer[Any]):
-    """No filters: a known filter of another route is refused as unsupported_filter."""
-
-
 class NoticeContextSerializer(serializers.Serializer[Any]):
     center_id = serializers.UUIDField()
     quadrant_id = serializers.UUIDField(allow_null=True)

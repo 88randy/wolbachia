@@ -48,7 +48,7 @@ test("W12 prepares exact real pieces with transfer.create alone and server-bound
     },
   });
   await selectRoute();
-  await select(es["inventory.lineItems.lotOf"].replace("{number}", "1"), /OT-337/);
+  await select(es["transfers.new.pickLabel"], /OT-337/);
   await userEvent.click(screen.getByRole("button", { name: es["transfers.new.submit"] }));
   await waitFor(() => {
     expect(posted).toBeDefined();
@@ -191,11 +191,11 @@ test("changing the destination hides the old route's stock while new availabilit
     },
   });
   await selectRoute();
-  await select(es["inventory.lineItems.lotOf"].replace("{number}", "1"), /OT-337/);
+  await select(es["transfers.new.pickLabel"], /OT-337/);
   await select(es["transfers.new.destination"], "Other destination · DST-337");
   await userEvent.click(
     screen.getByRole("combobox", {
-      name: es["inventory.lineItems.lotOf"].replace("{number}", "1"),
+      name: es["transfers.new.pickLabel"],
     }),
   );
   expect(screen.queryByRole("option", { name: /OT-337/ })).toBeNull();
@@ -234,7 +234,7 @@ test("a lost preparation retains its exact folio and body across a center fence 
     },
   });
   await selectRoute();
-  await select(es["inventory.lineItems.lotOf"].replace("{number}", "1"), /OT-337/);
+  await select(es["transfers.new.pickLabel"], /OT-337/);
   await userEvent.click(screen.getByRole("button", { name: es["transfers.new.submit"] }));
   await screen.findByText(es["transfers.new.frozen"]);
   shouldHold = true;
@@ -283,7 +283,7 @@ test.each([403, 404])(
       },
     });
     await selectRoute();
-    await select(es["inventory.lineItems.lotOf"].replace("{number}", "1"), /OT-337/);
+    await select(es["transfers.new.pickLabel"], /OT-337/);
     shouldHold = true;
     await act(async () => {
       await app.router.navigate({

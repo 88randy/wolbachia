@@ -70,10 +70,10 @@ require explicit delegation. Existing mint permissions remain unchanged.
 
 ## Remaining #121 work
 
-- Registered CSV/PDF/preview report renderers and the 10,000/10,001 row boundary.
-- Bounded idempotent async `ExportJob`, progress/retry/notifications, private
-  artifacts (24 h) and download grants (15 min), with current request/download
-  authorization and expiry tests.
+- Done for the W57 datasets (decisions 212, 213): 10,000/10,001 row boundary, idempotent
+  `ExportJob`, 24 h private artifacts, current authority at run and download, expiry tests
+  (`backend/tests/test_export_jobs_121.py`). Still open: completion notifications and the
+  PDF/preview renderers.
 - Verified E-Ov2 and Annex VI editions/templates, official export endpoints,
   frozen source/rule/template versions and original/revised artifact history.
 - Canonical RFC transfer checks and omission notes on populated export rows,

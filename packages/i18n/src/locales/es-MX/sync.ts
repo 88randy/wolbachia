@@ -4,6 +4,8 @@ import type { AreaCatalog } from "../area.ts";
 export const sync = {
   "sync.result.lateWorkAfterQuadrantClose":
     "La captura es anterior al cierre del cuadrante. Un supervisor debe validar su autorización histórica antes de aplicarla.",
+  "sync.result.captureBeforeDue":
+    "Capturaste antes de la fecha programada de la tarea. La oficina revisará el registro y la tarea no se marca como hecha antes de tiempo.",
   "sync.result.capturedAfterQuadrantClose":
     "La captura se hizo después del cierre del cuadrante. No autoriza trabajo nuevo ahí. Contacta a tu supervisor.",
   // Result of sending a record to the server (phone inbox)
@@ -51,6 +53,8 @@ export const sync = {
     "El servidor no conoce esta moto. Revisa el código e inténtalo de nuevo; si sigue igual, avisa a tu supervisor.",
   "sync.result.motorcycleBlocked":
     "Esta moto no se puede usar por ahora. Elige otra o avisa a tu supervisor.",
+  "sync.result.motorcycleBlockedPendingSevereReview":
+    "Esta moto está bloqueada porque tiene una revisión grave pendiente. Elige otra moto para abrir tu jornada.",
   "sync.result.odometerOutOfRange":
     "El kilometraje no es posible. Revisa el número del tablero y captúralo de nuevo.",
   "sync.result.shiftNotOpen":
@@ -125,6 +129,8 @@ export const sync = {
     "El incidente no tiene un ámbito de trabajo verificado. Conserva la evidencia para revisión.",
   "sync.result.incidentInaccessible":
     "La referencia del incidente no está disponible dentro de tu ámbito autorizado.",
+  "sync.result.incidentCommentClosed":
+    "El incidente ya está cerrado; la respuesta no se agregó. Comunícate con tu supervisor.",
   "sync.result.incidentEvidenceRequired":
     "Falta evidencia verificada del incidente. Conserva los archivos pendientes; la captura requiere revisión.",
   "sync.result.causalParentPending":

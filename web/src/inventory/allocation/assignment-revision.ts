@@ -37,6 +37,7 @@ export function hydrateAssignment(
       lotCode: lots.find((lot) => lot.id === line.lot_id)?.code ?? "",
       supplyVersionId: line.unit_version_id,
       pieceId: line.piece_id,
+      pieceCode: line.piece_code ?? null,
       isPieceTracked: line.piece_id !== null,
       quantity: quantityText(quantityUnits(line.quantity) ?? 0n),
     })),

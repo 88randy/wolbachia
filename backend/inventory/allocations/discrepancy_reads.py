@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any, TypedDict, cast
-from uuid import UUID
 
 from django.db.models import Case, CharField, Exists, OuterRef, Subquery, Value, When
 from django.db.models.query import QuerySet
@@ -49,18 +48,7 @@ def supply_discrepancy_rows(
         )
     )
     if "code" in values:
-        code = values["code"]
-        try:
-            identifier = UUID(hex=code.removeprefix("SD-"))
-        except ValueError:
-            return cast(
-                "QuerySet[WithAnnotations[SupplyDiscrepancy, DiscrepancyProjection]]", rows.none()
-            )
-        if code != f"SD-{identifier.hex}":
-            return cast(
-                "QuerySet[WithAnnotations[SupplyDiscrepancy, DiscrepancyProjection]]", rows.none()
-            )
-        rows = rows.filter(pk=identifier)
+        rows = rows.filter(code=values["code"])
     facets = {
         "status": "status",
         "assignment": "reconciliation__assignment_id",

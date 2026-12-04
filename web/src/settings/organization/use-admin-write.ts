@@ -17,6 +17,7 @@ export function useAdminWrite() {
     run,
     isBusy: state.isBusy,
     error: state.error,
+    fields: state.fields,
     needsReview: state.needsReview,
     reviewed: state.reviewed,
   };

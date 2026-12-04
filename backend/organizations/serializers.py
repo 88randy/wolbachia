@@ -7,7 +7,7 @@ from rest_framework import serializers
 from core.author_names import AuthorNameField
 from core.serializers import OrgScopedModelSerializer
 from organizations.models import Center, Membership, Organization, Profile
-from organizations.validators import validate_permission_code, validate_timezone
+from organizations.validators import validate_e164, validate_permission_code, validate_timezone
 
 CENTER_REASON_MIN_LENGTH = 5
 
@@ -70,6 +70,20 @@ class MeLimitsSerializer(serializers.Serializer[Any]):
     void_reason_max_length = serializers.IntegerField()
 
 
+class MeAuthPolicySerializer(serializers.Serializer[Any]):
+    web_session_seconds = serializers.IntegerField()
+
+
+class MeSupportSerializer(serializers.Serializer[Any]):
+    contact = serializers.CharField(allow_blank=True)
+    work_phone = serializers.CharField(allow_blank=True)
+
+
+class MeNoticeSerializer(serializers.Serializer[Any]):
+    version = serializers.CharField()
+    acknowledged = serializers.BooleanField()
+
+
 class MeSerializer(serializers.Serializer[Any]):
     """`organization` is null when the user has several organizations and sent no header."""
 
@@ -80,6 +94,9 @@ class MeSerializer(serializers.Serializer[Any]):
     scope = MeScopeSerializer()
     organizations = MeOrganizationChoiceSerializer(many=True)
     limits = MeLimitsSerializer()
+    auth_policy = MeAuthPolicySerializer()
+    support = MeSupportSerializer(allow_null=True)
+    notice = MeNoticeSerializer(allow_null=True)
     is_platform_admin = serializers.BooleanField()
     must_change_password = serializers.BooleanField(source="user.must_change_password")
 
@@ -193,6 +210,8 @@ class CenterMoveResponseSerializer(serializers.Serializer[Any]):
 
 class OrganizationSettingsSerializer(MeOrganizationSerializer):
     revision = serializers.IntegerField()
+    work_phone = serializers.CharField(allow_blank=True)
+    emergency_phone = serializers.CharField(allow_blank=True)
 
 
 class OrganizationUpdateSerializer(serializers.Serializer[Any]):
@@ -205,6 +224,12 @@ class OrganizationUpdateSerializer(serializers.Serializer[Any]):
     epi_week = serializers.ChoiceField(choices=["iso", "mmwr"], required=False)
     label_phone = serializers.CharField(max_length=40, allow_blank=True, required=False)
     support_contact = serializers.CharField(max_length=200, allow_blank=True, required=False)
+    work_phone = serializers.CharField(
+        max_length=16, allow_blank=True, required=False, validators=[validate_e164]
+    )
+    emergency_phone = serializers.CharField(
+        max_length=16, allow_blank=True, required=False, validators=[validate_e164]
+    )
 
 
 class ProfileSerializer(OrgScopedModelSerializer):

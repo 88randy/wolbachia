@@ -449,17 +449,21 @@ class EvaluationViewSet(PeopleViewSet):
         )
 
 
+PAGING_PARAMS = frozenset({"page", "page_size"})
+
+
 class NoticeOutcomeViewSet(PeopleViewSet):
     serializer_class = wire.NoticeOutcomeReadSerializer
     permission_options = {"list": (EVALUATION_READ,)}
     filter_backends: list[Any] = []
-    filter_serializer_class = wire.NoticeOutcomeFilterSerializer
 
     @extend_schema(responses=wire.NoticeOutcomeReadSerializer(many=True))
     def list(  # type: ignore[override]  # the subject comes from the route
         self, request: Request, subject_id: UUID
     ) -> Response:
-        self.filters()
+        extra = set(request.query_params) - PAGING_PARAMS
+        if extra:
+            raise FieldValidationError(sorted(extra)[0], "unsupported_filter")
         actor = actor_from_request(request)
         selectors.historical_subject(actor, subject_id)
         rows = authorized_notice_outcomes(actor.organization, current_scope(actor), subject_id)

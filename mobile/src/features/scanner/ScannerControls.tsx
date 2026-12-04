@@ -22,6 +22,8 @@ export function ScannerControls({ model }: { readonly model: M07Model }) {
     return (
       <FutureTaskNotice
         warning={model.future.warning}
+        reason={model.future.reason}
+        onReasonChange={model.future.setReason}
         onContinue={model.future.continue}
         onCancel={model.future.cancel}
       />

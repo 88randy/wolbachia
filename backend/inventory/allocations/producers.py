@@ -1,6 +1,9 @@
 """The reserved supplies section now projects the courier's actual current custody."""
 
+from datetime import date, timedelta
 from typing import Any, cast
+from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from django.db.models import Q
 
@@ -19,14 +22,16 @@ from inventory.allocations.selectors import (
     projection_assignments,
     reconciliation_projection,
 )
-from inventory.models import SupplyTypeVersion
+from inventory.models import LotVersion, SupplyTypeVersion
 from uploads.access import UploadActor
 
 
 def supply_projection(assignment: SupplyAssignment) -> dict[str, Any]:
     assignment = prepared_projection(assignment)
     base = assignment_projection(assignment)
-    _name_lines(base)
+    for line in base["lines"]:
+        del line["piece_code"]  # a web-only label; the phone bundle contract is unchanged
+    _describe_lines(base, assignment.organization_id)
     releases = []
     versions = cast(list[SupplyAssignmentVersion], assignment._supply_plan_versions)  # type: ignore[attr-defined]
     for release in reversed(versions):
@@ -91,19 +96,56 @@ def supply_projection(assignment: SupplyAssignment) -> dict[str, Any]:
     }
 
 
-def _name_lines(base: dict[str, Any]) -> None:
-    """Additive: each line carries the label of its supply version (read-only)."""
+def _describe_lines(base: dict[str, Any], organization_id: UUID) -> None:
+    """Additive supplies2 metadata from each line's real lot and declared unit version.
+
+    The current LotVersion owns the code, supply label and expiry. A missing expiry is `unknown`;
+    only an explicitly non-expiring, non-biological supply version is `not_applicable`.
+    """
     lines = base["lines"]
-    labels = {
+    units = {
         str(pk): label
         for pk, label in SupplyTypeVersion.objects.filter(
-            pk__in={line["unit_version_id"] for line in lines}
+            organization_id=organization_id, pk__in={line["unit_version_id"] for line in lines}
         ).values_list("pk", "label")
     }
+    lots = {
+        str(version.lot_id): version
+        for version in LotVersion.objects.filter(
+            organization_id=organization_id, lot_id__in={line["lot_id"] for line in lines}
+        )
+        .select_related("lot", "supply_version")
+        .order_by("lot_id", "-revision")
+        .distinct("lot_id")
+    }
     for line in lines:
-        label = labels.get(str(line["unit_version_id"]))
+        label = units.get(str(line["unit_version_id"]))
         if label:
             line["name"] = label
+        version = lots.get(str(line["lot_id"]))
+        expiry_date, expiry_state = _expiry(version)
+        line.update(
+            lot_code=None if version is None else version.lot.code,
+            supply_name=None if version is None else version.supply_version.label,
+            unit_version_label=label,
+            expiry_date=None if expiry_date is None else expiry_date.isoformat(),
+            expiry_state=expiry_state,
+        )
+
+
+def _expiry(version: LotVersion | None) -> tuple[date | None, str]:
+    if version is None:
+        return None, "unknown"
+    if version.expiry_date is not None:
+        return version.expiry_date, "known"
+    if version.expires_at is not None:
+        # An instant expiry ends its last valid local day; the lot's captured zone names that day.
+        last = version.expires_at - timedelta(microseconds=1)
+        return last.astimezone(ZoneInfo(version.timezone)).date(), "known"
+    supply = version.supply_version
+    if supply.expiry_required is False and not supply.is_biological:
+        return None, "not_applicable"
+    return None, "unknown"
 
 
 def build_supplies(ctx: ProducerContext) -> list[dict[str, Any]]:
@@ -126,4 +168,4 @@ def current_supply_assignments(ctx: ProducerContext) -> Any:  # noqa: ANN401 -- 
 def register_supply_producer() -> None:
     from inventory.allocations.serializers import SupplyBundleSerializer
 
-    register(BundleProducer("supplies", 1, build_supplies, SupplyBundleSerializer))
+    register(BundleProducer("supplies", 2, build_supplies, SupplyBundleSerializer))
