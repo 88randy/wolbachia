@@ -132,8 +132,11 @@ function receiptEvidence(body?: Schemas["ReceiveTransferRequest"]): Schemas["Man
   ];
 }
 function authorizeUpload(route: Route) {
-  const body = route.request().postDataJSON() as Schemas["EvidenceUploadRequestRequest"];
-  expect(body.context).toBeUndefined();
+  const isRenewal = route.request().url().endsWith("/renew/");
+  const body = isRenewal
+    ? { client_id: route.request().url().split("/").at(-3), content_type: "image/png" }
+    : (route.request().postDataJSON() as Schemas["EvidenceUploadRequestRequest"]);
+  expect(body).not.toHaveProperty("context");
   const id = body.client_id;
   return route.fulfill({
     status: 201,
@@ -323,7 +326,12 @@ export class TransferMock {
   private transferCode(route: Route) {
     const code = new URL(route.request().url()).searchParams.get("code");
     const matches = this.transfer.lines
-      .filter((line) => code === line.lot_code || code === `wbf:1:paddle:${line.piece_code ?? ""}`)
+      .filter(
+        (line) =>
+          code === line.lot_code ||
+          (line.piece_code !== null &&
+            [line.piece_code, `wbf:1:paddle:${line.piece_code}`].includes(code ?? "")),
+      )
       .map((line) => ({
         line_id: line.id,
         lot_code: line.lot_code,

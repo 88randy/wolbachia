@@ -30,7 +30,11 @@ function EvidenceChooser({ label, upload }: { label: string; upload: Upload }) {
         disabled={undefined}
         invalid={upload.isInvalid}
         describedBy={undefined}
-        onChange={upload.selectEvent}
+        onChange={(event) => {
+          upload.select(event.target.files?.[0]);
+          // Clearing the native value lets the same file be chosen again after removing it.
+          event.target.value = "";
+        }}
       />
     </div>
   );

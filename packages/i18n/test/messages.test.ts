@@ -512,6 +512,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["table.voided.when", ["when"]],
   ["trainings.facts.certificateCount", ["count"]],
   ["trainings.field.versionOption", ["version"]],
+  ["transferEvidence.upload.preview", ["name"]],
   ["transfers.history.evidence", ["role"]],
   ["transfers.history.revision", ["revision"]],
   ["transfers.line.count", ["expected", "received"]],
