@@ -1,5 +1,5 @@
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import factory
 from django.utils import timezone
@@ -129,7 +129,11 @@ class RuleParameterFactory(DjangoModelFactory):
 
 
 class RuleParameterVersionFactory(DjangoModelFactory):
-    """`effective_from` defaults to a moment in the past; `effective_date` follows it (UTC)."""
+    """`effective_from` defaults to a fixed moment in the past; `effective_date` follows it (UTC).
+
+    Fixed, not relative to the wall clock: tests that pin `NOW` to a date would otherwise see the
+    default version move past their `NOW` as real days go by (time bomb, 2026-12-04).
+    """
 
     class Meta:
         model = RuleParameterVersion
@@ -137,7 +141,7 @@ class RuleParameterVersionFactory(DjangoModelFactory):
     parameter = factory.SubFactory(RuleParameterFactory)
     organization = factory.SelfAttribute("parameter.organization")
     value = 50
-    effective_from = factory.LazyFunction(lambda: timezone.now() - timedelta(days=30))
+    effective_from = datetime(2026, 1, 1, tzinfo=UTC)
     effective_date = factory.LazyAttribute(lambda version: version.effective_from.date())
     reason = "test"
 
