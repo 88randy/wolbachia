@@ -72,7 +72,7 @@ def test_create_organization_seeds_catalogs_and_downloadable_rules(api_client, m
     assert (
         Catalog.objects.filter(organization=organization).count()
         == len(DEFAULT_CATALOG_SEEDS)
-        == 13
+        == 14
     )
     assert RuleParameter.objects.filter(organization=organization).count() == len(
         DEFAULT_PARAMETER_SEEDS
@@ -316,9 +316,9 @@ def test_seed_does_not_cross_organizations() -> None:
     first = create_organization(SPEC)
     second = create_organization(OrganizationSpec("Beta", "beta", "MX", "America/Mexico_City"))
 
-    assert Catalog.objects.filter(organization=first).count() == 13
-    assert Catalog.objects.filter(organization=second).count() == 13
-    assert Catalog.objects.count() == 26
+    assert Catalog.objects.filter(organization=first).count() == 14
+    assert Catalog.objects.filter(organization=second).count() == 14
+    assert Catalog.objects.count() == 28
 
 
 def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
@@ -828,7 +828,7 @@ def test_command_apply_updates_an_existing_organization() -> None:
     output = run_command("--organization", organization.slug, "--apply")
 
     assert "Applied" in output
-    assert Catalog.objects.filter(organization=organization).count() == 13
+    assert Catalog.objects.filter(organization=organization).count() == 14
     assert RuleParameter.objects.filter(organization=organization).count() == len(
         DEFAULT_PARAMETER_SEEDS
     )
