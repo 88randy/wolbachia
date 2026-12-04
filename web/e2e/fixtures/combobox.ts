@@ -10,8 +10,12 @@ export async function chooseOption(
   combobox: Locator,
   option: string | RegExp,
 ): Promise<void> {
-  await combobox.click();
+  // Pin the trigger before opening: an open popup can add its own `combobox` (the search
+  // input), so the caller's locator would resolve to two elements afterwards.
+  const trigger = await combobox.elementHandle();
+  await trigger.click();
   await page.getByRole("option", { name: option }).click();
-  await expect(combobox).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(() => trigger.getAttribute("aria-expanded")).toBe("false");
   await expect(page.getByRole("option")).toHaveCount(0);
+  await trigger.dispose();
 }
