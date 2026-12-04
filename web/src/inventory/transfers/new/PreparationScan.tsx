@@ -23,7 +23,7 @@ export function PreparationScan({ form }: { form: NewTransfer }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-xl border border-action/40 bg-tint p-4">
-        <div className="min-w-64 flex-1">
+        <div className="min-w-[min(100%,16rem)] flex-1">
           <ScanField
             id="transfer-scan-code"
             label={t("transfers.new.scanLabel")}

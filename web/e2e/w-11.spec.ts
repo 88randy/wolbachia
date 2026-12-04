@@ -220,6 +220,11 @@ async function audit(page: Page, name: string) {
   await increaseText(page);
   await expectNoHorizontalScroll(page);
   await expectContainedControls(page);
+  // Focus moves can leave the page scrolled so the sticky footer covers half a control, and where
+  // depends on the font: audit the page from the top, as the screenshot does.
+  await page.locator("main").evaluate((main) => {
+    main.scrollTo(0, 0);
+  });
   await expectNoAxeViolations(page);
   await capture(page, name);
 }
