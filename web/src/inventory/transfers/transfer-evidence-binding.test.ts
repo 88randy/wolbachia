@@ -214,7 +214,7 @@ test("a failed finalize keeps the file, binds nothing and a retry binds the id",
   expect(result.current.upload.status).toBe("uploading");
   // The authorized UUID is renewed, not created again.
   const renewed = {
-    ...(await server.created().json()),
+    ...((await server.created().json()) as Record<string, unknown>),
     id: UPLOAD_ID,
     state: "verified",
     verified_at: VERIFIED_AT,
