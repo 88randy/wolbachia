@@ -14,6 +14,19 @@ Resume point for the self-paced loop that builds `docs/flows/`. Branch `docs/flo
 - Never touch project `wolbachia`, DB `aedesvision_demo`, ports 5432/8000/5173.
 - Teardown when done: `docker compose -p wbflows down -v`.
 
+## Method
+- Two documenting agents at a time (RAM limit). Each gets a fixed brief (kept outside git), its own couriers and its own pytest database (`wbf_a`, `wbf_b`).
+- The lead integrates their files into README.md, gaps.md and SUMMARY.md, commits and pushes.
+
+## Batches
+| Batch | Flows | State |
+|---|---|---|
+| Pilot | FLD-05 | done |
+| A1 | FLD-01, 02, 03, 04, 07, 10 | running |
+| B1 | FLD-13, 14, 16, 17, 18, 23 | running |
+| next P1 | ACC-01, 03, 05; FLD-24; SUP-01, 03, 04, 07; INV-02, 05–10; LAB-01, 02; REL-02, 03, 04, 06; PEO-01, 02, 05; REG-01; ADM-01, 02, 06 | queued |
+| then | P2, then P3 | queued |
+
 ## Status
 - [x] Step 0: tools verified (feature-dev:code-explorer, qa-my-app skills and agents, built-in browser).
 - [x] Step 1: pilot flow (ovitrap-check.md)

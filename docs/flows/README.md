@@ -48,29 +48,29 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Field operation (courier)
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| FLD-01 | Open shift with motorcycle checks (P3–P7), seen live in W28 | courier, supervisor | mobile, web | P1 | P | pending | |
-| FLD-02 | Receive supplies on the phone (P8) from a W15 assignment | courier, supervisor | mobile, web | P1 | P | pending | |
-| FLD-03 | Day plan and map (P9, P10) from the W26 schedule | courier | mobile | P1 | — | pending | |
-| FLD-04 | Place an ovitrap (P13) | courier | mobile, web | P1 | — | pending | |
+| FLD-01 | Open shift with motorcycle checks (P3–P7), seen live in W28 | courier, supervisor | mobile, web | P1 | P | COMPLETO-RECORRIDO | [fld-01-open-shift.md](fld-01-open-shift.md) |
+| FLD-02 | Receive supplies on the phone (P8) from a W15 assignment | courier, supervisor | mobile, web | P1 | P | COMPLETO-RECORRIDO | [fld-02-supply-receipt.md](fld-02-supply-receipt.md) |
+| FLD-03 | Day plan and map (P9, P10) from the W26 schedule | courier | mobile | P1 | — | COMPLETO-RECORRIDO | [fld-03-day-plan.md](fld-03-day-plan.md) |
+| FLD-04 | Place an ovitrap (P13) | courier | mobile, web | P1 | — | COMPLETO-RECORRIDO | [fld-04-place-ovitrap.md](fld-04-place-ovitrap.md) |
 | FLD-05 | Check an ovitrap (P14), seen in W30 / W4 | courier, supervisor | mobile, web | P1 | — | COMPLETO-RECORRIDO | [ovitrap-check.md](ovitrap-check.md) |
 | FLD-06 | Replace an ovitrap (P15) | courier | mobile, web | P2 | — | pending | |
-| FLD-07 | Relocate an ovitrap (P16), approve or reject in W31 | courier, supervisor | mobile, web | P1 | — | pending | |
+| FLD-07 | Relocate an ovitrap (P16), approve or reject in W31 | courier, supervisor | mobile, web | P1 | — | COMPLETO-RECORRIDO | [fld-07-relocate-ovitrap.md](fld-07-relocate-ovitrap.md) |
 | FLD-08 | Remove an ovitrap (P17) | courier | mobile, web | P2 | P | pending | |
 | FLD-09 | Supply detail (P12) and invalid code (P21) | courier | mobile | P3 | — | pending | |
-| FLD-10 | Record a release (P18, P19), seen in W46 | courier, coordinator | mobile, web | P1 | P | pending | |
+| FLD-10 | Record a release (P18, P19), seen in W46 | courier, coordinator | mobile, web | P1 | P | COMPLETO-RECORRIDO | [fld-10-record-release.md](fld-10-record-release.md) |
 | FLD-11 | Collect a Wolbachia sample (P20), seen in W40 / W54 | courier, entomologist | mobile, web | P2 | — | pending | |
 | FLD-12 | Fuel load (P22), seen in W21 | courier, supervisor | mobile, web | P2 | P | pending | |
-| FLD-13 | Report an incident from the phone (P23), handled in W6 / W7 | courier, supervisor | mobile, web | P1 | — | pending | |
-| FLD-14 | Emergency or accident (P24), critical incident | courier, supervisor | mobile, web | P1 | — | pending | |
+| FLD-13 | Report an incident from the phone (P23), handled in W6 / W7 | courier, supervisor | mobile, web | P1 | — | COMPLETO-RECORRIDO | [fld-13-phone-incident.md](fld-13-phone-incident.md) |
+| FLD-14 | Emergency or accident (P24), critical incident | courier, supervisor | mobile, web | P1 | — | PARCIAL | [fld-14-emergency.md](fld-14-emergency.md) |
 | FLD-15 | Community activity on the phone (P25), seen in W52 | courier, promoter | mobile, web | P2 | — | pending | |
-| FLD-16 | Close shift and reconcile supplies (P26, P27), seen in W16 | courier, supervisor | mobile, web | P1 | P | pending | |
-| FLD-17 | Validate a shift in W29; observation and reply on the phone | supervisor, courier | web, mobile | P1 | P | pending | |
-| FLD-18 | Void or correct own record (P29 history) | courier | mobile, web | P1 | — | pending | |
+| FLD-16 | Close shift and reconcile supplies (P26, P27), seen in W16 | courier, supervisor | mobile, web | P1 | P | COMPLETO-RECORRIDO | [fld-16-close-shift.md](fld-16-close-shift.md) |
+| FLD-17 | Validate a shift in W29; observation and reply on the phone | supervisor, courier | web, mobile | P1 | P | COMPLETO-RECORRIDO | [fld-17-validate-shift.md](fld-17-validate-shift.md) |
+| FLD-18 | Void or correct own record (P29 history) | courier | mobile, web | P1 | — | PARCIAL | [fld-18-void-correct.md](fld-18-void-correct.md) |
 | FLD-19 | Trainings and evaluation on the phone (P30) | courier, supervisor | mobile, web | P3 | — | pending | |
 | FLD-20 | Motorcycle change mid-shift | courier, supervisor | mobile, web | P2 | — | pending | |
 | FLD-21 | GPS track and speed lock (P32), seen in W28 / W29 | courier, supervisor | mobile, web | P2 | — | pending | |
 | FLD-22 | Calendar (P33, P33b) | courier | mobile | P3 | — | pending | |
-| FLD-23 | Offline sync: retries, clock skew, idempotency, revoked access | courier | mobile, backend | P1 | — | pending | |
+| FLD-23 | Offline sync: retries, clock skew, idempotency, revoked access | courier | mobile, backend | P1 | — | COMPLETO-RECORRIDO | [fld-23-offline-sync.md](fld-23-offline-sync.md) |
 | FLD-24 | App update: published version, minimum version, signed APK (W67) | admin, courier | web, mobile | P1 | F | pending | |
 | FLD-25 | Phone settings and diagnostics (P31) | courier | mobile | P3 | — | pending | |
 
