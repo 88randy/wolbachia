@@ -18,7 +18,7 @@ from geography.release_points import (
     create_release_point,
     move_release_point,
 )
-from geography.selectors import get_quadrant
+from geography.selectors import CURRENT_VERSIONS_ATTR, get_quadrant
 from geography.serializers import (
     GeographyQuerySerializer,
     GeographyRelatedField,
@@ -44,8 +44,13 @@ class ReleasePointSerializer(OrgScopedModelSerializer):
     def get_current_version(self, point: ReleasePoint) -> dict[str, Any] | None:
         if written_version := self.context.get("written_version"):
             return dict(ReleasePointVersionSerializer(written_version).data)
-        version = point.versions.order_by("-version").first()
-        return dict(ReleasePointVersionSerializer(version).data) if version else None
+        if hasattr(point, CURRENT_VERSIONS_ATTR):  # attached by the list/detail queryset
+            version = next(iter(getattr(point, CURRENT_VERSIONS_ATTR)), None)
+        else:
+            version = point.versions.order_by("-version").first()
+        # Shared context: the author-name cache spans the whole page, not one row.
+        serializer = ReleasePointVersionSerializer(version, context=self.context)
+        return dict(serializer.data) if version else None
 
     class Meta:
         model = ReleasePoint
@@ -72,6 +77,10 @@ class ReleasePointViewSet(GeographyViewSet):
     query_serializer_class = ReleasePointQuerySerializer
     queryset = ReleasePoint.objects.select_related("quadrant__center").all()
     serializer_class = ReleasePointSerializer
+    version_model = ReleasePointVersion
+    version_parent_field = "point"
+    version_ordering = ("-version",)
+    captured_ordering = ("-effective_from", "-version")
     required_permissions = {
         "list": QUADRANT_READ,
         "retrieve": QUADRANT_READ,
