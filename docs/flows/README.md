@@ -35,11 +35,11 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Access and session
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| ACC-01 | Web sign-in, organization choice, forced password change (W1) | all office | web | P1 | — | pending | |
+| ACC-01 | Web sign-in, organization choice, forced password change (W1) | all office | web | P1 | — | COMPLETO-RECORRIDO | [acc-01-web-sign-in.md](acc-01-web-sign-in.md) |
 | ACC-02 | Password reset by email (W1) | all office | web | P2 | — | pending | |
-| ACC-03 | Phone sign-in and unlock (P1, P2) | courier | mobile | P1 | — | pending | |
+| ACC-03 | Phone sign-in and unlock (P1, P2) | courier | mobile | P1 | — | COMPLETO-RECORRIDO | [acc-03-phone-sign-in.md](acc-03-phone-sign-in.md) |
 | ACC-04 | Phone sign-out | courier | mobile | P1 | F | in progress (branch `develop-mobile-logout`, other session) | |
-| ACC-05 | Lost phone: remote sign-out from W49, final upload | admin, courier | web, mobile | P1 | — | pending | |
+| ACC-05 | Lost phone: remote sign-out from W49, final upload | admin, courier | web, mobile | P1 | — | COMPLETO-RECORRIDO | [acc-05-lost-phone.md](acc-05-lost-phone.md) |
 | ACC-06 | Privacy notice acknowledgment | all | web, mobile | P3 | — | pending | |
 | ACC-07 | Home per profile, "needs your attention" (W2) | all office | web | P2 | — | pending | |
 | ACC-08 | Universal search, Ctrl+K and scan (W3), universal record (W4) | office | web | P2 | P | pending | |
@@ -71,7 +71,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | FLD-21 | GPS track and speed lock (P32), seen in W28 / W29 | courier, supervisor | mobile, web | P2 | — | pending | |
 | FLD-22 | Calendar (P33, P33b) | courier | mobile | P3 | — | pending | |
 | FLD-23 | Offline sync: retries, clock skew, idempotency, revoked access | courier | mobile, backend | P1 | — | COMPLETO-RECORRIDO | [fld-23-offline-sync.md](fld-23-offline-sync.md) |
-| FLD-24 | App update: published version, minimum version, signed APK (W67) | admin, courier | web, mobile | P1 | F | pending | |
+| FLD-24 | App update: published version, minimum version, signed APK (W67) | admin, courier | web, mobile | P1 | F | FALTANTE | [fld-24-app-update.md](fld-24-app-update.md) |
 | FLD-25 | Phone settings and diagnostics (P31) | courier | mobile | P3 | — | pending | |
 
 ### Supervision and scheduling
@@ -145,11 +145,11 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### People
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| PEO-01 | Users and memberships (W48) | admin | web | P1 | P | pending | |
-| PEO-02 | Person record, reveal RFC (W49) | admin, supervisor | web | P1 | — | pending | |
+| PEO-01 | Users and memberships (W48) | admin | web | P1 | P | COMPLETO-RECORRIDO | [peo-01-users.md](peo-01-users.md) |
+| PEO-02 | Person record, reveal RFC (W49) | admin, supervisor | web | P1 | — | PARCIAL | [peo-02-person-record.md](peo-02-person-record.md) |
 | PEO-03 | Trainings and certifications (W50) | admin | web, mobile | P2 | P | pending | |
 | PEO-04 | Evaluations and rubrics (W51) | supervisor, coordinator | web, mobile | P2 | P | pending | |
-| PEO-05 | Roles and permissions matrix (W65) | admin | web | P1 | — | pending | |
+| PEO-05 | Roles and permissions matrix (W65) | admin | web | P1 | — | COMPLETO-RECORRIDO | [peo-05-roles-matrix.md](peo-05-roles-matrix.md) |
 
 ### Community
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
