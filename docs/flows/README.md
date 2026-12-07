@@ -99,15 +99,15 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
 | INV-01 | Supply catalog (W8) | admin, warehouse | web | P2 | — | pending | |
-| INV-02 | Lots and new biological lot (W9, W10) | warehouse | web | P1 | — | pending | |
+| INV-02 | Lots and new biological lot (W9, W10) | warehouse | web | P1 | — | PARCIAL | [inv-02-lots.md](inv-02-lots.md) |
 | INV-03 | Lot conditions and blocking (W18) | warehouse, entomologist | web | P2 | — | pending | |
 | INV-04 | Locations (W11) | admin, warehouse | web | P3 | — | pending | |
-| INV-05 | QR labels print (W19) | warehouse | web | P1 | — | pending | |
-| INV-06 | Transfer and dispatch (W12) | warehouse | web | P1 | — | pending | |
-| INV-07 | Reception at center (W13) | supervisor | web | P1 | — | pending | |
-| INV-08 | Discrepancies (W14) | warehouse, supervisor | web | P1 | — | pending | |
-| INV-09 | Assignment to couriers (W15), delivery to the phone | supervisor | web, mobile | P1 | P | pending | |
-| INV-10 | Daily reconciliation and accepting returns (W16) | supervisor | web, mobile | P1 | P | pending | |
+| INV-05 | QR labels print (W19) | warehouse | web | P1 | — | PARCIAL | [inv-05-labels.md](inv-05-labels.md) |
+| INV-06 | Transfer and dispatch (W12) | warehouse | web | P1 | — | PARCIAL | [inv-06-transfer-dispatch.md](inv-06-transfer-dispatch.md) |
+| INV-07 | Reception at center (W13) | supervisor | web | P1 | — | PARCIAL | [inv-07-reception.md](inv-07-reception.md) |
+| INV-08 | Discrepancies (W14) | warehouse, supervisor | web | P1 | — | PARCIAL | [inv-08-discrepancies.md](inv-08-discrepancies.md) |
+| INV-09 | Assignment to couriers (W15), delivery to the phone | supervisor | web, mobile | P1 | P | COMPLETO-RECORRIDO | [inv-09-courier-assignment.md](inv-09-courier-assignment.md) |
+| INV-10 | Daily reconciliation and accepting returns (W16) | supervisor | web, mobile | P1 | P | COMPLETO-RECORRIDO | [inv-10-reconciliation.md](inv-10-reconciliation.md) |
 | INV-11 | Shrinkage and write-offs (W17) | warehouse, supervisor | web | P2 | — | pending | |
 
 ### Laboratory
