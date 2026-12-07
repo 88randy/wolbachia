@@ -98,9 +98,9 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Inventory
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| INV-01 | Supply catalog (W8) | admin, warehouse | web | P2 | — | pending | |
+| INV-01 | Supply catalog (W8) | admin, warehouse | web | P2 | — | COMPLETO-RECORRIDO | [inv-01-supply-catalog.md](inv-01-supply-catalog.md) |
 | INV-02 | Lots and new biological lot (W9, W10) | warehouse | web | P1 | — | PARCIAL | [inv-02-lots.md](inv-02-lots.md) |
-| INV-03 | Lot conditions and blocking (W18) | warehouse, entomologist | web | P2 | — | pending | |
+| INV-03 | Lot conditions and blocking (W18) | warehouse, entomologist | web | P2 | — | ROTO | [inv-03-lot-conditions.md](inv-03-lot-conditions.md) |
 | INV-04 | Locations (W11) | admin, warehouse | web | P3 | — | pending | |
 | INV-05 | QR labels print (W19) | warehouse | web | P1 | — | PARCIAL | [inv-05-labels.md](inv-05-labels.md) |
 | INV-06 | Transfer and dispatch (W12) | warehouse | web | P1 | — | PARCIAL | [inv-06-transfer-dispatch.md](inv-06-transfer-dispatch.md) |
@@ -108,22 +108,22 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | INV-08 | Discrepancies (W14) | warehouse, supervisor | web | P1 | — | PARCIAL | [inv-08-discrepancies.md](inv-08-discrepancies.md) |
 | INV-09 | Assignment to couriers (W15), delivery to the phone | supervisor | web, mobile | P1 | P | COMPLETO-RECORRIDO | [inv-09-courier-assignment.md](inv-09-courier-assignment.md) |
 | INV-10 | Daily reconciliation and accepting returns (W16) | supervisor | web, mobile | P1 | P | COMPLETO-RECORRIDO | [inv-10-reconciliation.md](inv-10-reconciliation.md) |
-| INV-11 | Shrinkage and write-offs (W17) | warehouse, supervisor | web | P2 | — | pending | |
+| INV-11 | Shrinkage and write-offs (W17) | warehouse, supervisor | web | P2 | — | ROTO | [inv-11-write-offs.md](inv-11-write-offs.md) |
 
 ### Laboratory
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
 | LAB-01 | Bag reception (W34) | entomologist | web | P1 | P | PARCIAL | [lab-01-bag-reception.md](lab-01-bag-reception.md) |
 | LAB-02 | Egg count and validation (W35) | entomologist | web | P1 | — | PARCIAL | [lab-02-egg-count.md](lab-02-egg-count.md) |
-| LAB-03 | Count in photo, annotation and dataset export (W35, W72) | entomologist | web | P2 | — | pending | |
-| LAB-04 | Recounts and adjudication (W36) | entomologist | web | P2 | P | pending | |
-| LAB-05 | Recycled egg paddles (W37) | entomologist | web | P2 | P | pending | |
+| LAB-03 | Count in photo, annotation and dataset export (W35, W72) | entomologist | web | P2 | — | COMPLETO-RECORRIDO | [lab-03-photo-annotation.md](lab-03-photo-annotation.md) |
+| LAB-04 | Recounts and adjudication (W36) | entomologist | web | P2 | P | FALTANTE | [lab-04-recounts.md](lab-04-recounts.md) |
+| LAB-05 | Recycled egg paddles (W37) | entomologist | web | P2 | P | FALTANTE | [lab-05-paddle-reuse.md](lab-05-paddle-reuse.md) |
 | LAB-06 | UIEB shipment (W38) | entomologist, regulatory | web | P2 | P | pending | |
 | LAB-07 | Lab biological write-offs (W39) | entomologist | web | P2 | — | pending | |
 | LAB-08 | Wolbachia results and PCR batches (W40) | entomologist | web | P2 | — | pending | |
 | LAB-09 | Third-party material requests (W41) | entomologist, regulatory | web | P3 | P | pending | |
 | LAB-10 | Larval studies EA-1 (W42) | entomologist | web | P3 | F | pending | |
-| LAB-11 | Lab methods, QA and reception policy configuration | admin, entomologist | web | P2 | F | pending | |
+| LAB-11 | Lab methods, QA and reception policy configuration | admin, entomologist | web | P2 | F | FALTANTE | [lab-11-lab-configuration.md](lab-11-lab-configuration.md) |
 
 ### Releases and permits
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
