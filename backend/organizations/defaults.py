@@ -282,6 +282,7 @@ DEFAULT_PROFILE_PERMISSIONS: Mapping[str, tuple[str, ...]] = {
         *READ_ONLY_CODES,
         *INVENTORY_WAREHOUSE_CODES,
         *TRANSFER_WAREHOUSE_CODES,
+        "lot.label",  # label received lots and scan to confirm them (#454)
         FIELD_UPLOAD,
     ),
     "regulatory": (

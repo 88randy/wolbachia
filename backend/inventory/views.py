@@ -367,6 +367,7 @@ class LotViewSet(InventoryVersionViewSet):
         "expiry_from_date": "expires_at__gte",
         "expiry_before_date": "expires_at__lt",
         "blocked_by": "blocked_by",
+        "label_state": "label_state",
     }
     inventory_context_facets = ("custody_location",)
 

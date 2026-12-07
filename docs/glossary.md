@@ -57,6 +57,10 @@ Rules:
 | Spanish | English name in code | Notes |
 | --- | --- | --- |
 | recibo de impresión | label print receipt (`LabelPrintReceipt`) | Immutable organization-scoped receipt of generated label PDF bytes, template, size, paper, quantity and author; not proof of physical printer completion. |
+| aplicación de etiqueta | label application (`LabelApplication`) | Immutable first scan of a code after a print: it confirms the label was stuck on the item. Label state (`unlabeled`, `printed`, `reprinted`, `applied`) is derived from receipts and applications (#454). |
+| motivo de reimpresión | label reprint reason (`label-reprint-reason` catalog) | Catalog item code stored on the receipt of a reprint; `other` requires text. |
+| ubicación de acomodo | put-away (`StockPutaway`, `/inventory/putaway/`) | Scanned move of stock to a location; one `location_putaway` stock operation. |
+| conteo por ubicación | location count (`LocationCount`, `LocationCountDifference`) | Scanned units against the expected stock of one location; each difference is a record. |
 
 ## Field work
 

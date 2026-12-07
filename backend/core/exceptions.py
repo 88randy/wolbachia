@@ -35,6 +35,14 @@ class AlreadyVoidedError(DomainError):
     default_detail = "The record is already voided."
 
 
+class ClientUuidConflictError(DomainError):
+    """`409`: the same `client_uuid` was already used for a different request."""
+
+    code = "client_uuid_conflict"
+    status_code = HTTPStatus.CONFLICT
+    default_detail = "The client identifier was already used for another request."
+
+
 class PayloadTooLargeError(DomainError):
     """`413`: the request body (or a batch inside it) is over a technical limit."""
 

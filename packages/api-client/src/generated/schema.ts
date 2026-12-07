@@ -3182,6 +3182,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/location-counts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["inventory_location_counts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/putaway/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["inventory_putaway_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab-methods/": {
         parameters: {
             query?: never;
@@ -3700,6 +3752,23 @@ export interface paths {
         get: operations["lab_egg_annotation_exports_download_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Scan confirmation; the resolved record's own read + label permissions are checked. */
+        post: operations["labels_applications_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10447,6 +10516,43 @@ export interface components {
              */
             kind: "count";
         };
+        CountRequestRequest: {
+            /** Format: uuid */
+            client_uuid: string;
+            location_code: string;
+            scanned_codes: string[];
+            /** @default false */
+            preview: boolean;
+        };
+        CountResponse: {
+            /** Format: uuid */
+            id?: string;
+            is_closed: boolean;
+            difference_count?: number;
+            expected: components["schemas"]["CountUnit"][];
+            found: components["schemas"]["CountUnit"][];
+            missing: components["schemas"]["CountUnit"][];
+            unexpected: components["schemas"]["CountUnexpected"][];
+            unrecognized: string[];
+            ignored: string[];
+        };
+        CountUnexpected: {
+            /** Format: uuid */
+            lot_id: string;
+            /** Format: uuid */
+            piece_id: string | null;
+            code: string;
+        };
+        CountUnit: {
+            /** Format: uuid */
+            lot_id: string;
+            lot_code: string;
+            /** Format: uuid */
+            piece_id: string | null;
+            piece_code: string | null;
+            quantity: string;
+            unit: string;
+        };
         CountWriteRequest: {
             /** Format: uuid */
             command_id: string;
@@ -12756,10 +12862,46 @@ export interface components {
          *     org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
          *     build with `ImproperlyConfigured`.
          */
+        LabelApplication: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly client_uuid: string;
+            readonly resource_type: components["schemas"]["LabelResourceTypeEnum"];
+            /** Format: uuid */
+            readonly resource_id: string;
+            readonly code: string;
+            /** Format: uuid */
+            readonly receipt: string;
+            /** Format: date-time */
+            readonly device_time: string;
+            /** Format: date-time */
+            readonly server_received_at: string;
+            /** Format: uuid */
+            readonly created_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly created_by_name?: string | null;
+        };
+        LabelApplicationRequestRequest: {
+            /** Format: uuid */
+            client_uuid: string;
+            code: string;
+            /** Format: date-time */
+            device_time: string;
+        };
+        /**
+         * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+         *
+         *     Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+         *     never link a record to another organization's data. Relations to models that are not
+         *     org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+         *     build with `ImproperlyConfigured`.
+         */
         LabelPrintReceipt: {
             /** Format: uuid */
             readonly id: string;
-            readonly resource_type: components["schemas"]["LabelPrintReceiptResourceTypeEnum"];
+            readonly resource_type: components["schemas"]["LabelResourceTypeEnum"];
             /** Format: uuid */
             readonly resource_id: string;
             readonly code: string;
@@ -12769,6 +12911,8 @@ export interface components {
             readonly width_mm: number;
             readonly height_mm: number;
             readonly artifact_sha256: string;
+            readonly reason: string | null;
+            readonly reason_text: string;
             /** Format: uuid */
             readonly created_by: string | null;
             /** Format: date-time */
@@ -12783,7 +12927,9 @@ export interface components {
          *     * `sample` - sample
          * @enum {string}
          */
-        LabelPrintReceiptResourceTypeEnum: "lot" | "ovitrap" | "bag" | "release-device" | "sample";
+        LabelResourceTypeEnum: "lot" | "ovitrap" | "bag" | "release-device" | "sample";
+        /** @enum {string} */
+        LabelStateEnum: "unlabeled" | "printed" | "reprinted" | "applied";
         /**
          * @description * `es-MX` - es-MX
          *     * `en` - en
@@ -13027,6 +13173,7 @@ export interface components {
             readonly status: components["schemas"]["InventoryLotStatusEnum"];
             /** Format: uuid */
             readonly safety_location_id: string | null;
+            readonly label_state: components["schemas"]["LabelStateEnum"] | null;
             readonly missing_fields: string[];
             readonly blocked_by: components["schemas"]["InventoryBlocker"][];
             readonly stock_url: string | null;
@@ -16866,6 +17013,32 @@ export interface components {
         };
         /** @enum {string} */
         PublicationStateEnum: "outboxed" | "pending_outbox";
+        PutawayRequestRequest: {
+            /** Format: uuid */
+            client_uuid: string;
+            location_code: string;
+            unit_codes: string[];
+        };
+        PutawayResponse: {
+            /** Format: uuid */
+            client_uuid: string;
+            results: components["schemas"]["PutawayResult"][];
+        };
+        PutawayResult: {
+            code: string;
+            status: components["schemas"]["PutawayResultStatusEnum"];
+            reason: string | null;
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * @description * `moved` - moved
+         *     * `already_there` - already_there
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        PutawayResultStatusEnum: "moved" | "already_there" | "rejected";
         /**
          * @description * `not_requested` - not_requested
          *     * `awaiting_independent_qa` - awaiting_independent_qa
@@ -21733,6 +21906,8 @@ export interface operations {
                  */
                 paper?: "label" | "letter";
                 quantity?: number;
+                reason?: string;
+                reason_text?: string;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
@@ -26791,6 +26966,92 @@ export interface operations {
             };
         };
     };
+    inventory_location_counts_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountResponse"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountResponse"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    inventory_putaway_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutawayRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PutawayResponse"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PutawayResponse"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     lab_methods_list: {
         parameters: {
             query?: {
@@ -27655,6 +27916,49 @@ export interface operations {
             };
         };
     };
+    labels_applications_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelApplicationRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelApplication"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelApplication"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     larval_module_list: {
         parameters: {
             query?: {
@@ -28486,6 +28790,7 @@ export interface operations {
                 expiry_before_date?: string;
                 expiry_from?: string;
                 expiry_from_date?: string;
+                label_state?: string;
                 location?: string;
                 /** @description Comma-separated fields: code, expiry, created_at. Prefix with - for descending. Unsupported or blank terms return 400. Ties use id ascending. */
                 ordering?: string;
@@ -28610,6 +28915,8 @@ export interface operations {
                  */
                 paper?: "label" | "letter";
                 quantity?: number;
+                reason?: string;
+                reason_text?: string;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
@@ -30364,6 +30671,8 @@ export interface operations {
                  */
                 paper?: "label" | "letter";
                 quantity?: number;
+                reason?: string;
+                reason_text?: string;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
@@ -33179,6 +33488,8 @@ export interface operations {
                  */
                 paper?: "label" | "letter";
                 quantity?: number;
+                reason?: string;
+                reason_text?: string;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
@@ -37073,6 +37384,8 @@ export interface operations {
                  */
                 paper?: "label" | "letter";
                 quantity?: number;
+                reason?: string;
+                reason_text?: string;
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */

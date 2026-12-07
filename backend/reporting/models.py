@@ -21,6 +21,9 @@ class LabelPrintReceipt(ImmutableMixin, OrgScopedModel):
     width_mm = models.PositiveSmallIntegerField()
     height_mm = models.PositiveSmallIntegerField()
     artifact_sha256 = models.CharField(max_length=64)
+    # Catalog item code of "label-reprint-reason"; null on a first print (#454).
+    reason = models.CharField(max_length=64, null=True)  # noqa: DJ001 -- null marks a first print
+    reason_text = models.CharField(max_length=1000, blank=True, default="")
 
     class Meta(ImmutableMixin.Meta):
         ordering = ["-created_at", "-id"]
@@ -48,5 +51,41 @@ class LabelPrintReceipt(ImmutableMixin, OrgScopedModel):
             models.CheckConstraint(
                 condition=models.Q(width_mm__gt=0, height_mm__gt=0),
                 name="reporting_label_dimensions",
+            ),
+        ]
+
+
+class LabelApplication(ImmutableMixin, OrgScopedModel):
+    """The first scan of a code after a print proves the label was stuck on the item (#454).
+
+    One row per receipt: a later scan of the same print never creates another. The author
+    (`created_by`) is the scanner.
+    """
+
+    client_uuid = models.UUIDField()
+    resource_type = models.CharField(
+        max_length=16, choices=[(kind, kind) for kind in LABEL_PERMISSIONS]
+    )
+    resource_id = models.UUIDField()
+    code = models.CharField(max_length=50)
+    receipt = models.OneToOneField(
+        LabelPrintReceipt, on_delete=models.PROTECT, related_name="application"
+    )
+    device_time = models.DateTimeField()
+    server_received_at = models.DateTimeField()
+
+    class Meta(ImmutableMixin.Meta):
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "client_uuid"], name="reporting_label_application_client"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(created_by__isnull=False),
+                name="reporting_label_application_author",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(resource_type__in=list(LABEL_PERMISSIONS)),
+                name="reporting_label_application_kind",
             ),
         ]

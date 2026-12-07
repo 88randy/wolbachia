@@ -5,13 +5,20 @@ from rest_framework.renderers import JSONRenderer
 
 from reporting.views import (
     BagLabelViewSet,
+    LabelApplicationViewSet,
     LotLabelViewSet,
     OvitrapLabelViewSet,
     ReleaseDeviceLabelViewSet,
     SampleLabelViewSet,
 )
 
-urlpatterns = []
+urlpatterns = [
+    path(
+        "labels/applications/",
+        LabelApplicationViewSet.as_view({"post": "create"}),
+        name="label-applications",
+    )
+]
 for resource, view in (
     ("lots", LotLabelViewSet),
     ("ovitraps", OvitrapLabelViewSet),

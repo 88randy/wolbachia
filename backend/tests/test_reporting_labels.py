@@ -12,6 +12,7 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.throttling import SimpleRateThrottle
 
+from catalogs.seeds import seed_default_catalogs
 from organizations.models import all_scope
 from ovitraps.models import Bag, Ovitrap
 from releases.services import create_release_device
@@ -180,8 +181,11 @@ def test_reprints_append_receipts_and_recheck_current_history_authority(labels):
     identity = labels.identities["bag"]
     request_label_pdf(labels.actor, LabelTarget("bag", identity), LabelOptions())
     first = label_prints(labels.actor, "bag", identity).get()
+    seed_default_catalogs(labels.actor.organization)
     request_label_pdf(
-        labels.actor, LabelTarget("bag", identity), LabelOptions(quantity=3, paper="letter")
+        labels.actor,
+        LabelTarget("bag", identity),
+        LabelOptions(quantity=3, paper="letter", reason="damaged"),
     )
     receipts = list(label_prints(labels.actor, "bag", identity))
     assert len(receipts) == 2
@@ -270,10 +274,14 @@ def test_bag_pdf_has_boolean_field_observations_without_collector_or_numeric_lab
 
 def test_render_and_history_queries_are_bounded_independently_of_quantity(labels, api_client):
     kind, identity = "lot", labels.identities["lot"]
+    seed_default_catalogs(labels.actor.organization)
+    reprint = {"reason": "damaged"}
     with CaptureQueriesContext(connection) as one_queries:
         request_label_pdf(labels.actor, LabelTarget(kind, identity), LabelOptions())
     with CaptureQueriesContext(connection) as many_queries:
-        request_label_pdf(labels.actor, LabelTarget(kind, identity), LabelOptions(quantity=20))
+        request_label_pdf(
+            labels.actor, LabelTarget(kind, identity), LabelOptions(quantity=20, **reprint)
+        )
     assert len(many_queries) == len(one_queries)
     assert len(many_queries) <= 35
     assert all("NOWAIT" not in query["sql"] for query in many_queries)
@@ -331,7 +339,9 @@ def test_label_requests_share_the_scoped_labels_throttle(labels, api_client, mon
     monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "labels", "2/hour")
     monkeypatch.setattr(SimpleRateThrottle, "timer", lambda _: 1000.0)
     api_client.force_authenticate(labels.actor.user)
-    statuses = [api_client.get(label_url(labels, "lot")).status_code for _ in range(3)]
+    seed_default_catalogs(labels.actor.organization)
+    prints = [{}, {"reason": "lost"}, {"reason": "lost"}]
+    statuses = [api_client.get(label_url(labels, "lot"), query).status_code for query in prints]
     assert statuses == [200, 200, 429]
     rejected = api_client.get(label_url(labels, "bag"))
     assert (rejected.status_code, rejected.json()["code"]) == (429, "throttled")

@@ -1304,6 +1304,17 @@ paths:
           maximum: 200
           minimum: 1
           default: 1
+      - in: query
+        name: reason
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - in: query
+        name: reason_text
+        schema:
+          type: string
+          maxLength: 1000
       tags:
       - bags
       security:
@@ -8284,6 +8295,104 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/inventory/location-counts/:
+    post:
+      operationId: inventory_location_counts_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountResponse'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountResponse'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/inventory/putaway/:
+    post:
+      operationId: inventory_putaway_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutawayRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PutawayResponse'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PutawayResponse'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/lab-methods/:
     get:
       operationId: lab_methods_list
@@ -9598,6 +9707,48 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/labels/applications/:
+    post:
+      operationId: labels_applications_create
+      description: Scan confirmation; the resolved record's own read + label permissions
+        are checked.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - labels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LabelApplicationRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabelApplication'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabelApplication'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -10933,6 +11084,11 @@ paths:
         schema:
           type: string
           format: date
+      - name: label_state
+        required: false
+        in: query
+        schema:
+          type: string
       - name: location
         required: false
         in: query
@@ -11147,6 +11303,17 @@ paths:
           maximum: 200
           minimum: 1
           default: 1
+      - in: query
+        name: reason
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - in: query
+        name: reason_text
+        schema:
+          type: string
+          maxLength: 1000
       tags:
       - lots
       security:
@@ -13577,6 +13744,17 @@ paths:
           maximum: 200
           minimum: 1
           default: 1
+      - in: query
+        name: reason
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - in: query
+        name: reason_text
+        schema:
+          type: string
+          maxLength: 1000
       tags:
       - ovitraps
       security:
@@ -17379,6 +17557,17 @@ paths:
           maximum: 200
           minimum: 1
           default: 1
+      - in: query
+        name: reason
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - in: query
+        name: reason_text
+        schema:
+          type: string
+          maxLength: 1000
       tags:
       - release-devices
       security:
@@ -22973,6 +23162,17 @@ paths:
           maximum: 200
           minimum: 1
           default: 1
+      - in: query
+        name: reason
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - in: query
+        name: reason_text
+        schema:
+          type: string
+          maxLength: 1000
       tags:
       - wolbachia-samples
       security:
@@ -26949,6 +27149,114 @@ components:
           $ref: '#/components/schemas/CountReplacementKindEnum'
       required:
       - kind
+    CountRequestRequest:
+      type: object
+      properties:
+        client_uuid:
+          type: string
+          format: uuid
+        location_code:
+          type: string
+          minLength: 1
+          maxLength: 50
+        scanned_codes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          maxItems: 200
+        preview:
+          type: boolean
+          default: false
+      required:
+      - client_uuid
+      - location_code
+      - scanned_codes
+    CountResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        is_closed:
+          type: boolean
+        difference_count:
+          type: integer
+        expected:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountUnit'
+        found:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountUnit'
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountUnit'
+        unexpected:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountUnexpected'
+        unrecognized:
+          type: array
+          items:
+            type: string
+        ignored:
+          type: array
+          items:
+            type: string
+      required:
+      - expected
+      - found
+      - ignored
+      - is_closed
+      - missing
+      - unexpected
+      - unrecognized
+    CountUnexpected:
+      type: object
+      properties:
+        lot_id:
+          type: string
+          format: uuid
+        piece_id:
+          type: string
+          format: uuid
+          nullable: true
+        code:
+          type: string
+      required:
+      - code
+      - lot_id
+      - piece_id
+    CountUnit:
+      type: object
+      properties:
+        lot_id:
+          type: string
+          format: uuid
+        lot_code:
+          type: string
+        piece_id:
+          type: string
+          format: uuid
+          nullable: true
+        piece_code:
+          type: string
+          nullable: true
+        quantity:
+          type: string
+        unit:
+          type: string
+      required:
+      - lot_code
+      - lot_id
+      - piece_code
+      - piece_id
+      - quantity
+      - unit
     CountWriteRequest:
       type: object
       properties:
@@ -32348,6 +32656,88 @@ components:
       required:
       - code
       - params
+    LabelApplication:
+      type: object
+      description: |-
+        Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+
+        Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+        never link a record to another organization's data. Relations to models that are not
+        org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+        build with `ImproperlyConfigured`.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        client_uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        resource_type:
+          allOf:
+          - $ref: '#/components/schemas/LabelResourceTypeEnum'
+          readOnly: true
+        resource_id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        receipt:
+          type: string
+          format: uuid
+          readOnly: true
+        device_time:
+          type: string
+          format: date-time
+          readOnly: true
+        server_received_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - client_uuid
+      - code
+      - created_at
+      - created_by
+      - device_time
+      - id
+      - receipt
+      - resource_id
+      - resource_type
+      - server_received_at
+    LabelApplicationRequestRequest:
+      type: object
+      properties:
+        client_uuid:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 1
+          maxLength: 100
+        device_time:
+          type: string
+          format: date-time
+      required:
+      - client_uuid
+      - code
+      - device_time
     LabelPrintReceipt:
       type: object
       description: |-
@@ -32364,7 +32754,7 @@ components:
           readOnly: true
         resource_type:
           allOf:
-          - $ref: '#/components/schemas/LabelPrintReceiptResourceTypeEnum'
+          - $ref: '#/components/schemas/LabelResourceTypeEnum'
           readOnly: true
         resource_id:
           type: string
@@ -32392,6 +32782,13 @@ components:
         artifact_sha256:
           type: string
           readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          nullable: true
+        reason_text:
+          type: string
+          readOnly: true
         created_by:
           type: string
           format: uuid
@@ -32414,11 +32811,13 @@ components:
       - id
       - paper
       - quantity
+      - reason
+      - reason_text
       - resource_id
       - resource_type
       - template_version
       - width_mm
-    LabelPrintReceiptResourceTypeEnum:
+    LabelResourceTypeEnum:
       enum:
       - lot
       - ovitrap
@@ -32432,6 +32831,13 @@ components:
         * `bag` - bag
         * `release-device` - release-device
         * `sample` - sample
+    LabelStateEnum:
+      type: string
+      enum:
+      - unlabeled
+      - printed
+      - reprinted
+      - applied
     LanguagesEnum:
       enum:
       - es-MX
@@ -33018,6 +33424,11 @@ components:
           format: uuid
           nullable: true
           readOnly: true
+        label_state:
+          allOf:
+          - $ref: '#/components/schemas/LabelStateEnum'
+          nullable: true
+          readOnly: true
         missing_fields:
           type: array
           items:
@@ -33058,6 +33469,7 @@ components:
       - generation
       - id
       - initial_location_id
+      - label_state
       - laid_on
       - location_version
       - location_version_id
@@ -41160,6 +41572,68 @@ components:
       - outboxed
       - pending_outbox
       type: string
+    PutawayRequestRequest:
+      type: object
+      properties:
+        client_uuid:
+          type: string
+          format: uuid
+        location_code:
+          type: string
+          minLength: 1
+          maxLength: 50
+        unit_codes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          maxItems: 200
+      required:
+      - client_uuid
+      - location_code
+      - unit_codes
+    PutawayResponse:
+      type: object
+      properties:
+        client_uuid:
+          type: string
+          format: uuid
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PutawayResult'
+      required:
+      - client_uuid
+      - results
+    PutawayResult:
+      type: object
+      properties:
+        code:
+          type: string
+        status:
+          $ref: '#/components/schemas/PutawayResultStatusEnum'
+        reason:
+          type: string
+          nullable: true
+        params:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - params
+      - reason
+      - status
+    PutawayResultStatusEnum:
+      enum:
+      - moved
+      - already_there
+      - rejected
+      type: string
+      description: |-
+        * `moved` - moved
+        * `already_there` - already_there
+        * `rejected` - rejected
     QaStateEnum:
       enum:
       - not_requested

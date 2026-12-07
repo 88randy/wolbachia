@@ -17,10 +17,16 @@ from rest_framework.throttling import BaseThrottle, ScopedRateThrottle
 
 from core.pagination import StandardPagination
 from core.views import OrgScopedViewSetMixin
-from reporting.models import LabelPrintReceipt
+from reporting.applications import ApplyLabel, confirm_label
+from reporting.models import LabelApplication, LabelPrintReceipt
 from reporting.permissions import LABEL_PERMISSIONS
 from reporting.selectors import label_prints
-from reporting.serializers import LabelPrintReceiptSerializer, LabelQuerySerializer
+from reporting.serializers import (
+    LabelApplicationRequestSerializer,
+    LabelApplicationSerializer,
+    LabelPrintReceiptSerializer,
+    LabelQuerySerializer,
+)
 from reporting.services import LabelOptions, LabelTarget, request_label_pdf
 from uploads.access import actor_from_request
 
@@ -99,7 +105,10 @@ class LabelViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[LabelPrintRece
             actor_from_request(request),
             LabelTarget(self.kind, _label_identity(id)),
             LabelOptions(
-                quantity=query.validated_data["quantity"], paper=query.validated_data["paper"]
+                quantity=query.validated_data["quantity"],
+                paper=query.validated_data["paper"],
+                reason=query.validated_data.get("reason", ""),
+                reason_text=query.validated_data.get("reason_text", ""),
             ),
         )
         return Response(
@@ -116,6 +125,32 @@ class LabelViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[LabelPrintRece
         rows = label_prints(actor_from_request(request), self.kind, _label_identity(id))
         page = self.paginate_queryset(rows)
         return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
+
+class LabelApplicationViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[LabelApplication]):
+    """Scan confirmation; the resolved record's own read + label permissions are checked."""
+
+    queryset = LabelApplication.objects.none()
+    serializer_class = LabelApplicationSerializer
+    http_method_names = ["post", "options"]
+    throttle_scope = "inventory_scan"
+    required_any_permissions = {"create": tuple(LABEL_PERMISSIONS.values())}
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        return [*super().get_throttles(), ScopedRateThrottle()]
+
+    @extend_schema(
+        request=LabelApplicationRequestSerializer,
+        responses={201: LabelApplicationSerializer, 200: LabelApplicationSerializer},
+    )
+    def create(self, request: Request) -> Response:
+        body = LabelApplicationRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        outcome = confirm_label(actor_from_request(request), ApplyLabel(**body.validated_data))
+        return Response(
+            LabelApplicationSerializer(outcome.application).data,
+            status=201 if outcome.is_new else 200,
+        )
 
 
 class LotLabelViewSet(LabelViewSet):

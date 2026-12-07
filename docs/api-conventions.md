@@ -1138,6 +1138,54 @@ or download token. No Celery job or expiry lifecycle applies to this slice.
 General exports, private async artifacts and regulatory report revisions remain
 in #121; see [audit and remaining criteria](reports-exports-labels.md).
 
+## Label lifecycle, scan put-away and count by location (#454)
+
+**Label state** is derived (never stored) from `LabelPrintReceipt` and `LabelApplication`:
+`unlabeled` (no receipt), `printed` (one receipt, no confirming scan), `reprinted` (the latest of
+several receipts, no confirming scan), `applied` (the latest receipt has its confirming scan).
+`GET /lots/` rows carry `label_state` (null in create/update responses) and the list accepts
+`?label_state=` with one state or a comma list (`unlabeled,printed,reprinted` is the "Por
+etiquetar" queue; its `count` is the stage figure). An unknown state is `400 validation_error`
+with `params {allowed}`. Only lots list with label state in this slice; locations have no server
+label route yet, and the other four kinds have the same selector (`reporting.label_state`) ready.
+
+**Reprint reason.** `GET /{resource}/{id}/labels/` accepts `reason` (an active item code of the
+catalog `label-reprint-reason`, seeded `damaged`, `illegible`, `lost` and `other`) and
+`reason_text`. When a receipt already exists for the record, a missing reason is
+`400 label_reprint_reason_required`; an unknown or inactive code is `400 validation_error`
+(`reason: label_reprint_reason_unknown`); `other` requires `reason_text` (same visible-character
+rules as a void reason). Receipts expose `reason` (null on a first print) and `reason_text`.
+
+**Confirm a label.** `POST /labels/applications/` `{client_uuid, code, device_time}`; `code` is the
+scanned QR payload (`wbf:1:<kind>:<uuid>`). It needs the resolved record's read and label actions.
+`201` creates the immutable `LabelApplication` for the latest receipt; the first scan after a print
+is the only one that counts, so a repeated scan (same or another `client_uuid`) answers `200` with
+the first application. `409 label_not_printed` when no receipt exists; `404` for an unknown, foreign
+or out-of-scope record; a malformed payload is `400 validation_error` (`code: invalid_qr`); reusing
+a `client_uuid` for another record is `409 client_uuid_conflict`. Throttle scope `inventory_scan`
+(`THROTTLE_INVENTORY_SCAN_RATE`, default `240/min`).
+
+**Scan put-away.** `POST /inventory/putaway/` `{client_uuid, location_code, unit_codes[1..200]}`
+(permission `stock.putaway`, granted to the warehouse profile and admin). Codes are lot QR payloads
+or piece codes. Response `{client_uuid, results: [{code, status, reason, params}]}` with `status`
+`moved`, `already_there` (no movement) or `rejected` (`reason`: `putaway_unknown_code`,
+`putaway_no_stock`, `putaway_ambiguous_origin`, `putaway_stock_reserved`,
+`putaway_action_not_granted`, or the lot/storage blocker code such as `lot_expired`,
+`storage_safety_not_configured`, `transfer_storage_unavailable`). A moved unit is debited at its
+origin and credited at the location in one `StockOperation` of kind `location_putaway`. `201` when
+recorded, `200` on a replay of the same `client_uuid` (stored results); a changed body under the same
+`client_uuid` is `409 client_uuid_conflict`. Unknown or foreign `location_code` is `404`; a busy
+inventory arbiter is `429` with `Retry-After` (retry the same request).
+
+**Count by location.** `POST /inventory/location-counts/` `{client_uuid, location_code,
+scanned_codes[1..200], preview?}` (permission `stock.count`). Response `{id?, is_closed, expected,
+found, missing, unexpected, unrecognized, ignored, difference_count?}`; units are `{lot_id,
+lot_code, piece_id, piece_code, quantity, unit}`. With `preview: true` nothing is recorded (`200`).
+Closing records a `LocationCount` and one `LocationCountDifference` per `missing`, `unexpected` and
+`unrecognized` unit (`201`; replay `200`). A lot QR of a piece-identity lot is `ignored` (scan the
+pieces). No stock changes: the difference awaits a later authored correction. Same locking, `404`,
+`409` and `429` rules as put-away.
+
 ## Shared conventions
 
 | Topic                                          | Convention                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

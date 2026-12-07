@@ -46,6 +46,9 @@ DEFAULT_CATALOG_SEEDS = (
     CatalogSeed("paddle-type", "Tipo de papeleta", "Egg paddle type"),
     CatalogSeed("intervention-type", "Tipo de intervención", "Intervention type"),
     CatalogSeed("early-capture-reason", "Motivo de captura anticipada", "Early capture reason"),
+    CatalogSeed(
+        "label-reprint-reason", "Motivo de reimpresión de etiqueta", "Label reprint reason"
+    ),
 )
 
 
@@ -154,6 +157,12 @@ OPEN_CATALOG_ITEMS = {
     ),
     # Owner decision (#391): why a courier captures before the task's due date.
     "early-capture-reason": EARLY_CAPTURE_REASON_ITEMS,
+    # #454: why a label is printed again; the code is stored on the print receipt.
+    "label-reprint-reason": (
+        ("damaged", "Dañada", "Damaged", 10),
+        ("illegible", "Ilegible", "Illegible", 20),
+        ("lost", "Perdida", "Lost", 30),
+    ),
     "damage-reason": (
         ("broken", "Rota", "Broken", 10),
         ("weather", "Lluvia, sol o viento", "Rain, sun or wind", 20),
