@@ -3,7 +3,7 @@
 - **Roles:** whoever holds `schedule.manage` **and** `permit.manage` (today only admin); supervisor reassigns the planned task in W26; the courier receives it as a release task.
 - **Goal:** from the permit record (W45 "Plan release") pick a release point of the permit's quadrant, a courier of its center and a day; the server creates one release task that the courier sees in the day plan and in the permit's capture tasks.
 - **Priority:** P1.
-- **Status:** **ROTO** in the web: the plan dialog cannot list release points (`GET /release-points/` → 500, REL-04-G1). The API path (plan → task → phone → W26 reassign) is COMPLETO-RECORRIDO as admin. Capture of the planned release is in [fld-10-record-release.md](fld-10-record-release.md); W26 reassignment in [sup-04-weekly-schedule.md](sup-04-weekly-schedule.md).
+- **Status:** **ROTO on master** (4c6456d0) in the web: the plan dialog cannot list release points (`GET /release-points/` → 500, REL-04-G1). **Fixed on `develop`** in commit 10b204f7 (merge 11d7943b), with regression tests in `backend/tests/test_release_points_api_list.py`. Pending the milestone merge to master. The API path (plan → task → phone → W26 reassign) is COMPLETO-RECORRIDO as admin. Capture of the planned release is in [fld-10-record-release.md](fld-10-record-release.md); W26 reassignment in [sup-04-weekly-schedule.md](sup-04-weekly-schedule.md).
 
 ## Diagram
 
@@ -69,7 +69,7 @@ Scripts `rel04.py`, `rel04b.py`, `rel04c.py` (scratchpad `replay/b2`). Permit `P
 | Mobile | `release-domain` (13), `capture-assignment-refresh` (5), `day-plan` (5) | `cd mobile && node --experimental-strip-types --test test/<file>` | all pass |
 
 ## Gaps found in this flow
-- **REL-04-G1:** `GET /release-points/` (list and detail) returns 500 (`backend/geography/views.py:119`, `backend/geography/release_point_views.py:71-88`). The W45 plan dialog and the W23 map editor (`web/src/quadrants/editor/editor-query.ts:84`) cannot load release points. Blocks: yes / yes. Destination: new issue (fix before #431), with a backend test that lists release points.
+- **REL-04-G1:** `GET /release-points/` (list and detail) returns 500 (`backend/geography/views.py:119`, `backend/geography/release_point_views.py:71-88`). The W45 plan dialog and the W23 map editor (`web/src/quadrants/editor/editor-query.ts:84`) cannot load release points. Blocks: yes / yes. Destination: none. Fixed on `develop` (10b204f7, merge 11d7943b) with `backend/tests/test_release_points_api_list.py`; pending the milestone merge to master. Re-check in #431 once merged.
 - **REL-04-G2:** only admin can plan (needs `schedule.manage` + `permit.manage`); coordinator and regulatory get 403. Same role question as FLD-10-G1. Destination: #431 after owner Q1.
 - **REL-04-G3:** a past day returns `release_schedule_blocked`, the same code as a blocked permit, so the dialog shows the wrong reason. Blocks: no / no. Destination: backlog.
 - **REL-04-G4:** no list of planned releases per permit in W45; W26 is the only place to see them. Destination: backlog.

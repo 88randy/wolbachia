@@ -3,7 +3,7 @@
 - **Roles:** coordinator (`quadrant.publish`, `sampling_point.create`; release points with the same grant). Permit overlay needs `permit.manage` (admin). Release planning that consumes release points: [REL-04](rel-04-plan-release.md).
 - **Goal:** in one map editor (terra-draw), draw or move quadrants, blocks, sampling points and release points, see measurements and pending saves, and save each change as a new version.
 - **Priority:** P2.
-- **Status:** ROTO. Writes work through the API (E1–E8), but the editor loads release points with `GET /release-points/`, which returns 500 (REL-04-G1); the editor then shows no release points without any error (GEO-03-G1). The editor has no unit or e2e tests.
+- **Status:** ROTO on master (4c6456d0); the 500 is fixed on `develop` (10b204f7), pending the milestone merge. Writes work through the API (E1–E8), but the editor loads release points with `GET /release-points/`, which returns 500 (REL-04-G1); the editor then shows no release points without any error (GEO-03-G1). The editor has no unit or e2e tests.
 
 ## Diagram
 
@@ -62,7 +62,7 @@ Script `geo02.py` (scratchpad `replay/b4`) as `demo-coordinator`, quadrant WBF-0
 | Backend | `test_release_points_441.py`, `test_geography_b_11.py` | pytest `wbflows-api-1`, `wbf_b` | pass (the list 500 is not covered, REL-04-G1) |
 
 ## Gaps found in this flow
-- **GEO-03-G1:** release points cannot be listed (500, REL-04-G1) and the editor hides the failure as an empty layer (`web/src/quadrants/editor/use-editor-data.ts:56`). Blocks integral test: yes. Production: yes. Destination: the REL-04-G1 new issue (fix before #431), plus an error state in the editor.
+- **GEO-03-G1:** release points cannot be listed (500, REL-04-G1) and the editor hides the failure as an empty layer (`web/src/quadrants/editor/use-editor-data.ts:56`). Blocks integral test: yes. Production: yes. Destination: the 500 is fixed on `develop` (10b204f7), pending the milestone merge to master. The silent empty layer (`use-editor-data.ts:56` hides load errors) remains: backlog.
 - **GEO-03-G2:** the map editor has no unit or e2e tests (the old W23 cases are skipped, GEO-02-G4). Blocks: no. Production: yes (regressions go unseen). Destination: backlog (same item as GEO-02-G4).
 - **GEO-03-G3:** without `permit.manage` the editor does not load permits, so a coordinator placing a release point gets no permit warning. Blocks: no / low. Destination: owner question.
 

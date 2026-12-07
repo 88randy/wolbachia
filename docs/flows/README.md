@@ -92,7 +92,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 |---|---|---|---|---|---|---|---|
 | GEO-01 | Quadrant map with layers (W22) | supervisor, entomologist | web | P2 | — | COMPLETO-RECORRIDO | [geo-01-quadrant-map.md](geo-01-quadrant-map.md) |
 | GEO-02 | New quadrant version, blocks and points (W23, W24) | coordinator, entomologist | web | P2 | — | PARCIAL | [geo-02-quadrant-version.md](geo-02-quadrant-version.md) |
-| GEO-03 | Map editor: points and release points | coordinator | web | P2 | — | ROTO | [geo-03-map-editor.md](geo-03-map-editor.md) |
+| GEO-03 | Map editor: points and release points | coordinator | web | P2 | — | ROTO on master; fixed on develop (10b204f7) | [geo-03-map-editor.md](geo-03-map-editor.md) |
 | GEO-04 | Offline map tiles on the phone (map manifests) | courier, admin | mobile, backend | P2 | — | PARCIAL | [geo-04-offline-tiles.md](geo-04-offline-tiles.md) |
 
 ### Inventory
@@ -131,7 +131,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | REL-01 | Permit types (W43) | regulatory, admin | web | P2 | — | PARCIAL | [rel-02-permits.md](rel-02-permits.md) |
 | REL-02 | Permits, table and map (W44) | regulatory | web | P1 | — | PARCIAL | [rel-02-permits.md](rel-02-permits.md) |
 | REL-03 | Suspend a permit now (W45), effect on the phone | regulatory, courier | web, mobile | P1 | — | COMPLETO-RECORRIDO | [rel-03-suspend-permit.md](rel-03-suspend-permit.md) |
-| REL-04 | Plan a release (permit schedule) | coordinator | web, mobile | P1 | F | ROTO | [rel-04-plan-release.md](rel-04-plan-release.md) |
+| REL-04 | Plan a release (permit schedule) | coordinator | web, mobile | P1 | F | ROTO on master; fixed on develop (10b204f7) | [rel-04-plan-release.md](rel-04-plan-release.md) |
 | REL-05 | Release devices (W47) | warehouse, coordinator | web | P2 | F | pending | |
 | REL-06 | Release records (W46) | coordinator, regulatory | web | P1 | — | PARCIAL | [rel-06-release-records.md](rel-06-release-records.md) |
 
