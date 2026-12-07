@@ -80,7 +80,7 @@ The replay scripts are kept outside git. They run in the API container, log in l
 |---|---|---|---|
 | Mobile | `mobile/test/m-08.test.ts`, `sync-pass.test.ts`, `sync-failure.test.ts`, `capture-catalog-guard.test.ts`, `outbox-repository.test.ts` | `cd mobile && node --experimental-strip-types --test test/<file>` | 71/71 pass |
 | Web | `web/src/quadrants/point/*.test.ts(x)`, `web/src/operations/reviews/*.test.ts(x)` | `cd web && npx vitest run src/quadrants/point src/operations/reviews` | 6 files, 35/35 pass |
-| Backend | `test_ovitraps_b_14.py`, `test_sync_api.py`, `test_sync_clock.py`, `test_sync_idempotency.py`, `test_reviews_b_17.py`, `test_review_effects_113.py` | `cd backend && pytest <files>` (Postgres from compose, never 5432) | see SUMMARY (run in wbflows) |
+| Backend | `test_ovitraps_b_14.py`, `test_sync_api.py`, `test_sync_clock.py`, `test_sync_idempotency.py`, `test_reviews_b_17.py`, `test_review_effects_113.py` | `pytest <files>` inside the wbflows api container (`DJANGO_SETTINGS_MODULE=config.settings.test`, compose Postgres, never 5432) | 149/149 pass (9 min 44 s) |
 | E2E | none crosses phone → server → web; `web/e2e/w-19.spec.ts` mocks the review API | — | gap G-PILOT-1 |
 
 ## Gaps found in this flow

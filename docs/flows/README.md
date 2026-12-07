@@ -1,0 +1,203 @@
+# Flows map
+
+One file per end-to-end flow. Each file is meant to double as a test script for the integral test (#431), and each states with evidence what works.
+
+- Base: master 4c6456d0 (after PRs #447, #455 and #456).
+- Built from the 2026-12-01 flow audit (100 flows). It was updated against the code, and flows the audit did not list were added.
+- Supporting files:
+  - [SUMMARY.md](SUMMARY.md): one page with state per role, top gaps, decisions and questions.
+  - [gaps.md](gaps.md): prioritized gaps.
+  - [integral-test-script.md](integral-test-script.md): the #431 script.
+  - [inventory.md](inventory.md): layer inventory of backend, web, mobile and roles.
+  - [drafts/](drafts/): unpublished checklists and issue drafts.
+
+## Status legend
+| Status | Meaning |
+|---|---|
+| COMPLETO-AUTO | an existing automated test passes; the flow file cites the file and the command |
+| COMPLETO-RECORRIDO | walked on the isolated stack (`wbflows`): API replay and/or browser, with steps and result |
+| PARCIAL | works in part; the file says what fails, with file:line |
+| ROTO | exists but fails |
+| FALTANTE | missing in at least one app the flow needs |
+| NO VERIFICADO | only read in code, or needs the physical phone (goes to #431) |
+
+A flow takes the status of its weakest P1 step. Screen-only phone steps are NOT VERIFIED and do not lower the status of the server and web path; the flow file marks them separately.
+
+## Priority
+- **P1:** critical for the integral test or production.
+- **P2:** important.
+- **P3:** the rest.
+
+## Flow index
+
+Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C = complete, P = partial, F = missing, — = not singled out). Column "Now" is filled as each flow file is written.
+
+### Access and session
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| ACC-01 | Web sign-in, organization choice, forced password change (W1) | all office | web | P1 | — | pending | |
+| ACC-02 | Password reset by email (W1) | all office | web | P2 | — | pending | |
+| ACC-03 | Phone sign-in and unlock (P1, P2) | courier | mobile | P1 | — | pending | |
+| ACC-04 | Phone sign-out | courier | mobile | P1 | F | in progress (branch `develop-mobile-logout`, other session) | |
+| ACC-05 | Lost phone: remote sign-out from W49, final upload | admin, courier | web, mobile | P1 | — | pending | |
+| ACC-06 | Privacy notice acknowledgment | all | web, mobile | P3 | — | pending | |
+| ACC-07 | Home per profile, "needs your attention" (W2) | all office | web | P2 | — | pending | |
+| ACC-08 | Universal search, Ctrl+K and scan (W3), universal record (W4) | office | web | P2 | P | pending | |
+| ACC-09 | Notifications: panel and preferences (W5), phone inbox (P28) | all | web, mobile | P2 | P | pending | |
+
+### Field operation (courier)
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| FLD-01 | Open shift with motorcycle checks (P3–P7), seen live in W28 | courier, supervisor | mobile, web | P1 | P | pending | |
+| FLD-02 | Receive supplies on the phone (P8) from a W15 assignment | courier, supervisor | mobile, web | P1 | P | pending | |
+| FLD-03 | Day plan and map (P9, P10) from the W26 schedule | courier | mobile | P1 | — | pending | |
+| FLD-04 | Place an ovitrap (P13) | courier | mobile, web | P1 | — | pending | |
+| FLD-05 | Check an ovitrap (P14), seen in W30 / W4 | courier, supervisor | mobile, web | P1 | — | COMPLETO-RECORRIDO | [ovitrap-check.md](ovitrap-check.md) |
+| FLD-06 | Replace an ovitrap (P15) | courier | mobile, web | P2 | — | pending | |
+| FLD-07 | Relocate an ovitrap (P16), approve or reject in W31 | courier, supervisor | mobile, web | P1 | — | pending | |
+| FLD-08 | Remove an ovitrap (P17) | courier | mobile, web | P2 | P | pending | |
+| FLD-09 | Supply detail (P12) and invalid code (P21) | courier | mobile | P3 | — | pending | |
+| FLD-10 | Record a release (P18, P19), seen in W46 | courier, coordinator | mobile, web | P1 | P | pending | |
+| FLD-11 | Collect a Wolbachia sample (P20), seen in W40 / W54 | courier, entomologist | mobile, web | P2 | — | pending | |
+| FLD-12 | Fuel load (P22), seen in W21 | courier, supervisor | mobile, web | P2 | P | pending | |
+| FLD-13 | Report an incident from the phone (P23), handled in W6 / W7 | courier, supervisor | mobile, web | P1 | — | pending | |
+| FLD-14 | Emergency or accident (P24), critical incident | courier, supervisor | mobile, web | P1 | — | pending | |
+| FLD-15 | Community activity on the phone (P25), seen in W52 | courier, promoter | mobile, web | P2 | — | pending | |
+| FLD-16 | Close shift and reconcile supplies (P26, P27), seen in W16 | courier, supervisor | mobile, web | P1 | P | pending | |
+| FLD-17 | Validate a shift in W29; observation and reply on the phone | supervisor, courier | web, mobile | P1 | P | pending | |
+| FLD-18 | Void or correct own record (P29 history) | courier | mobile, web | P1 | — | pending | |
+| FLD-19 | Trainings and evaluation on the phone (P30) | courier, supervisor | mobile, web | P3 | — | pending | |
+| FLD-20 | Motorcycle change mid-shift | courier, supervisor | mobile, web | P2 | — | pending | |
+| FLD-21 | GPS track and speed lock (P32), seen in W28 / W29 | courier, supervisor | mobile, web | P2 | — | pending | |
+| FLD-22 | Calendar (P33, P33b) | courier | mobile | P3 | — | pending | |
+| FLD-23 | Offline sync: retries, clock skew, idempotency, revoked access | courier | mobile, backend | P1 | — | pending | |
+| FLD-24 | App update: published version, minimum version, signed APK (W67) | admin, courier | web, mobile | P1 | F | pending | |
+| FLD-25 | Phone settings and diagnostics (P31) | courier | mobile | P3 | — | pending | |
+
+### Supervision and scheduling
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| SUP-01 | Review queue W30: accept, void, open incident | supervisor | web | P1 | — | pending | |
+| SUP-02 | Live shifts map (W28) | supervisor, coordinator | web | P2 | — | pending | |
+| SUP-03 | Quadrant assignment to couriers (W25) | supervisor, coordinator | web, mobile | P1 | — | pending | |
+| SUP-04 | Weekly schedule and reassignment (W26) | supervisor | web, mobile | P1 | — | pending | |
+| SUP-05 | Risk categories weekly import (W27) | entomologist | web | P2 | — | pending | |
+| SUP-06 | Third-party interventions (W32) | supervisor, entomologist | web | P3 | P | pending | |
+| SUP-07 | Incident tray and detail: escalate, reassign, close with evidence (W6, W7) | supervisor, coordinator | web | P1 | — | pending | |
+| SUP-08 | Incident types configuration (W64) | admin | web | P2 | — | pending | |
+| SUP-09 | Quadrant closure wizard (W33), removal tasks | supervisor, coordinator | web, mobile | P2 | P | pending | |
+
+### Quadrants and sampling
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| GEO-01 | Quadrant map with layers (W22) | supervisor, entomologist | web | P2 | — | pending | |
+| GEO-02 | New quadrant version, blocks and points (W23, W24) | coordinator, entomologist | web | P2 | — | pending | |
+| GEO-03 | Map editor: points and release points | coordinator | web | P2 | — | pending | |
+| GEO-04 | Offline map tiles on the phone (map manifests) | courier, admin | mobile, backend | P2 | — | pending | |
+
+### Inventory
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| INV-01 | Supply catalog (W8) | admin, warehouse | web | P2 | — | pending | |
+| INV-02 | Lots and new biological lot (W9, W10) | warehouse | web | P1 | — | pending | |
+| INV-03 | Lot conditions and blocking (W18) | warehouse, entomologist | web | P2 | — | pending | |
+| INV-04 | Locations (W11) | admin, warehouse | web | P3 | — | pending | |
+| INV-05 | QR labels print (W19) | warehouse | web | P1 | — | pending | |
+| INV-06 | Transfer and dispatch (W12) | warehouse | web | P1 | — | pending | |
+| INV-07 | Reception at center (W13) | supervisor | web | P1 | — | pending | |
+| INV-08 | Discrepancies (W14) | warehouse, supervisor | web | P1 | — | pending | |
+| INV-09 | Assignment to couriers (W15), delivery to the phone | supervisor | web, mobile | P1 | P | pending | |
+| INV-10 | Daily reconciliation and accepting returns (W16) | supervisor | web, mobile | P1 | P | pending | |
+| INV-11 | Shrinkage and write-offs (W17) | warehouse, supervisor | web | P2 | — | pending | |
+
+### Laboratory
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| LAB-01 | Bag reception (W34) | entomologist | web | P1 | P | pending | |
+| LAB-02 | Egg count and validation (W35) | entomologist | web | P1 | — | pending | |
+| LAB-03 | Count in photo, annotation and dataset export (W35, W72) | entomologist | web | P2 | — | pending | |
+| LAB-04 | Recounts and adjudication (W36) | entomologist | web | P2 | P | pending | |
+| LAB-05 | Recycled egg paddles (W37) | entomologist | web | P2 | P | pending | |
+| LAB-06 | UIEB shipment (W38) | entomologist, regulatory | web | P2 | P | pending | |
+| LAB-07 | Lab biological write-offs (W39) | entomologist | web | P2 | — | pending | |
+| LAB-08 | Wolbachia results and PCR batches (W40) | entomologist | web | P2 | — | pending | |
+| LAB-09 | Third-party material requests (W41) | entomologist, regulatory | web | P3 | P | pending | |
+| LAB-10 | Larval studies EA-1 (W42) | entomologist | web | P3 | F | pending | |
+| LAB-11 | Lab methods, QA and reception policy configuration | admin, entomologist | web | P2 | F | pending | |
+
+### Releases and permits
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| REL-01 | Permit types (W43) | regulatory, admin | web | P2 | — | pending | |
+| REL-02 | Permits, table and map (W44) | regulatory | web | P1 | — | pending | |
+| REL-03 | Suspend a permit now (W45), effect on the phone | regulatory, courier | web, mobile | P1 | — | pending | |
+| REL-04 | Plan a release (permit schedule) | coordinator | web, mobile | P1 | F | pending | |
+| REL-05 | Release devices (W47) | warehouse, coordinator | web | P2 | F | pending | |
+| REL-06 | Release records (W46) | coordinator, regulatory | web | P1 | — | pending | |
+
+### Fleet
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| FLT-01 | Motorcycles list and record (W20, W21) | supervisor, admin | web | P2 | — | pending | |
+| FLT-02 | Responsibility letters | supervisor, admin | web | P3 | F | pending | |
+| FLT-03 | Services, inspection clearance, safety hold | supervisor, admin | web, mobile | P2 | — | pending | |
+
+### People
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| PEO-01 | Users and memberships (W48) | admin | web | P1 | P | pending | |
+| PEO-02 | Person record, reveal RFC (W49) | admin, supervisor | web | P1 | — | pending | |
+| PEO-03 | Trainings and certifications (W50) | admin | web, mobile | P2 | P | pending | |
+| PEO-04 | Evaluations and rubrics (W51) | supervisor, coordinator | web, mobile | P2 | P | pending | |
+| PEO-05 | Roles and permissions matrix (W65) | admin | web | P1 | — | pending | |
+
+### Community
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| COM-01 | Community notices, talks and complaints linked to incidents (W52) | promoter | web | P2 | P | pending | |
+
+### Dashboards
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| DSH-01 | Entomology dashboard and drill-down (W53) | entomologist, coordinator | web | P2 | — | pending | |
+| DSH-02 | Wolbachia prevalence (W54) | entomologist, coordinator | web | P2 | — | pending | |
+| DSH-03 | Operations dashboard (W55) | supervisor, coordinator | web | P2 | P | pending | |
+| DSH-04 | Comparison across centers or quadrants (W56) | coordinator | web | P3 | P | pending | |
+
+### Regulatory and privacy
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| REG-01 | Official exports (W57) | regulatory, entomologist | web | P1 | P | pending | |
+| REG-02 | ARCO requests (W58) | regulatory | web | P2 | — | pending | |
+| REG-03 | Data-transfer authorizations (W59) | regulatory | web | P2 | — | pending | |
+| REG-04 | Access log (W60) | regulatory, admin | web | P2 | — | pending | |
+| REG-05 | Retention (W61) | regulatory, admin | web | P3 | — | pending | |
+| REG-06 | Public portal settings | regulatory | web | P2 | — | pending | |
+
+### Administration and platform
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| ADM-01 | Versioned rule parameters and entomology bands (W62), reaching the phone | admin | web, mobile | P1 | — | pending | |
+| ADM-02 | Catalogs (W63), reaching the phone | admin | web, mobile | P1 | — | pending | |
+| ADM-03 | API keys and institution API (W66) | admin | web, backend | P2 | P | pending | |
+| ADM-04 | Organization settings and centers (W68) | admin | web | P2 | — | pending | |
+| ADM-05 | Phones list (W67) | admin | web | P2 | P | pending | |
+| ADM-06 | Platform admin: new organization | platform admin | web | P1 | — | pending | |
+| ADM-07 | Notification producers: scheduled jobs and email | system | backend | P2 | P | pending | |
+
+### Public portal
+| ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
+|---|---|---|---|---|---|---|---|
+| POR-01 | Portal home, map and trends (W69, W70) | government, public | web | P2 | P | pending | |
+| POR-02 | Portal downloads (W71) | government, public | web | P3 | F | pending | |
+
+## How a flow file is built
+See [ovitrap-check.md](ovitrap-check.md) for the reference layout:
+1. Header: roles, goal, priority, status.
+2. Mermaid diagram.
+3. Step table: screen → action → endpoint → effect → next, with status and evidence per step.
+4. Replay evidence on `wbflows`.
+5. Lists: filters, search, ordering and server-side paging. Loading, empty and error states. Validations.
+6. Mid-flow failures: no network, expired session, revoked permission.
+7. The tests that prove it, with commands and results.
+8. Gaps found, with file:line.

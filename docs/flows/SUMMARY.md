@@ -12,7 +12,7 @@ Detail: [ovitrap-check.md](ovitrap-check.md).
 - **Automated evidence:**
   - mobile: 71/71 node tests;
   - web: 35/35 Vitest (point page and review queue);
-  - backend: pytest for sync, ovitraps and reviews (result in the table of the flow file).
+  - backend: 149/149 pytest for sync, ovitraps and reviews (six files).
 - **Not verified:** the phone screens themselves (P11 scanner, P14 check) on a real device. They go to the #431 script.
 - **Tools:**
   - `feature-dev:code-explorer` gave a usable layer inventory, with file:line, in one pass.
