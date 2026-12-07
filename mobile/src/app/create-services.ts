@@ -62,6 +62,8 @@ import type { CalendarService } from "../features/calendar/service.ts";
 import { createTraining } from "../features/training/create-training.ts";
 import type { TrainingService } from "../features/training/service.ts";
 import { SettingsService } from "../screens/settings/settings-service.ts";
+import { SignOutService } from "../screens/settings/sign-out-service.ts";
+import { openShiftId } from "../features/shift-open/can-change.ts";
 import { createTrack } from "../features/track/create-track.ts";
 import type { TrackRecorder } from "../features/track/track-recorder.ts";
 
@@ -73,6 +75,7 @@ export interface AppServices {
   readonly calendar: CalendarService;
   readonly training: TrainingService;
   readonly settings: SettingsService;
+  readonly signOut: SignOutService;
   readonly scanner: ScannerService;
   readonly attachments: Attachments;
   readonly supplyReceipt: SupplyReceiptService;
@@ -117,20 +120,38 @@ export async function createServices(): Promise<AppServices> {
     getCaptureIdentity: () => captureIdentity(acceptedAuth, credentials, deviceId),
   });
   const runtime = await createRuntimeAuth({ db, kv, server, credentials, deviceId }, bundle);
-  const { auth, credentials: tokens, requests } = runtime;
+  const { auth, credentials: tokens, requests, logout } = runtime;
   acceptedAuth = auth;
   const attachments = createAttachments({ db, auth, tokens, deviceId, requests });
   const shared = { kv, outbox, server, deviceId, tokens, requests, auth, attachments };
   const engine = createEngine(shared, bundle);
   const day = createDay(db, bundle);
   const evidence = createNativePhotoAcquisition(() => auth.getSnapshot().phase === "unlocked");
-  const { track, shiftOpen } = createShift({ ...shared, db, engine, evidence }, bundle);
-  const captureDeps = { db, engine, requests, tokens, shiftOpen, attachments, evidence, auth };
+  const shifts = createShift({ ...shared, db, engine, evidence, logout }, bundle);
+  const captureDeps = { db, engine, requests, tokens, attachments, evidence, auth, ...shifts };
   const captures = createCaptures(captureDeps, bundle, day);
-  const forms = createLocalForms({ ...captureDeps, day, bundle, deviceId, track });
+  const forms = createLocalForms({ ...captureDeps, day, bundle, deviceId });
   const scanner = createScanner(db, bundle, { ...captures, ...forms });
   const reads = createReadScreens({ db, auth, tokens, requests, bundle, deviceId, attachments });
-  return { ...shared, ...captures, scanner, engine, shiftOpen, day, track, ...forms, ...reads };
+  return { ...shared, ...captures, ...shifts, scanner, engine, day, ...forms, ...reads };
+}
+function createSignOut(deps: {
+  readonly db: SqlExecutor;
+  readonly engine: SyncEngine;
+  readonly shiftOpen: ShiftOpenService;
+  readonly tokens: CredentialStore;
+  readonly requests: SessionRequests;
+  readonly logout: () => Promise<unknown>;
+}): SignOutService {
+  const { db, engine, shiftOpen, tokens, requests, logout } = deps;
+  return new SignOutService({
+    db,
+    sync: engine,
+    credentials: tokens,
+    logout,
+    end: (sessionId) => requests.end(sessionId),
+    isShiftOpen: async () => openShiftId(await shiftOpen.read()) !== null,
+  });
 }
 /** The opening starts the courier track; the track's reconcile owns every later start or stop. */
 function createShift(
@@ -139,6 +160,7 @@ function createShift(
     readonly evidence: EvidencePort;
     readonly requests: SessionRequests;
     readonly tokens: CredentialStore;
+    readonly logout: () => Promise<unknown>;
   },
   bundle: DayBundleService,
 ) {
@@ -149,7 +171,7 @@ function createShift(
     onOpened: track.reconcile,
     refreshOpenShift: () => bundle.refresh(true),
   });
-  return { track, shiftOpen };
+  return { track, shiftOpen, signOut: createSignOut({ ...deps, shiftOpen }) };
 }
 function createReadScreens(
   deps: Parameters<typeof createTraining>[0] & { readonly attachments: Attachments },

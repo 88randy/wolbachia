@@ -20,3 +20,17 @@ See `mobile/test/settings-preferences.test.ts` and `settings-journey.test.ts`.
 M10 retained release and sample drafts participate in the same pending-work count before any
 event or photo exists; closing local access preserves them and their original UUID.
 Native TalkBack, force-stop and real-API testing remain UNRUN.
+
+## Sign out
+
+`SignOutService` (`sign-out-service.ts`) ends the session so another courier can use the phone.
+Order: refuse while a shift is open (`openShiftId`, the shift-open source of truth) -> one
+`engine.requestSync()` -> refuse with the remaining count if any event, file or draft is still
+unsent (`countPendingWork`, same query as the pending card) -> `POST auth/logout/` through
+`SessionRequests.run` -> `SessionRequests.end(sessionId)` (the single flight shared with a
+revocation answer; it marks the session ended and clears session data once).
+A failed or offline logout still ends the local session (data is already synced); the server
+session then lapses or is revoked later, and the ended session's final upload settles it.
+The local end runs at most once per session id: if a revocation won the race the service only
+observes the session is no longer active and skips. A double tap joins the sign-out in flight.
+Captured work is never discarded. Tests: `mobile/test/sign-out.test.ts`.

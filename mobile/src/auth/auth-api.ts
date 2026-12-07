@@ -31,6 +31,11 @@ export async function loginOnline(
   }
 }
 
+/** Revokes this device session. The server answers 204 and accepts an expired or revoked token. */
+export function logoutOnline(client: ApiClient) {
+  return client.POST("/api/v1/auth/logout/", { signal: AbortSignal.timeout(30_000) });
+}
+
 export async function refreshOnline(
   client: ApiClient,
   pair: TokenPair,
