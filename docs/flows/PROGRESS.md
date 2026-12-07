@@ -30,7 +30,8 @@ Resume point for the self-paced loop that builds `docs/flows/`. Branch `docs/flo
 | A4 | FLD-06, 08, 11, 12, 15, 20, 21 (P2) | done |
 | A5 | INV-01, 03, 11; LAB-03, 04, 05, 11 (P2) | running |
 | B3 | LAB-01, 02; REG-01; ADM-01, 02, 06 | done |
-| B4 | SUP-02, 05, 08, 09; GEO-01..04 (P2) | running |
+| B4 | SUP-02, 05, 08, 09; GEO-01..04 (P2) | done |
+| B5 | LAB-06, 07, 08; REL-05; FLT-01, 03; COM-01 (P2) | running |
 | then | P2, then P3 | queued |
 
 ## Status

@@ -78,22 +78,22 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
 | SUP-01 | Review queue W30: accept, void, open incident | supervisor | web | P1 | — | PARCIAL | [sup-01-review-queue.md](sup-01-review-queue.md) |
-| SUP-02 | Live shifts map (W28) | supervisor, coordinator | web | P2 | — | pending | |
+| SUP-02 | Live shifts map (W28) | supervisor, coordinator | web | P2 | — | COMPLETO-RECORRIDO | [sup-02-live-shifts.md](sup-02-live-shifts.md) |
 | SUP-03 | Quadrant assignment to couriers (W25) | supervisor, coordinator | web, mobile | P1 | — | COMPLETO-RECORRIDO | [sup-03-quadrant-assignment.md](sup-03-quadrant-assignment.md) |
 | SUP-04 | Weekly schedule and reassignment (W26) | supervisor | web, mobile | P1 | — | COMPLETO-RECORRIDO | [sup-04-weekly-schedule.md](sup-04-weekly-schedule.md) |
-| SUP-05 | Risk categories weekly import (W27) | entomologist | web | P2 | — | pending | |
+| SUP-05 | Risk categories weekly import (W27) | entomologist | web | P2 | — | COMPLETO-RECORRIDO | [sup-05-risk-import.md](sup-05-risk-import.md) |
 | SUP-06 | Third-party interventions (W32) | supervisor, entomologist | web | P3 | P | pending | |
 | SUP-07 | Incident tray and detail: escalate, reassign, close with evidence (W6, W7) | supervisor, coordinator | web | P1 | — | PARCIAL | [sup-07-incidents.md](sup-07-incidents.md) |
-| SUP-08 | Incident types configuration (W64) | admin | web | P2 | — | pending | |
-| SUP-09 | Quadrant closure wizard (W33), removal tasks | supervisor, coordinator | web, mobile | P2 | P | pending | |
+| SUP-08 | Incident types configuration (W64) | admin | web | P2 | — | COMPLETO-RECORRIDO | [sup-08-incident-types.md](sup-08-incident-types.md) |
+| SUP-09 | Quadrant closure wizard (W33), removal tasks | supervisor, coordinator | web, mobile | P2 | P | PARCIAL | [sup-09-quadrant-closure.md](sup-09-quadrant-closure.md) |
 
 ### Quadrants and sampling
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| GEO-01 | Quadrant map with layers (W22) | supervisor, entomologist | web | P2 | — | pending | |
-| GEO-02 | New quadrant version, blocks and points (W23, W24) | coordinator, entomologist | web | P2 | — | pending | |
-| GEO-03 | Map editor: points and release points | coordinator | web | P2 | — | pending | |
-| GEO-04 | Offline map tiles on the phone (map manifests) | courier, admin | mobile, backend | P2 | — | pending | |
+| GEO-01 | Quadrant map with layers (W22) | supervisor, entomologist | web | P2 | — | COMPLETO-RECORRIDO | [geo-01-quadrant-map.md](geo-01-quadrant-map.md) |
+| GEO-02 | New quadrant version, blocks and points (W23, W24) | coordinator, entomologist | web | P2 | — | PARCIAL | [geo-02-quadrant-version.md](geo-02-quadrant-version.md) |
+| GEO-03 | Map editor: points and release points | coordinator | web | P2 | — | ROTO | [geo-03-map-editor.md](geo-03-map-editor.md) |
+| GEO-04 | Offline map tiles on the phone (map manifests) | courier, admin | mobile, backend | P2 | — | PARCIAL | [geo-04-offline-tiles.md](geo-04-offline-tiles.md) |
 
 ### Inventory
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
