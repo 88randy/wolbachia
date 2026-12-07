@@ -238,6 +238,7 @@ class StockOperation(InventoryRecord):
                 "release_record",
                 "material_delivery",
                 "write_off_void",
+                "location_putaway",
             )
         ],
     )
@@ -334,6 +335,17 @@ class StockOperation(InventoryRecord):
                         release_receipt_line__isnull=True,
                         material_delivery__isnull=True,
                         write_off_void__isnull=False,
+                    )
+                    | models.Q(
+                        source_kind="location_putaway",
+                        admission__isnull=True,
+                        transfer_event__isnull=True,
+                        supply_source__isnull=True,
+                        paddle_return__isnull=True,
+                        release__isnull=True,
+                        release_receipt_line__isnull=True,
+                        material_delivery__isnull=True,
+                        write_off_void__isnull=True,
                     )
                 ),
                 name="stock_exact_source_branch",
@@ -511,6 +523,68 @@ class PaddleStockReturn(InventoryRecord):
                 ),
                 name="paddle_return_exact_source",
             ),
+        ]
+
+
+class StockPutaway(InventoryRecord):
+    """A scanned put-away (#454); `operation` is null when nothing moved."""
+
+    client_uuid = models.UUIDField()
+    location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="putaways")
+    operation = models.OneToOneField(
+        StockOperation, null=True, on_delete=models.PROTECT, related_name="putaway"
+    )
+    input_hash = models.CharField(max_length=64)
+    results = models.JSONField()
+
+    class Meta(InventoryRecord.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "client_uuid"], name="stock_putaway_client"
+            )
+        ]
+
+
+class LocationCount(InventoryRecord):
+    """A closed count by location (#454); each difference is one `LocationCountDifference`."""
+
+    client_uuid = models.UUIDField()
+    location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="counts")
+    input_hash = models.CharField(max_length=64)
+    result = models.JSONField()
+
+    class Meta(InventoryRecord.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "client_uuid"], name="location_count_client"
+            )
+        ]
+
+
+class LocationCountDifference(InventoryRecord):
+    """The discrepancy a count opens: expected stock not found, or a scan with no stock here."""
+
+    count = models.ForeignKey(LocationCount, on_delete=models.PROTECT, related_name="differences")
+    kind = models.CharField(
+        max_length=12, choices=[(kind, kind) for kind in ("missing", "unexpected", "unrecognized")]
+    )
+    lot = models.ForeignKey(Lot, null=True, on_delete=models.PROTECT, related_name="+")
+    piece = models.ForeignKey(Piece, null=True, on_delete=models.PROTECT, related_name="+")
+    unit_version = models.ForeignKey(
+        SupplyTypeVersion, null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    quantity = models.DecimalField(
+        max_digits=QUANTITY_DIGITS, decimal_places=QUANTITY_PLACES, null=True
+    )
+    scanned_code = models.CharField(max_length=80, blank=True, default="")
+
+    class Meta(InventoryRecord.Meta):
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(kind="unrecognized", lot__isnull=True, piece__isnull=True)
+                | models.Q(~models.Q(kind="unrecognized"), lot__isnull=False),
+                name="location_count_difference_identity",
+            )
         ]
 
 

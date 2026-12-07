@@ -78,6 +78,7 @@ const LOT_BASE: Schemas["Lot"] = {
   code: "LOT-01",
   version: "00000000-0000-4000-8000-000000000011",
   revision: 2,
+  label_state: null,
   supply: INVENTORY_SUPPLY,
   supply_version_id: "00000000-0000-4000-8000-000000000009",
   supply_version: inventorySupply(),

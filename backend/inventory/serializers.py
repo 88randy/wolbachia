@@ -9,9 +9,11 @@ from zoneinfo import ZoneInfo
 from django.utils.functional import cached_property
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.exceptions import ErrorDetail
 
 from core.filters import CodeQuerySerializer
 from core.serializers import OrgScopedModelSerializer
+from core.validation import params_message
 from field_sync.envelope import MAX_PLAUSIBLE_TIME, MIN_PLAUSIBLE_TIME
 from geography.geometry import validate_location
 from inventory.models import (
@@ -27,6 +29,7 @@ from inventory.policy import BIOLOGICAL_FIELDS, LotSafety
 from inventory.selectors import lot_safety_batch
 from organizations.scope import EffectiveScope
 from ovitraps.payloads import StrictPayloadSerializer
+from reporting.label_state import LABEL_STATES, parse_label_states
 from uploads.access import actor_from_request, current_scope
 
 
@@ -366,6 +369,7 @@ class LotSerializer(OrgScopedModelSerializer):
     location_version = RetainedLocationSerializer(read_only=True, allow_null=True)
     admission_id = serializers.UUIDField(source="lot.admission.pk", read_only=True, allow_null=True)
     safety_location_id = serializers.SerializerMethodField()
+    label_state = serializers.SerializerMethodField()
     created_by = serializers.SerializerMethodField()
 
     class Meta:
@@ -398,6 +402,7 @@ class LotSerializer(OrgScopedModelSerializer):
             "timezone",
             "status",
             "safety_location_id",
+            "label_state",
             "missing_fields",
             "blocked_by",
             "stock_url",
@@ -405,6 +410,11 @@ class LotSerializer(OrgScopedModelSerializer):
             "created_at",
         ]
         read_only_fields = fields
+
+    @extend_schema_field({"type": "string", "enum": list(LABEL_STATES), "nullable": True})
+    def get_label_state(self, version: LotVersion) -> str | None:
+        """Derived from receipts and scans; null on a write response, which is not annotated."""
+        return cast("str | None", getattr(version, "label_state", None))
 
     def _safety(self, version: LotVersion) -> LotSafety:
         cache = self.safety_cache
@@ -608,6 +618,8 @@ class InventoryQuerySerializer(serializers.Serializer[Any]):
     expiry_before = serializers.DateTimeField(required=False)
     expiry_from_date = serializers.DateField(required=False)
     expiry_before_date = serializers.DateField(required=False)
+    # Comma list of label states, e.g. `unlabeled,printed,reprinted` (#454).
+    label_state = serializers.CharField(required=False, max_length=64)
     blocked_by = serializers.ChoiceField(
         choices=[
             "supply_type_inactive",
@@ -630,6 +642,19 @@ class InventoryQuerySerializer(serializers.Serializer[Any]):
     device_time_before = serializers.DateTimeField(required=False)
     local_date = serializers.DateField(required=False)
     evaluation = serializers.ChoiceField(choices=["normal", "breach", "unassessed"], required=False)
+
+    def validate_label_state(self, value: str) -> str:
+        try:
+            parse_label_states(value)
+        except ValueError as error:
+            raise serializers.ValidationError(
+                [
+                    ErrorDetail(
+                        params_message({"allowed": list(LABEL_STATES)}), code="invalid_choice"
+                    )
+                ]
+            ) from error
+        return value
 
     def validate_lot_code(self, value: str) -> str:
         """Reuse the public code grammar while retaining this query field's error path."""

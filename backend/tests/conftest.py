@@ -24,6 +24,10 @@ LABEL_TRUNCATE_GUARD = (
     "reporting_labelprintreceipt",
     "reporting_label_receipt_truncate",
 )
+LABEL_APPLICATION_TRUNCATE_GUARD = (
+    "reporting_labelapplication",
+    "reporting_labelapplication_truncate",
+)
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -40,7 +44,11 @@ def _allow_test_database_flush() -> Iterator[None]:
         statements = original(self, *args, **kwargs)
         guards = [
             (table, trigger)
-            for table, trigger in (AUDIT_TRUNCATE_GUARD, LABEL_TRUNCATE_GUARD)
+            for table, trigger in (
+                AUDIT_TRUNCATE_GUARD,
+                LABEL_TRUNCATE_GUARD,
+                LABEL_APPLICATION_TRUNCATE_GUARD,
+            )
             if any(table in statement for statement in statements)
         ]
         return [

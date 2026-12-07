@@ -39,6 +39,7 @@ from inventory.models import (
     SupplyTypeVersion,
 )
 from inventory.policy import BIOLOGICAL_FIELDS, LotSafety, LotSafetySnapshot, Protocol, evaluate_lot
+from reporting.label_state import with_label_state
 from uploads.access import UploadActor, current_scope
 
 
@@ -527,7 +528,7 @@ def lot_versions(
         "location_version__location",
         "lot__admission",
     )
-    return result
+    return with_label_state(result, "lot", "lot_id")
 
 
 def _breach_query() -> QuerySet[ConditionBreach]:

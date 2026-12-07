@@ -10,6 +10,12 @@ identity and location cannot be edited. #106 adds signed facility custody and
 bounded compensation through the SAME ledger and current safety evaluator; #107
 courier custody remains separate. See transfers/README.md.
 
+Scan put-away and count by location (#454): `putaway.py` and `location_counts.py` use the
+shared arbiter (`inventory_transaction`, busy = 429) and `stock_scan.py` for code resolution.
+A put-away is one `StockOperation` of kind `location_putaway` (the `StockPutaway` row points at it;
+the exact-source CHECK has a branch with no foreign source row). Counts record differences only and
+never change stock. Contract: `docs/api-conventions.md`.
+
 Biological protocols are named, explicitly supplied versions: no shelf life,
 species, temperature/humidity band or reading hours are seeded. Both configured
 windows of the current organization-local day are required even before the second

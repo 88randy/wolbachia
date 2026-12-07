@@ -17,6 +17,7 @@ from inventory.access import require_scope
 from inventory.models import Location, Lot, SupplyType
 from inventory.serializers import InventoryQuerySerializer, OptionalReferenceField
 from organizations.models import Center
+from reporting.label_state import parse_label_states
 from uploads.access import UploadActor, actor_from_request
 
 RELATIONS = {"supply": SupplyType, "location": Location, "lot": Lot, "center": Center}
@@ -51,6 +52,9 @@ class InventoryTableFilter(BaseFilterBackend):
         for name, value in values.items():
             if name == "blocked_by":
                 queryset = queryset.filter(**{f"blocker_{value}": True})
+                continue
+            if name == "label_state":
+                queryset = queryset.filter(label_state__in=parse_label_states(value))
                 continue
             if name in RELATIONS:
                 permission = getattr(view, "required_permissions", {}).get(

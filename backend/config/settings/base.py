@@ -270,6 +270,7 @@ REST_FRAMEWORK = {
         "rfc_reveal": THROTTLE_RFC_REVEAL_RATE,
         "rfc_write": THROTTLE_RFC_WRITE_RATE,
         "labels": THROTTLE_LABELS_RATE,
+        "inventory_scan": env("THROTTLE_INVENTORY_SCAN_RATE", default="240/min"),
         "temporary_password": THROTTLE_TEMPORARY_PASSWORD_RATE,
         "login_user_ip": THROTTLE_LOGIN_USER_IP_RATE,
         "login_ip": THROTTLE_LOGIN_IP_RATE,
@@ -307,6 +308,13 @@ SPECTACULAR_SETTINGS = {
     # Names the sync enums explicitly so the older `StatusEnum` (rule versions) keeps its name.
     "ENUM_NAME_OVERRIDES": {
         "CredentialDeliveryEnum": ["password", "invite"],
+        "LabelResourceTypeEnum": [
+            "lot",
+            "ovitrap",
+            "bag",
+            "release-device",
+            "sample",
+        ],
         "MetricEnum": "analytics.compare_selectors.COMPARISON_METRICS",
         "EntomologyMetricEnum": "rules.models.EntomologyMetric",
         "WolbachiaAttemptStatusEnum": ["valid", "invalid", "disputed"],

@@ -44,6 +44,14 @@ the illustrated Bag handwriting grid or richer lot/device/sample metadata.
 Those mappings and physical printer qualification remain in #121; see the
 [audit and remaining scope](../../docs/reports-exports-labels.md).
 
+## Label lifecycle (#454)
+
+`label_state.py` derives `unlabeled`/`printed`/`reprinted`/`applied` from receipts and the immutable
+`LabelApplication` (first scan after the latest receipt, `POST /labels/applications/`). A reprint
+needs a `label-reprint-reason` catalog code (`other` needs text), stored on the receipt. Contract:
+[`docs/api-conventions.md`](../../docs/api-conventions.md#label-lifecycle-scan-put-away-and-count-by-location-454).
+Printing and scanning share the waiting Organization lock, so each sees the other's receipts.
+
 Remaining B-25 scope: regulatory CSV/PDF renderers, 10,000-row async jobs, private
 expiring artifacts/download grants, notifications, E-Ov2/Annex VI legal editions
 and frozen revised export history. Existing legacy regulatory exports require

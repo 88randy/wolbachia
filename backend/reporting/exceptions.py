@@ -22,3 +22,19 @@ class LabelIdentityUnsupportedGlyphError(LabelIdentityTooLargeError):
 
     code = "label_identity_unsupported_glyph"
     default_detail = "The label identity has a character the label font cannot draw."
+
+
+class LabelReprintReasonRequiredError(DomainError):
+    """`400`: an earlier receipt exists for this record, so the reprint needs its reason."""
+
+    code = "label_reprint_reason_required"
+    status_code = HTTPStatus.BAD_REQUEST
+    default_detail = "A reprint requires a reason."
+
+
+class LabelNotPrintedError(DomainError):
+    """`409`: a scan cannot confirm a label that has no print receipt."""
+
+    code = "label_not_printed"
+    status_code = HTTPStatus.CONFLICT
+    default_detail = "The label has no print receipt to confirm."
