@@ -42,6 +42,13 @@ export class SettingsService {
   }
 }
 
+/** Unsynced work of any kind: the only thing a sign-out must never discard. */
+export async function countPendingWork(db: SqlExecutor): Promise<number> {
+  const [row] = await db.query(PENDING_SUMMARY);
+  if (!row) throw new Error("Pending work unavailable.");
+  return readInteger(row, "events") + readInteger(row, "files") + readInteger(row, "drafts");
+}
+
 const PENDING_SUMMARY = `SELECT
   (SELECT COUNT(*) FROM outbox_event WHERE local_status IN ('pending','sending','error')) AS events,
   (SELECT COUNT(*) FROM attachment_file WHERE state<>'verified' OR is_bound=0) AS files,

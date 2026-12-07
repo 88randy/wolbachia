@@ -337,6 +337,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["mobile.map.peekNext", ["point"]],
   ["mobile.map.progressShort", ["completed", "total"]],
   ["mobile.map.zone", ["name"]],
+  ["mobile.settings.signOutPending", ["count"]],
   ["mobile.speedLock.limit", ["limit"]],
   ["mobile.speedLock.speed", ["speed"]],
   ["mobile.unlock.greeting", ["name"]],

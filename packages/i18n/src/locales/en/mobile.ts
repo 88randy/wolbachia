@@ -1272,6 +1272,15 @@ export const mobile: Record<keyof typeof source, string> = {
     "Closing access locks this phone. Drafts, files and uploads are retained; unlock with your PIN to continue. The office session keeps its original lifetime.",
   "mobile.settings.viewUploads": "View uploads and observations",
   "mobile.settings.lockAccess": "Close local access and retain work",
+  "mobile.settings.signOut": "Sign out",
+  "mobile.settings.signOutShiftOpen": "Close your shift first.",
+  "mobile.settings.signOutTitle": "Sign out of this phone?",
+  "mobile.settings.signOutBody":
+    "Your work is sent first. Another courier will be able to sign in on this phone.",
+  "mobile.settings.signOutConfirm": "Yes, sign out",
+  "mobile.settings.signOutPending":
+    "Not signed out: work still waiting to be sent. Connect and try again. Items waiting: {count}.",
+  "mobile.settings.signOutFailed": "Could not sign out. Try again.",
 
   // Speed lock and global states (M-16)
   "mobile.global.levelBlocking": "Blocked",

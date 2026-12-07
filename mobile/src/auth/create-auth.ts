@@ -6,7 +6,7 @@ import type { KvStore } from "../db/kv-store.ts";
 import { hasLocalRecords } from "../db/owner-data.ts";
 import type { SqlExecutor } from "../db/sql.ts";
 import { AuthController } from "./auth-controller.ts";
-import { loginOnline, refreshOnline } from "./auth-api.ts";
+import { loginOnline, logoutOnline, refreshOnline } from "./auth-api.ts";
 import type { CredentialStore } from "./credential-store.ts";
 import { SessionRequests } from "./session-requests.ts";
 import { prepareEvidenceSession } from "../attachments/prepare-session.ts";
@@ -48,7 +48,8 @@ export async function createAuth(deps: CreateAuthDeps) {
     refresh: (pair) => refreshOnline(anonymous(), pair, deps.deviceId),
   });
   await auth.load();
-  return { auth, credentials, requests };
+  const logout = () => requests.run(() => logoutOnline(client()));
+  return { auth, credentials, requests, logout };
 }
 
 /** Both bearer and refresh-body credentials are routed to their stored issuer. */

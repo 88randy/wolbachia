@@ -170,6 +170,11 @@ export class SessionRequests {
     return promise;
   }
 
+  /** A deliberate end (sign-out) shares the single flight with a revocation answer. */
+  end(sessionId: string | null): Promise<void> {
+    return this.#beginEnd(sessionId);
+  }
+
   refresh(pair: TokenPair): Promise<void> {
     if (!this.#deps.credentials.isSessionActive()) {
       return Promise.reject(new RemoteSessionEnded());

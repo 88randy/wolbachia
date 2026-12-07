@@ -1305,6 +1305,15 @@ export const mobile = {
     "Cerrar el acceso bloquea este teléfono. Conserva borradores, archivos y envíos; desbloquea con tu PIN para continuar. Tu sesión mantiene su vigencia original.",
   "mobile.settings.viewUploads": "Ver envíos y observaciones",
   "mobile.settings.lockAccess": "Cerrar acceso local y conservar trabajo",
+  "mobile.settings.signOut": "Cerrar sesión",
+  "mobile.settings.signOutShiftOpen": "Cierra tu turno primero.",
+  "mobile.settings.signOutTitle": "¿Cerrar sesión en este teléfono?",
+  "mobile.settings.signOutBody":
+    "Primero se envía tu trabajo. Otro repartidor podrá iniciar sesión en este teléfono.",
+  "mobile.settings.signOutConfirm": "Sí, cerrar sesión",
+  "mobile.settings.signOutPending":
+    "No se cerró la sesión: aún hay trabajo por enviar. Conéctate e inténtalo de nuevo. Pendientes: {count}.",
+  "mobile.settings.signOutFailed": "No se pudo cerrar la sesión. Inténtalo de nuevo.",
 
   // Speed lock and global states (M-16)
   "mobile.global.levelBlocking": "Bloqueo",
