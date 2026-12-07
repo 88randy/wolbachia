@@ -38,7 +38,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | ACC-01 | Web sign-in, organization choice, forced password change (W1) | all office | web | P1 | — | COMPLETO-RECORRIDO | [acc-01-web-sign-in.md](acc-01-web-sign-in.md) |
 | ACC-02 | Password reset by email (W1) | all office | web | P2 | — | pending | |
 | ACC-03 | Phone sign-in and unlock (P1, P2) | courier | mobile | P1 | — | COMPLETO-RECORRIDO | [acc-03-phone-sign-in.md](acc-03-phone-sign-in.md) |
-| ACC-04 | Phone sign-out | courier | mobile | P1 | F | in progress (branch `develop-mobile-logout`, other session) | |
+| ACC-04 | Phone sign-out | courier | mobile | P1 | F | in progress (branch develop-mobile-logout, other session) | [acc-04-phone-sign-out.md](acc-04-phone-sign-out.md) |
 | ACC-05 | Lost phone: remote sign-out from W49, final upload | admin, courier | web, mobile | P1 | — | COMPLETO-RECORRIDO | [acc-05-lost-phone.md](acc-05-lost-phone.md) |
 | ACC-06 | Privacy notice acknowledgment | all | web, mobile | P3 | — | pending | |
 | ACC-07 | Home per profile, "needs your attention" (W2) | all office | web | P2 | — | pending | |
@@ -113,8 +113,8 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Laboratory
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| LAB-01 | Bag reception (W34) | entomologist | web | P1 | P | pending | |
-| LAB-02 | Egg count and validation (W35) | entomologist | web | P1 | — | pending | |
+| LAB-01 | Bag reception (W34) | entomologist | web | P1 | P | PARCIAL | [lab-01-bag-reception.md](lab-01-bag-reception.md) |
+| LAB-02 | Egg count and validation (W35) | entomologist | web | P1 | — | PARCIAL | [lab-02-egg-count.md](lab-02-egg-count.md) |
 | LAB-03 | Count in photo, annotation and dataset export (W35, W72) | entomologist | web | P2 | — | pending | |
 | LAB-04 | Recounts and adjudication (W36) | entomologist | web | P2 | P | pending | |
 | LAB-05 | Recycled egg paddles (W37) | entomologist | web | P2 | P | pending | |
@@ -167,7 +167,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Regulatory and privacy
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| REG-01 | Official exports (W57) | regulatory, entomologist | web | P1 | P | pending | |
+| REG-01 | Official exports (W57) | regulatory, entomologist | web | P1 | P | PARCIAL | [reg-01-official-exports.md](reg-01-official-exports.md) |
 | REG-02 | ARCO requests (W58) | regulatory | web | P2 | — | pending | |
 | REG-03 | Data-transfer authorizations (W59) | regulatory | web | P2 | — | pending | |
 | REG-04 | Access log (W60) | regulatory, admin | web | P2 | — | pending | |
@@ -177,12 +177,12 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Administration and platform
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| ADM-01 | Versioned rule parameters and entomology bands (W62), reaching the phone | admin | web, mobile | P1 | — | pending | |
-| ADM-02 | Catalogs (W63), reaching the phone | admin | web, mobile | P1 | — | pending | |
+| ADM-01 | Versioned rule parameters and entomology bands (W62), reaching the phone | admin | web, mobile | P1 | — | COMPLETO-RECORRIDO | [adm-01-rule-parameters.md](adm-01-rule-parameters.md) |
+| ADM-02 | Catalogs (W63), reaching the phone | admin | web, mobile | P1 | — | COMPLETO-RECORRIDO | [adm-02-catalogs.md](adm-02-catalogs.md) |
 | ADM-03 | API keys and institution API (W66) | admin | web, backend | P2 | P | pending | |
 | ADM-04 | Organization settings and centers (W68) | admin | web | P2 | — | pending | |
 | ADM-05 | Phones list (W67) | admin | web | P2 | P | pending | |
-| ADM-06 | Platform admin: new organization | platform admin | web | P1 | — | pending | |
+| ADM-06 | Platform admin: new organization | platform admin | web | P1 | — | COMPLETO-RECORRIDO | [adm-06-new-organization.md](adm-06-new-organization.md) |
 | ADM-07 | Notification producers: scheduled jobs and email | system | backend | P2 | P | pending | |
 
 ### Public portal
