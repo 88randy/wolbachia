@@ -77,13 +77,13 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Supervision and scheduling
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| SUP-01 | Review queue W30: accept, void, open incident | supervisor | web | P1 | — | pending | |
+| SUP-01 | Review queue W30: accept, void, open incident | supervisor | web | P1 | — | PARCIAL | [sup-01-review-queue.md](sup-01-review-queue.md) |
 | SUP-02 | Live shifts map (W28) | supervisor, coordinator | web | P2 | — | pending | |
-| SUP-03 | Quadrant assignment to couriers (W25) | supervisor, coordinator | web, mobile | P1 | — | pending | |
-| SUP-04 | Weekly schedule and reassignment (W26) | supervisor | web, mobile | P1 | — | pending | |
+| SUP-03 | Quadrant assignment to couriers (W25) | supervisor, coordinator | web, mobile | P1 | — | COMPLETO-RECORRIDO | [sup-03-quadrant-assignment.md](sup-03-quadrant-assignment.md) |
+| SUP-04 | Weekly schedule and reassignment (W26) | supervisor | web, mobile | P1 | — | COMPLETO-RECORRIDO | [sup-04-weekly-schedule.md](sup-04-weekly-schedule.md) |
 | SUP-05 | Risk categories weekly import (W27) | entomologist | web | P2 | — | pending | |
 | SUP-06 | Third-party interventions (W32) | supervisor, entomologist | web | P3 | P | pending | |
-| SUP-07 | Incident tray and detail: escalate, reassign, close with evidence (W6, W7) | supervisor, coordinator | web | P1 | — | pending | |
+| SUP-07 | Incident tray and detail: escalate, reassign, close with evidence (W6, W7) | supervisor, coordinator | web | P1 | — | PARCIAL | [sup-07-incidents.md](sup-07-incidents.md) |
 | SUP-08 | Incident types configuration (W64) | admin | web | P2 | — | pending | |
 | SUP-09 | Quadrant closure wizard (W33), removal tasks | supervisor, coordinator | web, mobile | P2 | P | pending | |
 
@@ -128,12 +128,12 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Releases and permits
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| REL-01 | Permit types (W43) | regulatory, admin | web | P2 | — | pending | |
-| REL-02 | Permits, table and map (W44) | regulatory | web | P1 | — | pending | |
-| REL-03 | Suspend a permit now (W45), effect on the phone | regulatory, courier | web, mobile | P1 | — | pending | |
-| REL-04 | Plan a release (permit schedule) | coordinator | web, mobile | P1 | F | pending | |
+| REL-01 | Permit types (W43) | regulatory, admin | web | P2 | — | PARCIAL | [rel-02-permits.md](rel-02-permits.md) |
+| REL-02 | Permits, table and map (W44) | regulatory | web | P1 | — | PARCIAL | [rel-02-permits.md](rel-02-permits.md) |
+| REL-03 | Suspend a permit now (W45), effect on the phone | regulatory, courier | web, mobile | P1 | — | COMPLETO-RECORRIDO | [rel-03-suspend-permit.md](rel-03-suspend-permit.md) |
+| REL-04 | Plan a release (permit schedule) | coordinator | web, mobile | P1 | F | ROTO | [rel-04-plan-release.md](rel-04-plan-release.md) |
 | REL-05 | Release devices (W47) | warehouse, coordinator | web | P2 | F | pending | |
-| REL-06 | Release records (W46) | coordinator, regulatory | web | P1 | — | pending | |
+| REL-06 | Release records (W46) | coordinator, regulatory | web | P1 | — | PARCIAL | [rel-06-release-records.md](rel-06-release-records.md) |
 
 ### Fleet
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
