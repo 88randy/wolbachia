@@ -32,7 +32,7 @@ export const larval: Record<keyof typeof source, string> = {
   "larval.metric.icp": "ICP",
   "larval.metric.irp": "IRP",
   "larval.metric.breteau": "Breteau",
-  "larval.metric.pending": "[PENDING]",
+  "larval.metric.pending": "Not verified",
   "larval.metric.pendingHint":
     "The formula of this index is not verified yet, so no number is shown.",
   "larval.metric.zero": "No base",

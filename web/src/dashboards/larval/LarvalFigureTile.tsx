@@ -8,7 +8,7 @@ import type { LarvalMetric } from "../../lab/larval/larval-query";
 import type { LarvalFigure } from "./larval-dashboard-query";
 
 /**
- * One index of the period. The value is the API's (a number, "[PENDIENTE]" or no base); the tile
+ * One index of the period. The value is the API's (a number, "Sin verificar" or no base); the tile
  * opens the survey list with the exact filters the API sent, and the sums behind it stay visible.
  */
 export function LarvalFigureTile({
