@@ -162,16 +162,16 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | DSH-01 | Entomology dashboard and drill-down (W53) | entomologist, coordinator | web | P2 | — | PARCIAL | [dsh-01-entomology-dashboard.md](dsh-01-entomology-dashboard.md) |
 | DSH-02 | Wolbachia prevalence (W54) | entomologist, coordinator | web | P2 | — | PARCIAL | [dsh-02-prevalence.md](dsh-02-prevalence.md) |
 | DSH-03 | Operations dashboard (W55) | supervisor, coordinator | web | P2 | P | PARCIAL | [dsh-03-operations-dashboard.md](dsh-03-operations-dashboard.md) |
-| DSH-04 | Comparison across centers or quadrants (W56) | coordinator | web | P3 | P | pending | |
+| DSH-04 | Comparison across centers or quadrants (W56) | coordinator | web | P3 | P | PARCIAL | [dsh-04-comparison.md](dsh-04-comparison.md) |
 
 ### Regulatory and privacy
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
 | REG-01 | Official exports (W57) | regulatory, entomologist | web | P1 | P | PARCIAL | [reg-01-official-exports.md](reg-01-official-exports.md) |
-| REG-02 | ARCO requests (W58) | regulatory | web | P2 | — | pending | |
-| REG-03 | Data-transfer authorizations (W59) | regulatory | web | P2 | — | pending | |
-| REG-04 | Access log (W60) | regulatory, admin | web | P2 | — | pending | |
-| REG-05 | Retention (W61) | regulatory, admin | web | P3 | — | pending | |
+| REG-02 | ARCO requests (W58) | regulatory | web | P2 | — | PARCIAL | [reg-02-arco.md](reg-02-arco.md) |
+| REG-03 | Data-transfer authorizations (W59) | regulatory | web | P2 | — | PARCIAL | [reg-03-data-transfers.md](reg-03-data-transfers.md) |
+| REG-04 | Access log (W60) | regulatory, admin | web | P2 | — | PARCIAL | [reg-04-access-log.md](reg-04-access-log.md) |
+| REG-05 | Retention (W61) | regulatory, admin | web | P3 | — | PARCIAL | [reg-05-retention.md](reg-05-retention.md) |
 | REG-06 | Public portal settings | regulatory | web | P2 | — | PARCIAL | [reg-06-portal-settings.md](reg-06-portal-settings.md) |
 
 ### Administration and platform
@@ -180,8 +180,8 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | ADM-01 | Versioned rule parameters and entomology bands (W62), reaching the phone | admin | web, mobile | P1 | — | COMPLETO-RECORRIDO | [adm-01-rule-parameters.md](adm-01-rule-parameters.md) |
 | ADM-02 | Catalogs (W63), reaching the phone | admin | web, mobile | P1 | — | COMPLETO-RECORRIDO | [adm-02-catalogs.md](adm-02-catalogs.md) |
 | ADM-03 | API keys and institution API (W66) | admin | web, backend | P2 | P | COMPLETO-RECORRIDO (API; W66 no Vitest) | [adm-03-api-keys.md](adm-03-api-keys.md) |
-| ADM-04 | Organization settings and centers (W68) | admin | web | P2 | — | pending | |
-| ADM-05 | Phones list (W67) | admin | web | P2 | P | pending | |
+| ADM-04 | Organization settings and centers (W68) | admin | web | P2 | — | COMPLETO-RECORRIDO (API and W68; center UI NO VERIFICADO) | [adm-04-organization-centers.md](adm-04-organization-centers.md) |
+| ADM-05 | Phones list (W67) | admin | web | P2 | P | COMPLETO-RECORRIDO | [adm-05-phones.md](adm-05-phones.md) |
 | ADM-06 | Platform admin: new organization | platform admin | web | P1 | — | COMPLETO-RECORRIDO | [adm-06-new-organization.md](adm-06-new-organization.md) |
 | ADM-07 | Notification producers: scheduled jobs and email | system | backend | P2 | P | PARCIAL | [adm-07-notification-producers.md](adm-07-notification-producers.md) |
 

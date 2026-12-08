@@ -34,9 +34,9 @@ Resume point for the self-paced loop that builds `docs/flows/`. Branch `docs/flo
 | B4 | SUP-02, 05, 08, 09; GEO-01..04 (P2) | done |
 | B5 | LAB-06, 07, 08; REL-05; FLT-01, 03; COM-01 (P2) | done |
 | B6 | DSH-01, 02, 03; POR-01; REG-06; ADM-03 (P2) | done |
-| A7 | REG-02, 03, 04, 05; ADM-04, 05; DSH-04 | running |
+| A7 | REG-02, 03, 04, 05; ADM-04, 05; DSH-04 | done |
 | B7 | ACC-06; FLD-09, 19, 22, 25; SUP-06 (P3) | running |
-| A8 | INV-04; LAB-09, 10; FLT-02; POR-02 (P3) | queued |
+| A8 | INV-04; LAB-09, 10; FLT-02; POR-02 (P3) | running |
 
 ## Status
 - [x] Step 0: tools verified (feature-dev:code-explorer, qa-my-app skills and agents, built-in browser).
