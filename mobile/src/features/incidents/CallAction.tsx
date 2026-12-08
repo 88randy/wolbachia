@@ -18,7 +18,7 @@ const REASONS: Readonly<Record<CallPurpose, Record<"missing" | "locked", Message
   },
   work: { missing: "mobile.incidents.workMissing", locked: "mobile.incidents.workLocked" },
 };
-const OUTCOMES: Readonly<Record<DialOutcome, MessageKey>> = {
+export const OUTCOMES: Readonly<Record<DialOutcome, MessageKey>> = {
   opened: "mobile.incidents.dialerOpened",
   unavailable: "mobile.incidents.dialerUnavailable",
   missing: "mobile.incidents.dialerUnavailable",

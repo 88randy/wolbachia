@@ -1,14 +1,28 @@
+import { PhoneCall } from "lucide-react-native";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { MessageKey } from "@wolbachia/i18n";
 
 import { useT } from "../../i18n/I18nProvider.tsx";
 import { AppText } from "../../ui/AppText.tsx";
-import { CallAction } from "./CallAction.tsx";
+import { PrimaryButton } from "../../ui/PrimaryButton.tsx";
+import { OUTCOMES } from "./CallAction.tsx";
 import type { CallAvailability, DialOutcome } from "./domain.ts";
 
 const MIN_BOTTOM_GAP = 16;
 
-/** Locked or moving: only the emergency dialer, with side gutters; no capture or thread. */
+/** The one short line under the button: a dial outcome, else why it is off, else the 911 reminder. */
+function captionKey(availability: CallAvailability, outcome: DialOutcome | null): MessageKey {
+  if (outcome) return OUTCOMES[outcome];
+  return availability === "available"
+    ? "mobile.incidents.callFallback"
+    : "mobile.incidents.emergencyMissingShort";
+}
+
+/**
+ * Locked, login or moving: only the emergency dialer, compact (one button, one line) so the form
+ * above keeps the screen. The long guidance lives on the capture screens, not here.
+ */
 export function LockedCallAction(props: {
   readonly availability: CallAvailability;
   readonly outcome: DialOutcome | null;
@@ -18,17 +32,18 @@ export function LockedCallAction(props: {
   const insets = useSafeAreaInsets();
   return (
     <View
-      className="gap-3 px-5 pt-4"
-      style={{ paddingBottom: Math.max(insets.bottom, MIN_BOTTOM_GAP) + MIN_BOTTOM_GAP }}
+      className="gap-1 px-5 pt-2"
+      style={{ paddingBottom: Math.max(insets.bottom, MIN_BOTTOM_GAP) }}
     >
-      <CallAction
-        purpose="emergency"
-        availability={props.availability}
-        outcome={props.outcome}
-        onCall={props.call}
+      <PrimaryButton
+        tone="danger"
+        icon={PhoneCall}
+        label={t("mobile.incidents.callEmergency")}
+        disabled={props.availability !== "available"}
+        onPress={props.call}
       />
       <AppText variant="caption" tone="secondary" style={{ textAlign: "center" }}>
-        {t("mobile.incidents.callFallback")}
+        {t(captionKey(props.availability, props.outcome))}
       </AppText>
     </View>
   );

@@ -359,8 +359,16 @@ void test("Locked and moving surfaces expose only the emergency call, disabled w
       call,
     });
     assert.equal(absent.find((node) => node.type === "Pressable")?.props.disabled, true);
-    assert.ok(texts(absent).includes(messages[locale]["mobile.incidents.emergencyMissing"]));
-    assert.ok(texts(absent).includes(messages[locale]["mobile.incidents.callFallback"]));
+    // Compact on login/lock: one button and exactly one short line (the long warning would push the form away).
+    assert.deepEqual(texts(absent), [
+      messages[locale]["mobile.incidents.callEmergency"],
+      messages[locale]["mobile.incidents.emergencyMissingShort"],
+    ]);
+    assert.ok(messages[locale]["mobile.incidents.emergencyMissingShort"].includes("911"));
+    assert.ok(
+      messages[locale]["mobile.incidents.emergencyMissingShort"].length <
+        messages[locale]["mobile.incidents.emergencyMissing"].length / 1.5,
+    );
   }
 });
 

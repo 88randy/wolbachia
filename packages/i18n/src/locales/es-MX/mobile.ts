@@ -1250,6 +1250,8 @@ export const mobile = {
   "mobile.incidents.callEmergency": "Llamar al número de emergencia",
   "mobile.incidents.emergencyMissing":
     "No hay número de emergencia configurado. Usa la app de teléfono del equipo; tu captura sigue guardada en el teléfono.",
+  "mobile.incidents.emergencyMissingShort":
+    "Sin número de emergencia configurado. Llama al 911 desde el teléfono.",
   "mobile.incidents.workMissing":
     "No hay número de trabajo configurado. Tu captura sigue guardada en el teléfono.",
   "mobile.incidents.workLocked":

@@ -1218,6 +1218,8 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.incidents.callEmergency": "Call emergency number",
   "mobile.incidents.emergencyMissing":
     "No emergency number is configured. Use the device phone app; your capture stays saved on the phone.",
+  "mobile.incidents.emergencyMissingShort":
+    "No emergency number configured. Call 911 from the phone.",
   "mobile.incidents.workMissing":
     "No work number is configured. Your capture stays saved on the phone.",
   "mobile.incidents.workLocked":
