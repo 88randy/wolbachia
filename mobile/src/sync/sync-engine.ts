@@ -221,7 +221,11 @@ export class SyncEngine {
       return;
     }
     if (!this.#snapshot.isOnline && !force) return;
-    await this.#refresh({ phase: "syncing", blockReason: null });
+    await this.#refresh({
+      phase: "syncing",
+      blockReason: null,
+      lastAttemptAt: this.#deps.pass.now().toISOString(),
+    });
     await this.#finish(await this.#attempt());
   }
 

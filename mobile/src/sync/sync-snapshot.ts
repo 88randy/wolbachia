@@ -14,6 +14,8 @@ export interface SyncSnapshot {
   readonly lastFailureCode: string | null;
   /** ISO time of the last answer from the server. */
   readonly lastSyncAt: string | null;
+  /** ISO time the worker last tried to reach the server (answered or not), for the login wait card. */
+  readonly lastAttemptAt: string | null;
 }
 
 export const EMPTY_COUNTS: OutboxCounts = {
@@ -32,6 +34,7 @@ export const INITIAL_SNAPSHOT: SyncSnapshot = {
   blockReason: null,
   lastFailureCode: null,
   lastSyncAt: null,
+  lastAttemptAt: null,
 };
 
 /** Events that are on the phone and not delivered (the number the chip shows). */
