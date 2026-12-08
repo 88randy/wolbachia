@@ -36,14 +36,14 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
 | ACC-01 | Web sign-in, organization choice, forced password change (W1) | all office | web | P1 | — | COMPLETO-RECORRIDO | [acc-01-web-sign-in.md](acc-01-web-sign-in.md) |
-| ACC-02 | Password reset by email (W1) | all office | web | P2 | — | pending | |
+| ACC-02 | Password reset by email (W1) | all office | web | P2 | — | COMPLETO-RECORRIDO | [acc-02-password-reset.md](acc-02-password-reset.md) |
 | ACC-03 | Phone sign-in and unlock (P1, P2) | courier | mobile | P1 | — | COMPLETO-RECORRIDO | [acc-03-phone-sign-in.md](acc-03-phone-sign-in.md) |
 | ACC-04 | Phone sign-out | courier | mobile | P1 | F | in progress (branch develop-mobile-logout, other session) | [acc-04-phone-sign-out.md](acc-04-phone-sign-out.md) |
 | ACC-05 | Lost phone: remote sign-out from W49, final upload | admin, courier | web, mobile | P1 | — | COMPLETO-RECORRIDO | [acc-05-lost-phone.md](acc-05-lost-phone.md) |
 | ACC-06 | Privacy notice acknowledgment | all | web, mobile | P3 | — | pending | |
-| ACC-07 | Home per profile, "needs your attention" (W2) | all office | web | P2 | — | pending | |
-| ACC-08 | Universal search, Ctrl+K and scan (W3), universal record (W4) | office | web | P2 | P | pending | |
-| ACC-09 | Notifications: panel and preferences (W5), phone inbox (P28) | all | web, mobile | P2 | P | pending | |
+| ACC-07 | Home per profile, "needs your attention" (W2) | all office | web | P2 | — | PARCIAL | [acc-07-home.md](acc-07-home.md) |
+| ACC-08 | Universal search, Ctrl+K and scan (W3), universal record (W4) | office | web | P2 | P | COMPLETO-RECORRIDO | [acc-08-search-record.md](acc-08-search-record.md) |
+| ACC-09 | Notifications: panel and preferences (W5), phone inbox (P28) | all | web, mobile | P2 | P | PARCIAL | [acc-09-notifications.md](acc-09-notifications.md) |
 
 ### Field operation (courier)
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
@@ -147,8 +147,8 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 |---|---|---|---|---|---|---|---|
 | PEO-01 | Users and memberships (W48) | admin | web | P1 | P | COMPLETO-RECORRIDO | [peo-01-users.md](peo-01-users.md) |
 | PEO-02 | Person record, reveal RFC (W49) | admin, supervisor | web | P1 | — | PARCIAL | [peo-02-person-record.md](peo-02-person-record.md) |
-| PEO-03 | Trainings and certifications (W50) | admin | web, mobile | P2 | P | pending | |
-| PEO-04 | Evaluations and rubrics (W51) | supervisor, coordinator | web, mobile | P2 | P | pending | |
+| PEO-03 | Trainings and certifications (W50) | admin | web, mobile | P2 | P | PARCIAL | [peo-03-trainings.md](peo-03-trainings.md) |
+| PEO-04 | Evaluations and rubrics (W51) | supervisor, coordinator | web, mobile | P2 | P | PARCIAL | [peo-04-evaluations.md](peo-04-evaluations.md) |
 | PEO-05 | Roles and permissions matrix (W65) | admin | web | P1 | — | COMPLETO-RECORRIDO | [peo-05-roles-matrix.md](peo-05-roles-matrix.md) |
 
 ### Community
@@ -183,7 +183,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | ADM-04 | Organization settings and centers (W68) | admin | web | P2 | — | pending | |
 | ADM-05 | Phones list (W67) | admin | web | P2 | P | pending | |
 | ADM-06 | Platform admin: new organization | platform admin | web | P1 | — | COMPLETO-RECORRIDO | [adm-06-new-organization.md](adm-06-new-organization.md) |
-| ADM-07 | Notification producers: scheduled jobs and email | system | backend | P2 | P | pending | |
+| ADM-07 | Notification producers: scheduled jobs and email | system | backend | P2 | P | PARCIAL | [adm-07-notification-producers.md](adm-07-notification-producers.md) |
 
 ### Public portal
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
