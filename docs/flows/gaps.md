@@ -27,13 +27,13 @@ Prioritized list of what the flow files found missing or broken. Base: master 4c
 | INV-11-G1, LAB-07-G3 | [INV-11](inv-11-write-offs.md), [LAB-07](lab-07-lab-write-offs.md) | W17 and W39 never bind the RPBI receipt to the prepared write-off, so every biological lot write-off and bag disposal fails with 409 `supply_evidence_required`; the Vitest mocks the call and hides it | `web/src/inventory/allocation/write-off-draft.ts:95-121`; `web/src/inventory/allocation/allocation-intent.ts:146-155`; `backend/inventory/allocations/evidence.py:35-43` | yes | #431 |
 | INV-07-G1, INV-08-G2 | [INV-07](inv-07-reception.md), [INV-08](inv-08-discrepancies.md) | one unknown label scanned at reception creates a discrepancy that can never close, and its hold blocks every later receipt of that lot at that place (blocks the test only if the tester scans an unknown label) | `backend/inventory/transfers/resolutions.py:183-187,250,286-291`; replay DIF-0002 → 409 `transfer_resolution_incomplete` | yes | #431, after the owner picks a disposition for extras |
 | LAB-02-G1, DSH-01-G1 | [LAB-02](lab-02-egg-count.md), [DSH-01](dsh-01-entomology-dashboard.md) | blind QA silently hides other authors' counts from every entomologist: two entomologists see different W35 and W53 totals, with no "hidden" note | `backend/lab/independent_qa/selectors.py:154-173`; `backend/analytics/entomology_selectors.py:109-115` | yes, unless intended | #431 (owner decision on blind scope, plus a "hidden by QA" note) |
-| LAB-04-G1, LAB-05-G1, LAB-06-G2, LAB-11-G1 | [LAB-04](lab-04-recounts.md), [LAB-05](lab-05-paddle-reuse.md), [LAB-06](lab-06-uieb-shipment.md), [LAB-11](lab-11-lab-configuration.md) | lab screens missing: W36 has no recount entry or adjudication, W37 no paddle actions, W38 no create or void, and there is no screen for lab methods, the QA policy or the reception incident policy | `web/src/lab/LabRowActions.tsx:13-36`; `web/src/lab/W37Page.tsx`; `web/src/lab/lab-lists.ts:102-113`; `backend/lab/urls.py:25-44` (no web caller) | yes | new issue: [drafts/new-lab-qa-config-screens.md](drafts/new-lab-qa-config-screens.md) |
+| LAB-04-G1, LAB-05-G1, LAB-06-G2, LAB-11-G1, LAB-09-G2, LAB-09-G3, LAB-09-G5 | [LAB-04](lab-04-recounts.md), [LAB-05](lab-05-paddle-reuse.md), [LAB-06](lab-06-uieb-shipment.md), [LAB-11](lab-11-lab-configuration.md), [LAB-09](lab-09-material-requests.md) | lab screens missing: W36 has no recount entry or adjudication, W37 no paddle actions, W38 no create or void, W41 no register, notify, deliver or void (and no "purpose" or request document fields, no Vitest), and there is no screen for lab methods, the QA policy or the reception incident policy | `web/src/lab/LabRowActions.tsx:13-36`; `web/src/lab/W37Page.tsx`; `web/src/lab/lab-lists.ts:102-113,126-137`; `backend/lab/urls.py:25-44` (no web caller); `backend/lab/shipments/models.py:57-66` | yes | new issue: [drafts/new-lab-qa-config-screens.md](drafts/new-lab-qa-config-screens.md) |
 | REG-01-G1, REG-03-G1 | [REG-01](reg-01-official-exports.md), [REG-03](reg-03-data-transfers.md) | W57 never sends `purpose`, so no web export carries an RFC, even under a live authorization | `web/src/regulatory/exports/use-official-export.ts:52-58`; `backend/privacy/exports.py:248` | yes | #120 |
 | PEO-02-G1, PEO-01-G2 | [PEO-02](peo-02-person-record.md), [PEO-01](peo-01-users.md) | the RFC cannot be entered or edited from the web (no caller of `PATCH /users/{id}/`), so "Show" never appears | `web/src/people-admin/people-requests.ts:6-15` | yes | #120 (RFC part); rest of PEO-01-G2 backlog |
 | PEO-02-G2 | [PEO-02](peo-02-person-record.md) | no environment has KMS keys: every RFC write and reveal answers 503 `rfc_key_unavailable` | replay R3 in the flow file | yes | #18 |
-| PEO-05-G2, LAB-06-G1 | [PEO-05](peo-05-roles-matrix.md), [LAB-06](lab-06-uieb-shipment.md) | six codes required by views (`material_request.create/deliver/notify/void`, `shipment.create/void`) are in no profile, and no admin can grant them, so W38 and W41 writes are unreachable | `backend/lab/shipments/views.py:82-83,122-125`; `backend/organizations/services.py:295-306` | yes | #431 |
+| PEO-05-G2, LAB-06-G1, LAB-09-G1 | [PEO-05](peo-05-roles-matrix.md), [LAB-06](lab-06-uieb-shipment.md), [LAB-09](lab-09-material-requests.md) | six codes required by views (`material_request.create/deliver/notify/void`, `shipment.create/void`) are in no profile, and no admin can grant them, so W38 and W41 writes are unreachable | `backend/lab/shipments/views.py:82-83,122-125`; `backend/organizations/services.py:295-306`; `backend/organizations/defaults.py:125,241` (only `material_request.read`) | yes | #431 |
 | FLD-19-G1 | [FLD-19](fld-19-phone-training.md) | a courier cannot read their own certificates or evaluations: the P30 refresh needs office read codes, and there is no own-records rule | `mobile/src/features/training/projection-state.ts:244-245`; `backend/organizations/defaults.py:172-185` | yes | new issue: [drafts/new-courier-own-records-read.md](drafts/new-courier-own-records-read.md) |
-| FLD-10-G1, REL-04-G2, REL-02-G1, FLD-02-G1, INV-09-G2, INV-08-G1, REL-05-G1, REG-06-G2, LAB-06-G4, SUP-02-G1, SUP-03-G2, SUP-04-G3, SUP-09-G2, DSH-02-G1, DSH-03-G5, DSH-04-G1, FLT-01-G3, GEO-01-G2, GEO-02-G3, DSH-01-G2 | [FLD-10](fld-10-record-release.md), [REL-04](rel-04-plan-release.md), [REL-02](rel-02-permits.md), [FLD-02](fld-02-supply-receipt.md), [INV-09](inv-09-courier-assignment.md), [INV-08](inv-08-discrepancies.md), [REL-05](rel-05-release-devices.md), [REG-06](reg-06-portal-settings.md), [LAB-06](lab-06-uieb-shipment.md), [SUP-02](sup-02-live-shifts.md), [SUP-03](sup-03-quadrant-assignment.md), [SUP-04](sup-04-weekly-schedule.md), [SUP-09](sup-09-quadrant-closure.md), [DSH-02](dsh-02-prevalence.md), [DSH-03](dsh-03-operations-dashboard.md), [DSH-04](dsh-04-comparison.md), [FLT-01](flt-01-motorcycles.md), [GEO-01](geo-01-quadrant-map.md), [GEO-02](geo-02-quadrant-version.md), [DSH-01](dsh-01-entomology-dashboard.md) | default profiles do not match `docs/web-screens.md`: only the admin can plan releases and register permits; the coordinator lacks schedule, shift, motorcycle, sample and closure codes; the entomologist lacks `quadrant.read`; the warehouse cannot close W14 discrepancies, plan W15 or open W47; regulatory cannot manage the portal or open W38 | `backend/organizations/defaults.py:256-275` (coordinator), `:276-285` (warehouse), `:287-294` (regulatory), `:300-303` (entomologist); `web/src/releases/routes.tsx:18-19` | depends on the owner | #431: one owner decision on the role matrix, then the seed defaults |
+| FLD-10-G1, REL-04-G2, REL-02-G1, FLD-02-G1, INV-09-G2, INV-08-G1, REL-05-G1, REG-06-G2, LAB-06-G4, LAB-09-G4, POR-02-G3, SUP-02-G1, SUP-03-G2, SUP-04-G3, SUP-09-G2, DSH-02-G1, DSH-03-G5, DSH-04-G1, FLT-01-G3, GEO-01-G2, GEO-02-G3, DSH-01-G2 | [FLD-10](fld-10-record-release.md), [REL-04](rel-04-plan-release.md), [REL-02](rel-02-permits.md), [FLD-02](fld-02-supply-receipt.md), [INV-09](inv-09-courier-assignment.md), [INV-08](inv-08-discrepancies.md), [REL-05](rel-05-release-devices.md), [REG-06](reg-06-portal-settings.md), [LAB-06](lab-06-uieb-shipment.md), [LAB-09](lab-09-material-requests.md), [POR-02](por-02-portal-downloads.md), [SUP-02](sup-02-live-shifts.md), [SUP-03](sup-03-quadrant-assignment.md), [SUP-04](sup-04-weekly-schedule.md), [SUP-09](sup-09-quadrant-closure.md), [DSH-02](dsh-02-prevalence.md), [DSH-03](dsh-03-operations-dashboard.md), [DSH-04](dsh-04-comparison.md), [FLT-01](flt-01-motorcycles.md), [GEO-01](geo-01-quadrant-map.md), [GEO-02](geo-02-quadrant-version.md), [DSH-01](dsh-01-entomology-dashboard.md) | default profiles do not match `docs/web-screens.md`: only the admin can plan releases and register permits; the coordinator lacks schedule, shift, motorcycle, sample and closure codes; the entomologist lacks `quadrant.read`; the warehouse cannot close W14 discrepancies, plan W15 or open W47; regulatory cannot manage the portal or open W38 or W41; `portal.read` guards no view or download | `backend/organizations/defaults.py:256-275` (coordinator), `:276-285` (warehouse), `:287-294` (regulatory), `:300-303` (entomologist); `web/src/releases/routes.tsx:18-19` | depends on the owner | #431: one owner decision on the role matrix, then the seed defaults |
 | COM-01-G1 | [COM-01](com-01-community.md) | a complaint cannot be linked to an incident from the web: W52 never sends `incident_id`, and the promoter lacks `incident.read` (blocks if the script includes the link) | `web/src/community/use-activity-form.ts:52-60` | yes | #431, after the owner question |
 | INV-05-G2, INV-06-G2 | [INV-05](inv-05-labels.md), [INV-06](inv-06-transfer-dispatch.md) | a W19 lot label (`wbf:1:lot:<uuid>`) reads "No reconocido" in the W12 scan, so "dispatch by scan" fails (workaround: pick from the list) | `web/src/scan/scanned-code.ts:4-6`; `web/src/labels/label-kinds.ts:21` | yes | #454 |
 | FLD-04-G2, FLD-06-G1 | [FLD-04](fld-04-place-ovitrap.md), [FLD-06](fld-06-replace-ovitrap.md) | the demo has no free printed ovitrap labels, so the typed OVT code path of P13 and P15 cannot be walked | `/field/ovitrap-labels/` returns an empty list on the seed; `backend/ovitraps/labels.py:43-53` | no | #454 (to-label queue); setup step in section 3 |
@@ -57,7 +57,7 @@ Prioritized list of what the flow files found missing or broken. Base: master 4c
 | REL-03-G1 | [REL-03](rel-03-suspend-permit.md) | the suspension response and W27 report every notice as `delivery_unavailable` although they were delivered | `backend/releases/producers.py:95`; `web/src/releases/permits/PermitNoticeTable.tsx:27` | yes (misleading) | #431 |
 | REL-06-G1 | [REL-06](rel-06-release-records.md) | the W46 "in review" link counts decided items too (19 shown, 3 pending) | `web/src/releases/records/ReleasesInReview.tsx:22-26` | yes (misleading) | #431 |
 | LAB-07-G2 | [LAB-07](lab-07-lab-write-offs.md) | lab blockers are untranslated ("Unrecognized blocker… request warehouse review") and the envelope names the warehouse as the unblocking role | `web/src/inventory/inventory-fields.ts:45`; `backend/inventory/exceptions.py:19` | yes (usability) | #431 |
-| FLD-13-G1 | [FLD-13](fld-13-phone-incident.md) | couriers hold `incident.read` and can list and read every incident of their center, including other couriers' descriptions and evidence metadata | `backend/incidents/views.py:87-91` | yes (privacy) | #431 (security review) |
+| FLD-13-G1, FLT-02-G5 | [FLD-13](fld-13-phone-incident.md), [FLT-02](flt-02-responsibility-letters.md) | couriers hold `incident.read` and `motorcycle.read`: a courier token can list and read every incident of their center (other couriers' descriptions and evidence metadata) and every responsibility letter of a motorcycle in scope (other people's names and notes) | `backend/incidents/views.py:87-91`; flow file FLT-02 (P) | yes (privacy) | #431 (security review: least privilege for courier reads) |
 | REG-04-G4 | [REG-04](reg-04-access-log.md) | `/access-log/` and `/export-log/` answers have no `Cache-Control: no-store`, unlike ARCO, transfers and retention | `backend/privacy/views.py:94,274` (the views that do it) | yes (low) | #431 (security review) |
 | ACC-06-G1, ACC-06-G2, ACC-06-G3 | [ACC-06](acc-06-privacy-notice.md) | privacy notice: no web or phone UI, no API or screen to publish a version, no seed | `docs/decisions.md` row 205; inventory orphan list | yes, if the law requires it | #120 |
 | REG-02-G1, REG-02-G2, REG-02-G3, REG-02-G4 | [REG-02](reg-02-arco.md) | ARCO: calendar instead of business days, no extension or reminders, status overwrites the row with no history, received date cannot be entered and may be in the future | `backend/privacy/views.py:88-90,348,354-380`; `web/src/regulatory/arco/ArcoDeadline.tsx:7` | yes (legal) | #120 |
@@ -95,6 +95,8 @@ Set these before the test run, or add them to the seed. Without them the steps f
 | One UIEB shipment | shipment search and history (ACC-08-G3) | after PEO-05-G2 is fixed |
 | Piece-tracked paddle supply | only if paddle reuse is in the script (LAB-05-G2) | owner question first |
 | Offline map on the phone | P10 runs without tiles otherwise (FLD-03-G1) | download `merida.pmtiles`; keep `departure_requires_offline_map = 0` |
+| Location flag for biological lots | biological lots need a location with the flag `true`; new locations start as "not configured" (INV-04 note) | set the flag in the W11 form |
+| Skip the download step of journey R10 | W71 and report downloads do not exist (POR-02-G1) | write it into the script; the CSV of W70 is the only export |
 | Script order | INV-10-G1: run FLD-16 before INV-10; LAB-03-G2: W72 export after LAB-04 on the same bags; LAB-04-G4, LAB-07-G1: recount draws and bag disposals only after the lab day closes (next day); REG-01-G5: 10 exports per hour; PILOT-3: the seed history puts the first check in review | write it into the script |
 | Overnight tasks | `prune-ended-token-pairs`, `recover_incident_notices`, `run_export_job` were not observed (ADM-07-G6) | leave the stack running overnight or trigger them |
 
@@ -113,8 +115,8 @@ Set these before the test run, or add them to the seed. Without them the steps f
 | `POST /devices/{id}/revoke/` | ACC-05-G1 | #146 |
 | training revoke and revocations | PEO-03-G1 | backlog (prod) |
 | evaluation detail, revise, void, correction frame; rubric and notice-policy writes | PEO-04-G1, PEO-04-G2 | backlog (prod) |
-| `/larval-*` | W42 not built | #457 |
-| `/material-requests/{id}/deliver|void|cenaprece-notification/` | LAB-09 (pending) | added when LAB-09 is documented |
+| `/larval-*`, `POST /larval-module/` | LAB-10-G1, LAB-10-G2: W42 and the module switch not built | #457 |
+| `POST /material-requests/`, `/material-requests/{id}/deliver|void|cenaprece-notification/` | LAB-09-G2 | new lab issue |
 | `/lab-rejections/*` | not walked by a flow (inventory orphan list) | backlog |
 | `/supply-types/{id}/transit-policies/`, `/material-mappings/` | not walked by a flow (inventory orphan list) | backlog |
 | legacy `/analytics/entomology|operations|wolbachia-prevalence/` | replaced by `/dashboards/*`, unused | backlog (remove) |
@@ -128,7 +130,8 @@ Set these before the test run, or add them to the seed. Without them the steps f
 | W60 export (`/access-log/export/` → 404) | REG-04-G2 | #120 |
 | W55/W56 supply and sync figures (`missing_source_endpoint`) | DSH-03-G1, DSH-04-G4 | backlog (source facts undecided) |
 | W46 blocked or rejected releases | REL-06-G2 | owner question |
-| W42 larval studies, W71 portal downloads (no route) | inventory §7 | #457; POR-02 pending |
+| W42 larval studies (no route; LAB-10-G1) | inventory §7 | #457 |
+| W71 portal report downloads (no route, no endpoint; POR-02-G1) and the link to `docs/institution-api.md` (POR-02-G2) | [POR-02](por-02-portal-downloads.md) | #457 (after the owner chooses reports and format) |
 | W38 Annex VI preview (no renderer) | LAB-06-G2 | #457 (format not verified) |
 | W44 "New permit" shown to regulatory, who gets 403 | REL-02-G1 | #431 role decision |
 
@@ -232,6 +235,7 @@ One line per gap. **(prod)** = the flow file flagged a production concern. "Q" =
 - [GEO-03-G3](geo-03-map-editor.md): no permit warning without `permit.manage` (Q).
 
 ### Inventory
+- [INV-04-G1](inv-04-locations.md): a location cannot be retired; only renamed (Q: retire a closed location?).
 - [INV-01-G2](inv-01-supply-catalog.md): only the admin deactivates supplies (Q).
 - [INV-02-G1](inv-02-lots.md): a center-only draft lot can never get a location (prod).
 - [INV-02-G2](inv-02-lots.md): an abandoned draft lot cannot be voided (Q).
@@ -246,6 +250,10 @@ One line per gap. **(prod)** = the flow file flagged a production concern. "Q" =
 - [INV-11-G2](inv-11-write-offs.md): the supervisor has no write-off permission (Q).
 
 ### Laboratory
+- [LAB-10-G3](lab-10-larval-studies.md): the entomologist cannot void their own larval survey, only the admin; #457 (owner decides who voids).
+- [LAB-10-G4](lab-10-larval-studies.md): ICP, IRP and Breteau are never numbers until the organization adopts a verified formula; no bands in the demo; #457.
+- [LAB-10-G5](lab-10-larval-studies.md): the design shows an EA-2 verification tab, the backend has EA-1 only (Q, then #457).
+- [LAB-10-G6](lab-10-larval-studies.md): larval surveys feed no dashboard; #457.
 - [LAB-03-G1](lab-03-photo-annotation.md): only the admin exports the training dataset (Q).
 - [LAB-03-G2, LAB-04-G5](lab-04-recounts.md): the admin is the only possible third counter, and an export disqualifies them (Q).
 - [LAB-04-G3](lab-04-recounts.md): the adjudicated value does not reach counts or W53 (Q).
@@ -267,7 +275,10 @@ One line per gap. **(prod)** = the flow file flagged a production concern. "Q" =
 - [REL-06-G2](rel-06-release-records.md): blocked or rejected releases never appear in W46 (Q).
 - [FLT-01-G1](flt-01-motorcycles.md): W20 lacks km, next service and efficiency.
 - [FLT-01-G2](flt-01-motorcycles.md): no form to edit plate or center.
-- [FLT-01-G4](flt-01-motorcycles.md): responsibility letters have no create form (FLT-02, pending).
+- [FLT-01-G4, FLT-02-G1](flt-02-responsibility-letters.md): responsibility letters have no create form, only the API (Q: are letters mandatory?).
+- [FLT-02-G2](flt-02-responsibility-letters.md): the signed letter cannot be stored or opened; `document_reference` is a loose UUID (Q).
+- [FLT-02-G3](flt-02-responsibility-letters.md): no validation on letter create (any member as courier, future dates, duplicates, unknown fields ignored); fold into the G1 issue if one is opened.
+- [FLT-02-G4](flt-02-responsibility-letters.md): no backend test covers letter create, list scope or void; #431 (verification item).
 - [FLT-03-G2](flt-03-services-safety-hold.md): a pending severe hold is invisible in W21 and on the phone (prod).
 - [FLT-03-G3](flt-03-services-safety-hold.md): clearing a fault needs no inspection (Q).
 
@@ -302,6 +313,7 @@ One line per gap. **(prod)** = the flow file flagged a production concern. "Q" =
 - [DSH-03-G4](dsh-03-operations-dashboard.md): W55/W56 responses carry no `epi_week`; #431.
 - [DSH-04-G2](dsh-04-comparison.md): W56 offers prevalence that the API refuses.
 - [POR-01-G2](por-01-portal.md): one cut-off date for the whole home.
+- [POR-02-G4](por-02-portal-downloads.md): the design promises a log of every query and download, public reads are anonymous and not logged (Q; #457 with POR-02-G1 if wanted).
 - [POR-01-G3](por-01-portal.md): portal JSON hand-parsed; #376.
 - [REG-01-G2](reg-01-official-exports.md): W57 has no "include voided" option.
 - [REG-01-G4](reg-01-official-exports.md): an exporter with `recount.create` gets an empty lab file silently (same root as LAB-02-G1).
@@ -328,7 +340,3 @@ One line per gap. **(prod)** = the flow file flagged a production concern. "Q" =
 | Certificate expiry and third adverse evaluation had no producer | partly fixed: the producers exist, delivery does not (see SUP-07-G1 row in section 1) | `backend/people/notices.py:220-258`; [PEO-03](peo-03-trainings.md), [PEO-04](peo-04-evaluations.md) |
 
 Still open from the audit and listed above: non-critical email never sent (ACC-09-G2), W21 fuel receipt photo (FLD-12-G1), W55 supply/sync sources and record links (DSH-03-G1, G2), W56 laboratory links (DSH-04-G5), interventions void (SUP-06-G1), lab configuration screens (LAB-11-G1).
-
-## Pending
-
-INV-04, LAB-09, LAB-10, FLT-02, POR-02 (added when documented).

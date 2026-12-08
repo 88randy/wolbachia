@@ -6,21 +6,21 @@ Checklists proposed for open issues and new-issue drafts, built from [gaps.md](.
 
 | Draft | Items | Why it goes there |
 |---|---|---|
-| [431-checklist.md](431-checklist.md) | 83 (12 bugs before the test, 15 bugs before release, 20 setup steps, 36 verification items) | #431 is the pre-release acceptance and its rule is "every finding is fixed in its own small PR"; defects, setup and untested screens found by the map belong to that pass |
+| [431-checklist.md](431-checklist.md) | 86 (12 bugs before the test, 16 bugs before release, 21 setup steps, 37 verification items) | #431 is the pre-release acceptance and its rule is "every finding is fixed in its own small PR"; defects, setup and untested screens found by the map belong to that pass |
 | [120-checklist.md](120-checklist.md) | 17 | ARCO, transfer authorizations, retention, RFC export and the privacy notice are #120's subject; several items only confirm scope it already has |
 | [146-checklist.md](146-checklist.md) | 6 | app version, signed APK, update channel and device blocking are dedicated-device provisioning and upgrades |
 | [454-checklist.md](454-checklist.md) | 5 | label scan, print receipts and label pools are the label lifecycle |
 | [18-checklist.md](18-checklist.md) | 3 | KMS keys, SMTP and the production tile source are deploy configuration |
 | [376-checklist.md](376-checklist.md) | 3 | missing i18n keys and hand-parsed typed JSON are the baseline debt #376 burns down |
-| [457-checklist.md](457-checklist.md) | 2 | Annex VI and the W56 laboratory read models are already reporting follow-ups in #457 |
+| [457-checklist.md](457-checklist.md) | 10 | W42 larval screens, W71 portal downloads, Annex VI and the W56 laboratory read models are already larval and reporting scope in #457 |
 
-Total: 119 items on 7 existing issues.
+Total: 130 items on 7 existing issues.
 
 ## New issues
 
 | Draft | Why no open issue fits |
 |---|---|
-| [new-lab-qa-config-screens.md](new-lab-qa-config-screens.md) | the web side of lab QA (W36 recount entry and adjudication, W37 paddle actions, W38 create/void, lab methods and policies) has no owner: #162/#163 closed backend-only, #457 is larval and reporting |
+| [new-lab-qa-config-screens.md](new-lab-qa-config-screens.md) | the web side of lab QA (W36 recount entry and adjudication, W37 paddle actions, W38 create/void, W41 register, notify, deliver and void, lab methods and policies) has no owner: #162/#163 closed backend-only, #457 is larval and reporting |
 | [new-courier-own-records-read.md](new-courier-own-records-read.md) | self-scoped reads of a courier's own certificates and evaluations are new permission scope; granting office codes is not a fix |
 | [new-offline-map-manifest.md](new-offline-map-manifest.md) | **conditional**: only if the owner wants "departure requires an offline map"; otherwise dropped and the dead path cleaned up as backlog |
 

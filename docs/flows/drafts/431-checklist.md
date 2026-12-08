@@ -11,8 +11,8 @@ Proposed comment for #431 (pre-release acceptance). The flows map (`docs/flows/`
 - [ ] INV-11-G1, LAB-07-G3: W17 and W39 bind the RPBI upload to the prepared intent; a Vitest asserts the bind call. [INV-11](../inv-11-write-offs.md)
 - [ ] INV-07-G1, INV-08-G2: an unknown extra at reception gets a disposition so its discrepancy can close (owner picks the disposition). [INV-07](../inv-07-reception.md)
 - [ ] LAB-02-G1, DSH-01-G1: owner decision on blind-QA scope; W35 and W53 say when counts are hidden by QA. [LAB-02](../lab-02-egg-count.md)
-- [ ] PEO-05-G2, LAB-06-G1: decide the owning profile of `material_request.*` and `shipment.create/void` and add them to the defaults. [PEO-05](../peo-05-roles-matrix.md)
-- [ ] Role matrix (one owner decision, then seed defaults): FLD-10-G1, REL-04-G2, REL-02-G1 (release planning and permits only by admin); FLD-02-G1, INV-09-G2, INV-08-G1, REL-05-G1 (warehouse vs supervisor on W14, W15, W47); REG-06-G2, LAB-06-G4 (regulatory on portal and W38); SUP-02-G1, SUP-03-G2, SUP-04-G3, SUP-09-G2, DSH-02-G1, DSH-03-G5, DSH-04-G1, FLT-01-G3 (coordinator); GEO-01-G2, GEO-02-G3, DSH-01-G2 (entomologist). [FLD-10](../fld-10-record-release.md), [SUP-03](../sup-03-quadrant-assignment.md), [DSH-03](../dsh-03-operations-dashboard.md)
+- [ ] PEO-05-G2, LAB-06-G1, LAB-09-G1: decide the owning profile of `material_request.create|notify|deliver|void` and `shipment.create/void` and add them to the defaults. [PEO-05](../peo-05-roles-matrix.md), [LAB-09](../lab-09-material-requests.md)
+- [ ] Role matrix (one owner decision, then seed defaults): FLD-10-G1, REL-04-G2, REL-02-G1 (release planning and permits only by admin); FLD-02-G1, INV-09-G2, INV-08-G1, REL-05-G1 (warehouse vs supervisor on W14, W15, W47); REG-06-G2, LAB-06-G4 (regulatory on portal, W38 and W41: LAB-09-G4; give `portal.read` a view or download: POR-02-G3); SUP-02-G1, SUP-03-G2, SUP-04-G3, SUP-09-G2, DSH-02-G1, DSH-03-G5, DSH-04-G1, FLT-01-G3 (coordinator); GEO-01-G2, GEO-02-G3, DSH-01-G2 (entomologist). [FLD-10](../fld-10-record-release.md), [SUP-03](../sup-03-quadrant-assignment.md), [DSH-03](../dsh-03-operations-dashboard.md), [LAB-09](../lab-09-material-requests.md), [POR-02](../por-02-portal-downloads.md)
 - [ ] COM-01-G1: W52 can link a complaint to an incident (after the owner says who links). [COM-01](../com-01-community.md)
 - [ ] POR-01-G1, ADM-03-G3: owner decision on the portal threshold and the period of the home totals. [POR-01](../por-01-portal.md)
 - [ ] ADM-06-G2: the new-organization wizard or detail lists what is still missing (incident types, lab policies, bands, quadrants). [ADM-06](../adm-06-new-organization.md)
@@ -21,6 +21,7 @@ Proposed comment for #431 (pre-release acceptance). The flows map (`docs/flows/`
 
 - [ ] FLD-14-G1, FLD-14-G2: an accident before shift open, or on a shift the server does not have open, still becomes an incident. [FLD-14](../fld-14-emergency.md)
 - [ ] FLD-13-G1: couriers read only their own incidents (`/incidents/mine/`), not every incident of the center (security review). [FLD-13](../fld-13-phone-incident.md)
+- [ ] FLT-02-G5: a courier token cannot read other people's responsibility letters of a motorcycle (security review, same least-privilege rule as FLD-13-G1). [FLT-02](../flt-02-responsibility-letters.md)
 - [ ] REG-04-G4: `Cache-Control: no-store` on `/access-log/` and `/export-log/` (security review). [REG-04](../reg-04-access-log.md)
 - [ ] SUP-08-G1: quadrant-scoped incidents create the configured hold (after the owner question). [SUP-08](../sup-08-incident-types.md)
 - [ ] SUP-09-G1: a closed quadrant refuses new versions and points, or reopens explicitly (after the owner question). [SUP-09](../sup-09-quadrant-closure.md)
@@ -37,6 +38,7 @@ Proposed comment for #431 (pre-release acceptance). The flows map (`docs/flows/`
 
 ## B. Seed and configuration prerequisites
 
+- [ ] Set the location flag for biological lots to `true` in W11 (new locations start as "not configured"). [INV-04](../inv-04-locations.md)
 - [ ] Master includes the release-points fix (develop 10b204f7). [REL-04](../rel-04-plan-release.md)
 - [ ] Run the full compose with Celery beat; expect a burst of escalations on the first run (SUP-07-G2). [SUP-07](../sup-07-incidents.md)
 - [ ] Incident type `review-followup` (SUP-01-G1, SUP-08-G4). [SUP-01](../sup-01-review-queue.md)
@@ -76,6 +78,9 @@ Web screens with no Vitest (walk them in the a11y and visual pass):
 - [ ] W47 list and status dialog (REL-05-G5). [REL-05](../rel-05-release-devices.md)
 - [ ] W32 interventions (SUP-06-G5). [SUP-06](../sup-06-interventions.md)
 - [ ] W28 dot disappears on shift close (SUP-02-G2). [SUP-02](../sup-02-live-shifts.md)
+
+Backend routes with no test:
+- [ ] Responsibility letters: create, list scope and void API tests, or fold them into a letter issue (FLT-02-G4). [FLT-02](../flt-02-responsibility-letters.md)
 
 Phone steps on the S24 (camera, GPS, native UI, TalkBack, 130 % text, dark mode):
 - [ ] P1/P2 sign-in: SQLCipher open, Keystore, Class 3 biometrics; PBKDF2 timing is #211. [ACC-03](../acc-03-phone-sign-in.md)
