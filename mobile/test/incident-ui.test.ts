@@ -505,3 +505,24 @@ void test("P23 thread shows comments, unsent replies by status and only real del
     assert.ok(receipts.includes(messages.en[key]), key);
   assert.ok(!receipts.includes(messages.en["mobile.incidents.noReceipts"]));
 });
+
+void test("a draft that cannot be edited (other shift) renders a disabled, visibly muted input", () => {
+  const render = componentHarness({ locale: "es-MX", scheme: "light", fontScale: 1 }).render;
+  const inputOf = (ready: boolean) =>
+    render(`${FEATURE}IncidentForm.tsx`, "IncidentForm", {
+      model: {
+        state: state({ ready }),
+        isBusy: false,
+        submittedId: null,
+        editDescription: () => undefined,
+      },
+    }).find((node) => node.type === "TextInput");
+  const open = inputOf(true);
+  const closed = inputOf(false);
+  assert.equal(closed?.props.editable, false);
+  assert.equal((closed.props.accessibilityState as { disabled: boolean }).disabled, true);
+  assert.notEqual(
+    flattenStyle(closed.props.style).backgroundColor,
+    flattenStyle(open?.props.style).backgroundColor,
+  );
+});

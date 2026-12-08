@@ -45,7 +45,14 @@ remains a real backend review outcome, never a fabricated case.
   until the feed returns the comment with that `source_event_id`. A closed case is
   refused locally and by the server (`incident_comment_closed`). No parallel queue.
 - Calls: typed `contacts.work_phone` / `contacts.emergency_phone` (E.164) come from
-  the downloaded rules snapshot (`shift_open_rules`, else the login copy). Free-text
+  the downloaded rules snapshot and are kept in their own kv key `call_contacts`
+  (`db/call-contacts.ts`), written whenever auth or shift-open rules with a `contacts`
+  section are stored. Sign-out and session cleanup never delete it, so the emergency
+  call works on the login screen, locked and offline. A login as another organization
+  clears it before that organization's rules arrive; a snapshot without `contacts`
+  keeps the previous numbers. A failed auth-rules fetch is retried on reconnect and on
+  foreground (`AuthController.retryRules`). Old phones fall back to `shift_open_rules`,
+  then `auth_rules_snapshot`. Free-text
   `support_contact` is never dialled. Safety policy (`callAvailability`): emergency
   is reachable from the unlocked P24, the local-lock surface and the P32 speed lock;
   the work number needs the unlocked app. Absent/invalid numbers disable the button

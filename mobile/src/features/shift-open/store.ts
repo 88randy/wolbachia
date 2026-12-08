@@ -1,4 +1,5 @@
 import { KvStore, setStatement, removeStatement } from "../../db/kv-store.ts";
+import { rememberCallContacts } from "../../db/call-contacts.ts";
 import type { SqlExecutor, SqlStatement } from "../../db/sql.ts";
 import { readText } from "../../db/sql.ts";
 import { toOutboxEvent } from "../../outbox/outbox-event.ts";
@@ -198,6 +199,7 @@ export class ShiftOpenStore {
   }
   async saveRules(snapshot: { readonly version: string }): Promise<void> {
     await this.#kv.set("shift_open_rules", JSON.stringify(snapshot));
+    await rememberCallContacts(this.#kv, snapshot);
   }
   /** Highest odometer the phone knows for a motorcycle; a close counts for the motorcycle in use at that moment (#389). */
   async lastOdometer(code: string): Promise<number | null> {

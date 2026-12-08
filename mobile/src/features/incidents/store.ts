@@ -8,6 +8,7 @@ import type { IncidentDraft, IncidentCache, LocalReply } from "./types.ts";
 import { IncidentError, NO_CONTACTS, readCallContacts } from "./domain.ts";
 import type { CallContacts } from "./domain.ts";
 import { setStatement } from "../../db/kv-store.ts";
+import { CALL_CONTACTS_KEY } from "../../db/call-contacts.ts";
 
 /** A failed predicate aborts draft, event and evidence enrollment together. */
 export function requireIncidentGuard(guard: SqlStatement): SqlStatement {
@@ -106,14 +107,17 @@ export class IncidentStore {
     if (!result.catalog || !result.rules) throw new IncidentError("scope");
     return result;
   }
-  /** The latest downloaded rules snapshot: the shift copy, else the one stored at login. */
+  /**
+   * The numbers kept apart from the session (`call_contacts`, survives sign-out); phones that
+   * downloaded rules before that key existed fall back to the shift copy, then the login copy.
+   */
   async contacts(): Promise<CallContacts> {
     const rows = await this.db.query(
-      "SELECT key,value FROM kv WHERE key IN ('shift_open_rules','auth_rules_snapshot')",
+      `SELECT key,value FROM kv WHERE key IN ('${CALL_CONTACTS_KEY}','shift_open_rules','auth_rules_snapshot')`,
     );
-    const row =
-      rows.find((entry) => entry.key === "shift_open_rules") ??
-      rows.find((entry) => entry.key === "auth_rules_snapshot");
+    const row = [CALL_CONTACTS_KEY, "shift_open_rules", "auth_rules_snapshot"]
+      .map((key) => rows.find((entry) => entry.key === key))
+      .find((entry) => entry !== undefined);
     return row ? readCallContacts(JSON.parse(readText(row, "value"))) : NO_CONTACTS;
   }
   /** Replies waiting in (or answered through) the outbox, oldest first. */

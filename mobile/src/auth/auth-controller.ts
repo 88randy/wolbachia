@@ -1,5 +1,6 @@
 import type { Schemas } from "@wolbachia/api-client";
 
+import { forgetCallContacts, rememberCallContacts } from "../db/call-contacts.ts";
 import { toHex } from "../db/encrypted-database.ts";
 import type { KvStore } from "../db/kv-store.ts";
 import { endedCredentials } from "./credential-store.ts";
@@ -49,6 +50,8 @@ export class AuthController {
   #isBusy = false;
   #isSessionDataPending = false;
   #isUnlocking = false;
+  #hasRules = false;
+  #isFetchingRules = false;
   #sessionDataClear: Promise<void> | null = null;
   #context: AuthContext = {
     profile: null,
@@ -93,12 +96,16 @@ export class AuthController {
           (await readEndedSession(this.#deps.kv, current.sessionId))
         )
           await transaction.write(endedCredentials(transaction.read()));
+        this.#hasRules = isRulesSnapshot(parsed);
         this.#publish({
           profile: profile === null ? null : (JSON.parse(profile) as AuthProfile),
           rules: readAuthRules(isRulesSnapshot(parsed) ? parsed : null),
         });
       })
-      .then(() => this.#restoreSessionData());
+      .then(() => this.#restoreSessionData())
+      .then(() => {
+        void this.retryRules();
+      });
   }
 
   async #restoreSessionData(): Promise<void> {
@@ -144,7 +151,16 @@ export class AuthController {
   /** Connectivity is an external input; it cannot mutate credentials or the derived UI phase. */
   setOnline(isOnline: boolean): void {
     this.#publish({ isOnline });
+    void this.retryRules();
   }
+
+  /** A failed policy fetch (offline or tunnel down at login) is retried here: on reconnect and on foreground. Never blocks the UI. */
+  retryRules = (): Promise<void> => {
+    if (this.#hasRules || this.#isFetchingRules || !this.#context.isOnline)
+      return Promise.resolve();
+    if (!this.#deps.credentials.isSessionActive()) return Promise.resolve();
+    return this.#downloadRules(this.#deps.credentials.getSnapshot().sessionId, null);
+  };
   lock(): Promise<void> {
     return this.#deps.credentials.lock();
   }
@@ -229,7 +245,7 @@ export class AuthController {
     };
     if (!(await this.#persistLogin(accepted))) return;
     // Optional policy fetch never holds the queue or blocks PIN setup.
-    void this.#finishLogin(accepted);
+    void this.#downloadRules(accepted.credentials.sessionId, accepted.time);
   }
 
   #persistLogin(accepted: AcceptedLogin): Promise<boolean> {
@@ -238,8 +254,13 @@ export class AuthController {
         this.#publish({ notice: { key: "mobile.login.differentUser" } });
         return false;
       }
+      const previous = this.#context.profile;
+      // Another organization must never show the previous one's emergency number.
+      if (previous !== null && previous.organization?.id !== accepted.profile.organization?.id)
+        await forgetCallContacts(this.#deps.kv);
       await this.#deps.kv.set(PROFILE_KEY, JSON.stringify(accepted.profile));
       await this.#deps.kv.set(RULES_KEY, JSON.stringify(null));
+      this.#hasRules = false;
       await this.#deps.kv.set(SESSION_ENDED_KEY, "false");
       this.#publish({
         profile: accepted.profile,
@@ -258,31 +279,47 @@ export class AuthController {
     });
   }
 
-  async #finishLogin(accepted: AcceptedLogin): Promise<void> {
+  /** `time` is the login clock reading; a later retry has none and leaves the skew flag alone. */
+  async #downloadRules(
+    sessionId: string | null,
+    time: AcceptedLogin["time"] | null,
+  ): Promise<void> {
+    this.#isFetchingRules = true;
     try {
       const snapshot = await this.#deps.fetchRules();
       if (!isRulesSnapshot(snapshot)) return;
       await this.#deps.credentials.runExclusive(async (transaction) => {
-        if (!isCurrentSession(transaction.read(), accepted.credentials.sessionId)) return;
+        if (!isCurrentSession(transaction.read(), sessionId)) return;
         await this.#deps.kv.set(RULES_KEY, JSON.stringify(snapshot));
-        if (!isCurrentSession(transaction.read(), accepted.credentials.sessionId)) return;
-        const rules = readAuthRules(snapshot);
-        this.#publish({
-          rules,
-          hasClockSkew: hasClockSkew(
-            accepted.time.serverTime,
-            accepted.time.phoneTime,
-            rules.clockSkewReviewSeconds,
-          ),
-        });
+        await rememberCallContacts(this.#deps.kv, snapshot);
+        if (!isCurrentSession(transaction.read(), sessionId)) return;
+        this.#hasRules = true;
+        this.#publishRules(snapshot, time);
       });
     } catch {
-      // Fetching optional policy failed: the accepted session keeps its already-published defaults.
+      // Fetching optional policy failed: the session keeps its published defaults; retryRules tries again.
       await this.#deps.credentials.runExclusive(() => {
-        if (isCurrentSession(this.#deps.credentials.getSnapshot(), accepted.credentials.sessionId))
+        if (isCurrentSession(this.#deps.credentials.getSnapshot(), sessionId))
           this.#refreshSnapshot();
       });
+    } finally {
+      this.#isFetchingRules = false;
     }
+  }
+
+  #publishRules(snapshot: Schemas["RulesSnapshot"], time: AcceptedLogin["time"] | null): void {
+    const rules = readAuthRules(snapshot);
+    const skew =
+      time === null
+        ? {}
+        : {
+            hasClockSkew: hasClockSkew(
+              time.serverTime,
+              time.phoneTime,
+              rules.clockSkewReviewSeconds,
+            ),
+          };
+    this.#publish({ rules, ...skew });
   }
 
   async createPin(pin: string): Promise<boolean> {
