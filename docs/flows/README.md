@@ -159,9 +159,9 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Dashboards
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| DSH-01 | Entomology dashboard and drill-down (W53) | entomologist, coordinator | web | P2 | — | pending | |
-| DSH-02 | Wolbachia prevalence (W54) | entomologist, coordinator | web | P2 | — | pending | |
-| DSH-03 | Operations dashboard (W55) | supervisor, coordinator | web | P2 | P | pending | |
+| DSH-01 | Entomology dashboard and drill-down (W53) | entomologist, coordinator | web | P2 | — | PARCIAL | [dsh-01-entomology-dashboard.md](dsh-01-entomology-dashboard.md) |
+| DSH-02 | Wolbachia prevalence (W54) | entomologist, coordinator | web | P2 | — | PARCIAL | [dsh-02-prevalence.md](dsh-02-prevalence.md) |
+| DSH-03 | Operations dashboard (W55) | supervisor, coordinator | web | P2 | P | PARCIAL | [dsh-03-operations-dashboard.md](dsh-03-operations-dashboard.md) |
 | DSH-04 | Comparison across centers or quadrants (W56) | coordinator | web | P3 | P | pending | |
 
 ### Regulatory and privacy
@@ -172,14 +172,14 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | REG-03 | Data-transfer authorizations (W59) | regulatory | web | P2 | — | pending | |
 | REG-04 | Access log (W60) | regulatory, admin | web | P2 | — | pending | |
 | REG-05 | Retention (W61) | regulatory, admin | web | P3 | — | pending | |
-| REG-06 | Public portal settings | regulatory | web | P2 | — | pending | |
+| REG-06 | Public portal settings | regulatory | web | P2 | — | PARCIAL | [reg-06-portal-settings.md](reg-06-portal-settings.md) |
 
 ### Administration and platform
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
 | ADM-01 | Versioned rule parameters and entomology bands (W62), reaching the phone | admin | web, mobile | P1 | — | COMPLETO-RECORRIDO | [adm-01-rule-parameters.md](adm-01-rule-parameters.md) |
 | ADM-02 | Catalogs (W63), reaching the phone | admin | web, mobile | P1 | — | COMPLETO-RECORRIDO | [adm-02-catalogs.md](adm-02-catalogs.md) |
-| ADM-03 | API keys and institution API (W66) | admin | web, backend | P2 | P | pending | |
+| ADM-03 | API keys and institution API (W66) | admin | web, backend | P2 | P | COMPLETO-RECORRIDO (API; W66 no Vitest) | [adm-03-api-keys.md](adm-03-api-keys.md) |
 | ADM-04 | Organization settings and centers (W68) | admin | web | P2 | — | pending | |
 | ADM-05 | Phones list (W67) | admin | web | P2 | P | pending | |
 | ADM-06 | Platform admin: new organization | platform admin | web | P1 | — | COMPLETO-RECORRIDO | [adm-06-new-organization.md](adm-06-new-organization.md) |
@@ -188,7 +188,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Public portal
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| POR-01 | Portal home, map and trends (W69, W70) | government, public | web | P2 | P | pending | |
+| POR-01 | Portal home, map and trends (W69, W70) | government, public | web | P2 | P | PARCIAL | [por-01-portal.md](por-01-portal.md) |
 | POR-02 | Portal downloads (W71) | government, public | web | P3 | F | pending | |
 
 ## How a flow file is built
