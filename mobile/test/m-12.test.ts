@@ -6,6 +6,7 @@ import type { Schemas } from "@wolbachia/api-client";
 import { IncidentService } from "../src/features/incidents/service.ts";
 import { IncidentStore } from "../src/features/incidents/store.ts";
 import { IncidentError } from "../src/features/incidents/domain.ts";
+import { FuelError } from "../src/features/fuel/domain.ts";
 import { setStatement } from "../src/db/kv-store.ts";
 import { hasLocalRecords } from "../src/db/owner-data.ts";
 import { runSyncPass } from "../src/sync/sync-pass.ts";
@@ -70,9 +71,10 @@ async function harness(t: Parameters<typeof receiptHarness>[0]) {
   } satisfies IncidentRemote;
   const dialed: string[] = [];
   let canCapture = true;
-  const compose = (journal: Journal) =>
+  const compose = (journal: Journal, bundle: Journal["bundle"] = journal.bundle) =>
     new IncidentService({
       ...journal,
+      bundle,
       store: new IncidentStore(journal.db),
       current: journal.attachments.session.deps.current,
       canCapture: () => canCapture,
@@ -358,6 +360,47 @@ void test("M12 a report needs no open shift, and a draft from an earlier shift c
   assert.equal((await h.service.read()).ready, true);
   assert.notEqual(loose.eventId, id);
   assert.equal(loose.shiftId, null);
+});
+
+/** A downloaded day context is absent: before the first bundle, after cleanup, or with no shift. */
+const NO_CONTEXT = {
+  withFuelContext: () => Promise.reject(new FuelError("scope")),
+  subscribe: () => () => undefined,
+} as unknown as Journal["bundle"];
+
+void test("M12 a report works with no day context and keeps the owner and permission guards", async (t) => {
+  const h = await harness(t),
+    service = h.compose(h, NO_CONTEXT);
+  h.setShiftId(null);
+  const state = await service.read();
+  assert.equal(state.ready, true);
+  assert.equal(state.canBegin, true);
+  await service.refresh();
+  await service.begin("report");
+  const id = (await service.read()).draft?.eventId;
+  assert.ok(id);
+  assert.equal((await service.read()).draft?.shiftId, null);
+  await service.edit("type", TYPE.current_version_id, id);
+  await service.edit("description", "Bike broke down before leaving", id);
+  await service.save(id);
+  assert.equal((await service.read()).event?.status, "pending");
+  assert.equal((await service.read()).event?.envelope.shift_id, null);
+  // Another user on the same phone: the accepted profile no longer matches the original owner.
+  await h.db.runAtomically([
+    setStatement("session_profile", JSON.stringify({ ...PROFILE, userId: receiptId(798) })),
+  ]);
+  assert.equal((await service.read()).ready, false);
+  await assert.rejects(service.begin("accident"), IncidentError);
+  // Same user without the create permission: unavailable.
+  await h.db.runAtomically([
+    setStatement(
+      "session_profile",
+      JSON.stringify({ ...PROFILE, permissions: RECEIPT_PROFILE.permissions }),
+    ),
+  ]);
+  assert.equal((await service.read()).ready, false);
+  assert.equal((await service.read()).canBegin, false);
+  await assert.rejects(service.begin("accident"), IncidentError);
 });
 
 void test("M12 an unresolved optional GPS preload never blocks Save or mutates a saved emergency later", async (t) => {
