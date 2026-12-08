@@ -908,6 +908,7 @@ export const mobile = {
   "mobile.login.noSignal": "Necesitas señal la primera vez. Después podrás entrar sin señal.",
   "mobile.login.wrongCredentials": "Usuario o contraseña no coinciden. Revisa y vuelve a intentar.",
   "mobile.login.sessionEnded": "Tu sesión se cerró por seguridad. Entra de nuevo.",
+  "mobile.login.signedOut": "Cerraste sesión. Tus borradores y envíos siguen guardados.",
   "mobile.login.deviceRevoked": "Este teléfono fue dado de baja. Llama a tu supervisor.",
   "mobile.login.cleanupFailed":
     "El teléfono no pudo preparar el inicio de sesión. Reintenta; tus registros capturados siguen guardados.",
@@ -1167,13 +1168,9 @@ export const mobile = {
   "mobile.incidents.report": "Incidente",
   "mobile.incidents.accident": "Accidente",
   "mobile.incidents.unavailable":
-    "La captura no está habilitada con el contexto actual. Conservamos tus borradores; desbloquea la app o actualiza tu jornada.",
-  "mobile.incidents.otherShiftDraft":
-    "Este borrador es de una jornada anterior y ya no se puede enviar desde esta jornada. Se conserva en el teléfono; usa el botón de abajo para capturar uno nuevo.",
+    "Por ahora no puedes enviar reportes desde esta cuenta. Tus borradores se conservan; avisa a tu supervisor.",
   "mobile.incidents.locked":
     "La app está bloqueada. Desbloquéala para capturar; tus borradores se conservan. La llamada de emergencia sigue disponible.",
-  "mobile.incidents.shiftRequired":
-    "Abre o revisa tu jornada para reportar. La llamada de apoyo no requiere guardar un reporte.",
   "mobile.incidents.staleDraft":
     "La captura cambió mientras trabajabas. Conservamos lo anterior; vuelve a abrirla antes de reintentar.",
   "mobile.incidents.typeRequired": "Selecciona un tipo de incidente.",
@@ -1250,6 +1247,8 @@ export const mobile = {
   "mobile.incidents.callEmergency": "Llamar al número de emergencia",
   "mobile.incidents.emergencyMissing":
     "No hay número de emergencia configurado. Usa la app de teléfono del equipo; tu captura sigue guardada en el teléfono.",
+  "mobile.incidents.emergencyMissingShort":
+    "Sin número de emergencia configurado. Llama al 911 desde el teléfono.",
   "mobile.incidents.workMissing":
     "No hay número de trabajo configurado. Tu captura sigue guardada en el teléfono.",
   "mobile.incidents.workLocked":

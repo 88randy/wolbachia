@@ -82,20 +82,15 @@ export function readCallContacts(snapshot: unknown): CallContacts {
   };
 }
 /**
- * Why capture is off, as an i18n key; null when it is on. `ready` is false with `canBegin` true
- * only when the selected draft belongs to another shift: it stays on the phone, and the footer
- * offers to begin a new one for this shift.
+ * Why capture is off, as an i18n key; null when it is on. A report needs no open shift (a breakdown
+ * before leaving, a robbery after closing), and an older draft can still be sent, so only the
+ * locked app or a missing permission turn it off.
  */
 export function unavailableKey(
   state: IncidentState,
-):
-  | "mobile.incidents.locked"
-  | "mobile.incidents.otherShiftDraft"
-  | "mobile.incidents.unavailable"
-  | null {
+): "mobile.incidents.locked" | "mobile.incidents.unavailable" | null {
   if (state.ready) return null;
-  if (state.isLocked) return "mobile.incidents.locked";
-  return state.canBegin ? "mobile.incidents.otherShiftDraft" : "mobile.incidents.unavailable";
+  return state.isLocked ? "mobile.incidents.locked" : "mobile.incidents.unavailable";
 }
 export type CallAvailability = "available" | "missing" | "locked";
 /**

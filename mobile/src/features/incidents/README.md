@@ -23,6 +23,21 @@ email or emergency-service delivery. A persisted accident offers the existing
 close-shift flow and retains its source throughout. Missing scope/configuration
 remains a real backend review outcome, never a fabricated case.
 
+## Reports need no open shift (owner decision, 2026-12-08)
+
+A report can be started before opening or after closing a shift (a bike that will
+not start, a robbery after closing). With an open shift the draft links to it
+(`shiftId`); otherwise `shift_id` is null. A draft from an older shift stays
+usable and keeps its original shift id; the backend accepts events whose
+`device_time` is before that shift closed. `ready` only depends on the create
+permission; the only off states are the locked app and a missing permission.
+Backend note: `incident.report` is registered with the default `checks_shift=True`,
+but `shifts/guard.py:check_event_shift` lets a null `shift_id` through. Without a
+shift the scope cannot be resolved (`incidents/selectors.py:resource_context` raises
+`Http404` and `incidents/handlers.py:_source_context` turns it into `EventNeedsReview`
+`incident_scope_unavailable`), so such a report lands `in_review` unless a backend
+rule assigns the courier's center.
+
 ## Contracts (#327)
 
 - `incident.report` and `emergency.accident` v1 use the existing queue. B06 requires
@@ -81,7 +96,7 @@ observed scope/permission loss hides it without deleting captured evidence.
 | Opening retry ordering and unrelated pulls                                                           | `m-12.test.ts` opening regression                          |
 | Call present/absent/denied, E.164, locked/moving policy                                              | `incident-domain.test.ts`; `m-12.test.ts` call journey     |
 | Own feed cache, read cursor, scope loss; reply once across double tap, restart and lost response     | `m-12.test.ts` #327 journeys                               |
-| Thread replies by status and real receipts; locked/moving emergency-only surface                    | `incident-ui.test.ts`                                      |
+| Thread replies by status and real receipts; locked/moving emergency-only surface                     | `incident-ui.test.ts`                                      |
 | Generated client: complete cursor walk, read cursor, stale session                                   | `remote.test.ts`                                           |
 | es-MX/en, light/dark, 130% host text, labels/actions/status/safe close                               | `incident-ui.test.ts`                                      |
 

@@ -19,6 +19,8 @@ export interface AuthContext {
   readonly notice: LoginNotice | null;
   readonly hasClockSkew: boolean;
   readonly isOnline: boolean;
+  /** Session id whose end was the courier's own sign-out; any other end keeps the security text. */
+  readonly voluntaryEndSessionId?: string | null;
 }
 export interface AuthSnapshot extends AuthContext {
   readonly phase: "login" | "createPin" | "locked" | "unlocked";
@@ -33,6 +35,12 @@ function authPhase(credentials: Credentials, isUnlocked: boolean): AuthSnapshot[
   return credentials.pin === null ? "createPin" : "unlocked";
 }
 
+function endedKey(credentials: Credentials, context: AuthContext) {
+  return credentials.sessionId !== null && credentials.sessionId === context.voluntaryEndSessionId
+    ? "mobile.login.signedOut"
+    : "mobile.login.sessionEnded";
+}
+
 /** No independently mutable phase can disagree with durable credentials or a conservative lock. */
 export function deriveAuthSnapshot(input: {
   credentials: Credentials;
@@ -45,7 +53,7 @@ export function deriveAuthSnapshot(input: {
     phase: authPhase(credentials, input.isUnlocked),
     notice:
       credentials.status === "ended" && (credentials.pair !== null || context.notice === null)
-        ? { key: "mobile.login.sessionEnded" }
+        ? { key: endedKey(credentials, context) }
         : context.notice,
     isPinSetupRequired: credentials.pair !== null && credentials.pin === null,
     isPasswordRequired:

@@ -885,6 +885,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.login.noSignal": "You need a signal the first time. After that you can unlock offline.",
   "mobile.login.wrongCredentials": "The username or password does not match. Check and try again.",
   "mobile.login.sessionEnded": "Your session was closed for security. Sign in again.",
+  "mobile.login.signedOut": "You signed out. Your drafts and uploads are still saved.",
   "mobile.login.deviceRevoked": "This phone was deactivated. Call your supervisor.",
   "mobile.login.cleanupFailed":
     "The phone could not prepare sign-in. Try again; your captured records remain saved.",
@@ -1137,13 +1138,9 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.incidents.report": "Incident",
   "mobile.incidents.accident": "Accident",
   "mobile.incidents.unavailable":
-    "Capture is unavailable with the current context. Drafts are retained; unlock the app or refresh your shift.",
-  "mobile.incidents.otherShiftDraft":
-    "This draft belongs to an earlier shift and can no longer be sent from this shift. It stays on the phone; use the button below to capture a new one.",
+    "You cannot send reports from this account right now. Your drafts are kept; tell your supervisor.",
   "mobile.incidents.locked":
     "The app is locked. Unlock it to capture; your drafts are kept. The emergency call is still available.",
-  "mobile.incidents.shiftRequired":
-    "Open or review your shift to report. The work-contact call does not require saving a report.",
   "mobile.incidents.staleDraft":
     "The capture changed while you worked. Previous content is retained; reopen it before retrying.",
   "mobile.incidents.typeRequired": "Choose an incident type.",
@@ -1218,6 +1215,8 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.incidents.callEmergency": "Call emergency number",
   "mobile.incidents.emergencyMissing":
     "No emergency number is configured. Use the device phone app; your capture stays saved on the phone.",
+  "mobile.incidents.emergencyMissingShort":
+    "No emergency number configured. Call 911 from the phone.",
   "mobile.incidents.workMissing":
     "No work number is configured. Your capture stays saved on the phone.",
   "mobile.incidents.workLocked":

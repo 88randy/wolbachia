@@ -27,8 +27,11 @@ const createStyles = (theme: Theme) =>
     },
   });
 
-/** Only what explains the lock or login screen; location, GPS and storage belong to the work screens. */
-const AUTH_CAUSES: readonly GlobalCause[] = ["sessionEnded", "noSignal"];
+/**
+ * Only what explains the lock or login screen; location, GPS and storage belong to the work screens.
+ * The session end is explained once by the login notice (it knows the real cause), never twice.
+ */
+const AUTH_CAUSES: readonly GlobalCause[] = ["noSignal"];
 
 interface AuthOverlayProps {
   readonly snapshot: AuthSnapshot;

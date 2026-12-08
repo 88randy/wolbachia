@@ -6,7 +6,8 @@ import type { IconName } from "../../ui/icon-paths.ts";
 import type { NoticeTone } from "../../ui/Notice.tsx";
 
 export function authNoticePresentation(key: MessageKey): { tone: NoticeTone; icon: IconName } {
-  if (key === "mobile.login.sessionEnded") return { tone: "info", icon: "shield" };
+  if (key === "mobile.login.sessionEnded" || key === "mobile.login.signedOut")
+    return { tone: "info", icon: "shield" };
   if (key === "mobile.login.noSignal") return { tone: "warning", icon: "noSignal" };
   const isCritical = [
     "mobile.login.wrongCredentials",
@@ -24,6 +25,8 @@ export function loginNotice(
 ): LoginNotice | null {
   if (snapshot.notice?.key === "mobile.login.cleanupFailed") return snapshot.notice;
   if (error !== null) return error;
-  if (snapshot.notice?.key === "mobile.login.sessionEnded") return snapshot.notice;
+  const key = snapshot.notice?.key;
+  if (key === "mobile.login.sessionEnded" || key === "mobile.login.signedOut")
+    return snapshot.notice;
   return snapshot.isOnline ? snapshot.notice : { key: "mobile.login.noSignal" };
 }
