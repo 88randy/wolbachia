@@ -908,6 +908,7 @@ export const mobile = {
   "mobile.login.noSignal": "Necesitas señal la primera vez. Después podrás entrar sin señal.",
   "mobile.login.wrongCredentials": "Usuario o contraseña no coinciden. Revisa y vuelve a intentar.",
   "mobile.login.sessionEnded": "Tu sesión se cerró por seguridad. Entra de nuevo.",
+  "mobile.login.signedOut": "Cerraste sesión. Tus borradores y envíos siguen guardados.",
   "mobile.login.deviceRevoked": "Este teléfono fue dado de baja. Llama a tu supervisor.",
   "mobile.login.cleanupFailed":
     "El teléfono no pudo preparar el inicio de sesión. Reintenta; tus registros capturados siguen guardados.",

@@ -885,6 +885,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.login.noSignal": "You need a signal the first time. After that you can unlock offline.",
   "mobile.login.wrongCredentials": "The username or password does not match. Check and try again.",
   "mobile.login.sessionEnded": "Your session was closed for security. Sign in again.",
+  "mobile.login.signedOut": "You signed out. Your drafts and uploads are still saved.",
   "mobile.login.deviceRevoked": "This phone was deactivated. Call your supervisor.",
   "mobile.login.cleanupFailed":
     "The phone could not prepare sign-in. Try again; your captured records remain saved.",

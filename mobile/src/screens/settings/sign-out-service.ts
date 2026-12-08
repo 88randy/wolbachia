@@ -17,6 +17,8 @@ interface SignOutDeps {
   readonly credentials: Pick<CredentialStore, "getSnapshot" | "isSessionActive">;
   readonly logout: () => Promise<unknown>;
   readonly end: (sessionId: string | null) => Promise<void>;
+  /** Records that this end was the courier's own choice, so login says "you signed out", not "security". */
+  readonly markVoluntary?: (sessionId: string | null) => Promise<void>;
 }
 
 /**
@@ -64,7 +66,10 @@ export class SignOutService {
     } catch {
       // Offline or failed: local data is already synced, so the server session just lapses later.
     }
-    if (this.#isStillActive(sessionId)) await this.#deps.end(sessionId);
+    if (this.#isStillActive(sessionId)) {
+      await this.#deps.markVoluntary?.(sessionId);
+      await this.#deps.end(sessionId);
+    }
     return { status: "done" };
   }
 

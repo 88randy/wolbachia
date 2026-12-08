@@ -20,6 +20,7 @@ import type { Verifier } from "./verifier.ts";
 export type { AuthSnapshot } from "./auth-state.ts";
 const PROFILE_KEY = "session_profile";
 const RULES_KEY = "auth_rules_snapshot";
+const VOLUNTARY_END_KEY = "session_end_voluntary";
 
 interface AuthDeps {
   readonly credentials: CredentialStore;
@@ -89,6 +90,7 @@ export class AuthController {
       .runExclusive(async (transaction) => {
         const profile = await this.#deps.kv.get(PROFILE_KEY);
         const rules = await this.#deps.kv.get(RULES_KEY);
+        const voluntary = await this.#deps.kv.get(VOLUNTARY_END_KEY);
         const parsed: unknown = rules === null ? null : JSON.parse(rules);
         const current = transaction.read();
         if (
@@ -100,6 +102,7 @@ export class AuthController {
         this.#publish({
           profile: profile === null ? null : (JSON.parse(profile) as AuthProfile),
           rules: readAuthRules(isRulesSnapshot(parsed) ? parsed : null),
+          voluntaryEndSessionId: voluntary,
         });
       })
       .then(() => this.#restoreSessionData())
@@ -163,6 +166,13 @@ export class AuthController {
   };
   lock(): Promise<void> {
     return this.#deps.credentials.lock();
+  }
+
+  /** The courier chose to sign out: login will say so instead of "closed for security". */
+  async markVoluntaryEnd(sessionId: string | null): Promise<void> {
+    if (sessionId === null) return;
+    await this.#deps.kv.set(VOLUNTARY_END_KEY, sessionId);
+    this.#publish({ voluntaryEndSessionId: sessionId });
   }
 
   endSession(hasFinalReceipt = false): Promise<void> {

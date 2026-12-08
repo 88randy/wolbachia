@@ -144,13 +144,15 @@ function createSignOut(deps: {
   readonly tokens: CredentialStore;
   readonly requests: SessionRequests;
   readonly logout: () => Promise<unknown>;
+  readonly auth: Pick<AppServices["auth"], "markVoluntaryEnd">;
 }): SignOutService {
-  const { db, engine, shiftOpen, tokens, requests, logout } = deps;
+  const { db, engine, shiftOpen, tokens, requests, logout, auth } = deps;
   return new SignOutService({
     db,
     sync: engine,
     credentials: tokens,
     logout,
+    markVoluntary: (sessionId) => auth.markVoluntaryEnd(sessionId),
     end: (sessionId) => requests.end(sessionId),
     isShiftOpen: async () => openShiftId(await shiftOpen.read()) !== null,
   });
