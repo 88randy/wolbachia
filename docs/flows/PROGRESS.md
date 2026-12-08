@@ -44,5 +44,5 @@ Resume point for the self-paced loop that builds `docs/flows/`. Branch `docs/flo
 - [x] Step 2: inventory + flow list (inventory.md, README.md: 103 flows)
 - [x] Step 3: flow docs P1 / P2 / P3 (103 flows)
 - [x] Step 4: gaps + drafts (gaps.md, drafts/; A8 flows appended when documented)
-- [ ] Deliverables: SUMMARY, README, CLAUDE.md proposal (done); integral-test-script (in progress)
-- [ ] Teardown
+- [x] Deliverables: SUMMARY, README, gaps, drafts, integral-test-script, CLAUDE.md proposal (in SUMMARY)
+- [x] Teardown (docker compose -p wbflows down -v, 2026-12-07)
