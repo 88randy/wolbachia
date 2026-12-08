@@ -13,10 +13,12 @@ from rest_framework.response import Response
 from core.filters import CodeLookupFilter
 from core.pagination import StandardPagination
 from core.views import OrgScopedViewSet
-from geography.decisions.closure import close_quadrant, readiness
+from geography.decisions.closure import ReopenRequest, close_quadrant, readiness, reopen_quadrant
 from geography.decisions.serializers import (
     QuadrantClosureSerializer,
     QuadrantReadinessSerializer,
+    QuadrantReopeningSerializer,
+    ReopenRequestSerializer,
     RevisionRequestSerializer,
 )
 from geography.history import (
@@ -169,6 +171,7 @@ class QuadrantViewSet(GeographyViewSet):
         "closure": QUADRANT_CLOSE,
         "plan_removals": QUADRANT_CLOSE,
         "close": QUADRANT_CLOSE,
+        "reopen": QUADRANT_CLOSE,
     }
 
     def get_queryset(self) -> QuerySet[Any]:
@@ -218,6 +221,17 @@ class QuadrantViewSet(GeographyViewSet):
             actor_from_request(request), quadrant.pk, payload.validated_data["expected_revision"]
         )
         return Response(QuadrantClosureSerializer(row).data, status=201)
+
+    @extend_schema(request=ReopenRequestSerializer, responses={201: QuadrantReopeningSerializer})
+    @action(detail=True, methods=["post"])
+    def reopen(self, request: Request, pk: str | None = None) -> Response:
+        quadrant = self.get_object()
+        payload = ReopenRequestSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        row = reopen_quadrant(
+            actor_from_request(request), quadrant.pk, ReopenRequest(**payload.validated_data)
+        )
+        return Response(QuadrantReopeningSerializer(row).data, status=201)
 
     @extend_schema(request=QuadrantCreateSerializer, responses={201: QuadrantSerializer})
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:

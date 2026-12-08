@@ -70,7 +70,7 @@ def active_quadrants(center: Center) -> QuerySet[Quadrant]:
         .order_by("-revision")
         .values("pk")[:1]
     )
-    closed = QuadrantClosure.objects.filter(quadrant_version_id=OuterRef("latest_version"))
+    closed = QuadrantClosure.live().filter(quadrant_version_id=OuterRef("latest_version"))
     return (
         Quadrant.objects.filter(organization_id=center.organization_id, center=center)
         .annotate(latest_version=Subquery(latest))

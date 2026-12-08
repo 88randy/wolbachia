@@ -31,13 +31,28 @@ class NextDayTask(DecisionRecord):
 
 
 class QuadrantClosure(DecisionRecord):
-    quadrant_version = models.OneToOneField(
-        "geography.QuadrantVersion", on_delete=models.PROTECT, related_name="closure"
+    """A closure of one epoch. Several may exist for the same epoch (closed, reopened, closed
+    again); at most one is live, which the closing service guarantees under the quadrant lock."""
+
+    quadrant_version = models.ForeignKey(
+        "geography.QuadrantVersion", on_delete=models.PROTECT, related_name="closures"
     )
     closed_at = models.DateTimeField()
     readiness_snapshot = models.JSONField()
     scope_center_lookup: ClassVar[str] = "quadrant_version__quadrant__center_id"
     scope_quadrant_lookup: ClassVar[str] = "quadrant_version__quadrant_id"
+
+    @classmethod
+    def live(cls) -> models.QuerySet["QuadrantClosure"]:
+        """Closures nobody reopened (voided)."""
+        return cls.objects.filter(void__isnull=True)
+
+
+class QuadrantClosureVoid(DecisionRecord):
+    """The explicit reopening of a closed quadrant: who, when and why (ADR 295)."""
+
+    closure = models.OneToOneField(QuadrantClosure, on_delete=models.PROTECT, related_name="void")
+    reason = models.TextField()
 
 
 class ThirdPartyIntervention(DecisionRecord):

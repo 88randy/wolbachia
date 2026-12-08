@@ -54,7 +54,7 @@ from inventory.transfers.permissions import SUPERVISOR_CODES as TRANSFER_SUPERVI
 from inventory.transfers.permissions import WAREHOUSE_CODES as TRANSFER_WAREHOUSE_CODES
 from lab.pcr.permissions import CODES as PCR_CODES
 from lab.permissions import ADMIN_CODES as LAB_ADMIN_CODES
-from lab.permissions import COUNT_VOID
+from lab.permissions import COUNT_READ, COUNT_VOID, COUNT_VOID_ANY
 from lab.permissions import ENTOMOLOGIST_CODES as LAB_ENTOMOLOGIST_CODES
 from notifications.permissions import INTERNAL_CODES as NOTIFICATION_CODES
 from organizations.models import Organization, Profile
@@ -62,6 +62,7 @@ from ovitraps.permissions import (
     OVITRAP_REMOVAL_RESOLVE,
     READ_CODES,
     READING_READ,
+    READING_VOID,
     RELOCATION_DECIDE,
 )
 from people.permissions import ADMIN_CODES as PEOPLE_ADMIN_CODES
@@ -100,6 +101,14 @@ READ_ONLY_CODES = (
     "center.read",
     *NOTIFICATION_CODES,
 )
+# W38 (UIEB shipments) belongs to the entomologist, W41 (material requests) to the warehouse.
+SHIPMENT_WRITE_CODES = ("shipment.create", "shipment.void")
+MATERIAL_REQUEST_WRITE_CODES = (
+    "material_request.create",
+    "material_request.notify",
+    "material_request.deliver",
+    "material_request.void",
+)
 ADMIN_CODES = (
     ENTOMOLOGY_BAND_VERSION_READ,
     ENTOMOLOGY_BAND_VERSION_CREATE,
@@ -123,6 +132,8 @@ ADMIN_CODES = (
     *LAB_ADMIN_CODES,
     "shipment.read",
     "material_request.read",
+    *SHIPMENT_WRITE_CODES,
+    *MATERIAL_REQUEST_WRITE_CODES,
     *PCR_CODES,
     *TRANSFER_ADMIN_CODES,
     RELOCATION_DECIDE,
@@ -132,6 +143,7 @@ ADMIN_CODES = (
     *INVENTORY_ADMIN_CODES,
     *MANAGEMENT_CODES,
     OVITRAP_REMOVAL_RESOLVE,
+    READING_VOID,
     FIELD_UPLOAD,
     SCHEDULE_READ,
     SCHEDULE_MANAGE,
@@ -193,7 +205,9 @@ SUPERVISOR_CODES = (
     "community_activity.read",
     "community_activity.void",
     RECONCILE,
+    COUNT_READ,  # W35 history
     COUNT_VOID,
+    COUNT_VOID_ANY,
     *TRANSFER_SUPERVISOR_CODES,
     RELOCATION_DECIDE,
     QUADRANT_CLOSE,
@@ -205,6 +219,7 @@ SUPERVISOR_CODES = (
     INCIDENT_CLOSE,
     INCIDENT_REASSIGN,
     OVITRAP_REMOVAL_RESOLVE,
+    READING_VOID,
     FIELD_UPLOAD,
     SCHEDULE_READ,
     SCHEDULE_MANAGE,
@@ -238,6 +253,7 @@ DEFAULT_PROFILE_PERMISSIONS: Mapping[str, tuple[str, ...]] = {
         # Lab screens W37, W38 and W41: paddle list, UIEB shipments, material requests.
         "egg_paddle.reuse",
         "shipment.read",
+        *SHIPMENT_WRITE_CODES,
         "material_request.read",
         READING_READ,
         SCHEDULE_READ,
@@ -272,6 +288,11 @@ DEFAULT_PROFILE_PERMISSIONS: Mapping[str, tuple[str, ...]] = {
         INCIDENT_CLOSE,
         INCIDENT_REASSIGN,
         COURIER_TRACK_READ,  # W28 courier positions (#370)
+        # W33 quadrant closure, scoped like the supervisor (#431 decision 6).
+        QUADRANT_CLOSE,
+        OVITRAP_REMOVAL_RESOLVE,
+        SCHEDULE_READ,
+        SCHEDULE_MANAGE,
     ),
     "warehouse": (
         HOME_READ,
@@ -283,6 +304,7 @@ DEFAULT_PROFILE_PERMISSIONS: Mapping[str, tuple[str, ...]] = {
         *INVENTORY_WAREHOUSE_CODES,
         *TRANSFER_WAREHOUSE_CODES,
         "lot.label",  # label received lots and scan to confirm them (#454)
+        *MATERIAL_REQUEST_WRITE_CODES,
         FIELD_UPLOAD,
     ),
     "regulatory": (

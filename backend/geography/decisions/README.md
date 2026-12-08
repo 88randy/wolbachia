@@ -111,3 +111,16 @@ legacy `link` string stays and only the incident cause fills it. A blocker hidde
 grant stays opaque: `{reason, permission, link: ""}` with no target, code or task. An
 unresolvable review item omits `target`. `removal_unconfirmed` also reports `task_id` and
 `task_due_date` of the latest planned remove task at its point (see ../../scheduling/README.md).
+
+## A closed quadrant stays closed (#431, decision 217 in `docs/decisions.md`)
+
+Publishing a quadrant version calls `inherit_closure`: if the previous epoch has a live closure,
+the new version gets its own `QuadrantClosure` (`readiness_snapshot.inherited_from` names the
+source) before the change is fanned out, so `is_closed` stays true on the phone and captures stay
+refused. A new point or point version does not create an epoch. Only
+`POST /quadrants/{id}/reopen/ {expected_revision, reason}` opens it again: it appends a
+`QuadrantClosureVoid` (author, time, reason; the closure row stays) and fans the epoch out as open.
+`QuadrantClosure.live()` is the only way to ask "is this epoch closed"; a voided closure never
+counts, and the same epoch can be closed again. The quadrant read carries `is_closed` and
+`closure` (`id`, `closed_at`, `inherited_from`, author) in `current_version`.
+Tests: `tests/test_quadrant_closure_stays_431.py`.

@@ -155,21 +155,21 @@ def test_previous_week_totals_preserve_zero_counts_exclusions_and_area(api_clien
 
 
 @pytest.mark.django_db
-def test_blind_counts_are_absent_before_aggregation_and_disclosures_are_durable(
+def test_recount_holders_see_counts_and_disclosures_are_durable(
     api_client, monkeypatch, make_member
 ):
     context = lab_context(monkeypatch)
     count_bag(context, "W53-BLIND", 12)
     monkeypatch.setattr("analytics.entomology_views.server_now", lambda: AT)
-    blind = actor_with_codes(context, make_member, (READ, "recount.create"))
-    api_client.force_authenticate(blind.user)
+    holder = actor_with_codes(context, make_member, (READ, "recount.create"))
+    api_client.force_authenticate(holder.user)
 
-    hidden = api_client.get(URL, {"week": "2026-W06"}).json()
+    seen = api_client.get(URL, {"week": "2026-W06"}).json()
 
-    assert hidden["blocks"]["count"] == 0
-    assert hidden["totals"]["counted"] == hidden["totals"]["missing_count"] == 0
-    assert api_client.get(URL, {"week": "2026-W07"}).json()["previous_totals"] is None
-    assert not LabNumericDisclosure.objects.filter(created_by=blind.user).exists()
+    # #431: holding recount.create alone no longer makes a reader blind; only a drawn user is.
+    assert seen["totals"]["eggs"] == 12
+    assert seen["hidden_by_qa_count"] == 0
+    assert LabNumericDisclosure.objects.filter(created_by=holder.user).exists()
     reader = actor_with_codes(context, make_member, (READ,))
     api_client.force_authenticate(reader.user)
     assert api_client.get(URL, {"week": "2026-W07"}).json()["previous_totals"]["eggs"] == 12

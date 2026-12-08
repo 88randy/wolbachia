@@ -25,6 +25,7 @@ from organizations.models import Membership
 from organizations.selectors import filter_by_effective_scope
 
 CURRENT_VERSIONS_ATTR = "current_versions"
+LIVE_CLOSURES_ATTR = "live_closures"
 
 
 def with_current_version(
@@ -37,11 +38,18 @@ def with_current_version(
     latest = ordered_versions.filter(**{parent_field: OuterRef(parent_field)}).values("pk")
     chosen = model._default_manager.filter(pk=Subquery(latest[:1])).select_related("created_by")
     if model is QuadrantVersion:
+        from geography.decisions.models import QuadrantClosure
+
         chosen = chosen.prefetch_related(
             Prefetch(
                 "point_resolutions",
                 queryset=ExcludedPointResolution._default_manager.select_related("created_by"),
-            )
+            ),
+            Prefetch(
+                "closures",
+                queryset=QuadrantClosure.live().select_related("created_by"),
+                to_attr=LIVE_CLOSURES_ATTR,
+            ),
         )
     return queryset.prefetch_related(
         Prefetch("versions", queryset=chosen, to_attr=CURRENT_VERSIONS_ATTR)
@@ -158,9 +166,11 @@ def quadrant_reference(version: QuadrantVersion | BlockVersion) -> dict[str, Any
     if not is_block:
         from geography.decisions.models import QuadrantClosure
 
-        closure = QuadrantClosure.objects.filter(
-            organization_id=version.organization_id, quadrant_version_id=version.pk
-        ).first()
+        closure = (
+            QuadrantClosure.live()
+            .filter(organization_id=version.organization_id, quadrant_version_id=version.pk)
+            .first()
+        )
         row.update(
             is_closed=closure is not None, closure_id=None if closure is None else str(closure.pk)
         )

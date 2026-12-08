@@ -64,10 +64,8 @@ def test_lab_history_preserves_real_source_identity_and_current_scope_before_lim
         AT,
         FIELD_BOOTSTRAP,
     )
-    assert "lab_count" not in {row["kind"] for row in build_sections(producer)["history"]}
-    hidden_changes, _ = list_courier_changes(producer, 0)
-    assert "history.lab_count" not in {row.resource_type for row in hidden_changes}
-    assert not LabNumericDisclosure.objects.filter(created_by=context.field.batch.user).exists()
+    # #431: holding recount.create alone no longer hides the count; only an open assignment does.
+    assert "lab_count" in {row["kind"] for row in build_sections(producer)["history"]}
     # Actual underlying read permission remains necessary; field.bootstrap grants none.
     context.field.profile.permission_codes.remove("recount.create")
     context.field.profile.save(update_fields=["permission_codes"])

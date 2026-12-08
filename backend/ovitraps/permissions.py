@@ -3,6 +3,8 @@
 OVITRAP_READ = "ovitrap.read"
 READING_READ = "reading.read"
 RELOCATION_READ = "relocation.read"
+# A supervisor voids an accepted reading from the web; the phone's own void stays author-only.
+READING_VOID = "reading.void"
 # Registering sticker batches is an inventory write (warehouse, admin, supervisor): there is no
 # dedicated label permission, so it reuses the one that lets a profile register lots.
 OVITRAP_LABEL_MINT = "lot.create"

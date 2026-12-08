@@ -983,16 +983,18 @@ def test_blind_second_third_and_explicit_choice_retain_original_observation_and_
     second = actor_with_codes(
         context, make_member, ["recount.create", "egg_count.read", "egg_count.void"]
     )
-    assert result_rows(second, EggCountAttempt, {}).count() == 0
-    with pytest.raises(Http404):
-        void_context(second, ("count", count.pk))
-    queue = queue_projection(execution_rows(second, {}).get(pk=request.pk))
-    assert queue["state"] == "awaiting_second"
-    assert not {"value", "difference", "first_counter", "causes"} & queue.keys()
+    # #431: a user is blind only once drawn, i.e. holding the open claim; before that the count
+    # is readable (reading it would then disqualify them, which is the disclosed case above).
+    assert result_rows(second, EggCountAttempt, {}).count() == 1
     _, claimed = qa_command(
         second, request, "recount_claim", {"expected_revision": 0, "role": "second"}
     )
     assert claimed.status == 201
+    assert result_rows(second, EggCountAttempt, {}).count() == 0
+    with pytest.raises(Http404):
+        void_context(second, ("count", count.pk))
+    queue = queue_projection(execution_rows(second, {}).get(pk=request.pk))
+    assert not {"value", "difference", "first_counter", "causes"} & queue.keys()
     attempt_command, observed = qa_command(
         second,
         request,

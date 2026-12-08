@@ -126,9 +126,11 @@ def _require_decidable(proposal: RelocationProposal, request: RelocationDecision
                 }
             ]
         )
-    if QuadrantClosure.objects.filter(
-        quadrant_version=current_epoch(proposal.ovitrap.sampling_point.block.quadrant)
-    ).exists():
+    if (
+        QuadrantClosure.live()
+        .filter(quadrant_version=current_epoch(proposal.ovitrap.sampling_point.block.quadrant))
+        .exists()
+    ):
         raise GeographyDecisionConflictError(
             [{"reason": "quadrant_closed", "permission": "quadrant.publish", "link": ""}]
         )

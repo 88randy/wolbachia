@@ -6502,6 +6502,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quadrants/{id}/reopen/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List, retrieve, create and update; there is deliberately no destroy. */
+        post: operations["quadrants_reopen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quadrants/{id}/versions/": {
         parameters: {
             query?: never;
@@ -6592,6 +6609,32 @@ export interface paths {
          *     `APIView`s do not have.
          */
         post: operations["readings_receive_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/readings/{id}/void/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["readings_void_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15016,6 +15059,7 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["LabCount"][];
+            hidden_by_qa_count: number;
         };
         PaginatedLabDiscrepancyList: {
             /** @example 123 */
@@ -15076,6 +15120,7 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["LabQueueCandidate"][];
+            hidden_by_qa_count: number;
         };
         PaginatedLabReceiptList: {
             /** @example 123 */
@@ -17225,6 +17270,8 @@ export interface components {
             readonly closed_at: string;
             readonly revision: number;
             /** Format: uuid */
+            readonly inherited_from: string | null;
+            /** Format: uuid */
             readonly created_by: string | null;
             /** Format: date-time */
             readonly created_at: string;
@@ -17321,6 +17368,18 @@ export interface components {
             /** Format: uuid */
             closure_id?: string | null;
         };
+        QuadrantReopening: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly closure: string;
+            readonly reason: string;
+            /** Format: uuid */
+            readonly created_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly created_by_name?: string | null;
+        };
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -17352,6 +17411,8 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly point_resolutions: components["schemas"]["ExcludedPointResolution"][];
+            readonly is_closed: boolean;
+            readonly closure: components["schemas"]["VersionClosure"] | null;
         };
         QuadrantWrite: {
             version: components["schemas"]["QuadrantVersion"];
@@ -18245,6 +18306,10 @@ export interface components {
         RemovalResolutionRequestRequest: {
             expected_state: components["schemas"]["ExpectedStateEnum"];
             outcome: components["schemas"]["OutcomeEnum"];
+            reason: string;
+        };
+        ReopenRequestRequest: {
+            expected_revision: number;
             reason: string;
         };
         /**
@@ -20789,6 +20854,20 @@ export interface components {
          * @enum {string}
          */
         ValueTypeEnum: "integer" | "decimal";
+        /** @description Who closed the epoch and when; `inherited_from` is set when a new version kept the closure. */
+        VersionClosure: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly closed_at: string;
+            /** Format: uuid */
+            readonly inherited_from: string | null;
+            /** Format: uuid */
+            readonly created_by: string | null;
+            readonly created_by_name?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         /**
          * @description * `not_requested` - not_requested
          *     * `zero_examined` - zero_examined
@@ -20871,6 +20950,7 @@ export interface components {
             partial_week: boolean;
             bands: components["schemas"]["EntomologyBandVersion"][];
             previous_bands: components["schemas"]["EntomologyBandVersion"][];
+            hidden_by_qa_count: number;
             totals: components["schemas"]["W53Counts"];
             previous_totals: components["schemas"]["W53Counts"] | null;
             blocks: components["schemas"]["W53BlockPage"];
@@ -33047,6 +33127,44 @@ export interface operations {
             };
         };
     };
+    quadrants_reopen_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this quadrant. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuadrantReopening"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     quadrants_versions_list: {
         parameters: {
             query?: {
@@ -33255,6 +33373,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabReceptionConflict"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readings_void_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reading"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

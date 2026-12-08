@@ -66,6 +66,23 @@ VERSION_PARAMETER = OpenApiParameter(
 )
 
 
+class LabCountPagination(StandardPagination):
+    """Page of counts plus how many blind QA hides from the reader (#431 decision 2)."""
+
+    hidden_by_qa_count = 0
+
+    def get_paginated_response(self, data: Any) -> Response:  # noqa: ANN401 -- DRF signature
+        response = super().get_paginated_response(data)
+        response.data["hidden_by_qa_count"] = self.hidden_by_qa_count
+        return response
+
+    def get_paginated_response_schema(self, schema: dict[str, Any]) -> dict[str, Any]:
+        body = super().get_paginated_response_schema(schema)
+        body["properties"]["hidden_by_qa_count"] = {"type": "integer", "minimum": 0}
+        body["required"] = [*body.get("required", []), "hidden_by_qa_count"]
+        return body
+
+
 class LabReadViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
     http_method_names = ["get", "post", "head", "options"]
     pagination_class = StandardPagination
@@ -122,6 +139,10 @@ class LabResultViewSet(LabReadViewSet):
 
     def result_list_response(self, actor: Any) -> Response:  # noqa: ANN401 -- actual request UploadActor
         page_facts: list[selectors.BagLabFacts] = []
+        if isinstance(self.paginator, LabCountPagination):
+            self.paginator.hidden_by_qa_count = selectors.hidden_count_total(
+                actor, self.read_query()
+            )
 
         def prepare(page: list[Any]) -> None:
             selectors.publish_result_page(actor, page)
@@ -165,6 +186,7 @@ class LabResultViewSet(LabReadViewSet):
 
 
 class EggCountViewSet(LabResultViewSet):
+    pagination_class = LabCountPagination
     required_permissions = {**LabResultViewSet.required_permissions, "annotation": COUNT_READ}
 
     @extend_schema(responses=EggAnnotationSerializer)

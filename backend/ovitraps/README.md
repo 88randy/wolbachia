@@ -326,3 +326,12 @@ minting skips it when a bag already uses it.
 
 Labels have no void flow (nothing is deleted and no event needs one): a label stays minted forever.
 Tests: `tests/test_bag_labels.py`.
+
+## Reading void from the web (#431, decision 218 in `docs/decisions.md`)
+
+`POST /readings/{id}/void/ {reason_code, reason}` (`reading.void`, supervisor and admin defaults)
+voids an accepted reading through `ovitraps/reading_void.py`: same organization arbiter, lab
+blockers (`409 ovitrap_void_blocked` with `blocked_by`) and tombstone/task-completion fan-out as
+the phone's `record.void`, which stays author-only. The `OvitrapVoid` has a null `event` (no phone
+void event). A second void is `409 already_voided`; another organization's reading is `404`.
+Tests: `tests/test_reading_void_web_431.py`.

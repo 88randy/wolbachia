@@ -296,6 +296,10 @@ def publish_quadrant(quadrant: Quadrant, change: QuadrantPublication) -> Quadran
         for resolution in change.point_resolutions:
             point_version = _append_resolution(version, outside[resolution.point], resolution)
             emit_point_projection(point_version, emit)
+        # A closed quadrant stays closed (ADR 295): only the explicit reopen action opens it.
+        from geography.decisions.closure import inherit_closure
+
+        inherit_closure(version, current, member.user)
         emit_geography_reference(version, emit)
         version.spacing_warnings = _resolution_warnings(version)
         return version
