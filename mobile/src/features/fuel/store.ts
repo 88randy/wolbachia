@@ -1,3 +1,4 @@
+import { discardUnsentDraft } from "../../db/discard-draft.ts";
 import type { SqlExecutor, SqlStatement } from "../../db/sql.ts";
 import { readText } from "../../db/sql.ts";
 import type { EvidenceFence } from "../../attachments/types.ts";
@@ -41,6 +42,10 @@ export class FuelStore {
       raw: readText(row, "draft"),
       event: event ? toOutboxEvent(event) : null,
     };
+  }
+  /** Drops this unsent draft and its unbound photos in one transaction; a saved record is never touched. */
+  discardDraft(eventId: string): Promise<void> {
+    return this.db.runAtomically(discardUnsentDraft("fuel_draft", eventId));
   }
   begin(draft: FuelDraft, guards: readonly SqlStatement[]): Promise<void> {
     return this.db.runAtomically([

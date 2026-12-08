@@ -24,13 +24,29 @@ Native TalkBack, force-stop and real-API testing remain UNRUN.
 ## Sign out
 
 `SignOutService` (`sign-out-service.ts`) ends the session so another courier can use the phone.
-Order: refuse while a shift is open (`openShiftId`, the shift-open source of truth) -> one
-`engine.requestSync()` -> refuse with the remaining count if any event, file or draft is still
-unsent (`countPendingWork`, same query as the pending card) -> `POST auth/logout/` through
+Order: refuse while a shift is open (`openShiftId`, the shift-open source of truth) ->
+`engine.retryNow()` (the same path as "Intentar ahora": parked events go back to the queue, one pass
+runs) -> count the pending work by kind (`readPendingWork`: records to send, files to verify or bind,
+unfinished drafts; same query as the pending card) and refuse with that breakdown if any is left ->
+`POST auth/logout/` through
 `SessionRequests.run` -> `SessionRequests.end(sessionId)` (the single flight shared with a
 revocation answer; it marks the session ended and clears session data once).
 A failed or offline logout still ends the local session (data is already synced); the server
 session then lapses or is revoked later, and the ended session's final upload settles it.
 The local end runs at most once per session id: if a revocation won the race the service only
 observes the session is no longer active and skips. A double tap joins the sign-out in flight.
-Captured work is never discarded. Tests: `mobile/test/sign-out.test.ts`.
+Captured work is never discarded silently. Tests: `mobile/test/sign-out.test.ts`,
+`sign-out-pending.test.ts`.
+
+The block offers "Ver envíos" (the Envíos screen) for records and files, and "Ver borradores" for
+drafts that never became a record: `features/unfinished-drafts` lists them (kind, start time, code
+or place), each can be continued (the existing screen that resumes it) or discarded after a
+confirmation, through its own repository's `discardDraft`. The open shift draft is continue-only
+(shift evidence is never deleted). When the last draft goes, the normal sign-out confirmation opens.
+
+## Layout (Ajustes)
+
+One section pattern (`SettingsSection`: card, heading, content). Options (language, text size,
+theme) are one row per choice with a fixed check slot, never side by side, so nothing breaks
+mid-word at +30 % text. Pending work is a list of rows (label, count in tabular figures). Lock is
+secondary and sign-out destructive, each with its own helper text.

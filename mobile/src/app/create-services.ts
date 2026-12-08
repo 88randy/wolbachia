@@ -62,6 +62,7 @@ import type { CalendarService } from "../features/calendar/service.ts";
 import { createTraining } from "../features/training/create-training.ts";
 import type { TrainingService } from "../features/training/service.ts";
 import { SettingsService } from "../screens/settings/settings-service.ts";
+import { UnfinishedDraftsService } from "../features/unfinished-drafts/service.ts";
 import { SignOutService } from "../screens/settings/sign-out-service.ts";
 import { openShiftId } from "../features/shift-open/can-change.ts";
 import { createTrack } from "../features/track/create-track.ts";
@@ -76,6 +77,7 @@ export interface AppServices {
   readonly training: TrainingService;
   readonly settings: SettingsService;
   readonly signOut: SignOutService;
+  readonly unfinishedDrafts: UnfinishedDraftsService;
   readonly scanner: ScannerService;
   readonly attachments: Attachments;
   readonly supplyReceipt: SupplyReceiptService;
@@ -209,12 +211,17 @@ function createCaptures(
   bundle: DayBundleService,
   day: DayService,
 ) {
+  const ovitrapCheck = createOvitrapCheck({
+    ...deps,
+    gps: createForegroundGps(day.location),
+    assignments: createDayAssignments({ bundle, auth: deps.auth }),
+    recoverCapture: bundle.recoverCaptureContext,
+  });
   return {
-    ovitrapCheck: createOvitrapCheck({
-      ...deps,
-      gps: createForegroundGps(day.location),
-      assignments: createDayAssignments({ bundle, auth: deps.auth }),
-      recoverCapture: bundle.recoverCaptureContext,
+    ovitrapCheck,
+    unfinishedDrafts: new UnfinishedDraftsService({
+      db: deps.db,
+      discardOvitrap: (eventId) => ovitrapCheck.discardStale(eventId),
     }),
     ovitrapLifecycle: createOvitrapLifecycle({
       ...deps,

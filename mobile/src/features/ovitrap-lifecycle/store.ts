@@ -26,6 +26,7 @@ import { activeFeedback, sourceReviews } from "./feedback.ts";
 import type { Schemas } from "@wolbachia/api-client";
 import { readQuadrantReference } from "./quadrant-contract.ts";
 import { lifecycleStatements } from "./store-statements.ts";
+import { discardUnsentDraft } from "../../db/discard-draft.ts";
 export function identityGuard(eventId: string | null): SqlStatement {
   return {
     sql: `INSERT INTO lifecycle_guard(slot,value) VALUES (1,
@@ -183,6 +184,16 @@ export class LifecycleStore {
       if (error instanceof CourierContractError) return "unknown";
       throw error;
     }
+  }
+  /** Archives, then drops, this unsent draft and its unbound photos in one transaction (same archive as `begin`). */
+  discardDraft(eventId: string): Promise<void> {
+    return this.db.runAtomically([
+      {
+        sql: `INSERT OR IGNORE INTO lifecycle_archive(event_id,draft) SELECT json_extract(draft,'$.eventId'),draft FROM lifecycle_draft WHERE slot=1 AND event_id IS NULL AND json_extract(draft,'$.eventId')=?`,
+        params: [eventId],
+      },
+      ...discardUnsentDraft("lifecycle_draft", eventId),
+    ]);
   }
   async begin(draft: LifecycleDraft, eventId: string | null): Promise<void> {
     await this.db.runAtomically(this.beginStatements(draft, eventId));

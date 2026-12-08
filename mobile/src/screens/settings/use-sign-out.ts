@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServices } from "../../app/services-context.ts";
 import type { ShiftOpenService } from "../../features/shift-open/service.ts";
+import { hasPendingWork } from "../../features/unfinished-drafts/types.ts";
+import type { PendingWork } from "../../features/unfinished-drafts/types.ts";
 import type { SignOutResult, SignOutService } from "./sign-out-service.ts";
 
 export type SignOutNotice =
-  { readonly kind: "pending"; readonly count: number } | { readonly kind: "failed" } | null;
+  { readonly kind: "pending"; readonly pending: PendingWork } | { readonly kind: "failed" } | null;
 
 function useShiftOpen(signOut: SignOutService, shiftOpen: ShiftOpenService) {
   const [isShiftOpen, setIsShiftOpen] = useState<boolean | null>(null);
@@ -29,7 +31,7 @@ function useShiftOpen(signOut: SignOutService, shiftOpen: ShiftOpenService) {
 }
 
 function noticeOf(result: SignOutResult): SignOutNotice {
-  return result.status === "pending" ? { kind: "pending", count: result.remaining } : null;
+  return result.status === "pending" ? { kind: "pending", pending: result.pending } : null;
 }
 
 /** Runs the sign-out and turns its refusal into a notice; the service owns every rule. */
@@ -60,8 +62,61 @@ function useSignOutRun(signOut: SignOutService, onShiftOpen: () => void) {
   return { isBusy, notice, run, setNotice };
 }
 
+/**
+ * After drafts were discarded, the block is counted again: still pending keeps the breakdown, and
+ * when nothing is left the normal sign-out confirmation opens again.
+ */
+function useRecountOnDraftsChange(input: {
+  readonly signOut: SignOutService;
+  readonly draftsRevision: number;
+  readonly isBlocked: boolean;
+  readonly onResult: (pending: PendingWork) => void;
+}) {
+  const { signOut, draftsRevision, isBlocked, onResult } = input;
+  useEffect(() => {
+    if (draftsRevision === 0 || !isBlocked) return;
+    let isCurrent = true;
+    void signOut.pendingWork().then(
+      (pending) => {
+        if (isCurrent) onResult(pending);
+      },
+      () => undefined,
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [signOut, draftsRevision, isBlocked, onResult]);
+}
+
+function useRecount(input: {
+  readonly signOut: SignOutService;
+  readonly draftsRevision: number;
+  readonly notice: SignOutNotice;
+  readonly setNotice: (notice: SignOutNotice) => void;
+  readonly setIsConfirming: (isConfirming: boolean) => void;
+}) {
+  const { signOut, draftsRevision, notice, setNotice, setIsConfirming } = input;
+  const onResult = useCallback(
+    (pending: PendingWork) => {
+      if (hasPendingWork(pending)) {
+        setNotice({ kind: "pending", pending });
+      } else {
+        setNotice(null);
+        setIsConfirming(true);
+      }
+    },
+    [setNotice, setIsConfirming],
+  );
+  useRecountOnDraftsChange({
+    signOut,
+    draftsRevision,
+    isBlocked: notice?.kind === "pending",
+    onResult,
+  });
+}
+
 /** Sign-out screen state; the rules (shift, pending work, end) live in `SignOutService`. */
-export function useSignOut() {
+export function useSignOut(draftsRevision: number) {
   const { signOut, shiftOpen } = useServices();
   const [isShiftOpen, setIsShiftOpen] = useShiftOpen(signOut, shiftOpen);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -69,13 +124,15 @@ export function useSignOut() {
     setIsShiftOpen(true);
   }, [setIsShiftOpen]);
   const action = useSignOutRun(signOut, markShiftOpen);
+  const { notice, setNotice } = action;
+  useRecount({ signOut, draftsRevision, notice, setNotice, setIsConfirming });
   return {
     isShiftOpen,
     isConfirming,
     isBusy: action.isBusy,
-    notice: action.notice,
+    notice,
     request: () => {
-      action.setNotice(null);
+      setNotice(null);
       setIsConfirming(true);
     },
     cancel: () => {
