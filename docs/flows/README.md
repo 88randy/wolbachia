@@ -118,9 +118,9 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | LAB-03 | Count in photo, annotation and dataset export (W35, W72) | entomologist | web | P2 | — | COMPLETO-RECORRIDO | [lab-03-photo-annotation.md](lab-03-photo-annotation.md) |
 | LAB-04 | Recounts and adjudication (W36) | entomologist | web | P2 | P | FALTANTE | [lab-04-recounts.md](lab-04-recounts.md) |
 | LAB-05 | Recycled egg paddles (W37) | entomologist | web | P2 | P | FALTANTE | [lab-05-paddle-reuse.md](lab-05-paddle-reuse.md) |
-| LAB-06 | UIEB shipment (W38) | entomologist, regulatory | web | P2 | P | pending | |
-| LAB-07 | Lab biological write-offs (W39) | entomologist | web | P2 | — | pending | |
-| LAB-08 | Wolbachia results and PCR batches (W40) | entomologist | web | P2 | — | pending | |
+| LAB-06 | UIEB shipment (W38) | entomologist, regulatory | web | P2 | P | FALTANTE | [lab-06-uieb-shipment.md](lab-06-uieb-shipment.md) |
+| LAB-07 | Lab biological write-offs (W39) | entomologist | web | P2 | — | ROTO | [lab-07-lab-write-offs.md](lab-07-lab-write-offs.md) |
+| LAB-08 | Wolbachia results and PCR batches (W40) | entomologist | web | P2 | — | COMPLETO-RECORRIDO (API; UI NO VERIFICADO) | [lab-08-wolbachia-results.md](lab-08-wolbachia-results.md) |
 | LAB-09 | Third-party material requests (W41) | entomologist, regulatory | web | P3 | P | pending | |
 | LAB-10 | Larval studies EA-1 (W42) | entomologist | web | P3 | F | pending | |
 | LAB-11 | Lab methods, QA and reception policy configuration | admin, entomologist | web | P2 | F | FALTANTE | [lab-11-lab-configuration.md](lab-11-lab-configuration.md) |
@@ -132,15 +132,15 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | REL-02 | Permits, table and map (W44) | regulatory | web | P1 | — | PARCIAL | [rel-02-permits.md](rel-02-permits.md) |
 | REL-03 | Suspend a permit now (W45), effect on the phone | regulatory, courier | web, mobile | P1 | — | COMPLETO-RECORRIDO | [rel-03-suspend-permit.md](rel-03-suspend-permit.md) |
 | REL-04 | Plan a release (permit schedule) | coordinator | web, mobile | P1 | F | ROTO on master; fixed on develop (10b204f7) | [rel-04-plan-release.md](rel-04-plan-release.md) |
-| REL-05 | Release devices (W47) | warehouse, coordinator | web | P2 | F | pending | |
+| REL-05 | Release devices (W47) | warehouse, coordinator | web | P2 | F | PARCIAL | [rel-05-release-devices.md](rel-05-release-devices.md) |
 | REL-06 | Release records (W46) | coordinator, regulatory | web | P1 | — | PARCIAL | [rel-06-release-records.md](rel-06-release-records.md) |
 
 ### Fleet
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| FLT-01 | Motorcycles list and record (W20, W21) | supervisor, admin | web | P2 | — | pending | |
+| FLT-01 | Motorcycles list and record (W20, W21) | supervisor, admin | web | P2 | — | PARCIAL | [flt-01-motorcycles.md](flt-01-motorcycles.md) |
 | FLT-02 | Responsibility letters | supervisor, admin | web | P3 | F | pending | |
-| FLT-03 | Services, inspection clearance, safety hold | supervisor, admin | web, mobile | P2 | — | pending | |
+| FLT-03 | Services, inspection clearance, safety hold | supervisor, admin | web, mobile | P2 | — | PARCIAL | [flt-03-services-safety-hold.md](flt-03-services-safety-hold.md) |
 
 ### People
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
@@ -154,7 +154,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 ### Community
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
-| COM-01 | Community notices, talks and complaints linked to incidents (W52) | promoter | web | P2 | P | pending | |
+| COM-01 | Community notices, talks and complaints linked to incidents (W52) | promoter | web | P2 | P | PARCIAL | [com-01-community.md](com-01-community.md) |
 
 ### Dashboards
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
