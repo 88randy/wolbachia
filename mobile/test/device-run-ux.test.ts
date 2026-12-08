@@ -68,16 +68,12 @@ void test("a repeat check explains its disabled save: correct the earlier check 
   assert.equal(footer("old-event").includes(hint), false);
 });
 
-void test("incident capture says why it is off: other-shift draft, locked app or no scope", () => {
+void test("incident capture says why it is off: locked app or no permission (a shift is never required)", () => {
   const state = (patch: Partial<IncidentState>): IncidentState => ({
     ...EMPTY_INCIDENTS,
     ...patch,
   });
   assert.equal(unavailableKey(state({ ready: true, canBegin: true })), null);
-  assert.equal(
-    unavailableKey(state({ ready: false, canBegin: true })),
-    "mobile.incidents.otherShiftDraft",
-  );
   assert.equal(unavailableKey(state({ isLocked: true })), "mobile.incidents.locked");
   assert.equal(unavailableKey(state({})), "mobile.incidents.unavailable");
   const { render } = componentHarness({
@@ -90,8 +86,9 @@ void test("incident capture says why it is off: other-shift draft, locked app or
     },
   });
   const nodes = render("mobile/src/features/incidents/IncidentBody.tsx", "IncidentBody", {
-    model: { state: state({ ready: false, canBegin: true }) },
+    model: { state: state({ ready: false, canBegin: false }) },
     kind: "report",
   });
-  assert.ok(texts(nodes).includes(messages["es-MX"]["mobile.incidents.otherShiftDraft"]));
+  assert.ok(texts(nodes).includes(messages["es-MX"]["mobile.incidents.unavailable"]));
+  assert.ok(!messages["es-MX"]["mobile.incidents.unavailable"].includes("contexto"));
 });

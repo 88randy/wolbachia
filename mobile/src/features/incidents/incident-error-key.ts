@@ -3,7 +3,6 @@ import { writeErrorKey } from "../../outbox/write-error-key.ts";
 
 const ERROR_KEYS: Readonly<Record<string, MessageKey>> = {
   scope: "mobile.incidents.unavailable",
-  shift: "mobile.incidents.shiftRequired",
   stale_draft: "mobile.incidents.staleDraft",
   type_required: "mobile.incidents.typeRequired",
   description_required: "mobile.incidents.descriptionRequired",

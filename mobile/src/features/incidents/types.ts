@@ -55,7 +55,6 @@ export interface IncidentState {
 }
 export type IncidentErrorCode =
   | "scope"
-  | "shift"
   | "stale_draft"
   | "type_required"
   | "description_required"

@@ -11,10 +11,5 @@ export function IncidentPrimaryAction({ model, kind }: Props) {
   const state = model.state;
   if (state?.draft?.kind !== kind || state.event)
     return <IncidentBeginAction model={model} kind={kind} />;
-  return (
-    <>
-      <IncidentSaveAction model={model} />
-      {!state.ready && state.canBegin ? <IncidentBeginAction model={model} kind={kind} /> : null}
-    </>
-  );
+  return <IncidentSaveAction model={model} />;
 }

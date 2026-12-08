@@ -372,7 +372,7 @@ void test("Locked and moving surfaces expose only the emergency call, disabled w
   }
 });
 
-void test("P24 retains an old-shift draft while the current shift can start a new accident", () => {
+void test("P24 starts a new accident while another kind of draft stays on the phone", () => {
   const render = componentHarness({ locale: "en", scheme: "light", fontScale: 1.3 }).render;
   let recovered = 0,
     begin = "";

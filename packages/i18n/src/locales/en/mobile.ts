@@ -1138,13 +1138,9 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.incidents.report": "Incident",
   "mobile.incidents.accident": "Accident",
   "mobile.incidents.unavailable":
-    "Capture is unavailable with the current context. Drafts are retained; unlock the app or refresh your shift.",
-  "mobile.incidents.otherShiftDraft":
-    "This draft belongs to an earlier shift and can no longer be sent from this shift. It stays on the phone; use the button below to capture a new one.",
+    "You cannot send reports from this account right now. Your drafts are kept; tell your supervisor.",
   "mobile.incidents.locked":
     "The app is locked. Unlock it to capture; your drafts are kept. The emergency call is still available.",
-  "mobile.incidents.shiftRequired":
-    "Open or review your shift to report. The work-contact call does not require saving a report.",
   "mobile.incidents.staleDraft":
     "The capture changed while you worked. Previous content is retained; reopen it before retrying.",
   "mobile.incidents.typeRequired": "Choose an incident type.",

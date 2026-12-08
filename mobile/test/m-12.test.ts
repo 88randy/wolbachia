@@ -311,7 +311,7 @@ void test("M12 incident JSON waits for its matching opening receipt across a fut
   assert.ok(pulls.every((request) => request.events.length === 0));
 });
 
-void test("M12 no operational shift is wire null for an accident and cannot authorize a report", async (t) => {
+void test("M12 no operational shift is wire null for an accident and for a report", async (t) => {
   const h = await harness(t);
   const shift = await readIncidentShift({
     readWithGuard: () =>
@@ -334,12 +334,30 @@ void test("M12 no operational shift is wire null for an accident and cannot auth
   });
   assert.equal(shift.id, null);
   h.setShiftId(shift.id);
-  await assert.rejects(h.service.begin("report"), IncidentError);
   await h.service.begin("accident");
   const id = (await h.service.read()).draft?.eventId;
   assert.ok(id);
   await h.service.save(id);
   assert.equal((await h.service.read()).event?.envelope.shift_id, null);
+});
+
+void test("M12 a report needs no open shift, and a draft from an earlier shift can still be sent", async (t) => {
+  const h = await harness(t);
+  // Open shift: the report links to it, and stays linked if the shift closes before it is sent.
+  const id = await report(h);
+  assert.equal((await h.service.read()).draft?.shiftId, receiptId(50));
+  await h.service.edit("description", "Robbery after closing", id);
+  h.setShiftId(null);
+  assert.equal((await h.service.read()).ready, true, "an older draft is not blocked");
+  await h.service.save(id);
+  assert.equal((await h.service.read()).event?.envelope.shift_id, receiptId(50));
+  // No shift at all: a new report is created with a null shift.
+  await h.service.begin("report");
+  const loose = (await h.service.read()).draft;
+  assert.ok(loose);
+  assert.equal((await h.service.read()).ready, true);
+  assert.notEqual(loose.eventId, id);
+  assert.equal(loose.shiftId, null);
 });
 
 void test("M12 an unresolved optional GPS preload never blocks Save or mutates a saved emergency later", async (t) => {

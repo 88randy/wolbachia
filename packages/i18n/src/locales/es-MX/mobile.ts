@@ -1168,13 +1168,9 @@ export const mobile = {
   "mobile.incidents.report": "Incidente",
   "mobile.incidents.accident": "Accidente",
   "mobile.incidents.unavailable":
-    "La captura no está habilitada con el contexto actual. Conservamos tus borradores; desbloquea la app o actualiza tu jornada.",
-  "mobile.incidents.otherShiftDraft":
-    "Este borrador es de una jornada anterior y ya no se puede enviar desde esta jornada. Se conserva en el teléfono; usa el botón de abajo para capturar uno nuevo.",
+    "Por ahora no puedes enviar reportes desde esta cuenta. Tus borradores se conservan; avisa a tu supervisor.",
   "mobile.incidents.locked":
     "La app está bloqueada. Desbloquéala para capturar; tus borradores se conservan. La llamada de emergencia sigue disponible.",
-  "mobile.incidents.shiftRequired":
-    "Abre o revisa tu jornada para reportar. La llamada de apoyo no requiere guardar un reporte.",
   "mobile.incidents.staleDraft":
     "La captura cambió mientras trabajabas. Conservamos lo anterior; vuelve a abrirla antes de reintentar.",
   "mobile.incidents.typeRequired": "Selecciona un tipo de incidente.",

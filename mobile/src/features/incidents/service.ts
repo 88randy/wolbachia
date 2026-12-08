@@ -169,7 +169,6 @@ export class IncidentService {
     try {
       return await this.#authority(async (source) => {
         const cache = await this.deps.store.cache(key, source.signature);
-        const shift = await this.deps.shift();
         const content =
           source.canRead && cache
             ? { types: cache.types, incidents: cache.incidents }
@@ -177,7 +176,7 @@ export class IncidentService {
         return {
           ...state,
           canBegin: source.canCreate,
-          ready: source.canCreate && (!state.draft || state.draft.shiftId === shift.id),
+          ready: source.canCreate,
           canRead: source.canRead,
           canUpload: source.canUpload,
           ...content,
@@ -205,7 +204,6 @@ export class IncidentService {
     return this.#queue(async (identity) => {
       const fence = await this.deps.attachments.session.capture(),
         shift = await this.deps.shift();
-      if (kind === "report" && shift.id === null) throw new IncidentError("shift");
       await this.#authority(async (source) => {
         this.#requireIdentity(identity);
         if (!source.canCreate) throw new IncidentError("scope");
@@ -266,7 +264,6 @@ export class IncidentService {
       shift = await this.deps.shift();
     this.#requireIdentity(identity);
     if (!stored || stored.event) throw new IncidentError("stale_draft");
-    if (stored.draft.shiftId !== shift.id) throw new IncidentError("shift");
     return this.#authority(async (authority) => {
       this.#requireIdentity(identity);
       if (!authority.canCreate) throw new IncidentError("scope");
