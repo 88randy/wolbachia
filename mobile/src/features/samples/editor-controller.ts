@@ -46,6 +46,7 @@ const ERROR_KEYS: Readonly<Record<string, MessageKey>> = {
   gps: "mobile.sample.gpsRequired",
   evidence: "mobile.sample.evidenceRequired",
   stale_draft: "mobile.sample.staleDraft",
+  burned: "field.scan.sampleBurned",
   camera_permission_denied: "mobile.camera.permissionDenied",
   camera_permission_blocked: "mobile.camera.permissionBlocked",
   camera_unavailable: "mobile.sample.photoUnavailable",

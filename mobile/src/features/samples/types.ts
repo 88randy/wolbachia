@@ -19,6 +19,8 @@ export interface SampleSelection {
 }
 export interface SampleDraft {
   readonly sampleId: string;
+  /** True when the ID came from a scanned label; false when the phone generated it; absent in older drafts. */
+  readonly isIdScanned?: boolean;
   readonly eventId: string;
   readonly ownerKey: string;
   readonly shiftId: string;

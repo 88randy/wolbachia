@@ -417,7 +417,8 @@ void test("M10 release-device QR and exact manual code route only downloaded pai
 
 function sampleScanner(admit: Parameters<typeof sampleScannerRoute>[1]["admit"]) {
   return new ScannerService({
-    sample: (input, current) => sampleScannerRoute(input, { admit }, current),
+    sample: (input, current) =>
+      sampleScannerRoute(input, { admit, isBurned: () => Promise.resolve(false) }, current),
     read: () => () => Promise.reject(new Error("Sample QR borrowed ovitrap authority")),
     resources: () => Promise.reject(new Error("Sample QR manufactured a downloaded resource")),
     bag: () => Promise.reject(new Error("Sample QR bound a bag")),
@@ -455,7 +456,7 @@ void test("M10 sample QR is only an identity candidate admitted by its current c
   assert.equal(
     await sampleScannerRoute(
       { ...input, isManual: true },
-      { admit: () => Promise.resolve(true) },
+      { admit: () => Promise.resolve(true), isBurned: () => Promise.resolve(false) },
       () => true,
     ),
     null,

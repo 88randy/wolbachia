@@ -17,6 +17,7 @@ const ERROR_KEYS: Readonly<Record<ScannerError, MessageKey>> = {
   labelOwn: "field.scan.labelOwn",
   bagCode: "field.scan.bagCode",
   bagUsed: "field.scan.bagUsed",
+  sampleBurned: "field.scan.sampleBurned",
 };
 
 /** A code that does not work, in plain words. It never reveals what the code belongs to. */

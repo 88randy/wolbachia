@@ -99,6 +99,7 @@ function emptyDraft(seed: DraftSeed, source: SampleProjectionSource): SampleDraf
   const { selected, instant } = seed;
   return {
     sampleId: seed.sampleId,
+    isIdScanned: seed.selection.sampleId !== null,
     eventId: seed.eventId,
     ownerKey: ownerKey(source.handle.owner),
     shiftId: seed.shiftId,
@@ -205,9 +206,13 @@ export class SampleService {
     }
     return Boolean(this.deps.timezone());
   }
+  /** True when this ID was discarded on this phone: it never becomes a draft again. */
+  isBurned(sampleId: string): Promise<boolean> {
+    return this.deps.store.isBurned(sampleId.toLowerCase());
+  }
   /** A QR supplies a new sample identity, never authority or a fabricated server resource. */
   async admit(sampleId: string, isCurrent: () => boolean): Promise<boolean> {
-    if (!validSampleId(sampleId)) return false;
+    if (!validSampleId(sampleId) || (await this.isBurned(sampleId))) return false;
     const identity = this.#identity();
     return this.deps.bundle.withSampleProjection(async (source) => {
       const existing = await this.deps.store.read(sampleId, ownerKey(identity.owner));
@@ -254,6 +259,7 @@ export class SampleService {
       eventId = this.deps.uuid();
     if (!validSampleId(sampleId) || !validSampleId(eventId) || sampleId === eventId.toLowerCase())
       throw new SampleError("stale_draft");
+    if (await this.deps.store.isBurned(sampleId)) throw new SampleError("burned");
     return emptyDraft(
       { sampleId, eventId, instant, shiftId: shift.id, timezone, selected, selection },
       source,

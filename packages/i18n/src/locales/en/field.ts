@@ -34,6 +34,8 @@ export const field = {
   "field.scan.question.label": "Scan the ovitrap label",
   "field.scan.labelPlacedAt": "This ovitrap is already placed at point {point}. Scan a new label.",
   "field.scan.labelUsed": "That label is already on another ovitrap. Use a new label.",
+  "field.scan.sampleBurned":
+    "That sample label was discarded on this phone and cannot be used again. Use a new label.",
   "field.scan.labelOwn":
     "That is the label of the ovitrap you are taking out. Scan the label of the new one.",
   "field.scan.labelUnknown":

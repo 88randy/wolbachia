@@ -42,9 +42,26 @@ export class SampleStore {
       event: event ? toOutboxEvent(event) : null,
     };
   }
-  /** Drops this unsent draft and its unbound photos in one transaction; a saved record is never touched. */
+  /**
+   * Drops this unsent draft and its unbound photos in one transaction; a saved record is never
+   * touched. Its `sample_id` is burned first (append-only), so the label never works again here.
+   */
   discardDraft(eventId: string): Promise<void> {
-    return this.db.runAtomically(discardUnsentDraft("sample_draft", eventId));
+    return this.db.runAtomically([
+      {
+        sql: `INSERT OR IGNORE INTO sample_id_burned(sample_id,draft_event_id,burned_at)
+          SELECT sample_id,id,strftime('%Y-%m-%dT%H:%M:%fZ','now') FROM sample_draft
+          WHERE event_id IS NULL AND json_extract(draft,'$.eventId')=?`,
+        params: [eventId],
+      },
+      ...discardUnsentDraft("sample_draft", eventId),
+    ]);
+  }
+  async isBurned(sampleId: string): Promise<boolean> {
+    const rows = await this.db.query("SELECT 1 FROM sample_id_burned WHERE sample_id=?", [
+      sampleId,
+    ]);
+    return rows.length > 0;
   }
   begin(draft: SampleDraft, guards: readonly SqlStatement[]): Promise<void> {
     return this.db.runAtomically([

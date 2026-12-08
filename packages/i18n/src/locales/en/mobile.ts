@@ -1307,6 +1307,8 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.drafts.discardTitle": "Discard this draft?",
   "mobile.drafts.discardBody":
     "This draft never became a record and will not be sent. What you captured in it will be lost.",
+  "mobile.drafts.discardLabelWarning":
+    "If this bottle already holds a sample, do not send it to the lab; set it apart and tell your supervisor.",
   "mobile.drafts.discardConfirm": "Yes, discard",
   "mobile.drafts.discardFailed": "Could not discard. Try again.",
   "mobile.drafts.keepShift":
