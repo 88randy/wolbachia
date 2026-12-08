@@ -42,6 +42,10 @@ interface LabListScreenProps<Row extends RowData> {
   rowActions?: (row: Row) => ReactNode;
   /** Voided rows (shown with "Incluir anulados"): struck through with reason and author. */
   voidOf?: (row: Row) => VoidInfo | null;
+  /** The primary action(s) of the header ("Nuevo ..."), last the main one. */
+  actions?: ReactNode;
+  /** One notice above the filters (a gate that blocks writes). */
+  notice?: ReactNode;
   /** A node replaces the table (and `options` must be disabled) while the filters are not queryable. */
   gate?: (state: TableState) => ReactNode;
 }
@@ -125,6 +129,7 @@ export function LabListScreen<Row extends RowData>(props: LabListScreenProps<Row
     <ListPage
       title={t(props.titleKey)}
       description={t(props.descriptionKey)}
+      actions={props.actions}
       quickView={
         <LabQuickView
           detail={props.detail}
@@ -133,6 +138,7 @@ export function LabListScreen<Row extends RowData>(props: LabListScreenProps<Row
         />
       }
     >
+      {props.notice}
       <FilterBar controller={controller} />
       {props.gate?.(controller.state) ?? (
         <LabTable {...props} controller={controller} query={query} />

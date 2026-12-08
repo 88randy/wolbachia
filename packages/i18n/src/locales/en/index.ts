@@ -19,6 +19,7 @@ import { transferEvidence } from "./transferEvidence.ts";
 import { trainings } from "./trainings.ts";
 import { evaluations } from "./evaluations.ts";
 import { labReception } from "./labReception.ts";
+import { larval } from "./larval.ts";
 import { labTrace } from "./labTrace.ts";
 import { pointPage } from "./pointPage.ts";
 import { scan } from "./scan.ts";
@@ -105,6 +106,7 @@ export const en: Record<MessageKey, string> = {
   ...relocations,
   ...closure,
   ...labReception,
+  ...larval,
   ...labTrace,
   ...pointPage,
   ...scan,

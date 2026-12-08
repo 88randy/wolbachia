@@ -60,6 +60,11 @@ const LAB_SHORTCUTS: readonly ShortcutDef[] = [
     ["/lab/count-history", "lab.history.title", "hub.lab.history"],
   ),
   shortcut(
+    "larval",
+    ["larval_survey.read"],
+    ["/lab/larval-surveys", "larval.list.title", "larval.list.description"],
+  ),
+  shortcut(
     "annotation-exports",
     ["egg_annotation.export"],
     ["/lab/annotation-exports", "annotationExport.page.title", "annotationExport.page.card"],

@@ -325,6 +325,11 @@ export const STATUS_REGISTRY = {
     active: { tone: "success", labelKey: "community.status.active" },
     voided: VOIDED,
   },
+  /** `Survey.is_voided` read as two states (W42 larval surveys). */
+  larvalSurvey: {
+    active: { tone: "success", labelKey: "larval.status.active" },
+    voided: VOIDED,
+  },
   // Fleet and devices
   motorcycle: {
     available: { tone: "success", labelKey: "fleet.status.available" },

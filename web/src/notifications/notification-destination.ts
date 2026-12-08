@@ -3,6 +3,7 @@ import type { Notification } from "./notification-query";
 
 /** Kinds without an entry (relocation, permit, device) have no web destination from the inbox. */
 const PERMISSIONS: Readonly<Record<string, string>> = {
+  export_job: "export.run",
   incident: "incident.read",
   motorcycle: "motorcycle.read",
   review_item: "review_item.read",
@@ -13,6 +14,11 @@ function recordDestination(
 ): LinkProps | undefined {
   if (reference.kind === "review_item")
     return reference.id ? { to: "/operations/reviews", search: { peek: reference.id } } : undefined;
+  // A job has no human code: its notice carries the id, and the page rechecks it belongs to the user.
+  if (reference.kind === "export_job")
+    return reference.id
+      ? { to: "/regulatory/exports/$jobId", params: { jobId: reference.id } }
+      : undefined;
   if (!reference.code) return undefined;
   if (reference.kind === "shift")
     return { to: "/operations/shifts/$code", params: { code: reference.code } };

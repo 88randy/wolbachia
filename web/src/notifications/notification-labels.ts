@@ -28,6 +28,8 @@ const CODES: Readonly<Record<string, MessageKey>> = {
   "incident.severe_fault": "notifications.message.incidentSevereFault",
   "training.certification_expired": "notifications.message.certificationExpired",
   "training.third_adverse": "notifications.message.thirdAdverse",
+  "export.ready": "notifications.message.exportReady",
+  "export.failed": "notifications.message.exportFailed",
   "notification.system": "notifications.message.system",
 };
 export function notificationKindKey(kind: Notification["kind"]): MessageKey {

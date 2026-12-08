@@ -29,7 +29,7 @@ export type CompareGroup = "center" | "quadrant";
 
 export const COMPARE_PAGE_SIZE = 25;
 
-function areaQuery(filters: DashboardFilters, today: string) {
+export function areaQuery(filters: DashboardFilters, today: string) {
   const range = periodRange(filters.period, today);
   return {
     date_from: range.dateFrom,
