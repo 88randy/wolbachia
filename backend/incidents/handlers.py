@@ -3,6 +3,7 @@
 from typing import Any
 
 from django.http import Http404
+from rest_framework.exceptions import PermissionDenied
 
 from field_sync.exceptions import EventNeedsReview, EventRejected
 from field_sync.models import FieldEvent
@@ -16,6 +17,7 @@ from incidents.selectors import (
     ResourceContext,
     current_event,
     latest_types,
+    own_center_context,
     require_context,
     resource_context,
 )
@@ -27,6 +29,7 @@ from incidents.services import (
     next_values,
 )
 from organizations.models import Membership, Organization
+from organizations.scope import EffectiveScope
 from ovitraps.codes import EVIDENCE_REQUIRED
 from uploads.access import UploadActor, current_scope
 from uploads.gates import require_event_evidence
@@ -50,11 +53,7 @@ def apply_incident(ctx: EventContext, data: dict[str, Any]) -> None:
         raise EventNeedsReview(ctx.review_code)
     actor = UploadActor(ctx.user, ctx.organization, ctx.device.pk)
     context = _source_context(ctx, data)
-    scope = (
-        ctx.review_authorization.historical_scope
-        if ctx.review_authorization
-        else current_scope(actor)
-    )
+    scope = _scope(ctx)
     try:
         require_context(scope, FIELD_EVENT_SYNC, context)
         require_context(scope, INCIDENT_CREATE, context)
@@ -147,6 +146,12 @@ def apply_incident_comment(ctx: EventContext, data: dict[str, Any]) -> None:
     )
 
 
+def _scope(ctx: EventContext) -> EffectiveScope:
+    if ctx.review_authorization:
+        return ctx.review_authorization.historical_scope
+    return current_scope(UploadActor(ctx.user, ctx.organization, ctx.device.pk))
+
+
 def _source_context(ctx: EventContext, data: dict[str, Any]) -> ResourceContext:
     try:
         return resource_context(
@@ -156,4 +161,12 @@ def _source_context(ctx: EventContext, data: dict[str, Any]) -> ResourceContext:
         # Supplied foreign references must not be disguised as ambiguous local captures.
         if data.get("scope") or data.get("resource_ref"):
             raise EventRejected(INCIDENT_INACCESSIBLE) from None
+        if ctx.envelope.shift_id is None:
+            # Owner decision 2026-12-08: a courier can always report; no shift means own center.
+            try:
+                own = own_center_context(ctx.organization, _scope(ctx))
+            except PermissionDenied:
+                own = None
+            if own is not None:
+                return own
         raise EventNeedsReview(INCIDENT_SCOPE_UNAVAILABLE) from None

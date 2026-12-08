@@ -12,6 +12,7 @@ from django.http import Http404
 from django_stubs_ext import WithAnnotations
 
 from catalogs.models import CatalogItem
+from field_sync.permissions import FIELD_EVENT_SYNC
 from geography.models import Quadrant
 from incidents.models import (
     Incident,
@@ -20,6 +21,7 @@ from incidents.models import (
     IncidentTypeVersion,
     NoticePublicationReceipt,
 )
+from incidents.permissions import INCIDENT_CREATE
 from organizations.models import Center, Membership, Organization
 from organizations.scope import EffectiveScope
 from organizations.selectors import filter_by_effective_scope
@@ -192,6 +194,25 @@ def resource_context(  # noqa: PLR0913 -- optional shift capture context, never 
         if use is not None and use.motorcycle.center_id:
             return ResourceContext(use.motorcycle.center_id)
     raise Http404
+
+
+def own_center_context(organization: Organization, scope: EffectiveScope) -> ResourceContext | None:
+    """The one active center that the courier's reporting grants cover, else None.
+
+    A report without a shift is scoped by the membership, never by the client, GPS or a base center.
+    """
+    ids: set[str] = set()
+    for codes, work in scope.grants:
+        if INCIDENT_CREATE not in codes or FIELD_EVENT_SYNC not in codes:
+            continue
+        if work["centers"]["mode"] == "all":
+            return None  # "all" is not one center
+        ids.update(work["centers"]["ids"])
+    if len(ids) != 1:
+        return None
+    (center_id,) = ids
+    active = Center.objects.filter(organization=organization, pk=center_id, is_active=True)
+    return ResourceContext(UUID(center_id)) if active.exists() else None
 
 
 def _explicit_scope(
