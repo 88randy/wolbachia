@@ -43,6 +43,6 @@ Resume point for the self-paced loop that builds `docs/flows/`. Branch `docs/flo
 - [x] Step 1: pilot flow (ovitrap-check.md)
 - [x] Step 2: inventory + flow list (inventory.md, README.md: 103 flows)
 - [ ] Step 3: flow docs P1 / P2 / P3
-- [ ] Step 4: gaps + drafts
+- [x] Step 4: gaps + drafts (gaps.md, drafts/; A8 flows appended when documented)
 - [ ] Deliverables: SUMMARY, README, integral-test-script, CLAUDE.md proposal
 - [ ] Teardown
