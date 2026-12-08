@@ -1,7 +1,6 @@
-import { Lock, RotateCw } from "lucide-react-native";
+import { RotateCw } from "lucide-react-native";
 import { useT } from "../../i18n/I18nProvider.tsx";
 import { InfoNotice } from "../../ui/InfoNotice.tsx";
-import { PrimaryButton } from "../../ui/PrimaryButton.tsx";
 import { SecondaryButton } from "../../ui/SecondaryButton.tsx";
 import { Skeleton } from "../../ui/Skeleton.tsx";
 import { PendingWorkCard } from "./PendingWorkCard.tsx";
@@ -11,11 +10,12 @@ import { UpdateSupportCard } from "./UpdateSupportCard.tsx";
 interface Props {
   readonly state: SettingsState | null;
   readonly hasError: boolean;
-  readonly onLock: () => void;
   readonly onInbox: () => void;
+  readonly onDrafts: () => void;
   readonly onRetry: () => void;
 }
-export function SettingsStateView({ state, hasError, onLock, onInbox, onRetry }: Props) {
+/** What is still on the phone and who to ask for help. */
+export function SettingsStateView({ state, hasError, onInbox, onDrafts, onRetry }: Props) {
   const t = useT();
   return (
     <>
@@ -29,11 +29,10 @@ export function SettingsStateView({ state, hasError, onLock, onInbox, onRetry }:
         <Skeleton />
       ) : (
         <>
-          <PendingWorkCard state={state} onInbox={onInbox} />
+          <PendingWorkCard state={state} onInbox={onInbox} onDrafts={onDrafts} />
           <UpdateSupportCard state={state} />
         </>
       )}
-      <PrimaryButton icon={Lock} label={t("mobile.settings.lockAccess")} onPress={onLock} />
     </>
   );
 }

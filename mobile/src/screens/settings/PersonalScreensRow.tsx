@@ -1,28 +1,28 @@
 import { GraduationCap, History } from "lucide-react-native";
-import { View } from "react-native";
 import { useT } from "../../i18n/I18nProvider.tsx";
 import { useNavigation } from "../../navigation/NavigationProvider.tsx";
-import { ActionTile } from "../../ui/ActionTile.tsx";
+import { SettingsLinkRow } from "./SettingsLinkRow.tsx";
+import { SettingsSection } from "./SettingsSection.tsx";
 
 export function PersonalScreensRow() {
   const t = useT();
   const { push } = useNavigation();
   return (
-    <View className="flex-row gap-3">
-      <ActionTile
+    <SettingsSection title={t("mobile.settings.myScreens")}>
+      <SettingsLinkRow
         icon={History}
         label={t("mobile.history.title")}
         onPress={() => {
           push({ name: "history" });
         }}
       />
-      <ActionTile
+      <SettingsLinkRow
         icon={GraduationCap}
         label={t("trainings.mobile.title")}
         onPress={() => {
           push({ name: "training" });
         }}
       />
-    </View>
+    </SettingsSection>
   );
 }

@@ -1,3 +1,4 @@
+import { discardUnsentDraft } from "../../db/discard-draft.ts";
 import type { SqlExecutor, SqlStatement } from "../../db/sql.ts";
 import { readText } from "../../db/sql.ts";
 import { signatureModeFromRules } from "./signature-need.ts";
@@ -50,6 +51,10 @@ export class ReceiptStore {
       raw: readText(row, "draft"),
       event: event ? toOutboxEvent(event) : null,
     };
+  }
+  /** Drops this unsent draft and its unbound photos in one transaction; a saved record is never touched. */
+  discardDraft(eventId: string): Promise<void> {
+    return this.db.runAtomically(discardUnsentDraft("supply_receipt_draft", eventId));
   }
   async begin(draft: ReceiptDraft, guards: readonly SqlStatement[]): Promise<void> {
     await this.db.runAtomically([

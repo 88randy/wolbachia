@@ -45,7 +45,7 @@ async function harness(options: { isShiftOpen?: boolean; sync?: () => Promise<vo
     credentials,
     isShiftOpen: () => Promise.resolve(options.isShiftOpen ?? false),
     sync: {
-      requestSync: () => {
+      retryNow: () => {
         calls.push("sync");
         return options.sync?.() ?? Promise.resolve();
       },
@@ -69,10 +69,13 @@ void it("sign-out is refused while a shift is open, before any sync or logout", 
   assert.equal(h.credentials.isSessionActive(), true);
 });
 
-void it("sign-out is refused with the remaining count when work is still pending after one sync", async () => {
+void it("sign-out is refused with the pending work by kind when work is still pending after the retry", async () => {
   const h = await harness();
   await h.outbox.enqueue(makeEnvelope());
-  assert.deepEqual(await h.service.signOut(), { status: "pending", remaining: 1 });
+  assert.deepEqual(await h.service.signOut(), {
+    status: "pending",
+    pending: { events: 1, files: 0, drafts: 0 },
+  });
   assert.deepEqual(h.calls, ["sync"]);
   assert.equal(h.credentials.isSessionActive(), true);
   assert.equal(h.clears(), 0);

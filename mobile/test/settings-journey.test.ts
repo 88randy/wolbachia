@@ -90,8 +90,8 @@ void test("P31 support, pending-work and lock actions remain labelled in both th
             updater: "unavailable",
           },
           hasError: false,
-          onLock: () => undefined,
           onInbox: () => undefined,
+          onDrafts: () => undefined,
           onRetry: () => undefined,
         },
       );
@@ -99,12 +99,14 @@ void test("P31 support, pending-work and lock actions remain labelled in both th
         .filter((node) => node.type === "Text")
         .map((node) => node.props.children);
       // The support card names the missing support contact and the running version; the pending
-      // work card explains what locking keeps. The updater state is not shown to the courier.
+      // work card lists each kind as a row and offers the envíos and borradores actions.
       assert.ok(labels.includes(messages[locale]["mobile.settings.supportUnavailable"]));
       assert.ok(labels.includes(`${messages[locale]["mobile.settings.version"]}: 0.0.0`));
-      assert.ok(labels.includes(messages[locale]["mobile.settings.lockHint"]));
-      assert.ok(labels.includes(messages[locale]["mobile.settings.lockAccess"]));
+      assert.ok(labels.includes(messages[locale]["mobile.settings.events"]));
+      assert.ok(labels.includes(messages[locale]["mobile.settings.files"]));
+      assert.ok(labels.includes(messages[locale]["mobile.settings.drafts"]));
       assert.ok(labels.includes(messages[locale]["mobile.settings.viewUploads"]));
+      assert.ok(labels.includes(messages[locale]["mobile.settings.viewDrafts"]));
       assert.equal(nodes.filter((node) => node.props.accessibilityRole === "button").length, 2);
       assert.ok(
         nodes.every(

@@ -20,6 +20,7 @@ import { RELEASE_SCHEMA } from "../features/releases/schema.ts";
 import { SAMPLE_SCHEMA } from "../features/samples/schema.ts";
 import { TRACK_SCHEMA } from "../features/track/schema.ts";
 import { SHIFT_SUPERSEDE_SCHEMA } from "../features/shift-open/schema.ts";
+import { DISCARDABLE_DRAFTS_SCHEMA } from "../features/unfinished-drafts/schema.ts";
 
 /**
  * Schema of the phone's database. Each entry is one migration; the position (1-based) is the
@@ -337,6 +338,7 @@ const MIGRATIONS: readonly (readonly string[])[] = [
   ],
   TRACK_SCHEMA,
   SHIFT_SUPERSEDE_SCHEMA,
+  DISCARDABLE_DRAFTS_SCHEMA,
 ];
 
 /** Highest schema version this build knows. */

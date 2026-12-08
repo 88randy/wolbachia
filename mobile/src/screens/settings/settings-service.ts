@@ -1,6 +1,8 @@
 import type { AuthController } from "../../auth/auth-controller.ts";
 import type { SqlExecutor } from "../../db/sql.ts";
 import { readInteger } from "../../db/sql.ts";
+import { UNFINISHED_DRAFTS } from "../../features/unfinished-drafts/sql.ts";
+import type { PendingWork } from "../../features/unfinished-drafts/types.ts";
 
 export interface SettingsState {
   readonly pendingEvents: number;
@@ -42,23 +44,18 @@ export class SettingsService {
   }
 }
 
-/** Unsynced work of any kind: the only thing a sign-out must never discard. */
-export async function countPendingWork(db: SqlExecutor): Promise<number> {
+/** Unsynced work of any kind, by kind: the only thing a sign-out must never discard silently. */
+export async function readPendingWork(db: SqlExecutor): Promise<PendingWork> {
   const [row] = await db.query(PENDING_SUMMARY);
   if (!row) throw new Error("Pending work unavailable.");
-  return readInteger(row, "events") + readInteger(row, "files") + readInteger(row, "drafts");
+  return {
+    events: readInteger(row, "events"),
+    files: readInteger(row, "files"),
+    drafts: readInteger(row, "drafts"),
+  };
 }
 
 const PENDING_SUMMARY = `SELECT
   (SELECT COUNT(*) FROM outbox_event WHERE local_status IN ('pending','sending','error')) AS events,
   (SELECT COUNT(*) FROM attachment_file WHERE state<>'verified' OR is_bound=0) AS files,
-  (SELECT COUNT(*) FROM (
-    SELECT 1 FROM shift_open_state WHERE opening_event_id IS NULL
-    UNION ALL SELECT 1 FROM ovitrap_draft WHERE event_id IS NULL
-    UNION ALL SELECT 1 FROM lifecycle_draft WHERE event_id IS NULL
-    UNION ALL SELECT 1 FROM supply_receipt_draft WHERE event_id IS NULL
-    UNION ALL SELECT 1 FROM fuel_draft WHERE event_id IS NULL
-    UNION ALL SELECT 1 FROM incident_draft WHERE event_id IS NULL
-    UNION ALL SELECT 1 FROM release_draft WHERE event_id IS NULL AND superseded_by IS NULL
-    UNION ALL SELECT 1 FROM sample_draft WHERE event_id IS NULL
-  )) AS drafts`;
+  (SELECT COUNT(*) FROM (${UNFINISHED_DRAFTS})) AS drafts`;

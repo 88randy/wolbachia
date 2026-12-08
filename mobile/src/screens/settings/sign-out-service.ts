@@ -1,24 +1,28 @@
 import type { CredentialStore } from "../../auth/credential-store.ts";
 import type { SqlExecutor } from "../../db/sql.ts";
-import { countPendingWork } from "./settings-service.ts";
+import { hasPendingWork } from "../../features/unfinished-drafts/types.ts";
+import type { PendingWork } from "../../features/unfinished-drafts/types.ts";
+import { readPendingWork } from "./settings-service.ts";
 
 export type SignOutResult =
   | { readonly status: "done" }
   | { readonly status: "shiftOpen" }
-  | { readonly status: "pending"; readonly remaining: number };
+  | { readonly status: "pending"; readonly pending: PendingWork };
 
 interface SignOutDeps {
   readonly db: SqlExecutor;
   readonly isShiftOpen: () => Promise<boolean>;
-  readonly sync: { readonly requestSync: () => Promise<void> };
+  /** `retryNow` is the engine's "Intentar ahora": parked events go back to the queue and a pass runs. */
+  readonly sync: { readonly retryNow: () => Promise<void> };
   readonly credentials: Pick<CredentialStore, "getSnapshot" | "isSessionActive">;
   readonly logout: () => Promise<unknown>;
   readonly end: (sessionId: string | null) => Promise<void>;
 }
 
 /**
- * Sign-out: no open shift, one sync pass, nothing left unsynced, then revoke on the server and end
- * the session through the shared single-flight end. Captured work is never discarded.
+ * Sign-out: no open shift, parked events retried with one sync pass, nothing left unsynced, then
+ * revoke on the server and end the session through the shared single-flight end. Captured work is
+ * never discarded here; the courier resolves unfinished drafts (continue or discard) first.
  * Rule: the local end happens at most once per session id; a revocation that wins the race has
  * already ended it, so we only observe `isSessionActive()` and skip.
  */
@@ -34,6 +38,11 @@ export class SignOutService {
     return this.#deps.isShiftOpen();
   }
 
+  /** What is still unresolved on the phone, by kind (the sheet re-reads it after a discard). */
+  pendingWork(): Promise<PendingWork> {
+    return readPendingWork(this.#deps.db);
+  }
+
   /** A double tap joins the sign-out already running. */
   signOut(): Promise<SignOutResult> {
     if (this.#inFlight !== null) return this.#inFlight;
@@ -47,9 +56,9 @@ export class SignOutService {
   async #run(): Promise<SignOutResult> {
     const { sessionId } = this.#deps.credentials.getSnapshot();
     if (await this.#deps.isShiftOpen()) return { status: "shiftOpen" };
-    await this.#deps.sync.requestSync();
-    const remaining = await countPendingWork(this.#deps.db);
-    if (remaining > 0) return { status: "pending", remaining };
+    await this.#deps.sync.retryNow();
+    const pending = await readPendingWork(this.#deps.db);
+    if (hasPendingWork(pending)) return { status: "pending", pending };
     try {
       await this.#deps.logout();
     } catch {
