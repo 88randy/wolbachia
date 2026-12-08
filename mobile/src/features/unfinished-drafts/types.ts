@@ -25,6 +25,8 @@ export interface UnfinishedDraft {
   readonly resume: Route;
   /** Null when the draft may be discarded. */
   readonly keepReason: KeepReason | null;
+  /** Extra line for the discard confirmation: a scanned sample label may already be on a bottle. */
+  readonly hasLabelWarning: boolean;
 }
 
 /** Pending work of any kind, counted apart: only the drafts can be resolved by the courier here. */

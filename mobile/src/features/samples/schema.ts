@@ -25,3 +25,19 @@ export const SAMPLE_SCHEMA = [
   `CREATE TRIGGER sample_retained BEFORE DELETE ON sample_draft
     BEGIN SELECT RAISE(ABORT,'sample evidence is retained'); END`,
 ] as const;
+
+/**
+ * Additive schema28: a discarded sample draft burns its `sample_id` on this phone for good. The
+ * label may already be on a physical bottle, so the ID never becomes a draft again. Append-only.
+ */
+export const SAMPLE_BURNED_SCHEMA = [
+  `CREATE TABLE sample_id_burned(sample_id TEXT PRIMARY KEY NOT NULL COLLATE NOCASE,
+    draft_event_id TEXT NOT NULL, burned_at TEXT NOT NULL)`,
+  `CREATE TRIGGER sample_id_burned_immutable BEFORE UPDATE ON sample_id_burned
+    BEGIN SELECT RAISE(ABORT,'a burned sample id is permanent'); END`,
+  `CREATE TRIGGER sample_id_burned_no_delete BEFORE DELETE ON sample_id_burned
+    BEGIN SELECT RAISE(ABORT,'a burned sample id is permanent'); END`,
+  `CREATE TRIGGER sample_draft_not_burned BEFORE INSERT ON sample_draft
+    WHEN EXISTS(SELECT 1 FROM sample_id_burned WHERE sample_id=NEW.sample_id)
+    BEGIN SELECT RAISE(ABORT,'sample id was discarded on this phone'); END`,
+] as const;

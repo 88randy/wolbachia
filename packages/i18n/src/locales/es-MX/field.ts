@@ -35,6 +35,8 @@ export const field = {
   "field.scan.labelPlacedAt":
     "Esta ovitrampa ya está colocada en el punto {point}. Escanea una etiqueta nueva.",
   "field.scan.labelUsed": "Esa etiqueta ya está en otra ovitrampa. Usa una etiqueta nueva.",
+  "field.scan.sampleBurned":
+    "Esa etiqueta de muestra se descartó en este teléfono y ya no se puede usar. Usa una etiqueta nueva.",
   "field.scan.labelOwn":
     "Esa es la etiqueta de la ovitrampa que vas a quitar. Escanea la de la ovitrampa nueva.",
   "field.scan.labelUnknown":

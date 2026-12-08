@@ -95,5 +95,7 @@ export function describeDraft(kind: DraftKind, raw: string, isLocked: boolean): 
     label: LABEL[kind](draft),
     resume: RESUME[kind](draft),
     keepReason: keepReasonOf(kind, isLocked),
+    // Older sample drafts do not say where the ID came from: warn, the safe side.
+    hasLabelWarning: kind === "sample" && draft.isIdScanned !== false,
   };
 }

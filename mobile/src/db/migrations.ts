@@ -17,7 +17,7 @@ import { LIFECYCLE_EVIDENCE_SCHEMA } from "../features/ovitrap-lifecycle/evidenc
 import { SUPPLY_RECEIPT_SCHEMA } from "../features/supply-receipt/schema.ts";
 import { FUEL_SCHEMA } from "../features/fuel/schema.ts";
 import { RELEASE_SCHEMA } from "../features/releases/schema.ts";
-import { SAMPLE_SCHEMA } from "../features/samples/schema.ts";
+import { SAMPLE_BURNED_SCHEMA, SAMPLE_SCHEMA } from "../features/samples/schema.ts";
 import { TRACK_SCHEMA } from "../features/track/schema.ts";
 import { SHIFT_SUPERSEDE_SCHEMA } from "../features/shift-open/schema.ts";
 import { DISCARDABLE_DRAFTS_SCHEMA } from "../features/unfinished-drafts/schema.ts";
@@ -339,6 +339,7 @@ const MIGRATIONS: readonly (readonly string[])[] = [
   TRACK_SCHEMA,
   SHIFT_SUPERSEDE_SCHEMA,
   DISCARDABLE_DRAFTS_SCHEMA,
+  SAMPLE_BURNED_SCHEMA,
 ];
 
 /** Highest schema version this build knows. */

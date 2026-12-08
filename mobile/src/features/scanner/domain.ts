@@ -18,7 +18,8 @@ export type ScannerError =
   | "labelUnknown"
   | "labelOwn"
   | "bagCode"
-  | "bagUsed";
+  | "bagUsed"
+  | "sampleBurned";
 export type ScannerResult =
   | { readonly resource: ScannerResource; readonly manualCapture: boolean }
   | { readonly error: ScannerError };

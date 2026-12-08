@@ -40,14 +40,20 @@ function DraftSummary({ draft, startedText }: Pick<Props, "draft" | "startedText
 }
 
 /** The discard confirmation says what is lost: the draft never became a record and is not sent. */
-function DiscardConfirm(props: Pick<Props, "isBusy" | "onConfirmDiscard" | "onCancelDiscard">) {
+function DiscardConfirm(
+  props: Pick<Props, "draft" | "isBusy" | "onConfirmDiscard" | "onCancelDiscard">,
+) {
   const t = useT();
   return (
     <>
       <InfoNotice
         tone="warning"
         title={t("mobile.drafts.discardTitle")}
-        message={t("mobile.drafts.discardBody")}
+        message={
+          props.draft.hasLabelWarning
+            ? `${t("mobile.drafts.discardBody")} ${t("mobile.drafts.discardLabelWarning")}`
+            : t("mobile.drafts.discardBody")
+        }
       />
       <PrimaryButton
         tone="danger"

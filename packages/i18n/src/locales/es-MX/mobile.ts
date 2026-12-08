@@ -1342,6 +1342,8 @@ export const mobile = {
   "mobile.drafts.discardTitle": "¿Descartar este borrador?",
   "mobile.drafts.discardBody":
     "Este borrador nunca se convirtió en registro y no se enviará. Lo capturado en él se perderá.",
+  "mobile.drafts.discardLabelWarning":
+    "Si este frasco ya tiene muestra, no lo envíes al laboratorio; sepáralo y avisa a tu supervisor.",
   "mobile.drafts.discardConfirm": "Sí, descartar",
   "mobile.drafts.discardFailed": "No se pudo descartar. Inténtalo de nuevo.",
   "mobile.drafts.keepShift":
