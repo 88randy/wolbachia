@@ -865,6 +865,11 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.login.understood": "Understood",
   "mobile.login.enter": "Sign in",
   "mobile.login.waitingSignal": "Sign in · waiting for signal",
+  "mobile.login.sendingLast": "Sign in · sending your records",
+  "mobile.login.sendingLastHint":
+    "We are sending your last records before ending the session. You can sign in when it finishes.",
+  "mobile.login.sendingLastOffline":
+    "No signal. Your last records are sent when you reconnect; you cannot sign in until then.",
   "mobile.login.noSignal": "You need a signal the first time. After that you can unlock offline.",
   "mobile.login.wrongCredentials": "The username or password does not match. Check and try again.",
   "mobile.login.sessionEnded": "Your session was closed for security. Sign in again.",

@@ -26,7 +26,7 @@ export function useLoginForm() {
     ...panels,
     ...action,
     canConfigureServer,
-    isBusy: action.isBusy || (isFinalUploadPending && !isCleanupRetry),
+    isFinalUploadPending,
     isCleanupRetry,
     retryCleanup: () => {
       action.run(auth.retrySessionDataCleanup);

@@ -44,6 +44,14 @@ function useFieldPresentation(props: TextFieldProps) {
       styles.input,
       textStyleFor("body", props.isMonospace === true || hasNumericKeyboard, textScale),
       { color: theme.color.text.primary },
+      // A field that cannot be edited must not look editable (same muted frame as a disabled button).
+      props.editable === false
+        ? {
+            backgroundColor: theme.color.surfaceMuted,
+            borderColor: theme.color.border.soft,
+            color: theme.color.text.tertiary,
+          }
+        : null,
       props.style,
       focus.isFocused ? { borderColor: theme.color.actionStrong } : null,
     ],
@@ -52,5 +60,12 @@ function useFieldPresentation(props: TextFieldProps) {
 
 export function TextField({ label, isMonospace = false, ...rest }: TextFieldProps) {
   const presentation = useFieldPresentation({ ...rest, label, isMonospace });
-  return <TextInput {...rest} {...presentation} accessibilityLabel={label} />;
+  return (
+    <TextInput
+      {...rest}
+      {...presentation}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: rest.editable === false }}
+    />
+  );
 }

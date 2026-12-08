@@ -10,7 +10,7 @@ export function useAuthLifecycle() {
   const snapshot = useSyncExternalStore(auth.subscribe, auth.getSnapshot);
   const [isWarning, setIsWarning] = useState(false);
   const idle = useIdleLock(auth, setIsWarning);
-  useAuthSignals(idle, snapshot.rules.backgroundLockGraceSeconds);
+  useAuthSignals(idle, snapshot.rules.backgroundLockGraceSeconds, auth.retryRules);
   useEffect(() => {
     if (shouldRunIdleTimer(snapshot.phase)) idle.start(snapshot.rules.sessionIdleMinutes);
     else idle.stop();
@@ -29,17 +29,24 @@ export function useAuthLifecycle() {
   };
 }
 
-function useAuthSignals(idle: IdleLock, graceSeconds: number): void {
+function useAuthSignals(
+  idle: IdleLock,
+  graceSeconds: number,
+  retryRules: () => Promise<void>,
+): void {
   useEffect(() => {
     const graceMs = graceSeconds * 1000;
     const app = AppState.addEventListener("change", (state) => {
       if (state === "background") idle.leaveForeground(Date.now(), graceMs);
-      else if (state === "active") idle.returnToForeground(Date.now(), graceMs);
+      else if (state === "active") {
+        idle.returnToForeground(Date.now(), graceMs);
+        void retryRules();
+      }
     });
     return () => {
       app.remove();
     };
-  }, [idle, graceSeconds]);
+  }, [idle, graceSeconds, retryRules]);
 }
 
 function useIdleLock(

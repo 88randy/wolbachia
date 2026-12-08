@@ -888,6 +888,11 @@ export const mobile = {
   "mobile.login.understood": "Entendido",
   "mobile.login.enter": "Entrar",
   "mobile.login.waitingSignal": "Entrar · esperando señal",
+  "mobile.login.sendingLast": "Entrar · enviando tus registros",
+  "mobile.login.sendingLastHint":
+    "Estamos enviando tus últimos registros antes de cerrar la sesión. Cuando termine podrás entrar.",
+  "mobile.login.sendingLastOffline":
+    "Sin señal. Tus últimos registros se envían al reconectar; hasta entonces no puedes entrar.",
   "mobile.login.noSignal": "Necesitas señal la primera vez. Después podrás entrar sin señal.",
   "mobile.login.wrongCredentials": "Usuario o contraseña no coinciden. Revisa y vuelve a intentar.",
   "mobile.login.sessionEnded": "Tu sesión se cerró por seguridad. Entra de nuevo.",
