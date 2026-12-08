@@ -36,13 +36,13 @@ Resume point for the self-paced loop that builds `docs/flows/`. Branch `docs/flo
 | B6 | DSH-01, 02, 03; POR-01; REG-06; ADM-03 (P2) | done |
 | A7 | REG-02, 03, 04, 05; ADM-04, 05; DSH-04 | done |
 | B7 | ACC-06; FLD-09, 19, 22, 25; SUP-06 (P3) | done |
-| A8 | INV-04; LAB-09, 10; FLT-02; POR-02 (P3) | running |
+| A8 | INV-04; LAB-09, 10; FLT-02; POR-02 (P3) | done |
 
 ## Status
 - [x] Step 0: tools verified (feature-dev:code-explorer, qa-my-app skills and agents, built-in browser).
 - [x] Step 1: pilot flow (ovitrap-check.md)
 - [x] Step 2: inventory + flow list (inventory.md, README.md: 103 flows)
-- [ ] Step 3: flow docs P1 / P2 / P3
+- [x] Step 3: flow docs P1 / P2 / P3 (103 flows)
 - [x] Step 4: gaps + drafts (gaps.md, drafts/; A8 flows appended when documented)
 - [ ] Deliverables: SUMMARY, README, integral-test-script, CLAUDE.md proposal
 - [ ] Teardown

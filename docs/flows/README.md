@@ -101,7 +101,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | INV-01 | Supply catalog (W8) | admin, warehouse | web | P2 | — | COMPLETO-RECORRIDO | [inv-01-supply-catalog.md](inv-01-supply-catalog.md) |
 | INV-02 | Lots and new biological lot (W9, W10) | warehouse | web | P1 | — | PARCIAL | [inv-02-lots.md](inv-02-lots.md) |
 | INV-03 | Lot conditions and blocking (W18) | warehouse, entomologist | web | P2 | — | ROTO | [inv-03-lot-conditions.md](inv-03-lot-conditions.md) |
-| INV-04 | Locations (W11) | admin, warehouse | web | P3 | — | pending | |
+| INV-04 | Locations (W11) | admin, warehouse | web | P3 | — | COMPLETO-RECORRIDO | [inv-04-locations.md](inv-04-locations.md) |
 | INV-05 | QR labels print (W19) | warehouse | web | P1 | — | PARCIAL | [inv-05-labels.md](inv-05-labels.md) |
 | INV-06 | Transfer and dispatch (W12) | warehouse | web | P1 | — | PARCIAL | [inv-06-transfer-dispatch.md](inv-06-transfer-dispatch.md) |
 | INV-07 | Reception at center (W13) | supervisor | web | P1 | — | PARCIAL | [inv-07-reception.md](inv-07-reception.md) |
@@ -121,8 +121,8 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | LAB-06 | UIEB shipment (W38) | entomologist, regulatory | web | P2 | P | FALTANTE | [lab-06-uieb-shipment.md](lab-06-uieb-shipment.md) |
 | LAB-07 | Lab biological write-offs (W39) | entomologist | web | P2 | — | ROTO | [lab-07-lab-write-offs.md](lab-07-lab-write-offs.md) |
 | LAB-08 | Wolbachia results and PCR batches (W40) | entomologist | web | P2 | — | COMPLETO-RECORRIDO (API; UI NO VERIFICADO) | [lab-08-wolbachia-results.md](lab-08-wolbachia-results.md) |
-| LAB-09 | Third-party material requests (W41) | entomologist, regulatory | web | P3 | P | pending | |
-| LAB-10 | Larval studies EA-1 (W42) | entomologist | web | P3 | F | pending | |
+| LAB-09 | Third-party material requests (W41) | entomologist, regulatory | web | P3 | P | FALTANTE | [lab-09-material-requests.md](lab-09-material-requests.md) |
+| LAB-10 | Larval studies EA-1 (W42) | entomologist | web | P3 | F | FALTANTE (web; backend COMPLETO-RECORRIDO) | [lab-10-larval-studies.md](lab-10-larval-studies.md) |
 | LAB-11 | Lab methods, QA and reception policy configuration | admin, entomologist | web | P2 | F | FALTANTE | [lab-11-lab-configuration.md](lab-11-lab-configuration.md) |
 
 ### Releases and permits
@@ -139,7 +139,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
 | FLT-01 | Motorcycles list and record (W20, W21) | supervisor, admin | web | P2 | — | PARCIAL | [flt-01-motorcycles.md](flt-01-motorcycles.md) |
-| FLT-02 | Responsibility letters | supervisor, admin | web | P3 | F | pending | |
+| FLT-02 | Responsibility letters | supervisor, admin | web | P3 | F | FALTANTE | [flt-02-responsibility-letters.md](flt-02-responsibility-letters.md) |
 | FLT-03 | Services, inspection clearance, safety hold | supervisor, admin | web, mobile | P2 | — | PARCIAL | [flt-03-services-safety-hold.md](flt-03-services-safety-hold.md) |
 
 ### People
@@ -189,7 +189,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
 |---|---|---|---|---|---|---|---|
 | POR-01 | Portal home, map and trends (W69, W70) | government, public | web | P2 | P | PARCIAL | [por-01-portal.md](por-01-portal.md) |
-| POR-02 | Portal downloads (W71) | government, public | web | P3 | F | pending | |
+| POR-02 | Portal downloads (W71) | government, public | web | P3 | F | FALTANTE | [por-02-portal-downloads.md](por-02-portal-downloads.md) |
 
 ## How a flow file is built
 See [ovitrap-check.md](ovitrap-check.md) for the reference layout:
