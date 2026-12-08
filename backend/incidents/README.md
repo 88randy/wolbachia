@@ -147,6 +147,15 @@ SLAs and named owners are explicit organization configuration. No screen example
 defines a duty roster or duration. Missing configuration/scope sends a source to
 review without creating an operational Incident. Review acceptance belongs to #113.
 
+A courier can always report a problem (`incident.report`, `emergency.accident`), with
+or without an open shift. With no shift, explicit `scope` or `resource_ref`, the source
+is scoped to the one active center of the courier's own effective grants
+(`own_center_context`): every grant holding both `field_event.sync` and
+`incident.create` must list centers explicitly, and their union must be exactly one
+center of the organization. An `all` grant, none or several centers keep
+`incident_scope_unavailable` in review. The client never sends this center; shift-linked
+reports behave as before (decision 215).
+
 Owners advance supervisor → coordinator → active administrative terminal, skipping
 ineligible intermediates. The terminal remains accountable. Reminders use a rolling
 hour, including calendar boundaries and clock rollback; catch-up emits one notice.

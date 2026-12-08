@@ -1252,7 +1252,7 @@ severity and evidence requirements; no sample-screen defaults are invented.
 | Code | Verdict / client consequence |
 | --- | --- |
 | `incident_configuration_unavailable` | In review: missing/ineligible named terminal, inactive or unavailable configuration. A stale offline version never falls back to unrelated global owners. |
-| `incident_scope_unavailable` | In review: no verified work scope. Keep capture/evidence for authorized review. |
+| `incident_scope_unavailable` | In review: no verified work scope. A report with no shift and no explicit scope/resource is scoped to the courier's one granted active center instead (decision 215); with none or several it stays here. Keep capture/evidence for authorized review. |
 | `incident_inaccessible` | Rejected: unknown, foreign or unauthorized reference; no existence disclosure. |
 | `incident_evidence_required` | In review: missing/unfinished/other-case required photo evidence. Keep local files and retry their independent upload. |
 
