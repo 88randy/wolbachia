@@ -67,6 +67,8 @@ import { sync } from "./sync.ts";
 import { table } from "./table.ts";
 import { voiding } from "./voiding.ts";
 import { status } from "./status.ts";
+import { labelFlow } from "./labelFlow.ts";
+import { stockScan } from "./stockScan.ts";
 
 import { discrepancies } from "./discrepancies.ts";
 export const en: Record<MessageKey, string> = {
@@ -138,4 +140,6 @@ export const en: Record<MessageKey, string> = {
   ...rules,
   ...voiding,
   ...status,
+  ...labelFlow,
+  ...stockScan,
 };

@@ -10,6 +10,8 @@ import type {
 import type { InventoryKind } from "./inventory-links";
 import { blockerKeys } from "./inventory-fields";
 export const INVENTORY_PAGE_SIZE = 25;
+/** The "Por etiquetar" queue: records with no label, or one printed and not yet confirmed. */
+export const PENDING_LABELS = "unlabeled,printed,reprinted";
 const text = (key: string, labelKey: MessageKey): FilterDefinition => ({
   key,
   labelKey,
@@ -102,6 +104,13 @@ export const INVENTORY_TABLES: Record<InventoryKind, TableQueryConfig> = {
         ["available", "inventory.status.available"],
       ]),
       select("blocked_by", "inventory.field.blocker", Object.entries(blockerKeys)),
+      select("label_state", "labelFlow.filter.field", [
+        [PENDING_LABELS, "labelFlow.filter.pending"],
+        ["unlabeled", "labelFlow.state.unlabeled"],
+        ["printed", "labelFlow.state.printed"],
+        ["reprinted", "labelFlow.state.reprinted"],
+        ["applied", "labelFlow.state.applied"],
+      ]),
       dateEnd("expiry_from_date", "inventory.field.expiryFrom", {
         input: "date-from",
         dateFormat: "date",

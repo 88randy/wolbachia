@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import { inventoryLot, inventoryPage } from "../../test/inventory-fixtures";
+import { inventoryPage } from "../../test/inventory-fixtures";
 import { inventoryMe, inventoryPermissions, openInventory } from "../../test/inventory-api";
 import "../../test/slow-app-flows";
 
@@ -54,19 +54,17 @@ test("choosing a kind reads that kind from the API", async () => {
 
 test("marking records updates the live preview, with format and copies and no dialog", async () => {
   const user = userEvent.setup();
-  await openInventory({
-    path: "/inventory/labels",
-    routes: { "GET /api/v1/lots/": () => Response.json(inventoryPage([inventoryLot()])) },
-  });
+  // Lots print through the server PDF (no live preview); the other kinds keep the live preview.
+  await openInventory({ path: "/inventory/labels?kind=location" });
   const print = await screen.findByRole("button", { name: "Imprimir" });
   expect(print.getAttribute("aria-disabled")).toBe("true");
   expect(screen.queryAllByTestId("label")).toHaveLength(0);
   screen.getByRole("combobox", { name: "Tamaño de etiqueta" });
   screen.getByLabelText("Copias de cada etiqueta");
-  await user.click(await screen.findByRole("checkbox", { name: "Marcar LOT-01" }));
+  await user.click(await screen.findByRole("checkbox", { name: "Marcar LOC-01" }));
   expect(await screen.findAllByTestId("label")).toHaveLength(2);
   expect(screen.queryByRole("dialog")).toBeNull();
-  await user.click(screen.getByRole("checkbox", { name: "Marcar LOT-01" }));
+  await user.click(screen.getByRole("checkbox", { name: "Marcar LOC-01" }));
   expect(screen.queryAllByTestId("label")).toHaveLength(0);
 });
 

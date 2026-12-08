@@ -1,4 +1,4 @@
-# Web screen inventory (W1–W72)
+# Web screen inventory (W1–W74)
 
 Source: Wolbachia web design canvas. Screens are designed at 1280×800. W2, W22, W53 and W54 also exist at 1440×900. English variants: W2, W35, W53. Dark variants: W53, W54.
 
@@ -106,6 +106,8 @@ These apply to every screen. Designed once on the global-states board; they are 
 | W70 | Portal map and trends | GOB | aggregated layers only; simplified charts with tables | R10 |
 | W71 | Portal downloads | GOB | reports with cut-off date in PDF/CSV; "API access" docs; key handed out by admin | R10; institution request/response examples: [API access](institution-api.md) (#440); no new download capability |
 | W72 | Annotation training dataset exports | permission `egg_annotation.export` | built at `/lab/annotation-exports`; inclusive date range, optional author, COCO/YOLO, retained points, job status and authenticated ZIP download | no original design asset; shared form/table primitives |
+| W73 | Put-away by scan | permission `stock.putaway` | built at `/inventory/putaway`; scan the location, then each unit; one `POST /inventory/putaway/` per unit with its own `client_uuid`; per-unit result (moved, already there, rejected + reason), live region, retry on 429 | scanner- and keyboard-first; no original design asset; kit `ScanField`, `CardTable`, `StatusBadge`; #454 |
+| W74 | Count by location | permission `stock.count` | built at `/inventory/location-counts`; scan the location and every unit found, compare (preview, records nothing), then close; sections found, missing, unexpected, unrecognized, ignored; close needs a fresh comparison | scanner- and keyboard-first; no original design asset; differences list (W14) waits for a read endpoint in the backend; #454 |
 
 ## Journeys (clickable prototype)
 

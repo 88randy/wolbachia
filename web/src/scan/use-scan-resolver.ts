@@ -22,6 +22,13 @@ async function codeOfId(client: ApiClient, kind: ScanExpect, id: string): Promis
   }
 }
 
+/** The record kind of a printed label that carries an id (W19 lots and bags): only an id needs a lookup. */
+function idLabelKind(text: string): ScanExpect | undefined {
+  const reading = readScan(text);
+  if (reading.form !== "label" || reading.ref.by !== "id") return undefined;
+  return reading.kind === "lot" || reading.kind === "bag" ? reading.kind : undefined;
+}
+
 /**
  * Turns whatever was scanned into the human code the screens look up: a printed label (by code or
  * by id), a bare code or a GS1 string. A label of another kind is reported, not looked up.
@@ -31,8 +38,12 @@ export function useScanResolver(expects: ScanExpect | undefined, acceptsSupplier
   return useCallback(
     async (raw: string): Promise<ScanOutcome> => {
       const text = raw.trim();
-      if (expects === undefined || text === "") return { status: "ok", code: text };
-      const target = targetFor(readScan(text), expects, acceptsSupplier);
+      // A field with no wanted kind still reads a lot or bag label printed by id (W19): its code is
+      // what every screen looks up, so a label printed by W19 works wherever a code is scanned.
+      const wanted = expects ?? idLabelKind(text);
+      if (wanted === undefined || text === "") return { status: "ok", code: text };
+      if (expects === undefined && client === null) return { status: "ok", code: text };
+      const target = targetFor(readScan(text), wanted, acceptsSupplier);
       if (target.status === "code") return { status: "ok", code: target.code };
       if (target.status !== "id") return target;
       const code = client === null ? null : await codeOfId(client, target.kind, target.id);

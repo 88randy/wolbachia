@@ -73,6 +73,16 @@ function lotQuantity({ language, t, canReadLocation, custody }: Context): Column
         : undefined,
   };
 }
+const labelColumn: Column = {
+  id: "label_state",
+  headerKey: "labelFlow.filter.field",
+  cell: (row) =>
+    "label_state" in row && row.label_state ? (
+      <StatusBadge domain="labelState" state={row.label_state} />
+    ) : (
+      <EmptyValue />
+    ),
+};
 function lotColumns(context: Context): Column[] {
   const { t, format, language } = context;
   return [
@@ -87,6 +97,7 @@ function lotColumns(context: Context): Column[] {
     },
     lotQuantity(context),
     statusColumn(t),
+    labelColumn,
     {
       id: "blocked_by",
       headerKey: "inventory.field.blocker",
