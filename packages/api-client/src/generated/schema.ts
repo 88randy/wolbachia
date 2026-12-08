@@ -1352,6 +1352,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboards/larval/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["dashboards_larval_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboards/operations/": {
         parameters: {
             query?: never;
@@ -2283,6 +2309,58 @@ export interface paths {
         get: operations["export_jobs_download_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-jobs/{id}/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Progress and private download of a large W57 export; only its requester, always re-checked. */
+        get: operations["export_jobs_preview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-jobs/{id}/preview-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Progress and private download of a large W57 export; only its requester, always re-checked. */
+        get: operations["export_jobs_preview_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-jobs/{id}/revisions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET: original and revised exports, oldest first. POST `{reason}`: revise (202). */
+        get: operations["export_jobs_revisions_list"];
+        put?: never;
+        /** @description GET: original and revised exports, oldest first. POST `{reason}`: revise (202). */
+        post: operations["export_jobs_revisions_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11472,6 +11550,22 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        ExportPreview: {
+            /** Format: uuid */
+            job_id: string;
+            columns: string[];
+            rows: string[][];
+            row_count: number | null;
+            truncated: boolean;
+        };
+        /** @description One entry of the original/revised history; revision 1 is the original (no reason). */
+        ExportRevision: {
+            revision: number;
+            reason: string | null;
+            job: components["schemas"]["ExportJob"];
+            sha256: string;
+            size_bytes: number | null;
+        };
         ExternalLab: {
             /** Format: uuid */
             readonly id: string;
@@ -12965,6 +13059,39 @@ export interface components {
          * @enum {string}
          */
         LarvalCalculationReasonEnum: "zero_denominator" | "protocol_not_verified";
+        LarvalDashboard: {
+            /** Format: date-time */
+            cutoff: string;
+            filters: components["schemas"]["DashboardFilters"];
+            module: components["schemas"]["LarvalModule"];
+            surveys: number;
+            voided: number;
+            figures: components["schemas"]["LarvalFigures"];
+            series: components["schemas"]["LarvalPeriod"][];
+        };
+        LarvalFigure: {
+            /** Format: double */
+            value: number | null;
+            unit: string;
+            numerator: number;
+            denominator: number;
+            n: number;
+            reason: string | null;
+            protocol: string;
+            partial: boolean;
+            /** Format: date-time */
+            cutoff: string;
+            link_filters: {
+                [key: string]: string;
+            };
+        };
+        LarvalFigures: {
+            ipp: components["schemas"]["LarvalFigure"];
+            icpp: components["schemas"]["LarvalFigure"];
+            icp: components["schemas"]["LarvalFigure"];
+            irp: components["schemas"]["LarvalFigure"];
+            breteau: components["schemas"]["LarvalFigure"];
+        };
         LarvalMetricDefinition: {
             code: string;
             numerator: string;
@@ -12973,6 +13100,10 @@ export interface components {
             aliases: string[];
             adopted: boolean;
             banded: boolean;
+        };
+        LarvalModule: {
+            enabled: boolean;
+            adopted_metrics: string[];
         };
         LarvalModuleState: {
             enabled: boolean;
@@ -12983,6 +13114,13 @@ export interface components {
         LarvalModuleWriteRequest: {
             enabled: boolean;
             adopted_metrics?: string[];
+        };
+        LarvalPeriod: {
+            /** Format: date */
+            period: string;
+            epi_week?: string;
+            surveys: number;
+            figures: components["schemas"]["LarvalFigures"];
         };
         LarvalProtocol: {
             code: string;
@@ -13884,9 +14022,11 @@ export interface components {
          *     * `relocation.decided` - relocation.decided
          *     * `permit.suspended` - permit.suspended
          *     * `device.not_uploading` - device.not_uploading
+         *     * `export.ready` - export.ready
+         *     * `export.failed` - export.failed
          * @enum {string}
          */
-        NotificationCodeEnum: "field.event_rejected" | "field.event_in_review" | "field.critical_event" | "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system" | "shift.observed" | "shift.approved" | "shift.reply_received" | "relocation.pending" | "relocation.decided" | "permit.suspended" | "device.not_uploading";
+        NotificationCodeEnum: "field.event_rejected" | "field.event_in_review" | "field.critical_event" | "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system" | "shift.observed" | "shift.approved" | "shift.reply_received" | "relocation.pending" | "relocation.decided" | "permit.suspended" | "device.not_uploading" | "export.ready" | "export.failed";
         /**
          * @description * `critical` - Critical
          *     * `incident` - Incident
@@ -13911,9 +14051,10 @@ export interface components {
          *     * `relocation` - relocation
          *     * `permit` - permit
          *     * `device` - device
+         *     * `export_job` - export_job
          * @enum {string}
          */
-        NotificationObjectReferenceKindEnum: "incident" | "motorcycle" | "review_item" | "shift" | "relocation" | "permit" | "device";
+        NotificationObjectReferenceKindEnum: "incident" | "motorcycle" | "review_item" | "shift" | "relocation" | "permit" | "device" | "export_job";
         NotificationPage: {
             results: components["schemas"]["Notification"][];
             /** Format: uri */
@@ -23615,6 +23756,47 @@ export interface operations {
             };
         };
     };
+    dashboards_larval_retrieve: {
+        parameters: {
+            query?: {
+                center?: string;
+                date_from?: string;
+                date_to?: string;
+                /**
+                 * @description * `day` - day
+                 *     * `week` - week
+                 */
+                granularity?: "day" | "week";
+                quadrant?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LarvalDashboard"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     dashboards_operations_retrieve: {
         parameters: {
             query?: {
@@ -25301,6 +25483,142 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_jobs_preview_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this export job. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportPreview"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_jobs_preview_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this export job. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_jobs_revisions_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this export job. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportRevision"][];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_jobs_revisions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this export job. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportRevision"][];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

@@ -1,5 +1,6 @@
 """Regulatory endpoints (W57-W59) and the public portal (W69-W71). Thin: services do the work."""
 
+import io
 from datetime import timedelta
 from typing import Any, cast
 
@@ -27,7 +28,14 @@ from core.views import OrgScopedViewSetMixin
 from organizations.models import Membership, Organization
 from privacy import portal
 from privacy.api_keys import ApiKeyInput, issue_api_key, revoke_api_key
-from privacy.export_jobs import create_export_job, job_rows, open_export_artifact
+from privacy.export_jobs import (
+    create_export_job,
+    job_rows,
+    open_export_artifact,
+    revise_export,
+    revision_history,
+)
+from privacy.export_preview import preview_pdf, preview_table
 from privacy.exports import (
     SYNC_MAX_ROWS,
     ExportRequest,
@@ -68,7 +76,10 @@ from privacy.serializers import (
     ExportAcceptedSerializer,
     ExportJobSerializer,
     ExportLogSerializer,
+    ExportPreviewSerializer,
     ExportQuerySerializer,
+    ExportRevisionSerializer,
+    ExportRevisionWriteSerializer,
     PortalCoverageSerializer,
     PortalHomeSerializer,
     PortalReleasesSerializer,
@@ -240,10 +251,17 @@ class ExportJobViewSet(
     queryset = ExportJob.objects.none()
     serializer_class = ExportJobSerializer
     pagination_class = None
-    required_permissions = {"retrieve": EXPORT_RUN, "download": EXPORT_RUN}
+    required_permissions = {
+        "retrieve": EXPORT_RUN,
+        "download": EXPORT_RUN,
+        "preview": EXPORT_RUN,
+        "preview_pdf": EXPORT_RUN,
+        "revisions": EXPORT_RUN,
+        "revise": EXPORT_RUN,
+    }
 
     def get_throttles(self) -> list[BaseThrottle]:
-        if self.action == "download":
+        if self.action in ("download", "preview", "preview_pdf"):
             self.throttle_scope = "export_download"
             return [ScopedRateThrottle()]
         return super().get_throttles()
@@ -269,6 +287,58 @@ class ExportJobViewSet(
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+    @extend_schema(responses=ExportPreviewSerializer)
+    @action(detail=True, methods=["get"])
+    def preview(self, request: Request, pk: str | None = None) -> Response:
+        job, columns, rows, truncated = self._preview(request)
+        body = {
+            "job_id": job.pk,
+            "columns": columns,
+            "rows": rows,
+            "row_count": job.row_count,
+            "truncated": truncated,
+        }
+        return Response(ExportPreviewSerializer(body).data)
+
+    @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"], url_path="preview-pdf")
+    def preview_pdf(self, request: Request, pk: str | None = None) -> HttpResponse:
+        _job, columns, rows, _truncated = self._preview(request)
+        response = HttpResponse(preview_pdf(columns, rows), content_type="application/pdf")
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    def _preview(self, request: Request) -> tuple[ExportJob, list[str], list[list[str]], bool]:
+        job, stream = open_export_artifact(actor_from_request(request), self.get_object().pk)
+        with stream:
+            columns, rows, truncated = preview_table(io.BytesIO(stream.read()), job.file_format)
+        return job, columns, rows, truncated
+
+    @extend_schema(responses=ExportRevisionSerializer(many=True))
+    @action(detail=True, methods=["get", "post"])
+    def revisions(self, request: Request, pk: str | None = None) -> Response:
+        """GET: original and revised exports, oldest first. POST `{reason}`: revise (202)."""
+        actor = actor_from_request(request)
+        identifier = self.get_object().pk
+        if request.method == "POST":
+            payload = ExportRevisionWriteSerializer(data=request.data)
+            payload.is_valid(raise_exception=True)
+            job = revise_export(actor, identifier, payload.validated_data["reason"])
+            url = reverse("export-job-detail", kwargs={"pk": job.pk})
+            return Response({"job_id": job.pk, "status_url": url}, status=status.HTTP_202_ACCEPTED)
+        entries = [
+            {
+                "revision": number,
+                "reason": reason or None,
+                "job": job,
+                "sha256": job.sha256,
+                "size_bytes": job.size_bytes,
+            }
+            for number, reason, job in revision_history(actor, identifier)
+        ]
+        return Response(ExportRevisionSerializer(entries, many=True).data)
 
 
 @method_decorator(never_cache, name="dispatch")

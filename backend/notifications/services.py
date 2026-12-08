@@ -24,6 +24,7 @@ OBJECT_KINDS = (
     "relocation",
     "permit",
     "device",
+    "export_job",
 )
 
 

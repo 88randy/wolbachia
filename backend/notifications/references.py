@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from django.http import Http404
+from rest_framework.exceptions import PermissionDenied
 
 from incidents.models import Incident
 from notifications.models import Notification
@@ -13,7 +14,7 @@ from organizations.selectors import filter_by_effective_scope
 from reviews.models import ReviewItem
 from shifts.models import Motorcycle, Shift
 
-OPERATION_KINDS = ("shift", "relocation", "permit", "device")
+OPERATION_KINDS = ("shift", "relocation", "permit", "device", "export_job")
 
 
 def safe_reference(row: Notification, member: Membership) -> dict[str, Any] | None:
@@ -89,6 +90,8 @@ def _operation_targets(kind: str, member: Membership, identifiers: set[UUID]) ->
     from accounts.permissions import DEVICE_READ
     from ovitraps.lifecycle.models import RelocationProposal
     from ovitraps.permissions import RELOCATION_READ
+    from privacy.export_jobs import require_export_authority
+    from privacy.models import ExportJob
     from releases.models import Permit
     from releases.permissions import RELEASE_READ
     from shifts.permissions import SHIFT_READ
@@ -108,6 +111,13 @@ def _operation_targets(kind: str, member: Membership, identifiers: set[UUID]) ->
         return [*own, *filter_by_effective_scope(queryset, member, RELOCATION_READ)]
     if kind == "permit":
         return list(filter_by_effective_scope(Permit.objects.filter(**scope), member, RELEASE_READ))
+    if kind == "export_job":
+        # Only the requester, and only while they still hold `export.run`.
+        try:
+            require_export_authority(UploadActor(member.user, member.organization))
+        except PermissionDenied:
+            return []
+        return list(ExportJob.objects.filter(**scope, created_by_id=member.user_id))
     return list(filter_by_effective_scope(Device.objects.filter(**scope), member, DEVICE_READ))
 
 

@@ -20,9 +20,14 @@ from rest_framework.exceptions import PermissionDenied
 from accounts.models import User
 from core.exceptions import FieldValidationError
 from core.time import server_now
-from privacy.exceptions import ExportExpiredError, ExportFailedError, ExportNotReadyError
+from privacy.exceptions import (
+    ExportExpiredError,
+    ExportFailedError,
+    ExportNotReadyError,
+    ExportNotRevisableError,
+)
 from privacy.exports import EXPORT_MAX_ROWS, ExportRequest, build_export, to_csv, to_xlsx
-from privacy.models import DataTransferAuthorization, ExportJob
+from privacy.models import DataTransferAuthorization, ExportJob, ReportRevision
 from privacy.permissions import EXPORT_RUN
 from uploads.access import UploadActor, current_scope
 from uploads.exceptions import UploadStorageError
@@ -74,6 +79,55 @@ def create_export_job(actor: UploadActor, request: ExportRequest, file_format: s
     return job
 
 
+def original_of(actor: UploadActor, identifier: UUID) -> ExportJob:
+    """The requester's own job; a revision resolves to the original it revises (else 404)."""
+    job = get_object_or_404(job_rows(actor), pk=identifier)
+    link = ReportRevision.objects.filter(export_job=job).select_related("original").first()
+    return job if link is None else link.original
+
+
+def revision_history(actor: UploadActor, identifier: UUID) -> list[tuple[int, str, ExportJob]]:
+    """`(revision, reason, job)` oldest first; revision 1 is the original with no reason."""
+    root = original_of(actor, identifier)
+    links = ReportRevision.objects.filter(original=root).select_related("export_job")
+    return [(1, "", root), *((link.revision, link.reason, link.export_job) for link in links)]
+
+
+def revise_export(actor: UploadActor, identifier: UUID, reason: str) -> ExportJob:
+    """Re-run the original request as a new job linked by an insert-only `ReportRevision`.
+
+    The original job is only read (locked to serialize numbering); it keeps its retained facts.
+    """
+    require_export_authority(actor)
+    with transaction.atomic():
+        root = original_of(actor, identifier)
+        root = job_rows(actor).select_for_update().get(pk=root.pk)
+        if root.status not in ("ready", "expired"):
+            raise ExportNotRevisableError
+        number = ReportRevision.objects.filter(original=root).count() + 2
+        job = ExportJob.objects.create(
+            organization=actor.organization,
+            created_by=actor.user,
+            dataset=root.dataset,
+            file_format=root.file_format,
+            date_from=root.date_from,
+            date_to=root.date_to,
+            recipient_institution=root.recipient_institution,
+            purpose=root.purpose,
+            include_voided=root.include_voided,
+        )
+        ReportRevision.objects.create(
+            organization=actor.organization,
+            created_by=actor.user,
+            original=root,
+            export_job=job,
+            revision=number,
+            reason=reason,
+        )
+        transaction.on_commit(lambda: _enqueue(job.pk))
+    return job
+
+
 def _enqueue(identifier: UUID) -> None:
     from privacy.tasks import run_export_job
 
@@ -99,9 +153,22 @@ def _claim(identifier: UUID) -> ExportJob | None:
 
 
 def _fail(identifier: UUID, code: str) -> None:
-    ExportJob.objects.filter(pk=identifier, status__in=["queued", "running"]).update(
+    failed = ExportJob.objects.filter(pk=identifier, status__in=["queued", "running"]).update(
         status="failed", error_code=code, finished_at=server_now()
     )
+    if failed:
+        _notify(identifier)
+
+
+def _notify(identifier: UUID) -> None:
+    """The requester notice never changes the outcome: a failed delivery is only logged."""
+    from notifications.operations import notify_export_finished
+
+    try:
+        job = ExportJob.objects.select_related("organization").get(pk=identifier)
+        notify_export_finished(job)
+    except Exception:  # noqa: BLE001 -- the job row, not the notice, owns the outcome.
+        logger.exception("Export notice failed.", extra={"job_id": str(identifier)})
 
 
 def run_export_job(identifier: UUID) -> None:
@@ -134,6 +201,7 @@ def run_export_job(identifier: UUID) -> None:
         )
         if done:
             stored = None
+            _notify(identifier)
     except PermissionDenied:
         _fail(identifier, "export_requester_unauthorized")
     except FieldValidationError:

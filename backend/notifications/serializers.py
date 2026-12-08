@@ -20,6 +20,7 @@ OBJECT_PARAM = {
     "relocation": "proposal_id",
     "permit": "permit_id",
     "device": "device_id",
+    "export_job": "job_id",
 }
 
 
@@ -55,6 +56,7 @@ class NotificationObjectReferenceSerializer(serializers.Serializer[Any]):
             "relocation",
             "permit",
             "device",
+            "export_job",
         ]
     )
     available = serializers.BooleanField()

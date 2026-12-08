@@ -3640,6 +3640,75 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/dashboards/larval/:
+    get:
+      operationId: dashboards_larval_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: center
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: granularity
+        schema:
+          enum:
+          - day
+          - week
+          type: string
+          default: week
+          minLength: 1
+        description: |-
+          * `day` - day
+          * `week` - week
+      - in: query
+        name: quadrant
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - dashboards
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LarvalDashboard'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/dashboards/operations/:
     get:
       operationId: dashboards_operations_retrieve
@@ -6078,6 +6147,158 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/export-jobs/{id}/preview/:
+    get:
+      operationId: export_jobs_preview_retrieve
+      description: Progress and private download of a large W57 export; only its requester,
+        always re-checked.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this export job.
+        required: true
+      tags:
+      - export-jobs
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportPreview'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/export-jobs/{id}/preview-pdf/:
+    get:
+      operationId: export_jobs_preview_pdf_retrieve
+      description: Progress and private download of a large W57 export; only its requester,
+        always re-checked.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this export job.
+        required: true
+      tags:
+      - export-jobs
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/export-jobs/{id}/revisions/:
+    get:
+      operationId: export_jobs_revisions_list
+      description: 'GET: original and revised exports, oldest first. POST `{reason}`:
+        revise (202).'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this export job.
+        required: true
+      tags:
+      - export-jobs
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExportRevision'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: export_jobs_revisions_create
+      description: 'GET: original and revised exports, oldest first. POST `{reason}`:
+        revise (202).'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this export job.
+        required: true
+      tags:
+      - export-jobs
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExportRevision'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -29345,6 +29566,57 @@ components:
       - recipient_institution
       - rfc_rows_released
       - row_count
+    ExportPreview:
+      type: object
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        columns:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        row_count:
+          type: integer
+          nullable: true
+        truncated:
+          type: boolean
+      required:
+      - columns
+      - job_id
+      - row_count
+      - rows
+      - truncated
+    ExportRevision:
+      type: object
+      description: One entry of the original/revised history; revision 1 is the original
+        (no reason).
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          nullable: true
+        job:
+          $ref: '#/components/schemas/ExportJob'
+        sha256:
+          type: string
+        size_bytes:
+          type: integer
+          nullable: true
+      required:
+      - job
+      - reason
+      - revision
+      - sha256
+      - size_bytes
     ExternalLab:
       type: object
       properties:
@@ -32912,6 +33184,98 @@ components:
       description: |-
         * `zero_denominator` - zero_denominator
         * `protocol_not_verified` - protocol_not_verified
+    LarvalDashboard:
+      type: object
+      properties:
+        cutoff:
+          type: string
+          format: date-time
+        filters:
+          $ref: '#/components/schemas/DashboardFilters'
+        module:
+          $ref: '#/components/schemas/LarvalModule'
+        surveys:
+          type: integer
+          minimum: 0
+        voided:
+          type: integer
+          minimum: 0
+        figures:
+          $ref: '#/components/schemas/LarvalFigures'
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/LarvalPeriod'
+      required:
+      - cutoff
+      - figures
+      - filters
+      - module
+      - series
+      - surveys
+      - voided
+    LarvalFigure:
+      type: object
+      properties:
+        value:
+          type: number
+          format: double
+          nullable: true
+        unit:
+          type: string
+        numerator:
+          type: integer
+          minimum: 0
+        denominator:
+          type: integer
+          minimum: 0
+        n:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          nullable: true
+        protocol:
+          type: string
+        partial:
+          type: boolean
+        cutoff:
+          type: string
+          format: date-time
+        link_filters:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - cutoff
+      - denominator
+      - link_filters
+      - n
+      - numerator
+      - partial
+      - protocol
+      - reason
+      - unit
+      - value
+    LarvalFigures:
+      type: object
+      properties:
+        ipp:
+          $ref: '#/components/schemas/LarvalFigure'
+        icpp:
+          $ref: '#/components/schemas/LarvalFigure'
+        icp:
+          $ref: '#/components/schemas/LarvalFigure'
+        irp:
+          $ref: '#/components/schemas/LarvalFigure'
+        breteau:
+          $ref: '#/components/schemas/LarvalFigure'
+      required:
+      - breteau
+      - icp
+      - icpp
+      - ipp
+      - irp
     LarvalMetricDefinition:
       type: object
       properties:
@@ -32939,6 +33303,18 @@ components:
       - denominator
       - numerator
       - unit
+    LarvalModule:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        adopted_metrics:
+          type: array
+          items:
+            type: string
+      required:
+      - adopted_metrics
+      - enabled
     LarvalModuleState:
       type: object
       properties:
@@ -32970,6 +33346,23 @@ components:
           maxItems: 5
       required:
       - enabled
+    LarvalPeriod:
+      type: object
+      properties:
+        period:
+          type: string
+          format: date
+        epi_week:
+          type: string
+        surveys:
+          type: integer
+          minimum: 0
+        figures:
+          $ref: '#/components/schemas/LarvalFigures'
+      required:
+      - figures
+      - period
+      - surveys
     LarvalProtocol:
       type: object
       properties:
@@ -35147,6 +35540,8 @@ components:
       - relocation.decided
       - permit.suspended
       - device.not_uploading
+      - export.ready
+      - export.failed
       type: string
       description: |-
         * `field.event_rejected` - field.event_rejected
@@ -35171,6 +35566,8 @@ components:
         * `relocation.decided` - relocation.decided
         * `permit.suspended` - permit.suspended
         * `device.not_uploading` - device.not_uploading
+        * `export.ready` - export.ready
+        * `export.failed` - export.failed
     NotificationKindEnum:
       enum:
       - critical
@@ -35215,6 +35612,7 @@ components:
       - relocation
       - permit
       - device
+      - export_job
       type: string
       description: |-
         * `incident` - incident
@@ -35224,6 +35622,7 @@ components:
         * `relocation` - relocation
         * `permit` - permit
         * `device` - device
+        * `export_job` - export_job
     NotificationPage:
       type: object
       properties:

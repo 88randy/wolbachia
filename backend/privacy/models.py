@@ -150,6 +150,38 @@ class ExportJob(OrgScopedModel):
         ]
 
 
+class ReportRevision(TransferFact):
+    """A revised export (#457): `export_job` re-runs the request of `original` after a correction.
+
+    Insert-only. Revision 1 is the original itself (no row); every row here is revision >= 2 and
+    carries the reason. The original job and its retained facts (hash, size, rows, time) are never
+    touched, so the history keeps original and revised side by side.
+    """
+
+    original = models.ForeignKey(ExportJob, on_delete=models.PROTECT, related_name="revisions")
+    export_job = models.OneToOneField(
+        ExportJob, on_delete=models.PROTECT, related_name="revision_of"
+    )
+    revision = models.PositiveSmallIntegerField()
+    reason = models.TextField()
+
+    class Meta(TransferFact.Meta):
+        ordering = ["original_id", "revision"]
+        constraints = [
+            *TransferFact.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["original", "revision"], name="privacy_reportrevision_number"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(revision__gte=2), name="privacy_reportrevision_min"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(original=models.F("export_job")),
+                name="privacy_reportrevision_distinct",
+            ),
+        ]
+
+
 class ApiKey(OrgScopedModel):
     """Read access of one institution to the portal data (W66). The secret is never stored.
 

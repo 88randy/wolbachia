@@ -16,3 +16,10 @@ class ExportFailedError(DomainError):
 class ExportExpiredError(DomainError):
     code = "export_expired"
     status_code = HTTPStatus.CONFLICT
+
+
+class ExportNotRevisableError(DomainError):
+    """Only a finished (ready or expired) export can be revised."""
+
+    code = "export_not_revisable"
+    status_code = HTTPStatus.CONFLICT
