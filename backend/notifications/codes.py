@@ -28,6 +28,9 @@ CODE_KINDS = {
     "relocation.decided": "system",
     "permit.suspended": "system",
     "device.not_uploading": "system",
+    # Server export finished (#457): only the requester receives it.
+    "export.ready": "system",
+    "export.failed": "system",
 }
 MESSAGE_CODES = tuple(CODE_KINDS)
 PARAMS_BY_CODE = {
@@ -52,6 +55,8 @@ PARAMS_BY_CODE = {
     "relocation.decided": {"proposal_id"},
     "permit.suspended": {"permit_id"},
     "device.not_uploading": {"device_id"},
+    "export.ready": {"job_id"},
+    "export.failed": {"job_id"},
 }
 
 

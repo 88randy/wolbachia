@@ -64,7 +64,7 @@ def _metric(counts: dict[str, int], filters: DashboardFilters, now: datetime) ->
     }
 
 
-def _periods(filters: DashboardFilters, convention: str) -> list[tuple[date, DashboardFilters]]:
+def periods(filters: DashboardFilters, convention: str) -> list[tuple[date, DashboardFilters]]:
     is_weekly = filters.granularity == "week"
     first = epi_week_start(filters.date_from, convention) if is_weekly else filters.date_from
     span = timedelta(days=7 if is_weekly else 1)
@@ -112,7 +112,7 @@ def prevalence_dashboard(
         totals[row["cohort_status"]] += row["total"]
         buckets[period][row["cohort_status"]] += row["total"]
     series = []
-    for period, window in _periods(filters, organization.epi_week):
+    for period, window in periods(filters, organization.epi_week):
         metric = _metric(buckets[period], window, local_now)
         if filters.granularity == "week":
             metric = {

@@ -20,6 +20,7 @@ from organizations.models import Membership, Organization
 
 if TYPE_CHECKING:
     from ovitraps.lifecycle.models import RelocationProposal
+    from privacy.models import ExportJob
     from releases.models import PermitSuspension
     from reviews.models import ShiftDecision, ShiftObservationReply
 
@@ -187,6 +188,24 @@ def notify_permit_suspended(suspension: PermitSuspension, recipients: list[Membe
     )
     for member in recipients:
         deliver(notice, member)
+
+
+def notify_export_finished(job: ExportJob) -> None:
+    """`export.ready` / `export.failed` go only to the requester, whatever their scope."""
+    member = member_of(job.organization, job.created_by_id)
+    if member is None or job.status not in ("ready", "failed"):
+        return
+    deliver(
+        Notice(
+            code=f"export.{job.status}",
+            source_key=str(job.pk),
+            params={"job_id": str(job.pk)},
+            object_kind="export_job",
+            object_id=job.pk,
+            is_owner=True,
+        ),
+        member,
+    )
 
 
 def notify_device_not_uploading(organization: Organization, device_id: UUID, window: str) -> int:

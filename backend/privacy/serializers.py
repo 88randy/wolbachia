@@ -182,6 +182,28 @@ class ExportJobSerializer(serializers.ModelSerializer[ExportJob]):
         return None if job.finished_at is None else job.finished_at + ARTIFACT_RETENTION
 
 
+class ExportRevisionWriteSerializer(serializers.Serializer[Any]):
+    reason = serializers.CharField(min_length=10, max_length=1000, trim_whitespace=True)
+
+
+class ExportRevisionSerializer(serializers.Serializer[Any]):
+    """One entry of the original/revised history; revision 1 is the original (no reason)."""
+
+    revision = serializers.IntegerField(min_value=1)
+    reason = serializers.CharField(allow_null=True)
+    job = ExportJobSerializer()
+    sha256 = serializers.CharField(allow_blank=True)
+    size_bytes = serializers.IntegerField(allow_null=True)
+
+
+class ExportPreviewSerializer(serializers.Serializer[Any]):
+    job_id = serializers.UUIDField()
+    columns = serializers.ListField(child=serializers.CharField())
+    rows = serializers.ListField(child=serializers.ListField(child=serializers.CharField()))
+    row_count = serializers.IntegerField(allow_null=True)
+    truncated = serializers.BooleanField()
+
+
 class ExportAcceptedSerializer(serializers.Serializer[Any]):
     """202: the export is too large for one response and runs as a job."""
 
