@@ -21,7 +21,7 @@ import {
 } from "./domain.ts";
 import type { CallContacts, CallPurpose, DialOutcome, Dialer, ResourceRef } from "./domain.ts";
 import { IncidentStore, requireIncidentGuard } from "./store.ts";
-import { readIncidentAuthority } from "./authority.ts";
+import { readIncidentAuthority, readSessionIncidentAuthority } from "./authority.ts";
 import type { IncidentAuthority } from "./authority.ts";
 import type { IncidentDraft, IncidentState, IncidentKind, IncidentGps } from "./types.ts";
 import { FIX_FRESHNESS_MS } from "../day/location.ts";
@@ -124,15 +124,20 @@ export class IncidentService {
     this.#tail = run.catch(() => undefined);
     return run;
   }
+  /** The day capture context is used when present; without it the session alone grants incidents. */
   async #authority<T>(action: (source: IncidentAuthority) => Promise<T>): Promise<T> {
+    const identity = this.deps.current();
+    const run = { entered: false };
     try {
-      return await this.deps.bundle.withFuelContext(async (source) =>
-        action(await readIncidentAuthority(this.deps.store.db, source)),
-      );
+      return await this.deps.bundle.withFuelContext(async (source) => {
+        run.entered = true;
+        return action(await readIncidentAuthority(this.deps.store.db, source));
+      });
     } catch (error) {
-      if (error instanceof FuelError) throw new IncidentError("scope");
-      throw error;
+      if (!(error instanceof FuelError)) throw error;
+      if (run.entered || !identity) throw new IncidentError("scope");
     }
+    return action(await readSessionIncidentAuthority(this.deps.store.db, identity));
   }
   async read(): Promise<IncidentState> {
     const identity = this.deps.current();

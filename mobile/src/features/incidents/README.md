@@ -31,6 +31,13 @@ not start, a robbery after closing). With an open shift the draft links to it
 usable and keeps its original shift id; the backend accepts events whose
 `device_time` is before that shift closed. `ready` only depends on the create
 permission; the only off states are the locked app and a missing permission.
+Authority does not need the downloaded day context: `service.ts#authority` uses it when
+present (as before) and otherwise falls back to `readSessionIncidentAuthority`
+(`authority.ts`), which reads the accepted `session_profile` for the original
+issuer/session/user/organization. `incident.create` + `field_event.sync` grant creation,
+`incident.read` the feed, `field.upload` + `field_event.sync` photos. Its SQL guard
+re-reads that exact profile, so sign-out or another user aborts every write. Backend
+scopes a shift-less report to the courier's single explicit center (`own_center_context`).
 Backend note: `incident.report` is registered with the default `checks_shift=True`,
 but `shifts/guard.py:check_event_shift` lets a null `shift_id` through. Without a
 shift the scope cannot be resolved (`incidents/selectors.py:resource_context` raises
