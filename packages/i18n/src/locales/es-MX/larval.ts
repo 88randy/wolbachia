@@ -32,7 +32,7 @@ export const larval = {
   "larval.metric.icp": "ICP",
   "larval.metric.irp": "IRP",
   "larval.metric.breteau": "Breteau",
-  "larval.metric.pending": "[PENDIENTE]",
+  "larval.metric.pending": "Sin verificar",
   "larval.metric.pendingHint":
     "La fórmula de este índice aún no está verificada, por eso no se muestra un número.",
   "larval.metric.zero": "Sin base",

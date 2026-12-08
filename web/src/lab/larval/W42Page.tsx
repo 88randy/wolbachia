@@ -50,7 +50,7 @@ function LarvalList({ onVoid }: { onVoid: (row: LarvalSurvey) => void }) {
 
 /**
  * W42, larval studies (optional module): capture, list and void of surveys, with every index the
- * protocol defines. An index with an unverified formula reads "[PENDIENTE]", never a number.
+ * protocol defines. An index with an unverified formula reads "Sin verificar", never a number.
  * With the module off the reads stay and the writes are blocked with their reason.
  */
 export function W42Page() {

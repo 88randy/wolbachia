@@ -54,12 +54,12 @@ async function openDashboard() {
 }
 
 describe("larval dashboard", () => {
-  test("shows each index as the API sent it: a number, [PENDIENTE] or no base", async () => {
+  test("shows each index as the API sent it: a number, not verified or no base", async () => {
     await openDashboard();
     const figures = await screen.findByRole("list", { name: "Índices larvarios del periodo" });
     expect(within(figures).getAllByRole("listitem")).toHaveLength(5);
     expect(within(figures).getByText("24")).toBeDefined();
-    expect(within(figures).getAllByText(/\[PENDIENTE\]/)).toHaveLength(2);
+    expect(within(figures).getAllByText(/Sin verificar/)).toHaveLength(2);
     expect(within(figures).getByText(/Sin base/)).toBeDefined();
   });
 
@@ -81,7 +81,7 @@ describe("larval dashboard", () => {
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(within(rows[1] as HTMLElement).getByText("2026-W45")).toBeDefined();
-    expect(within(rows[2] as HTMLElement).getAllByText(/\[PENDIENTE\]/)).toHaveLength(2);
+    expect(within(rows[2] as HTMLElement).getAllByText(/Sin verificar/)).toHaveLength(2);
   });
 
   test("asks for the period with the shared filters and weekly granularity", async () => {

@@ -97,7 +97,7 @@ describe("W42 larval surveys list", () => {
     const row = within(table).getByText("LS-00001").closest("tr");
     expect(row).not.toBeNull();
     const cells = within(row as HTMLElement);
-    expect(cells.getAllByText(/\[PENDIENTE\]/)).toHaveLength(2);
+    expect(cells.getAllByText(/Sin verificar/)).toHaveLength(2);
     expect(cells.getByText(/Sin base/)).toBeDefined();
     expect(cells.getByText("24")).toBeDefined();
   });
