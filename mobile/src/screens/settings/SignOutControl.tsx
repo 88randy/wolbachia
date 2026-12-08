@@ -39,14 +39,16 @@ interface Props {
   readonly draftsRevision: number;
 }
 
+const HELPER = {
+  open: "mobile.settings.signOutShiftOpen",
+  closed: "mobile.settings.signOutHint",
+} as const;
+
 /** Sign out, the destructive action of its section: disabled with its reason while a shift is open. */
 export function SignOutControl({ onDrafts, draftsRevision }: Props) {
   const t = useT();
   const model = useSignOut(draftsRevision);
-  const helper =
-    model.isShiftOpen === true
-      ? t("mobile.settings.signOutShiftOpen")
-      : t("mobile.settings.signOutHint");
+  const helper = t(HELPER[model.isShiftOpen === true ? "open" : "closed"]);
   return (
     <>
       <SignOutNoticeView notice={model.notice} onDrafts={onDrafts} />
@@ -64,6 +66,7 @@ export function SignOutControl({ onDrafts, draftsRevision }: Props) {
       <SignOutSheet
         isOpen={model.isConfirming}
         isBusy={model.isBusy}
+        facts={model}
         onConfirm={model.confirm}
         onCancel={model.cancel}
       />

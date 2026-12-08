@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useServices } from "../../app/services-context.ts";
 import type { ShiftOpenService } from "../../features/shift-open/service.ts";
 import { hasPendingWork } from "../../features/unfinished-drafts/types.ts";
@@ -115,6 +115,27 @@ function useRecount(input: {
   });
 }
 
+/** Records still to send, read each time the confirmation opens, plus the current signal. */
+function useSheetFacts(signOut: SignOutService, isConfirming: boolean) {
+  const { auth } = useServices();
+  const { isOnline } = useSyncExternalStore(auth.subscribe, auth.getSnapshot);
+  const [unsent, setUnsent] = useState(0);
+  useEffect(() => {
+    if (!isConfirming) return;
+    let isCurrent = true;
+    void signOut.pendingWork().then(
+      (pending) => {
+        if (isCurrent) setUnsent(pending.events + pending.files);
+      },
+      () => undefined,
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [signOut, isConfirming]);
+  return { unsent, isOnline };
+}
+
 /** Sign-out screen state; the rules (shift, pending work, end) live in `SignOutService`. */
 export function useSignOut(draftsRevision: number) {
   const { signOut, shiftOpen } = useServices();
@@ -127,6 +148,7 @@ export function useSignOut(draftsRevision: number) {
   const { notice, setNotice } = action;
   useRecount({ signOut, draftsRevision, notice, setNotice, setIsConfirming });
   return {
+    ...useSheetFacts(signOut, isConfirming),
     isShiftOpen,
     isConfirming,
     isBusy: action.isBusy,

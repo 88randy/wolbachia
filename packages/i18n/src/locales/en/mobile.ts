@@ -868,6 +868,18 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.login.sendingLast": "Sign in · sending your records",
   "mobile.login.sendingLastHint":
     "We are sending your last records before ending the session. You can sign in when it finishes.",
+  "mobile.login.finalTitle": "Finishing sending your records",
+  "mobile.login.finalLeft": "{count} records left to send.",
+  "mobile.login.finalLeftOne": "1 record left to send.",
+  "mobile.login.finalNoneLeft": "Your records were sent; confirming with the office.",
+  "mobile.login.finalSending": "Sending now.",
+  "mobile.login.finalNoSignal": "No signal. They are sent by themselves as soon as you reconnect.",
+  "mobile.login.finalRetrying": "Could not send. The phone retries by itself.",
+  "mobile.login.finalLastAttempt": "Last attempt: {time}",
+  "mobile.login.parked":
+    "{count} records could not be sent. They stay on the phone and you will see them in Outbox after signing in.",
+  "mobile.login.parkedOne":
+    "1 record could not be sent. It stays on the phone and you will see it in Outbox after signing in.",
   "mobile.login.sendingLastOffline":
     "No signal. Your last records are sent when you reconnect; you cannot sign in until then.",
   "mobile.login.noSignal": "You need a signal the first time. After that you can unlock offline.",
@@ -1282,6 +1294,14 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.settings.signOutBody":
     "Your work is sent first. Another courier will be able to sign in on this phone.",
   "mobile.settings.signOutConfirm": "Yes, sign out",
+  "mobile.settings.signOutUnsent":
+    "You have {count} records to send. On confirm we send them first; the session ends once they are sent.",
+  "mobile.settings.signOutUnsentOne":
+    "You have 1 record to send. On confirm we send it first; the session ends once it is sent.",
+  "mobile.settings.signOutOfflineUnsent":
+    "No signal now: nothing can be sent yet, so the session will not end until you have signal.",
+  "mobile.settings.signOutOffline":
+    "No signal now. After signing out, the phone confirms with the office as soon as there is signal and you can sign in again when it finishes.",
   "mobile.settings.myScreens": "My screens",
   "mobile.settings.preferences": "Preferences",
   "mobile.settings.access": "Access and session",

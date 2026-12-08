@@ -891,6 +891,18 @@ export const mobile = {
   "mobile.login.sendingLast": "Entrar · enviando tus registros",
   "mobile.login.sendingLastHint":
     "Estamos enviando tus últimos registros antes de cerrar la sesión. Cuando termine podrás entrar.",
+  "mobile.login.finalTitle": "Terminando de enviar tus registros",
+  "mobile.login.finalLeft": "Faltan {count} registros por enviar.",
+  "mobile.login.finalLeftOne": "Falta 1 registro por enviar.",
+  "mobile.login.finalNoneLeft": "Ya se enviaron tus registros; confirmando con la oficina.",
+  "mobile.login.finalSending": "Enviando ahora.",
+  "mobile.login.finalNoSignal": "Sin señal. Se enviarán solos en cuanto haya conexión.",
+  "mobile.login.finalRetrying": "No se pudo enviar. El teléfono reintenta solo.",
+  "mobile.login.finalLastAttempt": "Último intento: {time}",
+  "mobile.login.parked":
+    "{count} registros no se pudieron enviar. Se quedan en el teléfono y los verás en Envíos al entrar.",
+  "mobile.login.parkedOne":
+    "1 registro no se pudo enviar. Se queda en el teléfono y lo verás en Envíos al entrar.",
   "mobile.login.sendingLastOffline":
     "Sin señal. Tus últimos registros se envían al reconectar; hasta entonces no puedes entrar.",
   "mobile.login.noSignal": "Necesitas señal la primera vez. Después podrás entrar sin señal.",
@@ -1316,6 +1328,14 @@ export const mobile = {
   "mobile.settings.signOutBody":
     "Primero se envía tu trabajo. Otro repartidor podrá iniciar sesión en este teléfono.",
   "mobile.settings.signOutConfirm": "Sí, cerrar sesión",
+  "mobile.settings.signOutUnsent":
+    "Tienes {count} registros por enviar. Al confirmar los enviamos primero; la sesión se cierra cuando se envíen.",
+  "mobile.settings.signOutUnsentOne":
+    "Tienes 1 registro por enviar. Al confirmar lo enviamos primero; la sesión se cierra cuando se envíe.",
+  "mobile.settings.signOutOfflineUnsent":
+    "Sin señal ahora: no se puede enviar todavía, así que la sesión no se cerrará hasta tener señal.",
+  "mobile.settings.signOutOffline":
+    "Sin señal ahora. Al cerrar sesión, el teléfono confirma con la oficina en cuanto haya señal y podrás entrar de nuevo cuando termine.",
   "mobile.settings.myScreens": "Mis pantallas",
   "mobile.settings.preferences": "Preferencias",
   "mobile.settings.access": "Acceso y sesión",
