@@ -56,6 +56,8 @@ export const notifications = {
   "notifications.message.certificationExpired": "Venció una certificación de capacitación.",
   "notifications.message.thirdAdverse": "Una evaluación requiere seguimiento de recursos humanos.",
   "notifications.message.system": "Hay una actualización del sistema.",
+  "notifications.message.exportReady": "Tu archivo oficial está listo.",
+  "notifications.message.exportFailed": "No se pudo preparar tu archivo oficial.",
   "notifications.message.shiftObserved":
     "Tu jornada volvió con una observación. Respóndela desde el teléfono.",
   "notifications.message.shiftApproved": "Tu jornada fue aprobada.",

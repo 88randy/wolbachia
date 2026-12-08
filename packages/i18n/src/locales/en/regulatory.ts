@@ -246,4 +246,46 @@ export const regulatory: Record<keyof typeof esRegulatory, string> = {
   "regulatory.portal.aggregatesOnly":
     "The portal only shows aggregate figures, never personal data.",
   "regulatory.exports.allReceipts": "View all",
+  "regulatory.exportJob.title": "Official file",
+  "regulatory.exportJob.description":
+    "The file status, its revision history and a preview before you download it.",
+  "regulatory.exportJob.back": "Back to exports",
+  "regulatory.exportJob.facts": "File details",
+  "regulatory.exportJob.dataset": "Dataset",
+  "regulatory.exportJob.period": "Period",
+  "regulatory.exportJob.rows": "Rows",
+  "regulatory.exportJob.created": "Requested",
+  "regulatory.exportJob.expires": "Expires",
+  "regulatory.exportJob.unavailable":
+    "The file could not be read. Check that it is yours and try again.",
+  "regulatory.exportJob.historyTitle": "Revision history",
+  "regulatory.exportJob.historyRevision": "Version",
+  "regulatory.exportJob.historyOriginal": "Original",
+  "regulatory.exportJob.historyReason": "Reason",
+  "regulatory.exportJob.historyStatus": "Status",
+  "regulatory.exportJob.historySize": "Size",
+  "regulatory.exportJob.historyCurrent": "You are viewing this version",
+  "regulatory.exportJob.reviseAction": "Revise",
+  "regulatory.exportJob.reviseTitle": "Revise this file",
+  "regulatory.exportJob.reviseHint":
+    "A new file is prepared from the same request. The original stays in the history.",
+  "regulatory.exportJob.reviseReason": "Reason for the revision",
+  "regulatory.exportJob.reviseReasonRequired": "Write the reason for the revision.",
+  "regulatory.exportJob.reviseSubmit": "Create revision",
+  "regulatory.exportJob.reviseStarted": "The revision is being prepared.",
+  "regulatory.exportJob.reviseBlockedState": "Only a file that is ready or expired can be revised.",
+  "regulatory.exportJob.previewTitle": "Preview",
+  "regulatory.exportJob.previewTruncated":
+    "Partial view: only the first rows are shown. Download the file to see all of it.",
+  "regulatory.exportJob.previewEmpty": "The file has no rows.",
+  "regulatory.exportJob.previewPdf": "View PDF preview",
+  "regulatory.exportJob.previewPdfDownload": "Download PDF",
+  "regulatory.exportJob.previewDownload": "Download file",
+  "regulatory.exportJob.errorNotRevisable":
+    "This file can no longer be revised. Only ready or expired files can.",
+  "regulatory.exportJob.errorNotReady": "The file is not ready yet. Wait for it to finish.",
+  "regulatory.exportJob.errorExpired": "The file expired. Create a revision to prepare it again.",
+  "regulatory.exportJob.errorFailed":
+    "The file could not be prepared. Create a revision to try again.",
+  "regulatory.exportJob.errorGeneric": "The action could not be completed. Try again.",
 };

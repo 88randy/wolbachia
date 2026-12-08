@@ -250,4 +250,48 @@ export const regulatory = {
   "regulatory.portal.aggregatesOnly":
     "El portal solo muestra cifras agregadas, nunca datos de personas.",
   "regulatory.exports.allReceipts": "Ver todas",
+  "regulatory.exportJob.title": "Archivo oficial",
+  "regulatory.exportJob.description":
+    "Estado del archivo, su historial de revisiones y una vista previa antes de descargarlo.",
+  "regulatory.exportJob.back": "Volver a exportaciones",
+  "regulatory.exportJob.facts": "Datos del archivo",
+  "regulatory.exportJob.dataset": "Conjunto de datos",
+  "regulatory.exportJob.period": "Periodo",
+  "regulatory.exportJob.rows": "Filas",
+  "regulatory.exportJob.created": "Solicitado",
+  "regulatory.exportJob.expires": "Vence",
+  "regulatory.exportJob.unavailable":
+    "No se pudo leer el archivo. Revisa que sea tuyo e inténtalo de nuevo.",
+  "regulatory.exportJob.historyTitle": "Historial de revisiones",
+  "regulatory.exportJob.historyRevision": "Versión",
+  "regulatory.exportJob.historyOriginal": "Original",
+  "regulatory.exportJob.historyReason": "Motivo",
+  "regulatory.exportJob.historyStatus": "Estado",
+  "regulatory.exportJob.historySize": "Tamaño",
+  "regulatory.exportJob.historyCurrent": "Estás viendo esta versión",
+  "regulatory.exportJob.reviseAction": "Revisar",
+  "regulatory.exportJob.reviseTitle": "Revisar este archivo",
+  "regulatory.exportJob.reviseHint":
+    "Se prepara un archivo nuevo con la misma solicitud. El original se conserva en el historial.",
+  "regulatory.exportJob.reviseReason": "Motivo de la revisión",
+  "regulatory.exportJob.reviseReasonRequired": "Escribe el motivo de la revisión.",
+  "regulatory.exportJob.reviseSubmit": "Crear revisión",
+  "regulatory.exportJob.reviseStarted": "La revisión se está preparando.",
+  "regulatory.exportJob.reviseBlockedState":
+    "Solo se puede revisar un archivo que ya está listo o vencido.",
+  "regulatory.exportJob.previewTitle": "Vista previa",
+  "regulatory.exportJob.previewTruncated":
+    "Vista parcial: solo se muestran las primeras filas. Descarga el archivo para verlo completo.",
+  "regulatory.exportJob.previewEmpty": "El archivo no tiene filas.",
+  "regulatory.exportJob.previewPdf": "Ver vista previa en PDF",
+  "regulatory.exportJob.previewPdfDownload": "Descargar PDF",
+  "regulatory.exportJob.previewDownload": "Descargar archivo",
+  "regulatory.exportJob.errorNotRevisable":
+    "Este archivo ya no se puede revisar. Solo se revisan los archivos listos o vencidos.",
+  "regulatory.exportJob.errorNotReady": "El archivo aún no está listo. Espera a que termine.",
+  "regulatory.exportJob.errorExpired":
+    "El archivo venció. Crea una revisión para prepararlo otra vez.",
+  "regulatory.exportJob.errorFailed":
+    "El archivo no se pudo preparar. Crea una revisión para intentarlo otra vez.",
+  "regulatory.exportJob.errorGeneric": "No se pudo completar la acción. Inténtalo de nuevo.",
 } as const satisfies AreaCatalog<"regulatory">;

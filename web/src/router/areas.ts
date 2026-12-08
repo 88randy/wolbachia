@@ -86,6 +86,7 @@ export const AREAS = [
       "material_request.read",
       "pcr.read",
       "egg_annotation.export",
+      "larval_survey.read",
     ],
   },
   {
@@ -107,6 +108,7 @@ export const AREAS = [
       "analytics.operations.read",
       "analytics.entomology.read",
       "analytics.wolbachia.read",
+      "larval_survey.read",
     ],
   },
   {

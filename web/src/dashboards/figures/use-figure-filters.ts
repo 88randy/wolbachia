@@ -11,7 +11,9 @@ export const FIGURE_FILTER_OPTIONS = { defaultPeriod: FIGURES_PERIOD, granularit
  * organization's time zone. Extra search keys of the page (`metric`, `page`) survive a change
  * except `page`, which restarts with a new cohort.
  */
-export function useFigureFilters(to: "/dashboards/operations" | "/dashboards/comparison") {
+export function useFigureFilters(
+  to: "/dashboards/operations" | "/dashboards/comparison" | "/dashboards/larval",
+) {
   const timeZone = useOrganizationTimeZone();
   const search = useSearch({ strict: false });
   const navigate = useNavigate();

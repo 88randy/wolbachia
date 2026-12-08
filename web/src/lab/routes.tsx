@@ -24,6 +24,7 @@ const W38Page = lazyRouteComponent(() => import("./W38Page"), "W38Page");
 const W40Page = lazyRouteComponent(() => import("./W40Page"), "W40Page");
 const W41Page = lazyRouteComponent(() => import("./W41Page"), "W41Page");
 const W72Page = lazyRouteComponent(() => import("./W72Page"), "W72Page");
+const W42Page = lazyRouteComponent(() => import("./larval/W42Page"), "W42Page");
 
 const labReceptionRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
@@ -111,6 +112,12 @@ const materialsRoute = listRoute(
   W41Page,
   "lab.materials.title",
 );
+const larvalRoute = listRoute(
+  "/lab/larval-surveys",
+  "larval_survey.read",
+  W42Page,
+  "larval.list.title",
+);
 const annotationExportsRoute = listRoute(
   "/lab/annotation-exports",
   "egg_annotation.export",
@@ -134,5 +141,6 @@ export const labRoutes = [
   resultsRoute,
   materialsRoute,
   annotationExportsRoute,
+  larvalRoute,
   ...pcrRoutes,
 ];
