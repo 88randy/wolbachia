@@ -40,7 +40,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | ACC-03 | Phone sign-in and unlock (P1, P2) | courier | mobile | P1 | — | COMPLETO-RECORRIDO | [acc-03-phone-sign-in.md](acc-03-phone-sign-in.md) |
 | ACC-04 | Phone sign-out | courier | mobile | P1 | F | in progress (branch develop-mobile-logout, other session) | [acc-04-phone-sign-out.md](acc-04-phone-sign-out.md) |
 | ACC-05 | Lost phone: remote sign-out from W49, final upload | admin, courier | web, mobile | P1 | — | COMPLETO-RECORRIDO | [acc-05-lost-phone.md](acc-05-lost-phone.md) |
-| ACC-06 | Privacy notice acknowledgment | all | web, mobile | P3 | — | pending | |
+| ACC-06 | Privacy notice acknowledgment | all | web, mobile | P3 | — | FALTANTE | [acc-06-privacy-notice.md](acc-06-privacy-notice.md) |
 | ACC-07 | Home per profile, "needs your attention" (W2) | all office | web | P2 | — | PARCIAL | [acc-07-home.md](acc-07-home.md) |
 | ACC-08 | Universal search, Ctrl+K and scan (W3), universal record (W4) | office | web | P2 | P | COMPLETO-RECORRIDO | [acc-08-search-record.md](acc-08-search-record.md) |
 | ACC-09 | Notifications: panel and preferences (W5), phone inbox (P28) | all | web, mobile | P2 | P | PARCIAL | [acc-09-notifications.md](acc-09-notifications.md) |
@@ -56,7 +56,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | FLD-06 | Replace an ovitrap (P15) | courier | mobile, web | P2 | — | COMPLETO-RECORRIDO | [fld-06-replace-ovitrap.md](fld-06-replace-ovitrap.md) |
 | FLD-07 | Relocate an ovitrap (P16), approve or reject in W31 | courier, supervisor | mobile, web | P1 | — | COMPLETO-RECORRIDO | [fld-07-relocate-ovitrap.md](fld-07-relocate-ovitrap.md) |
 | FLD-08 | Remove an ovitrap (P17) | courier | mobile, web | P2 | P | COMPLETO-RECORRIDO | [fld-08-remove-ovitrap.md](fld-08-remove-ovitrap.md) |
-| FLD-09 | Supply detail (P12) and invalid code (P21) | courier | mobile | P3 | — | pending | |
+| FLD-09 | Supply detail (P12) and invalid code (P21) | courier | mobile | P3 | — | COMPLETO-RECORRIDO (server) + COMPLETO-AUTO (phone) | [fld-09-supply-detail-invalid-code.md](fld-09-supply-detail-invalid-code.md) |
 | FLD-10 | Record a release (P18, P19), seen in W46 | courier, coordinator | mobile, web | P1 | P | COMPLETO-RECORRIDO | [fld-10-record-release.md](fld-10-record-release.md) |
 | FLD-11 | Collect a Wolbachia sample (P20), seen in W40 / W54 | courier, entomologist | mobile, web | P2 | — | COMPLETO-RECORRIDO | [fld-11-sample-collect.md](fld-11-sample-collect.md) |
 | FLD-12 | Fuel load (P22), seen in W21 | courier, supervisor | mobile, web | P2 | P | PARCIAL | [fld-12-fuel-load.md](fld-12-fuel-load.md) |
@@ -66,13 +66,13 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | FLD-16 | Close shift and reconcile supplies (P26, P27), seen in W16 | courier, supervisor | mobile, web | P1 | P | COMPLETO-RECORRIDO | [fld-16-close-shift.md](fld-16-close-shift.md) |
 | FLD-17 | Validate a shift in W29; observation and reply on the phone | supervisor, courier | web, mobile | P1 | P | COMPLETO-RECORRIDO | [fld-17-validate-shift.md](fld-17-validate-shift.md) |
 | FLD-18 | Void or correct own record (P29 history) | courier | mobile, web | P1 | — | PARCIAL | [fld-18-void-correct.md](fld-18-void-correct.md) |
-| FLD-19 | Trainings and evaluation on the phone (P30) | courier, supervisor | mobile, web | P3 | — | pending | |
+| FLD-19 | Trainings and evaluation on the phone (P30) | courier, supervisor | mobile, web | P3 | — | PARCIAL | [fld-19-phone-training.md](fld-19-phone-training.md) |
 | FLD-20 | Motorcycle change mid-shift | courier, supervisor | mobile, web | P2 | — | COMPLETO-RECORRIDO | [fld-20-motorcycle-change.md](fld-20-motorcycle-change.md) |
 | FLD-21 | GPS track and speed lock (P32), seen in W28 / W29 | courier, supervisor | mobile, web | P2 | — | COMPLETO-RECORRIDO | [fld-21-track-speed-lock.md](fld-21-track-speed-lock.md) |
-| FLD-22 | Calendar (P33, P33b) | courier | mobile | P3 | — | pending | |
+| FLD-22 | Calendar (P33, P33b) | courier | mobile | P3 | — | COMPLETO-RECORRIDO (data) + COMPLETO-AUTO (phone) | [fld-22-calendar.md](fld-22-calendar.md) |
 | FLD-23 | Offline sync: retries, clock skew, idempotency, revoked access | courier | mobile, backend | P1 | — | COMPLETO-RECORRIDO | [fld-23-offline-sync.md](fld-23-offline-sync.md) |
 | FLD-24 | App update: published version, minimum version, signed APK (W67) | admin, courier | web, mobile | P1 | F | FALTANTE | [fld-24-app-update.md](fld-24-app-update.md) |
-| FLD-25 | Phone settings and diagnostics (P31) | courier | mobile | P3 | — | pending | |
+| FLD-25 | Phone settings and diagnostics (P31) | courier | mobile | P3 | — | COMPLETO-AUTO | [fld-25-phone-settings.md](fld-25-phone-settings.md) |
 
 ### Supervision and scheduling
 | ID | Flow | Roles | Apps | Pri | 12-01 | Now | File |
@@ -82,7 +82,7 @@ Column "12-01" is the status in the 2026-12-01 audit where it named the flow (C 
 | SUP-03 | Quadrant assignment to couriers (W25) | supervisor, coordinator | web, mobile | P1 | — | COMPLETO-RECORRIDO | [sup-03-quadrant-assignment.md](sup-03-quadrant-assignment.md) |
 | SUP-04 | Weekly schedule and reassignment (W26) | supervisor | web, mobile | P1 | — | COMPLETO-RECORRIDO | [sup-04-weekly-schedule.md](sup-04-weekly-schedule.md) |
 | SUP-05 | Risk categories weekly import (W27) | entomologist | web | P2 | — | COMPLETO-RECORRIDO | [sup-05-risk-import.md](sup-05-risk-import.md) |
-| SUP-06 | Third-party interventions (W32) | supervisor, entomologist | web | P3 | P | pending | |
+| SUP-06 | Third-party interventions (W32) | supervisor, entomologist | web | P3 | P | PARCIAL | [sup-06-interventions.md](sup-06-interventions.md) |
 | SUP-07 | Incident tray and detail: escalate, reassign, close with evidence (W6, W7) | supervisor, coordinator | web | P1 | — | PARCIAL | [sup-07-incidents.md](sup-07-incidents.md) |
 | SUP-08 | Incident types configuration (W64) | admin | web | P2 | — | COMPLETO-RECORRIDO | [sup-08-incident-types.md](sup-08-incident-types.md) |
 | SUP-09 | Quadrant closure wizard (W33), removal tasks | supervisor, coordinator | web, mobile | P2 | P | PARCIAL | [sup-09-quadrant-closure.md](sup-09-quadrant-closure.md) |
