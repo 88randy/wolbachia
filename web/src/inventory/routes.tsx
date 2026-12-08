@@ -28,6 +28,8 @@ const NewTransferPage = lazyRouteComponent(
 );
 const W12Page = lazyRouteComponent(() => import("./transfers/W12Page"), "W12Page");
 const W14Page = lazyRouteComponent(() => import("./transfers/W14Page"), "W14Page");
+const W73Page = lazyRouteComponent(() => import("./scan-stock/W73Page"), "W73Page");
+const W74Page = lazyRouteComponent(() => import("./scan-stock/W74Page"), "W74Page");
 
 /** Shared inventory context (catalogs, locations) for every inventory screen and W39. */
 const inventoryLayout = createRoute({
@@ -90,6 +92,16 @@ const inventoryRoutes = [
     },
     component: W14Page,
     errorComponent: AreaErrorState,
+  }),
+  inventoryRoute("/inventory/putaway", {
+    crumb: "stockScan.putaway.title",
+    permission: "stock.putaway",
+    component: W73Page,
+  }),
+  inventoryRoute("/inventory/location-counts", {
+    crumb: "stockScan.count.title",
+    permission: "stock.count",
+    component: W74Page,
   }),
   inventoryRoute("/inventory/assignments", {
     crumb: "allocation.assignment.title",

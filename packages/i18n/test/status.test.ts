@@ -23,6 +23,8 @@ const API_ENUMS: Partial<Record<StatusDomain, readonly string[]>> = {
   incidentSeverity: ["SeverityEnum"],
   risk: ["CategoryEnum"],
   lot: ["InventoryLotStatusEnum"],
+  labelState: ["LabelStateEnum"],
+  putawayResult: ["PutawayResultStatusEnum"],
   lotCondition: ["EvaluationEnum"],
   transfer: ["TransferStateEnum"],
   discrepancy: ["DiscrepancyStatusEnum", "SupplyDiscrepancyStatusEnum"],

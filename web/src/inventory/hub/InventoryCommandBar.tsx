@@ -34,6 +34,18 @@ const SETTINGS: readonly SettingsLink[] = [
     permission: "supply_type.read",
   },
   {
+    id: "putaway",
+    labelKey: "stockScan.putaway.title",
+    to: "/inventory/putaway",
+    permission: "stock.putaway",
+  },
+  {
+    id: "location-counts",
+    labelKey: "stockScan.count.title",
+    to: "/inventory/location-counts",
+    permission: "stock.count",
+  },
+  {
     id: "labels",
     labelKey: "inventory.labels.card",
     to: "/inventory/labels",

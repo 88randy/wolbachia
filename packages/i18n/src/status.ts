@@ -115,6 +115,19 @@ export const STATUS_REGISTRY = {
     available: { tone: "success", labelKey: "inventory.status.available" },
     blocked: { tone: "critical", labelKey: "inventory.status.blocked" },
   },
+  /** `LabelStateEnum`: where a record is in its label lifecycle (derived by the server). */
+  labelState: {
+    unlabeled: { tone: "warning", labelKey: "labelFlow.state.unlabeled" },
+    printed: { tone: "info", labelKey: "labelFlow.state.printed" },
+    reprinted: { tone: "info", labelKey: "labelFlow.state.reprinted" },
+    applied: { tone: "success", labelKey: "labelFlow.state.applied" },
+  },
+  /** `PutawayResultStatusEnum`: what scan put-away did with one unit. */
+  putawayResult: {
+    moved: { tone: "success", labelKey: "stockScan.status.moved" },
+    already_there: { tone: "neutral", labelKey: "stockScan.status.alreadyThere" },
+    rejected: { tone: "critical", labelKey: "stockScan.status.rejected" },
+  },
   location: {
     active: { tone: "success", labelKey: "inventory.status.active" },
     inactive: { tone: "neutral", labelKey: "inventory.status.inactive" },

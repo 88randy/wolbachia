@@ -225,3 +225,14 @@ test("an operator with one authorized origin sees it fixed and read-only", async
   expect(field.value).toBe("Origin warehouse · WH-337");
   expect(screen.queryByRole("combobox", { name: es["transfers.new.origin"] })).toBeNull();
 });
+
+test("a lot label printed by id in W19 is read in W12 as the lot code (flows-map finding)", async () => {
+  const id = bulk.lot_id;
+  const { api, input } = await openScan({
+    [`GET /api/v1/lots/${id}/`]: () => Response.json({ id, code: "L-500" }),
+  });
+  await userEvent.type(input, `wbf:1:lot:${id}{Enter}`);
+  await within(list()).findByText(/L-500/);
+  expect(stockReads(api, "L-500")).toHaveLength(1);
+  expect(stockReads(api, `wbf:1:lot:${id}`)).toHaveLength(0);
+});

@@ -1,4 +1,5 @@
 import { Printer } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FormField, FormGrid } from "../components/templates/FormGrid";
 import { TextField } from "../forms/TextField";
@@ -93,14 +94,64 @@ function Preview({ model }: { model: Model }) {
   );
 }
 
+/** Printing done by the screen (server receipts) instead of the browser's print window. */
+export interface ServerPrint {
+  onPrint: (options: { copies: number; format: LabelFormat }) => void;
+  isBusy: boolean;
+  /** Result of the last print, shown under the button. */
+  status?: ReactNode;
+}
+
+type PrintProps = { model: Model; serverPrint?: ServerPrint | undefined };
+
+function PrintButton({ model, serverPrint }: PrintProps) {
+  const { t } = useTranslation();
+  const hasLabels = model.plan.labels.length > 0;
+  return (
+    <Button
+      leadingIcon={<Printer aria-hidden="true" />}
+      disabled={!hasLabels || serverPrint?.isBusy === true}
+      title={hasLabels ? undefined : t("labels.print.noRecords")}
+      onClick={() => {
+        if (serverPrint) serverPrint.onPrint({ copies: model.copies, format: model.format });
+        else window.print();
+      }}
+    >
+      {t("labels.print.button")}
+    </Button>
+  );
+}
+
+function PrintControls({ model, serverPrint }: PrintProps) {
+  const { t } = useTranslation();
+  const hasLabels = model.plan.labels.length > 0;
+  return (
+    <>
+      <p className="m-0 text-xs text-ink-3">
+        {t(serverPrint ? "labelFlow.print.hint" : "labels.print.help")}
+      </p>
+      <PrintButton model={model} serverPrint={serverPrint} />
+      {serverPrint?.status}
+      {hasLabels && !serverPrint && (
+        <LabelPrintPortal format={model.format} labels={model.plan.labels} />
+      )}
+    </>
+  );
+}
+
 /**
  * Format, copies, live preview and Print for the labels it is given. The preview is the same
  * sheet that prints: a copy under <body> is what the browser sends to the printer.
  */
-export function LabelPrintPanel({ records }: { records: readonly LabelRecord[] }) {
+export function LabelPrintPanel({
+  records,
+  serverPrint,
+}: {
+  records: readonly LabelRecord[];
+  serverPrint?: ServerPrint;
+}) {
   const { t } = useTranslation();
   const model = useLabelOptions(records);
-  const hasLabels = model.plan.labels.length > 0;
   return (
     <Card title={t("labels.dialog.title")}>
       <div className="flex flex-col gap-4">
@@ -110,18 +161,7 @@ export function LabelPrintPanel({ records }: { records: readonly LabelRecord[] }
         </FormGrid>
         <Summary count={records.length} model={model} />
         <Preview model={model} />
-        <p className="m-0 text-xs text-ink-3">{t("labels.print.help")}</p>
-        <Button
-          leadingIcon={<Printer aria-hidden="true" />}
-          disabled={!hasLabels}
-          title={hasLabels ? undefined : t("labels.print.noRecords")}
-          onClick={() => {
-            window.print();
-          }}
-        >
-          {t("labels.print.button")}
-        </Button>
-        {hasLabels && <LabelPrintPortal format={model.format} labels={model.plan.labels} />}
+        <PrintControls model={model} serverPrint={serverPrint} />
       </div>
     </Card>
   );

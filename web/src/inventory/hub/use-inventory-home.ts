@@ -3,6 +3,7 @@ import { unwrap } from "@wolbachia/api-client";
 import type { Schemas } from "@wolbachia/api-client";
 import { useCan } from "../../session/use-can";
 import { inventoryScopedOptions } from "../inventory-read-context";
+import { PENDING_LABELS } from "../inventory-table";
 import { useInventoryContext } from "../use-inventory-context";
 import { useTotal } from "./use-inventory-hub";
 import type { Scope } from "./use-inventory-hub";
@@ -38,7 +39,11 @@ function useTransfers(scope: Scope, state: "prepared" | "dispatched", enabled: b
   });
 }
 
-function lotTotal(query: { status?: "draft" | "available"; blocked_by?: "condition_breach" }) {
+function lotTotal(query: {
+  status?: "draft" | "available";
+  blocked_by?: "condition_breach";
+  label_state?: string;
+}) {
   return (client: Scope["client"]) =>
     client.GET("/api/v1/lots/", { params: { query: { ...query, page_size: 1 } } }).then(unwrap);
 }
@@ -106,6 +111,22 @@ function useDiscrepancies(scope: Scope, enabled: boolean) {
   });
 }
 
+/** Lots that still need a label (none printed, or printed and not confirmed), oldest first. */
+function useUnlabeledLots(scope: Scope, enabled: boolean) {
+  return useOldestRows<Schemas["Lot"]>(scope, {
+    key: "labels-pending",
+    enabled,
+    read: (client) =>
+      client
+        .GET("/api/v1/lots/", {
+          params: {
+            query: { label_state: PENDING_LABELS, ordering: "created_at", page_size: INBOX_ROWS },
+          },
+        })
+        .then(unwrap),
+  });
+}
+
 /** Courier returns the warehouse still has to accept (issue 445), oldest first. */
 function useReturns(scope: Scope, enabled: boolean) {
   return useOldestRows<Schemas["SupplyReconciliationRead"]>(scope, {
@@ -127,6 +148,7 @@ export function useInventoryHome() {
   const scope = useInventoryContext();
   const can = useCan();
   const transfers = can("transfer.read");
+  const canLabel = can("lot.label") && can("lot.read");
   return {
     ...useLotTotals(scope, can("lot.read")),
     ...useOutboundTotals(scope, can),
@@ -134,6 +156,12 @@ export function useInventoryHome() {
     toDispatch: useTransfers(scope, "prepared", transfers),
     discrepancies: useDiscrepancies(scope, can("discrepancy.read")),
     returns: useReturns(scope, can("inventory.reconcile")),
+    toLabel: useUnlabeledLots(scope, canLabel),
+    unlabeled: useTotal(
+      scope,
+      { key: "lots-unlabeled", enabled: canLabel },
+      lotTotal({ label_state: "unlabeled" }),
+    ),
   };
 }
 export type InventoryHomeData = ReturnType<typeof useInventoryHome>;

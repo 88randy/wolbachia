@@ -40,6 +40,8 @@ export interface ScanFieldProps {
   onScan: (code: string) => void;
   /** The kind of record this field wants; a label of another kind is refused with a message. */
   expects?: ScanExpect;
+  /** Hand the scanned text over exactly as read (the server resolves a printed label itself). */
+  isRaw?: boolean;
   /** Pass GS1 supplier strings through untouched (receiving supplies reads them itself). */
   acceptsSupplier?: boolean;
   inputRef?: Ref<HTMLInputElement>;
@@ -73,6 +75,7 @@ export function ScanField({
   onScan,
   expects,
   acceptsSupplier = false,
+  isRaw = false,
   readOnly = false,
   disabled = false,
   ...field
@@ -86,6 +89,10 @@ export function ScanField({
   const isLocked = readOnly || disabled;
   const submit = async (raw: string) => {
     setProblem(null);
+    if (isRaw) {
+      onScan(raw.trim());
+      return;
+    }
     const outcome = await resolve(raw);
     if (outcome.status === "wrongKind" || outcome.status === "missing") {
       setProblem(problemText(outcome, expects, t));

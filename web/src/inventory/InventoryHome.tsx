@@ -13,7 +13,10 @@ export function InventoryHome() {
   const stages = useHomeStages(data);
   const items = useHomeInbox(data);
   const isLoading =
-    data.toReceive.isLoading || data.discrepancies.isLoading || data.returns.isLoading;
+    data.toReceive.isLoading ||
+    data.discrepancies.isLoading ||
+    data.returns.isLoading ||
+    data.toLabel.isLoading;
   return (
     <AreaHome
       title={t("inventory.page.home")}
@@ -28,6 +31,8 @@ export function InventoryHome() {
           { id: "dispatch", label: t("hub.invHome.kindDispatch") },
           { id: "resolve", label: t("hub.invHome.kindResolve") },
           { id: "accept", label: t("hub.invHome.kindAccept") },
+          { id: "print", label: t("hub.invHome.kindPrint") },
+          { id: "confirm", label: t("hub.invHome.kindConfirm") },
         ]}
         items={items}
         isLoading={isLoading}

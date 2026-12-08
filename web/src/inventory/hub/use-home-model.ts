@@ -6,6 +6,7 @@ import type { Stage } from "../../components/kit/StatusStrip";
 import { useFormatDateTime } from "../../format/use-format-date-time";
 import { useFormatCalendarDate } from "../../format/use-formatters";
 import { useCan } from "../../session/use-can";
+import { PENDING_LABELS } from "../inventory-table";
 import type { InventoryHomeData } from "./use-inventory-home";
 
 type Translate = (key: MessageKey, options?: Record<string, unknown>) => string;
@@ -26,6 +27,27 @@ function warehouseStage(data: InventoryHomeData, t: Translate): Stage {
             count: `${String(holds)} ${t("hub.invHome.badgeHolds")}`,
             label: t("hub.invHome.conditionHolds", { count: holds }),
             link: { to: "/inventory/lots", search: { blocked_by: "condition_breach" } },
+          }
+        : undefined,
+  };
+}
+
+function labelingStage(data: InventoryHomeData, t: Translate): Stage {
+  const unlabeled = data.unlabeled ?? 0;
+  return {
+    id: "labeling",
+    label: t("hub.invHome.labeling"),
+    value: data.toLabel.data?.count,
+    unit: t("hub.invHome.unitLots"),
+    link: { to: "/inventory/lots", search: { label_state: PENDING_LABELS } },
+    sub: t("hub.invHome.labelingSub", { count: unlabeled }),
+    badge:
+      unlabeled > 0
+        ? {
+            tone: "warning",
+            count: `${String(unlabeled)} ${t("hub.invHome.badgeUnlabeled")}`,
+            label: t("hub.invHome.unlabeledLots", { count: unlabeled }),
+            link: { to: "/inventory/lots", search: { label_state: "unlabeled" } },
           }
         : undefined,
   };
@@ -88,6 +110,7 @@ function outboundStages(data: InventoryHomeData, t: Translate): Stage[] {
 
 const STAGE_PERMISSIONS: Readonly<Record<string, string>> = {
   warehouse: "lot.read",
+  labeling: "lot.label",
   transit: "transfer.read",
   couriers: "inventory.allocate",
   used: "inventory.write_off",
@@ -100,7 +123,12 @@ const STAGE_PERMISSIONS: Readonly<Record<string, string>> = {
 export function useHomeStages(data: InventoryHomeData): Stage[] {
   const { t } = useTranslation();
   const can = useCan();
-  const stages = [warehouseStage(data, t), transitStage(data, t), ...outboundStages(data, t)];
+  const stages = [
+    warehouseStage(data, t),
+    labelingStage(data, t),
+    transitStage(data, t),
+    ...outboundStages(data, t),
+  ];
   return stages.filter((stage) => can(STAGE_PERMISSIONS[stage.id] ?? ""));
 }
 
@@ -149,6 +177,52 @@ function returnItem(
   };
 }
 
+type Lot = Schemas["Lot"];
+
+/** A lot with no printed label opens W19 to print; a printed one opens it to scan-confirm. */
+function labelItem(lot: Lot, t: Translate, when: string): InboxItem {
+  const isPrint = lot.label_state === "unlabeled";
+  return {
+    id: `label-${lot.id}`,
+    kind: isPrint ? "print" : "confirm",
+    tone: isPrint ? "warning" : "info",
+    code: lot.code,
+    title: t(isPrint ? "hub.invHome.toPrint" : "hub.invHome.toConfirm"),
+    meta: when,
+    action: {
+      label: t(isPrint ? "hub.invHome.kindPrint" : "hub.invHome.kindConfirm"),
+      link: { to: "/inventory/labels", search: { kind: "lot", code: lot.code } },
+    },
+  };
+}
+
+type Discrepancy = Schemas["Discrepancy"];
+
+function discrepancyItem(row: Discrepancy, t: Translate, when: string): InboxItem {
+  return {
+    id: `resolve-${row.id}`,
+    kind: "resolve",
+    tone: "warning",
+    code: row.code,
+    title: t("hub.invHome.discrepancy"),
+    meta: when,
+    action: {
+      label: t("hub.invHome.kindResolve"),
+      link: { to: "/inventory/discrepancies/$code", params: { code: row.code } },
+    },
+  };
+}
+
+function discrepancyItems(
+  data: InventoryHomeData,
+  t: Translate,
+  format: (iso: string) => string,
+): InboxItem[] {
+  return (data.discrepancies.data?.results ?? []).map((row) =>
+    discrepancyItem(row, t, format(row.created_at)),
+  );
+}
+
 /** The inbox rows: oldest first within each kind, no global urgency ranking (issue 445). */
 export function useHomeInbox(data: InventoryHomeData): InboxItem[] {
   const { t } = useTranslation();
@@ -163,17 +237,7 @@ export function useHomeInbox(data: InventoryHomeData): InboxItem[] {
     ...(data.toDispatch.data?.results ?? []).map((row) =>
       withDate(transferItem(row, "dispatch", t), row.created_at),
     ),
-    ...(data.discrepancies.data?.results ?? []).map((row): InboxItem => ({
-      id: `resolve-${row.id}`,
-      kind: "resolve",
-      tone: "warning",
-      code: row.code,
-      title: t("hub.invHome.discrepancy"),
-      meta: format(row.created_at),
-      action: {
-        label: t("hub.invHome.kindResolve"),
-        link: { to: "/inventory/discrepancies/$code", params: { code: row.code } },
-      },
-    })),
+    ...(data.toLabel.data?.results ?? []).map((row) => labelItem(row, t, format(row.created_at))),
+    ...discrepancyItems(data, t, format),
   ];
 }
