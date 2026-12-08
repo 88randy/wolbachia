@@ -96,7 +96,7 @@ observed scope/permission loss hides it without deleting captured evidence.
 | Opening retry ordering and unrelated pulls                                                           | `m-12.test.ts` opening regression                          |
 | Call present/absent/denied, E.164, locked/moving policy                                              | `incident-domain.test.ts`; `m-12.test.ts` call journey     |
 | Own feed cache, read cursor, scope loss; reply once across double tap, restart and lost response     | `m-12.test.ts` #327 journeys                               |
-| Thread replies by status and real receipts; locked/moving emergency-only surface                    | `incident-ui.test.ts`                                      |
+| Thread replies by status and real receipts; locked/moving emergency-only surface                     | `incident-ui.test.ts`                                      |
 | Generated client: complete cursor walk, read cursor, stale session                                   | `remote.test.ts`                                           |
 | es-MX/en, light/dark, 130% host text, labels/actions/status/safe close                               | `incident-ui.test.ts`                                      |
 

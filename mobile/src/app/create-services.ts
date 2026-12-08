@@ -21,7 +21,7 @@ import { readEndedSession } from "../auth/session-journal.ts";
 import { createDayAssignments } from "../features/ovitrap-check/day-assignment.ts";
 import type { AuthController } from "../auth/auth-controller.ts";
 import type { SessionRequests } from "../auth/session-requests.ts";
-import appManifest from "../../package.json";
+import { APP_VERSION } from "./app-version.ts";
 import type { TokenStore } from "../auth/token-store.ts";
 import { BUILD_API_BASE_URL, LAN_HTTP_FLAG, allowsPrivateLanHttp } from "../config/build-config.ts";
 import { ServerSettings } from "../config/server-settings.ts";
@@ -190,7 +190,7 @@ function createReadScreens(
       current: deps.attachments.session.deps.current,
     }),
     training: createTraining(deps),
-    settings: new SettingsService({ ...deps, appVersion: appManifest.version }),
+    settings: new SettingsService({ ...deps, appVersion: APP_VERSION }),
   };
 }
 function captureIdentity(
@@ -262,7 +262,7 @@ function createRuntimeAuth(
     clearSessionData: bundle.clearForAuth,
     randomBytes: getRandomBytes,
     now: Date.now,
-    appVersion: appManifest.version,
+    appVersion: APP_VERSION,
   });
 }
 

@@ -1,6 +1,6 @@
 import { AppScrollView } from "../../ui/AppScrollView.tsx";
 import { View } from "react-native";
-import appConfig from "../../../app.json";
+import { APP_VERSION } from "../../app/app-version.ts";
 
 import type { AuthSnapshot } from "../../auth/auth-controller.ts";
 import type { useLoginForm } from "../../auth/use-login-form.ts";
@@ -35,9 +35,9 @@ export function LoginContent({ snapshot, form }: LoginContentProps) {
       <Button variant="text" label={t("mobile.login.forgotPassword")} onPress={form.openForgot} />
       <LoginServerSetup form={form} />
       <View style={styles.spacer} />
-      {appConfig.expo.version ? (
+      {APP_VERSION ? (
         <AppText variant="caption" style={styles.centered}>
-          {t("mobile.login.version", { version: appConfig.expo.version })}
+          {t("mobile.login.version", { version: APP_VERSION })}
         </AppText>
       ) : null}
     </AppScrollView>
