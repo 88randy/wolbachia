@@ -2078,15 +2078,29 @@ Scans are a closed kind union: expected `{scan_id,line_id,quantity}`;
 identified_extra `{scan_id,lot_id,piece_id,unit_version_id,quantity}`;
 unidentified_extra `{scan_id,unidentified_code,quantity}`. Quantity is exact finite
 positive Decimal20/6; a piece is counted once, with duplicate feedback. Server
-reconciliation bounds actual credits; extras remain uncredited observations.
-Extra quarantine is the open manifest/DiscrepancyLine quantity, without a
-TransferHold over expected or already-accounted stock. Missing retains its hold;
-all unrelated holds remain mandatory safety blockers. A separate actual signed
-correction receipt is still required to close an extra, with no second credit.
+reconciliation bounds actual credits. An identified extra remains an uncredited
+DiscrepancyLine without a TransferHold over expected or already-accounted stock, and a
+separate actual signed correction receipt closes it with no second credit. Missing retains
+its hold; all unrelated holds remain mandatory safety blockers.
+An unidentified_extra is observation only (#454, decision 5): it adds optional `note`
+(max 500), `evidence_ids` (photos, a subset of the receipt evidence_ids) and
+`replaced_by_line_id` (a manifest line that was also scanned: the unknown scan was
+corrected by scanning the right label). Without `replaced_by_line_id` the `note` is
+required (400 `required`). It lives in the receive manifest `observations[]`, never creates a
+DiscrepancyLine or TransferHold and never blocks later receipts; its author is the event
+`created_by`. A `replaced_by_line_id` that is not a manifest line, or whose line was not
+also scanned, is 409 `transfer_scan_conflict`.
+Receive also accepts optional `condition_readings[]` `{lot_id,device_time,temperature_c,
+humidity_pct}` (max 2000, lots of the manifest only): the receiving place records them
+at the destination inside the same transaction, before the safety check, and the signed
+manifest keeps them. A biological lot without both daily slots is refused with the existing
+`condition_slot_missing`. `POST /lots/{id}/conditions/` with an explicit `location_id` now
+needs current positive custody of the lot at that place, otherwise 409
+`condition_lot_not_arrived`.
 Missing asserts `{line_id,quantity,evidence_ids:[photo UUIDs]}` with verified per-line
 photo coverage. Independently owned verified signatures are disjoint from photos.
-The literal unidentified code is stored ONLY beneath an authorized real Transfer,
-with no resource FK, foreign lookup or credit.
+The literal unidentified code is stored ONLY in the receive manifest of an authorized real
+Transfer, with no resource FK, foreign lookup or credit.
 
 GET `/discrepancies/` and `/{id}/` require discrepancy.read. POST `/{id}/close/`
 needs discrepancy.close and `{reason,evidence_ids,expected_revision,resolution:
@@ -2167,7 +2181,7 @@ before any textual code comparison; a plain short code resolves by code. Lot QR
 resolution also covers lines without a Piece. A Piece has a human physical code only when its actual
 EggPaddle owns one; no generic Piece code is fabricated. Unknown and foreign codes
 return the same empty `unknown` result. They can become only the existing
-`unidentified_extra` uncredited observation when the operator submits a receipt.
+`unidentified_extra` observation (no discrepancy) when the operator submits a receipt.
 A stale expected revision uses the existing `transfer_revision_conflict` blocker.
 
 Transfer and event projections add human immutable manifest identities and

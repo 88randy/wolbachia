@@ -3,6 +3,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect } from "./test";
 import { mockApi } from "./mock-api";
 import { makeMe } from "../../src/test/fake-api";
+import { inventoryLot, inventorySupply } from "../../src/test/inventory-fixtures";
 import {
   preparationLocations,
   preparationStock,
@@ -400,6 +401,16 @@ export class TransferMock {
     return authorizeUpload(route);
   };
 }
+/** The reception form looks the shipment's lots up to learn which ones need arrival readings. */
+function routeShipmentLots(page: Page) {
+  return page.route("**/api/v1/lots/**", (route) =>
+    route.fulfill({
+      json: pageOf([
+        inventoryLot({ id: LOT_ID, supply_version: inventorySupply({ is_biological: false }) }),
+      ]),
+    }),
+  );
+}
 export async function installTransferApi(page: Page, options: { isPrepared?: boolean } = {}) {
   await page.addInitScript(() => {
     document.cookie = "csrftoken=e2e-csrf; path=/";
@@ -420,6 +431,7 @@ export async function installTransferApi(page: Page, options: { isPrepared?: boo
     }),
   });
   const server = new TransferMock(options.isPrepared);
+  await routeShipmentLots(page);
   await page.route("**/api/v1/transfers/**", server.transfers);
   await page.route("**/api/v1/discrepancies/**", server.discrepancies);
   await page.route("**/api/v1/field/uploads/**", server.uploads);

@@ -116,8 +116,10 @@ def test_daily_status_excludes_old_local_days_and_old_capture_timezones(
 
 @pytest.mark.django_db
 def test_blocking_links_span_locations_but_respect_each_current_action_pair(
-    monitoring, org_a, make_member, api_client
+    monitoring, org_a, make_member, api_client, monkeypatch
 ):
+    # Arrival at the second place has its own tests (#454); this one is about incident links.
+    monkeypatch.setattr("inventory.conditions._has_arrived", lambda lot, location: True)
     other = inventory_context(org_a, make_member)
     first = record_condition(capture(monitoring, AT, "21", "35"))
     second = record_condition_at_location(

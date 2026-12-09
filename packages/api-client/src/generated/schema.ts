@@ -13490,6 +13490,13 @@ export interface components {
             /** Format: date */
             expiry_date?: string | null;
         };
+        ManifestCondition: {
+            /** Format: uuid */
+            lot_id: string;
+            device_time: string;
+            temperature_c: string;
+            humidity_pct: string;
+        };
         ManifestEvidence: {
             /** Format: uuid */
             upload_id: string;
@@ -14138,6 +14145,17 @@ export interface components {
         };
         /** @enum {unknown} */
         NullEnum: null;
+        Observation: {
+            /** Format: uuid */
+            scan_id: string;
+            kind: string;
+            unidentified_code: string;
+            quantity: string;
+            note?: string;
+            evidence_ids?: string[];
+            /** Format: uuid */
+            replaced_by_line_id?: string;
+        };
         /** @description Self-owned open shift for recovery through the ordinary shift.close event. */
         OpenShiftSnapshot: {
             /** Format: uuid */
@@ -17517,6 +17535,17 @@ export interface components {
             revision: number;
             owners: components["schemas"]["OwnershipResult"][];
         };
+        /** @description One condition reading of a biological lot, measured at the receiving place. */
+        ReceiptConditionRequest: {
+            /** Format: uuid */
+            lot_id: string;
+            /** Format: date-time */
+            device_time: string;
+            /** Format: decimal */
+            temperature_c: string;
+            /** Format: decimal */
+            humidity_pct: string;
+        };
         /**
          * @description Validates `?code=`: not blank, at most `CODE_MAX_LENGTH`, no NUL characters (PostgreSQL
          *     rejects them, which would otherwise be a 500).
@@ -17537,6 +17566,7 @@ export interface components {
             evidence_ids: string[];
             /** Format: uuid */
             dispatch_source_event_id?: string;
+            condition_readings?: components["schemas"]["ReceiptConditionRequest"][];
         };
         ReceivedBag: {
             /** Format: uuid */
@@ -20607,6 +20637,8 @@ export interface components {
             };
             missing?: components["schemas"]["MissingAssertion"][];
             extras?: components["schemas"]["ExtraObservation"][];
+            observations?: components["schemas"]["Observation"][];
+            condition_readings?: components["schemas"]["ManifestCondition"][];
             duplicates?: string[];
             /** Format: uuid */
             discrepancy_id?: string;
@@ -20761,6 +20793,10 @@ export interface components {
             unidentified_code: string;
             /** Format: decimal */
             quantity: string;
+            note?: string;
+            evidence_ids?: string[];
+            /** Format: uuid */
+            replaced_by_line_id?: string;
         };
         /**
          * @description * `unidentified_extra` - unidentified_extra
@@ -20778,6 +20814,10 @@ export interface components {
             unidentified_code: string;
             /** Format: decimal */
             quantity: string;
+            note?: string;
+            evidence_ids?: string[];
+            /** Format: uuid */
+            replaced_by_line_id?: string;
         };
         /**
          * @description * `m` - Meters

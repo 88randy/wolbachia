@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { TransferScanner } from "./TransferScanner";
 import { ReceptionLine } from "./ReceptionLine";
+import { ReceptionUnknown } from "./ReceptionUnknown";
+import { ReceptionConditions } from "./ReceptionConditions";
 import { useTransferReception } from "./use-transfer-reception";
 import type { TransferRecordProps } from "./TransferRecord";
 import { useReceptionControls } from "./use-reception-controls";
@@ -27,6 +29,8 @@ export function TransferReception(props: TransferRecordProps) {
           />
         ))}
       </ul>
+      <ReceptionUnknown {...props} model={model} isBlocked={controls.isLocked} />
+      <ReceptionConditions model={model} isBlocked={controls.isLocked} />
       <TransferReceiptFooter record={props} model={model} controls={controls} />
     </section>
   );

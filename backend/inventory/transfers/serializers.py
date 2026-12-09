@@ -9,6 +9,7 @@ from rest_framework import serializers
 
 from core.serializers import OrgScopedModelSerializer
 from inventory.models import QUANTITY_DIGITS, QUANTITY_PLACES
+from inventory.serializers import validate_instant
 from inventory.transfers.models import (
     Discrepancy,
     DiscrepancyLine,
@@ -22,6 +23,9 @@ from inventory.transfers.presentation_serializers import TransferSourceLifecycle
 from ovitraps.payloads import StrictPayloadSerializer
 
 MAX_TRANSFER_ITEMS = 1000  # Technical JSON/SQL work bound, not a biological or stock threshold.
+MAX_OBSERVATION_NOTE = 500  # Technical bound for the free text of an unknown-label observation.
+MAX_OBSERVATION_PHOTOS = 10  # Technical bound, one observation never needs a photo album.
+MAX_RECEIPT_READINGS = 2 * MAX_TRANSFER_ITEMS  # Two daily slots per expected line at most.
 
 
 def quantity_field() -> serializers.DecimalField:
@@ -78,6 +82,20 @@ class UnidentifiedExtraSerializer(StrictPayloadSerializer):
     scan_id = serializers.UUIDField()
     unidentified_code = serializers.CharField(max_length=200)
     quantity = quantity_field()
+    # Observation-only facts: the scan never credits stock nor opens a discrepancy line.
+    note = serializers.CharField(max_length=MAX_OBSERVATION_NOTE, required=False)
+    evidence_ids = serializers.ListField(
+        child=serializers.UUIDField(),
+        allow_empty=False,
+        max_length=MAX_OBSERVATION_PHOTOS,
+        required=False,
+    )
+    replaced_by_line_id = serializers.UUIDField(required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if "replaced_by_line_id" not in attrs and not attrs.get("note", "").strip():
+            raise serializers.ValidationError({"note": "required"}, code="required")
+        return attrs
 
 
 class ClosedScanSerializer(serializers.Serializer[Any]):
@@ -121,6 +139,17 @@ class MissingAssertionSerializer(StrictPayloadSerializer):
     )
 
 
+class ReceiptConditionSerializer(StrictPayloadSerializer):
+    """One condition reading of a biological lot, measured at the receiving place."""
+
+    lot_id = serializers.UUIDField()
+    device_time = serializers.DateTimeField(validators=[validate_instant])
+    temperature_c = serializers.DecimalField(max_digits=12, decimal_places=6)
+    humidity_pct = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=0, max_value=100
+    )
+
+
 class ReceiveTransferSerializer(DispatchTransferSerializer):
     scanned: serializers.ListSerializer[dict[str, Any]] = serializers.ListSerializer(
         child=ClosedScanSerializer(), allow_empty=True, max_length=MAX_TRANSFER_ITEMS
@@ -132,6 +161,12 @@ class ReceiveTransferSerializer(DispatchTransferSerializer):
         child=serializers.UUIDField(), allow_empty=True, max_length=MAX_TRANSFER_ITEMS
     )
     dispatch_source_event_id = serializers.UUIDField(required=False)
+    condition_readings: serializers.ListSerializer[dict[str, Any]] = serializers.ListSerializer(
+        child=ReceiptConditionSerializer(),
+        allow_empty=True,
+        max_length=MAX_RECEIPT_READINGS,
+        required=False,
+    )
 
 
 class DispatchTransferPayload(DispatchTransferSerializer):
@@ -221,6 +256,25 @@ class ManifestEvidenceSerializer(serializers.Serializer[Any]):
     coverage = serializers.ListField(child=serializers.UUIDField())
 
 
+class ObservationSerializer(serializers.Serializer[Any]):
+    scan_id = serializers.UUIDField()
+    kind = (
+        serializers.CharField()
+    )  # always "unidentified_extra"; a one-choice enum collides in the schema
+    unidentified_code = serializers.CharField()
+    quantity = serializers.CharField()
+    note = serializers.CharField(required=False)
+    evidence_ids = serializers.ListField(child=serializers.UUIDField(), required=False)
+    replaced_by_line_id = serializers.UUIDField(required=False)
+
+
+class ManifestConditionSerializer(serializers.Serializer[Any]):
+    lot_id = serializers.UUIDField()
+    device_time = serializers.CharField()
+    temperature_c = serializers.CharField()
+    humidity_pct = serializers.CharField()
+
+
 class ExtraObservationSerializer(serializers.Serializer[Any]):
     kind = serializers.ChoiceField(choices=["identified_extra", "unidentified_extra"])
     scan_id = serializers.UUIDField(required=False)
@@ -259,6 +313,8 @@ class TransferManifestSerializer(serializers.Serializer[Any]):
     received = serializers.DictField(child=serializers.CharField(), required=False)
     missing = MissingAssertionSerializer(many=True, required=False)
     extras = ExtraObservationSerializer(many=True, required=False)
+    observations = ObservationSerializer(many=True, required=False)
+    condition_readings = ManifestConditionSerializer(many=True, required=False)
     duplicates = serializers.ListField(child=serializers.UUIDField(), required=False)
     discrepancy_id = serializers.UUIDField(required=False)
     reason = serializers.CharField(required=False)

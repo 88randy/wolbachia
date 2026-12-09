@@ -1,5 +1,15 @@
 import { expect, test } from "vitest";
-import { appendScan, missingLines, receivedUnits } from "./transfer-reception";
+import {
+  appendScan,
+  hasUnknownWithoutNote,
+  missingLines,
+  newReceptionDraft,
+  receivedUnits,
+  receptionBody,
+  setUnknownNote,
+  setUnknownPhoto,
+  startCorrection,
+} from "./transfer-reception";
 import type { ReceptionDraft } from "./transfer-reception";
 import {
   transfer,
@@ -8,7 +18,7 @@ import {
   TRANSFER_PIECE_ID,
   TRANSFER_SIGNATURE_ID,
 } from "./transfer-fixtures";
-const emptyDraft = (): ReceptionDraft => ({ scanned: [], photos: {}, signature: "" });
+const emptyDraft = (): ReceptionDraft => newReceptionDraft();
 
 test.each([
   { expected: "1", scanned: ["0.1", "0.2"], missing: "0.7", units: 300000n },
@@ -80,6 +90,61 @@ test("unknown scanned literals remain unidentified extras and never credit expec
   expect(missingLines(record, observed.draft)).toEqual([
     { line_id: TRANSFER_LINE_ID, quantity: "1", evidence_ids: [] },
   ]);
+});
+
+test("an unknown label corrected by scanning the right one links to that line and needs no note", () => {
+  const record = transfer();
+  const unknown = appendScan(record, emptyDraft(), { code: "wrong-label", quantity: "1" }).draft;
+  const scanId = unknown.scanned[0]?.scan_id ?? "";
+  expect(hasUnknownWithoutNote(unknown)).toBe(true);
+  const fixed = appendScan(record, startCorrection(unknown, scanId), {
+    code: "L-001",
+    lineId: TRANSFER_LINE_ID,
+    quantity: "1",
+  });
+  expect(fixed.result).toBe("accepted");
+  expect(fixed.draft.correcting).toBe("");
+  expect(fixed.draft.scanned).toMatchObject([
+    { kind: "unidentified_extra", scan_id: scanId, replaced_by_line_id: TRANSFER_LINE_ID },
+    { kind: "expected", line_id: TRANSFER_LINE_ID },
+  ]);
+  expect(hasUnknownWithoutNote(fixed.draft)).toBe(false);
+  expect(missingLines(record, fixed.draft)).toEqual([]);
+});
+
+test("a rejected right label keeps the correction open", () => {
+  const record = transfer({ lines: [transferLine({ piece_id: TRANSFER_PIECE_ID })] });
+  const input = { code: "OT-001", lineId: TRANSFER_LINE_ID, quantity: "1" };
+  const first = appendScan(record, emptyDraft(), input);
+  const unknown = appendScan(record, first.draft, { code: "wrong", quantity: "1" }).draft;
+  const scanId = unknown.scanned[1]?.scan_id ?? "";
+  const duplicate = appendScan(record, startCorrection(unknown, scanId), input);
+  expect(duplicate.result).toBe("duplicate");
+  expect(duplicate.draft.correcting).toBe(scanId);
+});
+
+test("an unknown label kept as an observation sends its trimmed note and photo ids", () => {
+  const record = transfer();
+  let draft = appendScan(record, emptyDraft(), { code: "wrong-label", quantity: "1" }).draft;
+  const scanId = draft.scanned[0]?.scan_id ?? "";
+  draft = setUnknownNote(draft, scanId, "  seen on the lid  ");
+  draft = setUnknownPhoto(draft, scanId, TRANSFER_SIGNATURE_ID);
+  expect(hasUnknownWithoutNote(draft)).toBe(false);
+  const body = receptionBody(record, { ...draft, signature: "signature-id" });
+  expect(body.scanned).toMatchObject([
+    { note: "seen on the lid", evidence_ids: [TRANSFER_SIGNATURE_ID] },
+  ]);
+  expect(body.evidence_ids).toEqual([TRANSFER_SIGNATURE_ID]);
+  expect(body.condition_readings).toBeUndefined();
+  const blank = setUnknownNote(draft, scanId, "   ");
+  expect(hasUnknownWithoutNote(blank)).toBe(true);
+  expect(receptionBody(record, blank).scanned[0]).not.toHaveProperty("note");
+});
+
+test("an observation note is capped at 500 characters", () => {
+  const draft = appendScan(transfer(), emptyDraft(), { code: "x", quantity: "1" }).draft;
+  const noted = setUnknownNote(draft, draft.scanned[0]?.scan_id ?? "", "a".repeat(600));
+  expect(noted.scanned[0]).toMatchObject({ note: "a".repeat(500) });
 });
 
 test.each([

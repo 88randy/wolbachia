@@ -11,6 +11,7 @@ import {
   transfer,
   transferLine,
   transferMe,
+  transferLotRoute,
   TRANSFER_ID,
   TRANSFER_LINE_ID,
 } from "./transfer-fixtures";
@@ -22,6 +23,7 @@ function routes(record = transfer()): FakeApiRoutes {
   return {
     "GET /api/v1/transfers/": () => Response.json(inventoryPage([record])),
     [`GET /api/v1/transfers/${TRANSFER_ID}/`]: () => Response.json(record),
+    ...transferLotRoute(false),
   };
 }
 const match: Schemas["TransferCodeMatch"] = {
@@ -71,9 +73,7 @@ test("W13 resolves a physical label within its manifest, keeps exact quantities 
   expect(
     new URL(request?.path ?? "", "https://test.invalid").searchParams.get("expected_revision"),
   ).toBe("2");
-  expect(api.requests.some((request) => /\/api\/v1\/(locations|lots)\//.test(request.path))).toBe(
-    false,
-  );
+  expect(api.requests.some((request) => /\/api\/v1\/locations\//.test(request.path))).toBe(false);
 });
 
 const resolveCodes = (api: { requests: { path: string }[] }) =>

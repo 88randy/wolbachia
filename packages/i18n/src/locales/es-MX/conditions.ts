@@ -46,6 +46,8 @@ export const conditions = {
   "conditions.state.review":
     "Revisa el historial actual antes de otra captura manual. Conservamos tus datos.",
   "conditions.state.invalid": "Revisa este valor y vuelve a guardar.",
+  "conditions.state.notArrived":
+    "Este lote aún no llega a este lugar. Registra sus lecturas al recibir el envío.",
   "conditions.state.verifying":
     "Espera el estado autorizado actual antes de registrar una lectura.",
   "conditions.state.offline":

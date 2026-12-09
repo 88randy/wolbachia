@@ -1,6 +1,14 @@
 import type { Schemas } from "@wolbachia/api-client";
 import { inventoryMe } from "../../test/inventory-api";
-import { INVENTORY_LOCATION, INVENTORY_LOT, INVENTORY_TIME } from "../../test/inventory-fixtures";
+import {
+  INVENTORY_LOCATION,
+  INVENTORY_LOT,
+  INVENTORY_TIME,
+  inventoryLot,
+  inventoryPage,
+  inventorySupply,
+} from "../../test/inventory-fixtures";
+import type { FakeApiRoutes } from "../../test/fake-api";
 export const TRANSFER_ID = "15200000-0000-4000-8000-000000000001";
 export const TRANSFER_LINE_ID = "15200000-0000-4000-8000-000000000002";
 export const TRANSFER_PIECE_ID = "15200000-0000-4000-8000-000000000003";
@@ -78,5 +86,17 @@ export function transfer(overrides: Partial<Schemas["Transfer"]> = {}): Schemas[
     created_by: null,
     created_at: INVENTORY_TIME,
     ...overrides,
+  };
+}
+
+/** The lot lookup the reception form makes to learn which lots of the shipment need readings. */
+export function transferLotRoute(isBiological: boolean): FakeApiRoutes {
+  return {
+    "GET /api/v1/lots/": () =>
+      Response.json(
+        inventoryPage([
+          inventoryLot({ supply_version: inventorySupply({ is_biological: isBiological }) }),
+        ]),
+      ),
   };
 }

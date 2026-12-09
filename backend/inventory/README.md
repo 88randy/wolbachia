@@ -248,7 +248,10 @@ Conditions add a strict explicit-location branch. New rows retain capture_mode,
 capture_location_id and exact LocationVersion; legacy omitted-location captures
 remain a named compatibility adapter. A and B may be measured at the same instant;
 an exact legacy reading can certify ONLY its original proven location. A measurement
-at B needs its own condition.create scope but no stock and grants no custody.
+at B needs its own condition.create scope and, since #454, current positive custody of
+the lot there (409 condition_lot_not_arrived); the only exception is the receipt that is
+writing the arrival, whose condition_readings are recorded at the destination before its
+safety check. A reading grants no custody.
 P(lot,site,time) keeps global biological holds and uses only that site's slots and
 current storage. Null Lot.protocol never inherits nested supply configuration.
 

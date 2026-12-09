@@ -46,6 +46,8 @@ export const conditions = {
   "conditions.state.review":
     "Review the current server history before another manual capture. Your input has been preserved.",
   "conditions.state.invalid": "Review this value and save again.",
+  "conditions.state.notArrived":
+    "This lot has not arrived at this place yet. Record its readings when you receive the shipment.",
   "conditions.state.verifying":
     "Wait for the current authorized status before recording a reading.",
   "conditions.state.offline": "You are offline. Keep this input and reconnect before recording it.",

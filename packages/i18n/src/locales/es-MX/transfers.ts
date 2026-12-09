@@ -49,7 +49,7 @@ export const transfers = {
   "transfers.scan.accepted": "Escaneo registrado en el borrador. Falta firmar la recepción.",
   "transfers.scan.duplicate": "Pieza duplicada: ya estaba escaneada. No se contó otra vez.",
   "transfers.scan.extra":
-    "Sobrante sin identificar. Queda sin abonar y abrirá una discrepancia al firmar.",
+    "Etiqueta desconocida. No abona inventario ni abre diferencia: escanea la etiqueta correcta o déjala como observación con una nota.",
   "transfers.scan.invalid":
     "Revisa la cantidad: debe ser positiva y no superar lo esperado. Cada pieza se cuenta una vez.",
   "transfers.scan.ambiguous":
@@ -153,6 +153,42 @@ export const transfers = {
   "transfers.write.dispatchNeedsSignature": "Firma en el recuadro para poder enviar.",
   "transfers.write.receiveNeedsSignature": "Firma en el recuadro para confirmar la recepción.",
   "transfers.receive.needsPhotos": "Sube la foto de lo que faltó en cada línea marcada.",
+  "transfers.receive.needsNotes":
+    "Escribe una nota en cada etiqueta desconocida o escanea la etiqueta correcta.",
+  "transfers.receive.needsReadings":
+    "Completa hora, temperatura y humedad de las dos lecturas de cada lote biológico.",
+  "transfers.unknown.title": "Etiquetas desconocidas",
+  "transfers.unknown.item": "Etiqueta {code} · {quantity}",
+  "transfers.unknown.correct": "Escanear la etiqueta correcta",
+  "transfers.unknown.correcting":
+    "Escanea ahora la etiqueta correcta de este envío; reemplazará a la desconocida.",
+  "transfers.unknown.cancel": "Cancelar corrección",
+  "transfers.unknown.corrected": "Corregida con {line}",
+  "transfers.unknown.note": "Nota de la observación",
+  "transfers.unknown.noteHint":
+    "Di qué etiqueta viste y dónde (máximo {max} caracteres). Es obligatoria si no hay etiqueta correcta.",
+  "transfers.unknown.photo": "Foto de la etiqueta {code} (opcional)",
+  "transfers.conditions.title": "Condiciones al llegar",
+  "transfers.conditions.intro":
+    "Registra las dos lecturas del día de cada lote biológico, medidas en este lugar. La hora va en el reloj de la organización.",
+  "transfers.conditions.loading": "Revisando qué lotes necesitan lecturas…",
+  "transfers.conditions.lot": "Lote {code}",
+  "transfers.conditions.slot": "Lectura {number}",
+  "transfers.conditions.window": "Horario {start}–{end}",
+  "transfers.conditions.blocked": "Necesitas permiso para registrar condiciones.",
+  "transfers.writeCode.scanConflict":
+    "Una etiqueta del borrador contradice otra. Revisa las etiquetas desconocidas y sus correcciones.",
+  "transfers.writeCode.evidenceRequired":
+    "Falta una foto citada en la recepción. Súbela de nuevo antes de confirmar.",
+  "transfers.writeCode.slotMissing":
+    "Faltan lecturas de condiciones de un lote biológico. Completa las dos del día.",
+  "transfers.observation.title": "Observaciones de la recepción",
+  "transfers.observation.item": "{who}: {code} · {quantity}",
+  "transfers.observation.photos": "{count} fotos",
+  "transfers.observation.noNote": "Sin nota",
+  "transfers.reading.title": "Condiciones al llegar",
+  "transfers.reading.item": "{lot} · {time}",
+  "transfers.reading.values": "{temperature} °C · {humidity} %",
   "transfers.page.purpose":
     "Material que sale de un almacén y llega a otro, con firma y evidencia.",
 } as const satisfies AreaCatalog<"transfers">;

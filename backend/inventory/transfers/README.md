@@ -30,10 +30,19 @@ references under the complete discrepancy.read vector. They do not rely on an
 additional transfer.read fetch for these case facts. Resolution responses identify
 the actual discrepancy; event, operation and resolution UUIDs stay distinct.
 
+Reception observations and readings (#454, decision 5). An unidentified_extra scan is an
+observation only: it lives in the receive manifest (`observations[]` with note, photos and
+`replaced_by_line_id`), never creates a DiscrepancyLine or TransferHold and never blocks a later
+receipt. `resolution_outstanding` in policy.py (and migration 0020 for the deferred SQL guard)
+no longer require an outcome for it; legacy unidentified lines may still reference a signed
+correction. The receipt also records `condition_readings[]` at the destination through
+`capture_condition_locked(..., arriving=True)` before `require_safety`, so a biological lot
+without both daily slots keeps failing with `condition_slot_missing`.
+
 Expected scans identify a line. An identified extra requires a real same-org
 identity with existing positive destination custody; it is quarantined without
 credit. An unproven literal scanner code uses unidentified_extra beneath an
-already authorized Transfer, with no resource FK or foreign lookup and no credit.
+already authorized Transfer, with no resource FK or foreign lookup, no credit and no DiscrepancyLine.
 Extra quarantine covers only its uncredited manifest/DiscrepancyLine quantity;
 it creates no TransferHold over expected or already-accounted destination stock.
 Missing retains its owned hold, and every unrelated hold remains in mandatory P.

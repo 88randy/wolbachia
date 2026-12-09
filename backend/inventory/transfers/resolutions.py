@@ -36,7 +36,12 @@ from inventory.transfers.models import (
     TransferHoldResolution,
     TransferReceiptLine,
 )
-from inventory.transfers.policy import json_facts, partition_outcomes, stock_quantity
+from inventory.transfers.policy import (
+    json_facts,
+    partition_outcomes,
+    resolution_outstanding,
+    stock_quantity,
+)
 from inventory.transfers.scope import require_transfer_scope
 from inventory.transfers.stock import StockLeg, append_stock, require_safety
 from inventory.transfers.transitions import (
@@ -112,7 +117,12 @@ def _resolve(
             "line__lot", "line__unit_version", "line__piece"
         )
     }
-    partition_outcomes({key: line.quantity for key, line in lines.items()}, outcomes)
+    partition_outcomes(
+        resolution_outstanding(
+            {key: (line.kind, line.quantity) for key, line in lines.items()}, outcomes
+        ),
+        outcomes,
+    )
     signatures = tuple(
         {
             row["signature_upload_id"]

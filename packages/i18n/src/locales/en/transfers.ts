@@ -48,7 +48,7 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.scan.accepted": "Scan recorded in the draft. Sign the receipt to commit it.",
   "transfers.scan.duplicate": "Duplicate piece: already scanned. It was not counted again.",
   "transfers.scan.extra":
-    "Unidentified extra. It remains uncredited and opens a discrepancy when signed.",
+    "Unknown label. It credits no stock and opens no discrepancy: scan the right label or keep it as an observation with a note.",
   "transfers.scan.invalid":
     "Check the quantity: it must be positive and within the expected amount. Each piece is counted once.",
   "transfers.scan.ambiguous":
@@ -151,6 +151,41 @@ export const transfers: Record<keyof typeof spanish, string> = {
   "transfers.write.dispatchNeedsSignature": "Sign in the box to be able to send.",
   "transfers.write.receiveNeedsSignature": "Sign in the box to confirm the reception.",
   "transfers.receive.needsPhotos": "Upload the photo of what is missing on each flagged line.",
+  "transfers.receive.needsNotes": "Write a note on each unknown label or scan the right label.",
+  "transfers.receive.needsReadings":
+    "Complete time, temperature and humidity of both readings of each biological lot.",
+  "transfers.unknown.title": "Unknown labels",
+  "transfers.unknown.item": "Label {code} · {quantity}",
+  "transfers.unknown.correct": "Scan the right label",
+  "transfers.unknown.correcting":
+    "Now scan the right label of this shipment; it replaces the unknown one.",
+  "transfers.unknown.cancel": "Cancel correction",
+  "transfers.unknown.corrected": "Corrected with {line}",
+  "transfers.unknown.note": "Observation note",
+  "transfers.unknown.noteHint":
+    "Say which label you saw and where (up to {max} characters). Required when there is no right label.",
+  "transfers.unknown.photo": "Photo of label {code} (optional)",
+  "transfers.conditions.title": "Conditions on arrival",
+  "transfers.conditions.intro":
+    "Record the two daily readings of each biological lot, measured at this place. Time is on the organization's clock.",
+  "transfers.conditions.loading": "Checking which lots need readings…",
+  "transfers.conditions.lot": "Lot {code}",
+  "transfers.conditions.slot": "Reading {number}",
+  "transfers.conditions.window": "Window {start}–{end}",
+  "transfers.conditions.blocked": "You need permission to record conditions.",
+  "transfers.writeCode.scanConflict":
+    "A label in the draft contradicts another. Review the unknown labels and their corrections.",
+  "transfers.writeCode.evidenceRequired":
+    "A photo cited in the receipt is missing. Upload it again before confirming.",
+  "transfers.writeCode.slotMissing":
+    "Condition readings of a biological lot are missing. Complete both of the day.",
+  "transfers.observation.title": "Reception observations",
+  "transfers.observation.item": "{who}: {code} · {quantity}",
+  "transfers.observation.photos": "{count} photos",
+  "transfers.observation.noNote": "No note",
+  "transfers.reading.title": "Conditions on arrival",
+  "transfers.reading.item": "{lot} · {time}",
+  "transfers.reading.values": "{temperature} °C · {humidity} %",
   "transfers.page.purpose":
     "Material leaving one warehouse for another, with signature and evidence.",
 };

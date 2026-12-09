@@ -191,3 +191,13 @@ def test_legacy_upgrade_preserves_signed_inventory_and_all_four_evidence_parents
         executor = MigrationExecutor(connection)
         plan = executor.migration_plan(leaves)
         executor.migrate(leaves, plan=plan, state=head_state if not plan else None)
+
+
+@pytest.mark.django_db
+def test_resolution_sql_guard_needs_no_outcome_for_observation_only_lines():
+    """Migration 0020 (#454): the deferred completeness check skips unidentified extras."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_get_functiondef('inventory_custody_complete'::regproc)")
+        definition = cursor.fetchone()[0]
+    assert "AND l.kind<>'unidentified_extra'" in definition
+    assert "resolution requires a complete exact quantity partition" in definition

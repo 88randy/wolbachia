@@ -10,6 +10,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from core.snapshots import snapshot_hash
 from core.time import server_now
+from inventory.conditions import ConditionCapture, capture_condition_locked
 from inventory.exceptions import InventoryConflictError
 from inventory.models import Location, Lot, Piece, SupplyType, SupplyTypeVersion
 from inventory.transactions import require_inventory_lock
@@ -219,8 +220,10 @@ def _receive(
         raise Http404
     _identified_extras(command, transfer)
     reconciliation = reconcile_scans(line_manifest(lines), command.values["scanned"])
+    _observation_photos(command, reconciliation.observations)
     evidence = _missing_evidence(command, reconciliation.missing)
     proof = verify_evidence(TransferAuthority(command.actor, command.source), transfer, evidence)
+    _record_receipt_conditions(command, transfer, lines)
     for line in lines:
         require_safety(line, transfer.destination)
     manifest = json_facts(
@@ -231,6 +234,8 @@ def _receive(
             "received": reconciliation.received,
             "missing": command.values["missing"],
             "extras": reconciliation.extras,
+            "observations": reconciliation.observations,
+            "condition_readings": command.values.get("condition_readings", []),
             "duplicates": reconciliation.duplicates,
             "evidence": evidence_manifest(proof),
         }
@@ -242,6 +247,36 @@ def _receive(
     bind_evidence(event, proof)
     append_command_receipt(command, event, "receive")
     return TransferTransitionResult(event)
+
+
+def _observation_photos(
+    command: DispatchTransferCommand, observations: tuple[dict[str, Any], ...]
+) -> None:
+    photos = set(command.values.get("evidence_ids", []))
+    if any(not set(row.get("evidence_ids", [])).issubset(photos) for row in observations):
+        raise InventoryConflictError("transfer_evidence_required")
+
+
+def _record_receipt_conditions(
+    command: DispatchTransferCommand, transfer: Transfer, lines: list[TransferLine]
+) -> None:
+    """The receiving place measures its own lots as part of the receipt, before its safety check."""
+    lots = {line.lot_id for line in lines}
+    for row in command.values.get("condition_readings", []):
+        if row["lot_id"] not in lots:
+            raise Http404
+        capture_condition_locked(
+            ConditionCapture(
+                command.actor,
+                row["lot_id"],
+                row["device_time"],
+                row["temperature_c"],
+                row["humidity_pct"],
+                transfer.destination_id,
+            ),
+            transfer.organization,
+            arriving=True,
+        )
 
 
 def _identified_extras(command: DispatchTransferCommand, transfer: Transfer) -> None:
