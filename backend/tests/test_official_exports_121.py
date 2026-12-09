@@ -23,7 +23,7 @@ from tests.export_support import (
     void_count,
     void_reading,
 )
-from tests.lab_support import actor_with_codes, capture_bag
+from tests.lab_support import actor_with_codes, capture_bag, unresolved_recount_count
 from tests.test_rfc_crypto import SYNTHETIC_RFC
 
 
@@ -99,7 +99,9 @@ def test_lab_exports_keep_blind_counts_hidden_even_when_voids_are_requested(
     void_count(context, voided)
     original = context.actor
     context.actor = actor_with_codes(context, make_member, ("bag.receive", "egg_count.create"))
-    _hidden_bag, hidden = counted_bag(context, "EXPORT-LAB-HIDDEN")
+    # #431: blind QA hides from the drawn user only, but an export never publishes a count whose
+    # independent recount is still open to a reader who may be drawn for it.
+    hidden = unresolved_recount_count(context, "EXPORT-LAB-HIDDEN")
     context.actor = original
     client = export_client(original)
 
@@ -171,7 +173,11 @@ def test_export_rechecks_changes_during_kms_without_decrypting_under_sql_locks(
     monkeypatch, make_member, settings, changed
 ):
     context = export_context(monkeypatch)
-    _bag, count = counted_bag(context, "EXPORT-RECHECK")
+    if changed == "blind":
+        # #431: gaining `recount.create` hides only a count whose recount is still open.
+        count = unresolved_recount_count(context, "EXPORT-RECHECK")
+    else:
+        _bag, count = counted_bag(context, "EXPORT-RECHECK")
     person, kms = protected_rfc(context, monkeypatch, settings)
     grant = transfer_grant(context)
     exporter = actor_with_codes(context, make_member, (EXPORT_RUN,))

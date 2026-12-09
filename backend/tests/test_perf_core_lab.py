@@ -99,24 +99,32 @@ def test_bag_list_takes_one_organization_lock_and_publishes_each_count_once(lab_
 
 
 def test_blind_qa_bags_stay_hidden_and_unpublished(lab_web, make_member):
-    """A count the actor may not read yet never reaches the page nor the disclosure log."""
-    from lab.permissions import BAG_RECEIVE, COUNT_READ, RECOUNT_CREATE
-    from tests.lab_support import actor_with_codes
+    """A count the drawn user may not read never reaches the page nor the disclosure log (#431).
 
-    context, method, _client = lab_web
-    grow(context, method, 0, 3)
-    blind = actor_with_codes(
-        context, make_member, [BAG_RECEIVE, COUNT_READ, RECOUNT_CREATE, "reading.read"]
-    )
+    Blind QA hides a count only from the user holding the open recount claim on it; another
+    holder of `recount.create` reads it like any reader.
+    """
+    from lab.permissions import BAG_RECEIVE, COUNT_READ
+    from tests.lab_support import actor_with_codes, draw_recount_counter, unresolved_recount_count
+
+    context, _method, _client = lab_web
+    owed = unresolved_recount_count(context, "PERF-OWED")
+    codes = [BAG_RECEIVE, COUNT_READ, "reading.read"]
+    drawn = draw_recount_counter(context, make_member, owed, codes)
+    bystander = actor_with_codes(context, make_member, [*codes, "recount.create"])
     client = APIClient()
-    client.force_authenticate(blind.user)
+    client.force_authenticate(drawn.user)
 
     bags = client.get("/api/v1/bags/?page_size=100").json()["results"]
     counts = client.get("/api/v1/egg-counts/?page_size=100").json()["results"]
 
     assert counts == []
     assert all(row["lab"] is None or row["lab"]["count_id"] is None for row in bags)
-    assert not LabNumericDisclosure.objects.filter(created_by=blind.user).exists()
+    assert not LabNumericDisclosure.objects.filter(created_by=drawn.user).exists()
+    client.force_authenticate(bystander.user)
+    seen = client.get("/api/v1/egg-counts/?page_size=100").json()
+    assert [row["id"] for row in seen["results"]] == [str(owed.pk)]
+    assert seen["hidden_by_qa_count"] == 0
 
 
 def test_notification_list_has_no_row_lock_and_constant_queries(lab_web):

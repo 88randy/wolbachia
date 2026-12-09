@@ -116,3 +116,27 @@ def actor_with_codes(context, make_member, permission_codes):
     profile.scope = all_scope()
     profile.save(update_fields=["scope"])
     return UploadActor(user, context.actor.organization)
+
+
+def unresolved_recount_count(context, code, value=3):
+    """A counted Bag whose count owes an independent recount (eggs flag absent, value > 0)."""
+    from lab.models import EggCountAttempt
+
+    bag = capture_bag(context, code, new_source=True, has_eggs=False)
+    receive(context, bag)
+    outcome = execute_lab_command(context.actor, count_input(context, bag, value))
+    assert outcome.status == 201, outcome.body
+    return EggCountAttempt.objects.get(pk=outcome.body["count"]["id"])
+
+
+def draw_recount_counter(context, make_member, count, permission_codes):
+    """Return a member holding the open recount claim on `count` (the user drawn for it)."""
+    from tests.test_lab_recounts_b_19 import configure_qa, qa_command
+
+    configure_qa(context)
+    drawn = actor_with_codes(context, make_member, [*permission_codes, "recount.create"])
+    _command, outcome = qa_command(
+        drawn, count.recount_request, "recount_claim", {"expected_revision": 0, "role": "second"}
+    )
+    assert outcome.status == 201, outcome.body
+    return drawn

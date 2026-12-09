@@ -23,7 +23,7 @@ from analytics.filters import MAX_RANGE_DAYS, scoped
 from analytics.permissions import ENTOMOLOGY_READ, OPERATIONS_READ
 from core.exceptions import FieldValidationError
 from lab.access import scoped_readings
-from lab.independent_qa.selectors import blind_visible_counts
+from lab.independent_qa.selectors import publishable_counts
 from lab.independent_qa.services import numeric_read_transaction, publish_inferred_counts
 from lab.models import EggCountAttempt, LabResultRevision
 from organizations.models import Center, Membership
@@ -152,7 +152,7 @@ def _visible_lab_readings(actor: UploadActor, readings: QuerySet[Any]) -> QueryS
     current = LabResultRevision.objects.filter(
         organization=actor.organization, bag__reading=OuterRef("pk")
     ).order_by("-revision")
-    visible = blind_visible_counts(
+    visible = publishable_counts(
         actor, EggCountAttempt.objects.filter(organization=actor.organization)
     )
     return (
