@@ -35,7 +35,6 @@ DROP FUNCTION analytics_snapshot_insert_only();
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
