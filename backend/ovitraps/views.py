@@ -14,12 +14,14 @@ from rest_framework.response import Response
 from core.filters import CodeLookupFilter
 from core.pagination import StandardPagination
 from core.views import OrgScopedViewSetMixin
+from core.void_reason import VoidSerializer
 from lab.facade import BagLabActions, ReadingLabActions
 from lab.permissions import BAG_RECEIVE, COUNT_CREATE, RECOUNT_CREATE, REJECTION_CREATE
 from lab.trace_view import BagTraceAction
 from ovitraps.lifecycle.serializers import OvitrapHistorySerializer
 from ovitraps.models import Bag, Ovitrap, OvitrapReading
-from ovitraps.permissions import OVITRAP_READ, READING_READ
+from ovitraps.permissions import OVITRAP_READ, READING_READ, READING_VOID
+from ovitraps.reading_void import void_reading
 from ovitraps.selectors import filter_records
 from ovitraps.serializers import (
     BagQuerySerializer,
@@ -29,6 +31,7 @@ from ovitraps.serializers import (
     OvitrapSerializer,
     ReadingSerializer,
 )
+from uploads.access import actor_from_request
 
 
 class RecordViewSet(
@@ -107,7 +110,21 @@ class ReadingViewSet(ReadingLabActions, RecordViewSet):
         "event", "ovitrap__sampling_point__block__quadrant", "bag", "lab_receipt__bag"
     )
     serializer_class = ReadingSerializer
-    required_permissions = {"list": READING_READ, "retrieve": READING_READ, "receive": BAG_RECEIVE}
+    required_permissions = {
+        "list": READING_READ,
+        "retrieve": READING_READ,
+        "receive": BAG_RECEIVE,
+        "void": READING_VOID,
+    }
+
+    @extend_schema(request=VoidSerializer, responses={201: ReadingSerializer})
+    @action(detail=True, methods=["post"])
+    def void(self, request: Request, *args: object, **kwargs: object) -> Response:
+        reading = self.get_object()
+        payload = VoidSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        void_reading(actor_from_request(request), reading, dict(payload.validated_data))
+        return Response(self.get_serializer(self.get_object()).data, status=201)
 
 
 @extend_schema_view(list=extend_schema(parameters=[BagQuerySerializer]))

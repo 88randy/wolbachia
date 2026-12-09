@@ -154,7 +154,11 @@ def eligibility_reason(actor: UploadActor, request: RecountRequest, role: str) -
 def blind_visible_counts(
     actor: UploadActor, rows: QuerySet[EggCountAttempt]
 ) -> QuerySet[EggCountAttempt]:
-    """Apply before filters/order/count/page; this predicate grants no underlying read permission."""
+    """Apply before filters/order/count/page; this predicate grants no underlying read permission.
+
+    Only the user holding an open recount assignment (a claim on a request nobody resolved or
+    superseded) is blind to that count; everybody else with read access sees it (#431 decision 2).
+    """
     disclosed = LabNumericDisclosure.objects.filter(
         count__bag_id=OuterRef("bag_id"), created_by=actor.user
     )
@@ -166,11 +170,26 @@ def blind_visible_counts(
         qa_disclosed=Exists(disclosed),
         qa_authored=Exists(authored),
         qa_completed_own=Exists(completed),
+        qa_drawn=Exists(_open_assignments(actor)),
     ).exclude(
-        Q(bag__in=scoped_bags(actor, RECOUNT_CREATE))
+        Q(qa_drawn=True)
         & ~Q(created_by=actor.user)
         & Q(qa_disclosed=False, qa_authored=False, qa_completed_own=False)
     )
+
+
+def _open_assignments(actor: UploadActor) -> QuerySet[RecountClaim]:
+    return RecountClaim.objects.filter(
+        request__count_id=OuterRef("pk"),
+        counter=actor.user,
+        request__resolutions__isnull=True,
+        request__supersession__isnull=True,
+    )
+
+
+def hidden_by_qa_count(actor: UploadActor, rows: QuerySet[EggCountAttempt]) -> int:
+    """How many of `rows` blind QA hides from the actor (0 for everybody not drawn)."""
+    return rows.exclude(pk__in=blind_visible_counts(actor, rows).values("pk")).count()
 
 
 def can_read_numeric(actor: UploadActor, count: EggCountAttempt) -> bool:

@@ -301,10 +301,14 @@ def _check_void_dependents(ctx: EventContext, target: FieldEvent, ovitrap: Ovitr
         from geography.decisions.models import QuadrantClosure
         from geography.decisions.retirements import closure_dependency
 
-        for closure in QuadrantClosure.objects.filter(
-            organization=ctx.organization,
-            quadrant_version__quadrant=ovitrap.sampling_point.block.quadrant,
-        ).select_related("quadrant_version"):
+        for closure in (
+            QuadrantClosure.live()
+            .filter(
+                organization=ctx.organization,
+                quadrant_version__quadrant=ovitrap.sampling_point.block.quadrant,
+            )
+            .select_related("quadrant_version")
+        ):
             dependency = closure_dependency(
                 closure.readiness_snapshot, target.pk, closure.quadrant_version.revision
             )

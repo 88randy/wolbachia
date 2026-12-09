@@ -13,10 +13,12 @@ from rest_framework.response import Response
 from core.filters import CodeLookupFilter
 from core.pagination import StandardPagination
 from core.views import OrgScopedViewSet
-from geography.decisions.closure import close_quadrant, readiness
+from geography.decisions.closure import ReopenRequest, close_quadrant, readiness, reopen_quadrant
 from geography.decisions.serializers import (
     QuadrantClosureSerializer,
     QuadrantReadinessSerializer,
+    QuadrantReopeningSerializer,
+    ReopenRequestSerializer,
     RevisionRequestSerializer,
 )
 from geography.history import (
@@ -39,7 +41,12 @@ from geography.permissions import (
     QUADRANT_READ,
     SAMPLING_POINT_CREATE,
 )
-from geography.selectors import block_suggestion, get_quadrant, with_current_version
+from geography.selectors import (
+    LIVE_CLOSURES_ATTR,
+    block_suggestion,
+    get_quadrant,
+    with_current_version,
+)
 from geography.serializers import (
     BlockCreateSerializer,
     BlockQuerySerializer,
@@ -169,6 +176,7 @@ class QuadrantViewSet(GeographyViewSet):
         "closure": QUADRANT_CLOSE,
         "plan_removals": QUADRANT_CLOSE,
         "close": QUADRANT_CLOSE,
+        "reopen": QUADRANT_CLOSE,
     }
 
     def get_queryset(self) -> QuerySet[Any]:
@@ -219,6 +227,17 @@ class QuadrantViewSet(GeographyViewSet):
         )
         return Response(QuadrantClosureSerializer(row).data, status=201)
 
+    @extend_schema(request=ReopenRequestSerializer, responses={201: QuadrantReopeningSerializer})
+    @action(detail=True, methods=["post"])
+    def reopen(self, request: Request, pk: str | None = None) -> Response:
+        quadrant = self.get_object()
+        payload = ReopenRequestSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        row = reopen_quadrant(
+            actor_from_request(request), quadrant.pk, ReopenRequest(**payload.validated_data)
+        )
+        return Response(QuadrantReopeningSerializer(row).data, status=201)
+
     @extend_schema(request=QuadrantCreateSerializer, responses={201: QuadrantSerializer})
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
         payload = QuadrantCreateSerializer(data=request.data, context=self.get_serializer_context())
@@ -228,6 +247,7 @@ class QuadrantViewSet(GeographyViewSet):
             fields["center"],
             QuadrantCreation(self.membership, fields["code"], fields["geometry"]),
         )
+        setattr(version, LIVE_CLOSURES_ATTR, [])  # a new quadrant starts open
         return Response(
             QuadrantSerializer(quadrant, context={"written_version": version}).data, status=201
         )

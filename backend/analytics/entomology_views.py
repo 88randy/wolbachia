@@ -62,6 +62,7 @@ class W53DashboardViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
                     "partial_week": filters.partial_week,
                     "bands": weekly_bands(member, filters, now),
                     "previous_bands": weekly_bands(member, _previous_filters(filters), now),
+                    "hidden_by_qa_count": dashboard.hidden_by_qa_count,
                     "totals": dashboard.totals,
                     "previous_totals": dashboard.previous_totals,
                     "blocks": blocks,

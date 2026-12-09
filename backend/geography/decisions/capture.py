@@ -19,7 +19,7 @@ def observe_epoch(ctx: EventContext, point: SamplingPoint) -> QuadrantClosure | 
         "assignment_version_id": None if assignment is None else str(assignment.pk),
     }
     closure = (
-        None if epoch is None else QuadrantClosure.objects.filter(quadrant_version=epoch).first()
+        None if epoch is None else QuadrantClosure.live().filter(quadrant_version=epoch).first()
     )
     facts["closure_id"] = None if closure is None else str(closure.pk)
     facts["closed_at"] = None if closure is None else closure.closed_at.isoformat()

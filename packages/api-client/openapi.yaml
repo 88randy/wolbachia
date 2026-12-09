@@ -16566,6 +16566,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/quadrants/{id}/reopen/:
+    post:
+      operationId: quadrants_reopen_create
+      description: List, retrieve, create and update; there is deliberately no destroy.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quadrant.
+        required: true
+      tags:
+      - quadrants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReopenRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuadrantReopening'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/quadrants/{id}/versions/:
     get:
       operationId: quadrants_versions_list
@@ -16882,6 +16924,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LabReceptionConflict'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/readings/{id}/void/:
+    post:
+      operationId: readings_void_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        required: true
+      tags:
+      - readings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reading'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -37534,6 +37625,7 @@ components:
       required:
       - count
       - results
+      - hidden_by_qa_count
       properties:
         count:
           type: integer
@@ -37552,6 +37644,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LabCount'
+        hidden_by_qa_count:
+          type: integer
+          minimum: 0
     PaginatedLabDiscrepancyList:
       type: object
       required:
@@ -37626,6 +37721,7 @@ components:
       required:
       - count
       - results
+      - hidden_by_qa_count
       properties:
         count:
           type: integer
@@ -37644,6 +37740,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LabQueueCandidate'
+        hidden_by_qa_count:
+          type: integer
+          minimum: 0
     PaginatedLabReceiptList:
       type: object
       required:
@@ -42130,6 +42229,11 @@ components:
         revision:
           type: integer
           readOnly: true
+        inherited_from:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
         created_by:
           type: string
           format: uuid
@@ -42148,6 +42252,7 @@ components:
       - created_at
       - created_by
       - id
+      - inherited_from
       - quadrant_version
       - revision
     QuadrantCreateRequest:
@@ -42375,6 +42480,39 @@ components:
       - quadrant_id
       - resource_type
       - revision
+    QuadrantReopening:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        closure:
+          type: string
+          format: uuid
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - closure
+      - created_at
+      - created_by
+      - id
+      - reason
     QuadrantVersion:
       type: object
       description: |-
@@ -42451,13 +42589,23 @@ components:
           items:
             $ref: '#/components/schemas/ExcludedPointResolution'
           readOnly: true
+        is_closed:
+          type: boolean
+          readOnly: true
+        closure:
+          allOf:
+          - $ref: '#/components/schemas/VersionClosure'
+          nullable: true
+          readOnly: true
       required:
       - area_m2
+      - closure
       - created_at
       - created_by
       - effective_from
       - geometry
       - id
+      - is_closed
       - perimeter_m
       - point_resolutions
       - quadrant
@@ -44603,6 +44751,19 @@ components:
       required:
       - expected_state
       - outcome
+      - reason
+    ReopenRequestRequest:
+      type: object
+      properties:
+        expected_revision:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - expected_revision
       - reason
     ReportedIncident:
       type: object
@@ -50786,6 +50947,43 @@ components:
       description: |-
         * `integer` - Integer
         * `decimal` - Decimal
+    VersionClosure:
+      type: object
+      description: Who closed the epoch and when; `inherited_from` is set when a new
+        version kept the closure.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        inherited_from:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - closed_at
+      - created_at
+      - created_by
+      - id
+      - inherited_from
     ViabilityReasonEnum:
       enum:
       - not_requested
@@ -50995,6 +51193,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EntomologyBandVersion'
+        hidden_by_qa_count:
+          type: integer
+          minimum: 0
         totals:
           $ref: '#/components/schemas/W53Counts'
         previous_totals:
@@ -51014,6 +51215,7 @@ components:
       - blocks
       - breakdown
       - cutoff
+      - hidden_by_qa_count
       - partial_week
       - previous_bands
       - previous_totals

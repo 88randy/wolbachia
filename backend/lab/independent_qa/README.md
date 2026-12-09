@@ -28,3 +28,13 @@ to tolerances10/10 only; methods and their new capabilities are never verified b
 default. See docs/api-conventions.md for the closed wire and legacy external
 assessment. All physical evidence follows verified-unbound B04 then atomic typed
 LabCommand binding, not another prepare/idempotency lifecycle.
+
+## Who is blind (#431, decision 215 in `docs/decisions.md`)
+
+`blind_visible_counts` hides a count only from the user who holds an open recount assignment for
+it: a `RecountClaim` of that user on a request without resolution or supersession, who did not
+author, complete or get disclosed the count. Holding `recount.create` alone hides nothing. W35
+(`GET /egg-counts/`) and W53 (`GET /dashboards/entomology/`) return `hidden_by_qa_count` (the
+counts of the same filtered list or selected week this reader may not see, 0 for everybody not
+drawn). A count is voided or replaced by its author, or by a holder of `egg_count.void_any`
+(403 otherwise, `lab.access.authorize_result_void`). Tests: `tests/test_lab_blind_and_void_431.py`.

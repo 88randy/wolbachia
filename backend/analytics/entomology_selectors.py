@@ -97,6 +97,31 @@ def visible_readings(
     actor: UploadActor, area: DashboardFilters, weeks: tuple[str, ...]
 ) -> QuerySet[Any]:
     """Effective present paddles of `weeks` in the area, without counts hidden by blind QA."""
+    return _area_readings(actor, area, weeks).filter(
+        Q(selected_count__isnull=True) | Q(selected_count__in=_blind_visible(actor))
+    )
+
+
+def hidden_by_qa_count(actor: UploadActor, filters: W53Filters) -> int:
+    """Readings of the selected week whose current count blind QA hides from this actor."""
+    return (
+        _area_readings(actor, filters.area, (filters.week,))
+        .filter(selected_count__isnull=False)
+        .exclude(selected_count__in=_blind_visible(actor))
+        .count()
+    )
+
+
+def _blind_visible(actor: UploadActor) -> QuerySet[Any]:
+    return blind_visible_counts(
+        actor, EggCountAttempt.objects.filter(organization=actor.organization)
+    ).values("pk")
+
+
+def _area_readings(
+    actor: UploadActor, area: DashboardFilters, weeks: tuple[str, ...]
+) -> QuerySet[Any]:
+    """Effective present paddles of `weeks` in the area with their current lab result."""
     # Source lists use the retained capture week; current calendar settings cannot rebucket it.
     readings = effective_effects(
         apply_area(
@@ -107,12 +132,7 @@ def visible_readings(
         ).filter(paddle_present=True, epi_week__in=weeks),
         "event",
     )
-    visible = blind_visible_counts(
-        actor, EggCountAttempt.objects.filter(organization=actor.organization)
-    )
-    return with_current_lab_result(readings, actor.organization).filter(
-        Q(selected_count__isnull=True) | Q(selected_count__in=visible.values("pk"))
-    )
+    return with_current_lab_result(readings, actor.organization)
 
 
 def with_current_lab_result(readings: QuerySet[Any], organization: Organization) -> QuerySet[Any]:
@@ -155,6 +175,7 @@ def metrics(row: dict[str, Any]) -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class W53ReadModel:
+    hidden_by_qa_count: int
     totals: dict[str, Any]
     previous_totals: dict[str, Any] | None
     blocks: QuerySet[Any]
@@ -184,6 +205,7 @@ def weekly_entomology(member: Membership, filters: W53Filters) -> W53ReadModel:
     for cohort in (readings, previous, trend_readings):
         contributing |= Q(pk__in=cohort.filter(is_index_excluded=False).values("selected_count"))
     return W53ReadModel(
+        hidden_by_qa_count=hidden_by_qa_count(actor, filters),
         totals={**metrics(readings.aggregate(**aggregates())), "link_filters": filters.links()},
         previous_totals=_previous_totals(previous, previous_filters),
         blocks=_block_rows(readings),

@@ -5,7 +5,9 @@ from typing import Any, cast
 from uuid import UUID
 
 from django.db.models import F, QuerySet
+from django.http import Http404
 from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import PermissionDenied
 
 from core.snapshots import snapshot_hash
 from lab.exceptions import LabConflictError
@@ -126,6 +128,30 @@ def target_bag(actor: UploadActor, target: LabTarget, action: str) -> Bag | None
         )
         return cast(Bag, result.bag)
     return get_object_or_404(bags, pk=target.identifier)
+
+
+def authorize_result_void(actor: UploadActor, target: LabTarget) -> None:
+    """Only the author of a count or rejection, or a holder of `egg_count.void_any`, corrects it.
+
+    Called after the target proved to be in the actor scope for `egg_count.void`, so a missing or
+    foreign target is already a 404 and this one is a plain 403.
+    """
+    from lab.models import EggCountAttempt, LabRejection
+    from lab.permissions import COUNT_VOID_ANY
+
+    model = EggCountAttempt if target.kind == "count" else LabRejection
+    result = get_object_or_404(
+        model.objects.filter(organization=actor.organization), pk=target.identifier
+    )
+    if isinstance(result, EggCountAttempt):
+        from lab.independent_qa.selectors import can_read_numeric
+
+        if not can_read_numeric(actor, result):  # a blind count answers like a missing one
+            raise Http404
+    if result.created_by_id == actor.user.pk:
+        return
+    if not scoped_bags(actor, COUNT_VOID_ANY).filter(pk=result.bag_id).exists():
+        raise PermissionDenied
 
 
 def reading_source_proof(reading: OvitrapReading) -> dict[str, Any]:

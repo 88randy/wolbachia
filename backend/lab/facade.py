@@ -11,7 +11,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.exceptions import PayloadTooLargeError
-from lab.access import LabTarget, prepare_lab_subject, scoped_bags
+from lab.access import LabTarget, authorize_result_void, prepare_lab_subject, scoped_bags
 from lab.annotation_serializers import MAX_ANNOTATION_BODY_BYTES
 from lab.commands import ACTION_PERMISSION, LabCommandInput, execute_lab_command
 from lab.independent_qa.serializers import (
@@ -41,6 +41,8 @@ def run_command(
     operation, owner = command
     actor = actor_from_request(request)
     prepare_lab_subject(actor, target, ACTION_PERMISSION[operation])
+    if operation in {"void_count", "void_rejection"}:
+        authorize_result_void(actor, target)
     payload = owner(data=request.data)
     payload.is_valid(raise_exception=True)
     values = dict(payload.validated_data)

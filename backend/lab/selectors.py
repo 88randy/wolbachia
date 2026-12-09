@@ -63,9 +63,10 @@ def filter_bags(rows: QuerySet[Bag], values: dict[str, Any]) -> QuerySet[Bag]:
     )
 
 
-def result_rows(
+def _filtered_rows(
     actor: UploadActor, model: type[EggCountAttempt] | type[LabRejection], values: dict[str, Any]
 ) -> QuerySet[Any]:
+    """Scope and list filters of a result list, before blind QA and ordering."""
     rows: QuerySet[Any] = model.objects.select_related(
         "bag", "method_version", "result_revision", "void_fact"
     ).filter(
@@ -73,9 +74,6 @@ def result_rows(
     )
     if model is EggCountAttempt:
         rows = rows.select_related("annotation")
-        from lab.independent_qa.selectors import blind_visible_counts
-
-        rows = blind_visible_counts(actor, rows)
     if not values.get("include_voided", False):
         rows = rows.filter(void_fact__isnull=True)
     rows = rows.filter(
@@ -90,7 +88,25 @@ def result_rows(
             rows = rows.filter(
                 recount_request__isnull=False, recount_request__supersession__isnull=True
             )
+    return rows
+
+
+def result_rows(
+    actor: UploadActor, model: type[EggCountAttempt] | type[LabRejection], values: dict[str, Any]
+) -> QuerySet[Any]:
+    rows = _filtered_rows(actor, model, values)
+    if model is EggCountAttempt:
+        from lab.independent_qa.selectors import blind_visible_counts
+
+        rows = blind_visible_counts(actor, rows)
     return rows.order_by(values.get("ordering", "-created_at"), "id")
+
+
+def hidden_count_total(actor: UploadActor, values: dict[str, Any]) -> int:
+    """Counts of the same filtered list that blind QA hides from this actor (W35)."""
+    from lab.independent_qa.selectors import hidden_by_qa_count
+
+    return hidden_by_qa_count(actor, _filtered_rows(actor, EggCountAttempt, values))
 
 
 def reception_rows(actor: UploadActor, values: dict[str, Any]) -> QuerySet[BagReceipt]:
@@ -170,6 +186,9 @@ def void_context(actor: UploadActor, identity: tuple[str, UUID]) -> dict[str, An
     ).first()
     if target is None:
         raise Http404
+    from lab.access import LabTarget, authorize_result_void
+
+    authorize_result_void(actor, LabTarget(kind, identifier))
     if isinstance(target, EggCountAttempt):
         from lab.independent_qa.services import NumericPublication, publish_numeric_access
 
