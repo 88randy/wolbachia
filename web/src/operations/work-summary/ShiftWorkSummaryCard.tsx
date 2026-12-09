@@ -25,7 +25,7 @@ import { ErrorState } from "../../ui/ErrorState";
 import { Refreshing } from "../../ui/Refreshing";
 import { useWorkSummary, WORK_PAGE_SIZE } from "./work-summary-query";
 
-const HEAD = "font-mono text-caption font-semibold tracking-wide text-ink-2 uppercase";
+const HEAD = "text-caption font-semibold tracking-wide text-ink-2 uppercase";
 const COLUMNS = [
   "shift.summary.type",
   "shift.summary.record",

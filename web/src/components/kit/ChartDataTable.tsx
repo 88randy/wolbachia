@@ -33,7 +33,7 @@ interface ChartDataTableProps extends ChartTableData {
   onOpenChange?: (open: boolean) => void;
 }
 
-const HEAD = "font-mono text-caption tracking-wide text-ink-2 uppercase";
+const HEAD = "text-caption tracking-wide text-ink-2 uppercase";
 
 function DataRows({ columns, rows }: ChartTableData) {
   return rows.map((row) => (

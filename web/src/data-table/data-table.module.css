@@ -265,8 +265,7 @@
   height: var(--web-control-lg);
   background: var(--color-surface-muted);
   border-bottom-color: var(--color-border-soft);
-  font-family: var(--font-family-mono);
-  font-size: var(--web-type-mono-label-font-size);
+  font-size: var(--web-type-label-small-font-size);
   font-weight: 600;
   letter-spacing: var(--web-type-mono-letter-spacing);
   text-transform: uppercase;
