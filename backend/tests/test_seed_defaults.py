@@ -402,6 +402,7 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         COURIER_TRACK_READ,
         "analytics.operations.read",
         "analytics.entomology.read",
+        "analytics.snapshot.read",
     }
     assert by_slug["entomologist"] == {
         "sample.read",
@@ -436,6 +437,7 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         QUADRANT_LOOKUP,
         "analytics.entomology.read",
         "analytics.wolbachia.read",
+        "analytics.snapshot.read",
         "shipment.read",
         "material_request.read",
         "pcr.read",
@@ -502,6 +504,8 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         "analytics.operations.read",
         "analytics.entomology.read",
         "analytics.wolbachia.read",
+        "analytics.snapshot.read",
+        "analytics.snapshot.freeze",
         "pcr.read",
         "pcr.manage",
         REVIEW_ITEM_READ,
@@ -537,6 +541,8 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         "analytics.operations.read",
         "analytics.entomology.read",
         "analytics.wolbachia.read",
+        "analytics.snapshot.read",
+        "analytics.snapshot.freeze",
         "pcr.read",
         "pcr.manage",
         "shipment.read",

@@ -13,7 +13,7 @@ merged W53 PR #409 (#38), #411, #414 and the consumer contract in #169.
 | Comparison | Legacy center/quadrant comparisons | Added paged current/previous prevalence and operations figures. Legacy laboratory comparison now uses W53 blind publication and consistent exclusions. Release/intervention context remains. |
 | Bands | #411 adds organization-scoped immutable BandVersion history in rules, W62 administration and dated W53 legends | No default values (OP07); unconfigured bands remain neutral. Keep the single versioned store. ICP/IRP/Breteau figures require B-23; never classify egg counts with larval bands. |
 | Larval / pupal | `/larval-surveys/` (#119, decision 206) delivers per-survey indices; dashboard cohorts over it are pending in #122 | No ICP/IRP/Breteau from ovitraps. `GET /dashboards/larval/` (#457) sums live (non-voided) raw counts per window and period and evaluates each adopted metric once; unadopted metrics return `value:null, reason:protocol_not_verified`. Same action and scope as `/larval-surveys/` (`larval_survey.read`); never classified with bands. |
-| Historical / frozen reports | Immutable domain source facts; #411 retains dated band history | Current aggregates are not frozen reports. MetricSnapshot and frozen report separation remain. |
+| Historical / frozen reports | Immutable domain source facts; #411 retains dated band history | Current aggregates are not frozen reports. `MetricSnapshot` (#457, decision 223) freezes one metric, area and epi week through the same selector (`/metric-snapshots/`); each re-freeze appends a revision and later voids never change it. Frozen report documents remain separate. |
 | Acceptance tests | W53/prevalence have numeric, calendar, blind-QA and query-growth coverage | Added prevalence fixtures, Wilson references, operations/comparison worked sources, scope pairs, list round trips, unavailable dimensions, blind publication and query budgets. |
 
 The initial #122 delivery remains partial B-26 and does not unblock every W54-W56
@@ -61,7 +61,7 @@ model, migration or source endpoint is needed. Supply and sync figures remain
 unavailable when no corresponding list endpoint exists. Center-only fleet
 sources cannot represent quadrant-filtered work.
 
-Still outside this slice: MetricSnapshot/frozen reports, historical bands and
+Still outside this slice: frozen report documents (MetricSnapshot itself is #457), approved scientific fixtures (need the owner's source), historical bands and
 policy (#411), larval/pupal survey metrics, W53 trends/full design (#414), W53
 uniform figure metadata/exact exclusion links, and release/intervention context.
 The integrated #411 delivery supplies the dated band history separately; it does

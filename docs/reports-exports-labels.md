@@ -74,7 +74,7 @@ require explicit delegation. Existing mint permissions remain unchanged.
   `ExportJob`, 24 h private artifacts, current authority at run and download, expiry tests
   (`backend/tests/test_export_jobs_121.py`). Still open: completion notifications and the
   PDF/preview renderers.
-- Done (#457): `ReportRevision` history (`GET|POST /export-jobs/{id}/revisions/`), artifact preview (`GET /export-jobs/{id}/preview/`, `/preview-pdf/`, generic table, no legal edition) and `export.ready`/`export.failed` notices (decision 214). Still open: MetricSnapshot and the legal editions below.
+- Done (#457): `ReportRevision` history (`GET|POST /export-jobs/{id}/revisions/`), artifact preview (`GET /export-jobs/{id}/preview/`, `/preview-pdf/`, generic table, no legal edition) and `export.ready`/`export.failed` notices (decision 214). `MetricSnapshot` (`GET|POST /metric-snapshots/`, decision 223) is also done; still open: the legal editions below and approved scientific fixtures (owner source).
 - Verified E-Ov2 and Annex VI editions/templates, official export endpoints,
   frozen source/rule/template versions and original/revised artifact history.
 - Canonical RFC transfer checks and omission notes on populated export rows,

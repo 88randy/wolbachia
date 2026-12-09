@@ -4762,6 +4762,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metric-snapshots/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["metric_snapshots_list"];
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["metric_snapshots_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/motorcycles/": {
         parameters: {
             query?: never;
@@ -11724,6 +11760,25 @@ export interface components {
          */
         FormatEnum: "coco" | "yolo";
         /**
+         * @description * `prevalence` - prevalence
+         *     * `ipp` - ipp
+         *     * `icpp` - icpp
+         *     * `icp` - icp
+         *     * `irp` - irp
+         *     * `breteau` - breteau
+         * @enum {string}
+         */
+        FreezeMetricEnum: "prevalence" | "ipp" | "icpp" | "icp" | "irp" | "breteau";
+        FreezeRequest: {
+            metric: components["schemas"]["FreezeMetricEnum"];
+            /** Format: uuid */
+            center?: string | null;
+            /** Format: uuid */
+            quadrant?: string | null;
+            epi_year: number;
+            epi_week: number;
+        };
+        /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
          *     Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
@@ -15945,6 +16000,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ShipmentProjection"][];
         };
+        PaginatedSnapshotList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Snapshot"][];
+        };
         PaginatedStockList: {
             /** @example 123 */
             count: number;
@@ -19541,6 +19611,32 @@ export interface components {
          * @enum {integer}
          */
         SlotEnum: 0 | 1;
+        Snapshot: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly metric: string;
+            /** Format: uuid */
+            center: string | null;
+            /** Format: uuid */
+            quadrant: string | null;
+            readonly epi_year: number;
+            readonly epi_week: number;
+            readonly epi_convention: string;
+            readonly numerator: number;
+            readonly denominator: number;
+            readonly exclusions: unknown;
+            /** Format: double */
+            readonly value: number | null;
+            readonly protocol_version: string;
+            readonly partial: boolean;
+            /** Format: date-time */
+            readonly cutoff: string;
+            readonly revision: number;
+            /** Format: uuid */
+            readonly created_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         SnapshotCatalog: {
             slug: string;
             label_es: string;
@@ -30045,6 +30141,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Membership"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    metric_snapshots_list: {
+        parameters: {
+            query?: {
+                center?: string;
+                epi_week?: number;
+                epi_year?: number;
+                /**
+                 * @description * `prevalence` - prevalence
+                 *     * `ipp` - ipp
+                 *     * `icpp` - icpp
+                 *     * `icp` - icp
+                 *     * `irp` - irp
+                 *     * `breteau` - breteau
+                 */
+                metric?: "prevalence" | "ipp" | "icpp" | "icp" | "irp" | "breteau";
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                quadrant?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSnapshotList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    metric_snapshots_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreezeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Snapshot"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
