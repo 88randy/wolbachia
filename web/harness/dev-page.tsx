@@ -4,8 +4,8 @@
  * not a route of the app. `?answer=` picks what the pretend server says: `ok` (default),
  * `tooShort`, `alreadyVoided`, `blocked`, `network`, `slow`. `?lang=en` and `?theme=dark` switch.
  */
-import "@fontsource/inter/latin-400.css";
-import "@fontsource/inter/latin-700.css";
+import "@fontsource/source-sans-3/latin-400.css";
+import "@fontsource/source-sans-3/latin-700.css";
 import "@wolbachia/tokens/tokens.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ApiClientProvider } from "../src/api/ApiClientProvider";

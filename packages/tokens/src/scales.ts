@@ -72,9 +72,9 @@ export const mobileTypeScale130: MobileTypeScale = {
 /** Font family and numeric style shared by mobile and web. */
 export const font = {
   /** Family name to bundle in the mobile app and to load on the web. */
-  family: "Inter",
+  family: "Source Sans 3",
   /** CSS font stack for the web. */
-  cssStack: "Inter, Roboto, system-ui, sans-serif",
+  cssStack: '"Source Sans 3", "Segoe UI", Roboto, system-ui, sans-serif',
   /** Digits keep a fixed width so counts and times align. CSS `font-variant-numeric`. */
   tabularFigures: "tabular-nums",
   mono: {
