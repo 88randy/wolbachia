@@ -1,14 +1,14 @@
 @font-face {
-  font-family: Inter_400Regular;
-  src: url("../../node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf");
+  font-family: SourceSans3_400Regular;
+  src: url("../../node_modules/@expo-google-fonts/source-sans-3/400Regular/SourceSans3_400Regular.ttf");
 }
 @font-face {
-  font-family: Inter_600SemiBold;
-  src: url("../../node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf");
+  font-family: SourceSans3_600SemiBold;
+  src: url("../../node_modules/@expo-google-fonts/source-sans-3/600SemiBold/SourceSans3_600SemiBold.ttf");
 }
 @font-face {
-  font-family: Inter_700Bold;
-  src: url("../../node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf");
+  font-family: SourceSans3_700Bold;
+  src: url("../../node_modules/@expo-google-fonts/source-sans-3/700Bold/SourceSans3_700Bold.ttf");
 }
 @font-face {
   font-family: JetBrainsMono_400Regular;
@@ -24,7 +24,7 @@ body,
 #root {
   min-height: 100%;
   margin: 0;
-  font-family: Inter_400Regular, sans-serif;
+  font-family: SourceSans3_400Regular, sans-serif;
 }
 .renderer-label {
   margin: 16px auto;

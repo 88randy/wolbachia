@@ -1,14 +1,14 @@
 import { mobileTypeScale } from "@wolbachia/tokens";
 
 /**
- * Inter, bundled with the app (`@expo-google-fonts/inter`). The names are the ones the package
+ * Source Sans 3, bundled with the app (`@expo-google-fonts/source-sans-3`). The names are the ones the package
  * registers; one family per weight because React Native picks the file by family name.
  */
 export const FONT_FAMILY = {
-  regular: "Inter_400Regular",
-  semibold: "Inter_600SemiBold",
-  bold: "Inter_700Bold",
-  extrabold: "Inter_800ExtraBold",
+  regular: "SourceSans3_400Regular",
+  semibold: "SourceSans3_600SemiBold",
+  bold: "SourceSans3_700Bold",
+  extrabold: "SourceSans3_800ExtraBold",
 } as const;
 
 export const MONO_FONT_FAMILY = {
