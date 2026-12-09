@@ -47,7 +47,7 @@ function CardTableHead<Row>({ columns }: { columns: readonly CardTableColumn<Row
             key={column.id}
             scope="col"
             className={cn(
-              "h-auto py-2 font-mono text-caption font-semibold tracking-wide text-ink-2 uppercase",
+              "h-auto py-2 text-caption font-semibold tracking-wide text-ink-2 uppercase",
               columnClass(column),
               "whitespace-normal",
             )}
