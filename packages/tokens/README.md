@@ -14,7 +14,7 @@ TypeScript source, consumed directly (no build step): `main` is `src/index.ts`. 
 | `radius` | `xs 4`, `sm 8`, `md 12`, `lg 16`, `xl 20`, `full` |
 | `spacing` | Base 8, key = multiple of the base (`spacing[0.5]` = 4 px, `spacing[1]` = 8 px ... `spacing[6]` = 48 px) |
 | `mobileTypeScale`, `mobileTypeScale130` | Mobile font sizes at 100 % and 130 % text |
-| `font` | Inter plus `font.mono` (JetBrains Mono family + CSS stack), tabular figures |
+| `font` | Source Sans 3 (web; mobile still bundles Inter) plus `font.mono` (JetBrains Mono family + CSS stack), tabular figures |
 | `shadow`, `formatShadow` | `level1`, diffuse `card` and `overlay`; structured React Native-compatible tokens and CSS form |
 | `web` | Web-only: `web.light` / `web.dark` (sidebar, banner, map, chart, band), `web.control`, `web.icon` (16 / 20 / 24), `web.layout` (shell sizes), `web.focus`, `web.typography` |
 
