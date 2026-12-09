@@ -15,12 +15,12 @@ interface AppTextProps extends TextProps {
   readonly isMonospace?: boolean;
 }
 
-// Tabular figures only where numbers must line up: Inter's `tnum` also widens hyphens, which made
+// Tabular figures only where numbers must line up: the sans font's `tnum` can widen hyphens, which made
 // codes like M-DEMO-01 look letter-spaced.
 const styles = StyleSheet.create({ tabular: { fontVariant: ["tabular-nums"] } });
 
 /**
- * Shared text: Inter for prose, JetBrains Mono for data, shared sizes and theme colors.
+ * Shared text: Source Sans 3 for prose, JetBrains Mono for data, shared sizes and theme colors.
  * It never sets `numberOfLines`: at 130 % text nothing may be cut off.
  */
 export function AppText({

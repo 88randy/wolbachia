@@ -21,7 +21,7 @@ React Native Paper was the fallback and was not needed.
 - Colors: `tailwind.config.js` holds NO hex value. Every color class (`bg-action`, `text-ink`,
   `border-line`, `bg-success`...) reads a CSS variable that `src/ui/theme-vars.ts` fills from
   `packages/tokens` (light/dark) at the root (`ThemeVarsRoot`). Icon colors come from `useTheme()`.
-- Text: always `AppText` (Inter, tabular figures, 130 % scale). Layout and colors: `className`.
+- Text: always `AppText` (Source Sans 3, tabular figures, 130 % scale). Layout and colors: `className`.
   The light theme is the default; dark only when the user chooses it in Ajustes.
 
 ### Kit (`src/ui`, one component per file)
@@ -776,7 +776,7 @@ navigation button says "How to get there", without claiming a specific navigator
   demo/public tiles, HTTP tiles/styles/glyphs/sprites or spike imports are used.
   **[ASSUMPTION]** licensed archives use the spike's Protomaps v4 layers. Fonts/glyphs
   for tile labels are not bundled: tile text labels are intentionally absent; the
-  app's bundled Inter markers show folio plus color/icon/text status. Attribution
+  app's bundled Source Sans 3 markers show folio plus color/icon/text status. Attribution
   **© OpenStreetMap contributors** remains visible. Maps have no ScrollView/FlatList
   parent, preserving pinch/pan gestures.
 - Production map download is **blocked: no download URL in the manifest contract**.
@@ -933,14 +933,14 @@ receipt. PIN unlock uses the profile first name or a neutral greeting when empty
 
 The shared UI follows #202 / decision 123: cool canvas, surface headers, 20 dp
 cards with soft token borders and cheap Android elevation, tinted icon/text pills,
-Inter prose and JetBrains Mono data. The old navy header and flatter board styling
+Source Sans 3 prose and JetBrains Mono data. The old navy header and flatter board styling
 in `design/mobile` are historical; #203 takes precedence. Screen workflows,
 map styling, API contracts and token values are unchanged.
 
 - `AppText` adds `code` / `status` variants and `isMonospace` for dates, times,
   quantities and identifiers without changing their existing size. Numbers and
   overlines also use mono; badges are uppercase mono. Two JetBrains Mono weights
-  are bundled as local TTF assets through the same Expo font mechanism as Inter.
+  are bundled as local TTF assets through the same Expo font mechanism as Source Sans 3.
   Direct per-weight imports add about 230 KB to the exported font assets, with no
   runtime download. A failed font load still falls back instead of blocking boot.
 - Shared cards, buttons, fields, rows, notices and headers consume existing tokens.
@@ -991,7 +991,7 @@ before merge**, together with CI's actual debug APK build.
 | Criterion | Evidence |
 | --- | --- |
 | Follow system, preserve explicit settings | `test/visual-refresh.test.ts`: live-system changes vs stored Light/Dark and unknown fallback |
-| Mono data and sans prose | Same file: public typography contracts; Android JS export lists four Inter and two JetBrains Mono TTF assets |
+| Mono data and sans prose | Same file: public typography contracts; Android JS export lists four Source Sans 3 and two JetBrains Mono TTF assets |
 | Shared cards, statuses, fields, rows, bottom actions | Actual component browser preview in light/dark; all status tones have icon plus text; owner approval pending |
 | Outdoor targets and 130% wrapping | Browser measurements / scaled examples; no fixed text height or truncation; Android/TalkBack pending |
 | No native Alert, consistent indicators | ESLint negative probes for aliased, namespace and default imports; all current scroll regions use shared wrappers |
@@ -999,7 +999,7 @@ before merge**, together with CI's actual debug APK build.
 | Android build and final visuals | JS Android export verified locally; actual APK builds only in CI; owner/device approval pending |
 
 Dependencies: `@expo-google-fonts/jetbrains-mono` 0.4.1 (Expo-maintained,
-MIT/OFL-1.1, per-weight local assets) matches the existing Inter integration and
+MIT/OFL-1.1, per-weight local assets) matches the existing Source Sans 3 integration and
 avoids copying font binaries/licenses into app code. `react-native-web` 0.21.4
 (MIT, root **devDependency only**, React 18/19 peers) provides an honest renderer
 when a phone/emulator is unavailable; the Android entry never imports it.
