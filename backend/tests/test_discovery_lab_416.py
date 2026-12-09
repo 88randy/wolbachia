@@ -97,7 +97,7 @@ def test_bag_history_shows_recounts_and_adjudications_to_a_reader_who_may_see_th
     assert LabNumericDisclosure.objects.filter(created_by=user, count=count).exists()
 
 
-def test_bag_history_hides_recounts_and_adjudications_while_the_count_is_blind(
+def test_bag_history_shows_a_resolved_recount_to_a_reader_who_is_not_drawn(
     discovery_bag_context, make_member, api_client
 ):
     context = discovery_bag_context
@@ -111,12 +111,12 @@ def test_bag_history_hides_recounts_and_adjudications_while_the_count_is_blind(
 
     assert response.status_code == 200, response.content
     body = response.content.decode()
-    assert not {"lab_count", "lab_recount", "lab_adjudication"} & {
+    # #431: blind QA hides a count only from the user drawn for it; this reader holds no claim.
+    assert {"lab_count", "lab_recount", "lab_adjudication"} <= {
         row["source_type"] for row in response.json()["results"]
     }
-    assert str(RecountAttempt.objects.get().pk) not in body
-    assert str(RecountResolution.objects.get().pk) not in body
-    assert not LabNumericDisclosure.objects.filter(created_by=user, count=count).exists()
+    assert str(RecountAttempt.objects.get().pk) in body
+    assert str(RecountResolution.objects.get().pk) in body
 
 
 def test_bag_history_scope_reads_stay_bounded(discovery_bag_context, api_client):

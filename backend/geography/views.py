@@ -41,7 +41,12 @@ from geography.permissions import (
     QUADRANT_READ,
     SAMPLING_POINT_CREATE,
 )
-from geography.selectors import block_suggestion, get_quadrant, with_current_version
+from geography.selectors import (
+    LIVE_CLOSURES_ATTR,
+    block_suggestion,
+    get_quadrant,
+    with_current_version,
+)
 from geography.serializers import (
     BlockCreateSerializer,
     BlockQuerySerializer,
@@ -242,6 +247,7 @@ class QuadrantViewSet(GeographyViewSet):
             fields["center"],
             QuadrantCreation(self.membership, fields["code"], fields["geometry"]),
         )
+        setattr(version, LIVE_CLOSURES_ATTR, [])  # a new quadrant starts open
         return Response(
             QuadrantSerializer(quadrant, context={"written_version": version}).data, status=201
         )

@@ -599,10 +599,10 @@ def test_closed_epoch_void_retains_real_removal_and_closure_dependency(
         if row["resource_type"] == "quadrant"
     )
     assert [row["data"] for row in refreshed] == [reopened]
+    inherited = QuadrantClosure.objects.exclude(pk=closure.pk).get()  # #431: closed stays closed
     assert reopened["revision"] == 2
-    assert reopened["is_closed"] is False
-    assert reopened["closure_id"] is None
-    assert QuadrantClosure.objects.get().pk == closure.pk
+    assert reopened["is_closed"] is True
+    assert reopened["closure_id"] == str(inherited.pk)
 
 
 def test_current_grant_cannot_replace_missing_original_authority_for_late_work(field, monkeypatch):
