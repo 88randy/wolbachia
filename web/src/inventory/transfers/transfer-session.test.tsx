@@ -13,6 +13,7 @@ import {
   transferLine,
   transferEvent,
   transferMe,
+  transferLotRoute,
   TRANSFER_ID,
   TRANSFER_SIGNATURE_ID,
 } from "./transfer-fixtures";
@@ -44,6 +45,7 @@ function receptionRoutes(current: () => Schemas["Transfer"]): FakeApiRoutes {
   return {
     "GET /api/v1/transfers/": () => Response.json(inventoryPage([current()])),
     [`GET /api/v1/transfers/${TRANSFER_ID}/`]: () => Response.json(current()),
+    ...transferLotRoute(false),
   };
 }
 /** The scanner stays visible for physical manifest labels and unknown observations. */
@@ -388,11 +390,14 @@ test.each(["scope", "activeCenter"] as const)(
     });
     expect((await receivedField()).value).toBe("1");
     // The receive button keeps its place and blocks with aria-disabled while input is missing.
-    expect(
-      screen
-        .getByRole("button", { name: es["transfers.action.receive"] })
-        .getAttribute("aria-disabled"),
-    ).toBeNull();
+    // It also waits for the lot lookup of the new scope (which lots need readings).
+    await waitFor(() => {
+      expect(
+        screen
+          .getByRole("button", { name: es["transfers.action.receive"] })
+          .getAttribute("aria-disabled"),
+      ).toBeNull();
+    });
     expect(receiveRequests(api)).toHaveLength(0);
   },
 );

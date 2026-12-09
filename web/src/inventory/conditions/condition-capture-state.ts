@@ -34,10 +34,15 @@ function captureErrors(error: unknown): CaptureErrors {
 }
 export function captureFailure(error: unknown): CaptureState {
   const uncertain = !(error instanceof ApiError) || error.status >= 500;
+  const notArrived = error instanceof ApiError && error.code === "condition_lot_not_arrived";
   return {
     busy: false,
     uncertain,
-    message: uncertain ? "conditions.state.uncertain" : tableErrorKey(error),
+    message: uncertain
+      ? "conditions.state.uncertain"
+      : notArrived
+        ? "conditions.state.notArrived"
+        : tableErrorKey(error),
     errors: captureErrors(error),
   };
 }

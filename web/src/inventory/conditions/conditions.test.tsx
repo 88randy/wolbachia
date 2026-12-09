@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { messages } from "@wolbachia/i18n";
 import { openInventory, inventoryMe } from "../../test/inventory-api";
 import { inventoryPage, INVENTORY_LOT } from "../../test/inventory-fixtures";
 import { apiError } from "../../test/fake-api";
@@ -82,6 +83,27 @@ describe("W18 biological condition monitoring", () => {
       temperature_c: "23",
       humidity_pct: "65",
     });
+  });
+  it("says a lot that has not arrived records its readings at reception", async () => {
+    const user = userEvent.setup();
+    await openInventory({
+      path,
+      me: inventoryMe({ permissions: ["lot.read", "condition.create"] }),
+      routes: {
+        ...routes(),
+        [`POST /api/v1/lots/${INVENTORY_LOT}/conditions/`]: () =>
+          apiError(409, "condition_lot_not_arrived"),
+      },
+    });
+    fireEvent.change(await findTime(), { target: { value: "08:15" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Temperatura (°C)" }), {
+      target: { value: "23" },
+    });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Humedad (%)" }), {
+      target: { value: "65" },
+    });
+    await user.click(screen.getByRole("button", { name: "Registrar lectura" }));
+    await screen.findByText(messages["es-MX"]["conditions.state.notArrived"]);
   });
   it("shows missing configuration explicitly and hides forbidden capture", async () => {
     await openInventory({

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import type { MessageKey } from "@wolbachia/i18n";
 import { Cluster } from "../../components/kit/Cluster";
 import { useMe } from "../../session/use-me";
 import { displayNameOf } from "../../shell/user-display";
@@ -13,14 +14,21 @@ interface SignatureProps {
   model: ReturnType<typeof useTransferReception>;
   isBlocked: boolean;
   canSubmit: boolean;
+  /** What is still missing, as a message key; null when nothing is. */
+  reason: MessageKey | null;
 }
 
 /** The person who receives signs on the pad, then confirms the reception. */
-export function TransferReceiptSignature({ scope, model, isBlocked, canSubmit }: SignatureProps) {
+export function TransferReceiptSignature({
+  scope,
+  model,
+  isBlocked,
+  canSubmit,
+  reason,
+}: SignatureProps) {
   const { t } = useTranslation();
   const me = useMe();
   const reasonId = useId();
-  const hasSignature = Boolean(model.draft.signature);
   return (
     <>
       <TransferSignature
@@ -30,19 +38,15 @@ export function TransferReceiptSignature({ scope, model, isBlocked, canSubmit }:
         onVerified={model.verifySignature}
       />
       <Cluster justify="end">
-        {!canSubmit && (
+        {reason && !canSubmit && (
           <p id={reasonId} className="m-0 mr-auto text-[13px] text-ink-2">
-            {t(
-              hasSignature
-                ? "transfers.receive.needsPhotos"
-                : "transfers.write.receiveNeedsSignature",
-            )}
+            {t(reason)}
           </p>
         )}
         <Button
           loading={model.write.isBusy}
           aria-disabled={!canSubmit || undefined}
-          aria-describedby={canSubmit ? undefined : reasonId}
+          aria-describedby={reason && !canSubmit ? reasonId : undefined}
           onClick={() => {
             if (canSubmit) model.send();
           }}

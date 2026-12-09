@@ -99,6 +99,8 @@ test("W13 scan by wedge and camera, short line photo survives a window refocus, 
   // One of two arrived: the line is short and the submit says what is missing.
   await expect(page.getByText("Faltan 1", { exact: true })).toBeVisible();
   await expect(confirm(page)).toHaveAttribute("aria-disabled", "true");
+  // The unknown label stays an observation: it needs its note before the receipt can go.
+  await page.getByLabel(es["transfers.unknown.note"]).fill("Sticker on the box");
   await drawSignature(page);
   await expect(page.getByText(es["transfers.receive.needsPhotos"])).toBeVisible();
   await expect(confirm(page)).toHaveAttribute("aria-disabled", "true");

@@ -15,6 +15,7 @@ export function TransferReceiptFooter(props: {
         model={props.model}
         isBlocked={props.controls.isLocked}
         canSubmit={props.controls.canReceive}
+        reason={props.controls.missingStep}
       />
       <TransferReceiptResult model={props.model} transferId={props.record.transfer.id} />
     </div>
