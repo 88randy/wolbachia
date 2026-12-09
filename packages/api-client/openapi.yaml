@@ -34224,6 +34224,23 @@ components:
       required:
       - code
       - supply_id
+    ManifestCondition:
+      type: object
+      properties:
+        lot_id:
+          type: string
+          format: uuid
+        device_time:
+          type: string
+        temperature_c:
+          type: string
+        humidity_pct:
+          type: string
+      required:
+      - device_time
+      - humidity_pct
+      - lot_id
+      - temperature_c
     ManifestEvidence:
       type: object
       properties:
@@ -35819,6 +35836,33 @@ components:
     NullEnum:
       enum:
       - null
+    Observation:
+      type: object
+      properties:
+        scan_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        unidentified_code:
+          type: string
+        quantity:
+          type: string
+        note:
+          type: string
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        replaced_by_line_id:
+          type: string
+          format: uuid
+      required:
+      - kind
+      - quantity
+      - scan_id
+      - unidentified_code
     OpenShiftSnapshot:
       type: object
       description: Self-owned open shift for recovery through the ordinary shift.close
@@ -42898,6 +42942,30 @@ components:
       required:
       - owners
       - revision
+    ReceiptConditionRequest:
+      type: object
+      description: One condition reading of a biological lot, measured at the receiving
+        place.
+      properties:
+        lot_id:
+          type: string
+          format: uuid
+        device_time:
+          type: string
+          format: date-time
+        temperature_c:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+        humidity_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+      required:
+      - device_time
+      - humidity_pct
+      - lot_id
+      - temperature_c
     ReceiveBagRequest:
       type: object
       description: |-
@@ -42943,6 +43011,10 @@ components:
         dispatch_source_event_id:
           type: string
           format: uuid
+        condition_readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptConditionRequest'
       required:
       - command_id
       - evidence_ids
@@ -50405,6 +50477,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ExtraObservation'
+        observations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observation'
+        condition_readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManifestCondition'
         duplicates:
           type: array
           items:
@@ -50761,6 +50841,18 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+        note:
+          type: string
+          maxLength: 500
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+        replaced_by_line_id:
+          type: string
+          format: uuid
       required:
       - kind
       - quantity
@@ -50787,6 +50879,19 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+        evidence_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+        replaced_by_line_id:
+          type: string
+          format: uuid
       required:
       - kind
       - quantity

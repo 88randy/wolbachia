@@ -304,7 +304,7 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | recepción real | transfer receipt line | TransferReceiptLine | Independently signed actual receipt, bounded by expected dispatch. |
 | mercancía en tránsito | outstanding custody | outstanding | Derived unreceived dispatch; never a spendable location or balance. |
 | resolución de discrepancia | discrepancy resolution | DiscrepancyResolution, ResolutionOutcome | Complete accountable partition; bounded recovery/return or reference to a real separate signed correction. |
-| sobrante sin identificar | unidentified extra | unidentified_extra | Literal observation under an authorized real transfer, no resource FK or stock credit. |
+| sobrante sin identificar | unidentified extra | unidentified_extra | Literal observation under an authorized real transfer, no resource FK, stock credit, discrepancy line or hold; carries a note, optional photos and optionally the line it was replaced by (#454). |
 | recibo de comando | transfer command receipt | TransferCommandReceipt | Immutable replay proof; internal persistence, not delivery or a new client command on close. |
 | padre de evidencia de transferencia | transfer event parent | transfer_event | Fifth closed upload parent for HTTP custody; source captures retain their actual FieldEvent primary parent. |
 

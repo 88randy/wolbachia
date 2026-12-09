@@ -47,22 +47,26 @@ def custody(org_a, make_member, monkeypatch, request):
         )
     ).location
     if biological:
-        from inventory.conditions import (
-            ConditionCapture,
-            record_condition,
-            record_condition_at_location,
-        )
+        from inventory.conditions import ConditionCapture, record_condition
 
         for at in (AT - timedelta(hours=10), AT):
             record_condition(
                 ConditionCapture(context.actor, context.lot.pk, at, Decimal("15"), Decimal("35"))
             )
-            record_condition_at_location(
-                ConditionCapture(
-                    context.actor, context.lot.pk, at, Decimal("15"), Decimal("35"), destination.pk
-                )
-            )
     return context, destination
+
+
+def destination_readings(context):
+    """The two daily slots, measured by the receiving place as part of the receipt."""
+    return [
+        {
+            "lot_id": context.lot.pk,
+            "device_time": at,
+            "temperature_c": Decimal("15"),
+            "humidity_pct": Decimal("35"),
+        }
+        for at in (AT - timedelta(hours=10), AT)
+    ]
 
 
 def verified_upload(actor, content_type="image/png"):
@@ -148,7 +152,7 @@ def dispatch_request(actor, result):
     )
 
 
-def receive_request(actor, result, quantity="3", *, missing=False):
+def receive_request(actor, result, quantity="3", *, missing=False, readings=None):
     from inventory.transfers.commands import ReceiveTransferCommand
 
     line = result.event.transfer.lines.get()
@@ -178,6 +182,7 @@ def receive_request(actor, result, quantity="3", *, missing=False):
             ]
             if missing
             else [],
+            **({"condition_readings": readings} if readings is not None else {}),
         },
     )
 
@@ -428,7 +433,7 @@ def test_explicit_destination_conditions_need_no_stock_and_initial_readings_do_n
         record_condition,
         record_condition_at_location,
     )
-    from inventory.models import StockMovement
+    from inventory.models import ConditionReading, StockMovement
     from inventory.selectors import current_lot, lot_safety, lot_versions
     from inventory.transfers.services import dispatch_transfer, receive_transfer
     from organizations.models import Center
@@ -484,19 +489,33 @@ def test_explicit_destination_conditions_need_no_stock_and_initial_readings_do_n
     assert (
         "condition_slot_missing" in lot_safety(current_lot(context.lot), AT, destination).blocked_by
     )
-    for at in (AT - timedelta(hours=10), AT):
-        command = ConditionCapture(
-            context.actor, context.lot.pk, at, Decimal("15"), Decimal("35"), destination.pk
+    # #454 (INV-07-G2): a lot that has not arrived takes no reading at the destination, and a
+    # receipt without readings is refused for a biological lot.
+    with pytest.raises(InventoryConflictError) as early:
+        record_condition_at_location(
+            ConditionCapture(
+                context.actor, context.lot.pk, AT, Decimal("15"), Decimal("35"), destination.pk
+            )
         )
-        reading = record_condition_at_location(command)
-        assert record_condition_at_location(command).pk == reading.pk
-        assert reading.capture_location_id == destination.pk
-    assert lot_safety(current_lot(context.lot), AT, destination).status == "available"
-    assert not StockMovement.objects.filter(lot=context.lot, location=destination).exists()
+    assert early.value.blocked_by[0]["reason"] == "condition_lot_not_arrived"
+    assert not ConditionReading.objects.filter(capture_location=destination).exists()
     preparation = prepared((context, destination))
     assert preparation.event.transfer.lines.get().unit_version_id == admitted_unit
     sent = dispatch_transfer(dispatch_request(context.actor, preparation))
-    receive_transfer(receive_request(context.actor, sent))
+    with pytest.raises(InventoryConflictError) as refused:
+        receive_transfer(receive_request(context.actor, sent))
+    assert refused.value.blocked_by[0]["reason"] == "condition_slot_missing"
+    one_slot = receive_request(context.actor, sent, readings=destination_readings(context)[:1])
+    with pytest.raises(InventoryConflictError) as half:
+        receive_transfer(one_slot)
+    assert half.value.blocked_by[0]["reason"] == "condition_slot_missing"
+    assert not StockMovement.objects.filter(lot=context.lot, location=destination).exists()
+    assert not ConditionReading.objects.filter(capture_location=destination).exists()
+    received = receive_transfer(
+        receive_request(context.actor, sent, readings=destination_readings(context))
+    )
+    assert len(received.event.manifest["condition_readings"]) == 2
+    assert ConditionReading.objects.filter(capture_location=destination).count() == 2
     actual = lot_versions(context.actor, "lot.read", destination).get(lot=context.lot)
     assert actual.computed_status == lot_safety(actual, AT, destination).status == "available"
     breach = record_condition_at_location(
@@ -579,7 +598,11 @@ def test_resolution_failure_rolls_back_own_hold_release_and_every_credit(
 
     context, destination = custody
     sent = dispatch_transfer(dispatch_request(context.actor, prepared(custody)))
-    received = receive_transfer(receive_request(context.actor, sent, "2", missing=True))
+    received = receive_transfer(
+        receive_request(
+            context.actor, sent, "2", missing=True, readings=destination_readings(context)
+        )
+    )
     discrepancy = Discrepancy.objects.get(receipt_event=received.event)
     if failure == "other_hold":
         from inventory.conditions import ConditionCapture, record_condition_at_location
@@ -924,7 +947,88 @@ def test_actual_cross_author_sources_review_once_keep_original_signatures_and_hi
     assert StockOperation.objects.filter(transfer_event__transfer=first.event.transfer).count() == 2
 
 
-@pytest.mark.parametrize("extra_kind", ["unidentified_extra", "identified_extra"])
+def test_unknown_label_stays_an_observation_and_never_blocks_the_next_receipt(custody):
+    """Replay E2/G1: a DIF-0002-style case closes at once and the next transfer is received."""
+    from inventory.models import StockMovement
+    from inventory.transfers.models import Discrepancy, TransferHold
+    from inventory.transfers.services import dispatch_transfer, receive_transfer
+
+    context, _ = custody
+    sent = dispatch_transfer(dispatch_request(context.actor, prepared(custody, "1")))
+    request = receive_request(context.actor, sent, "1")
+    photo = verified_upload(context.actor)
+    unknown = {
+        "kind": "unidentified_extra",
+        "scan_id": uuid4(),
+        "unidentified_code": "NOT-A-LABEL-OF-THIS-ORG",
+        "quantity": Decimal("1"),
+        "note": "Torn label on the box",
+        "evidence_ids": [photo],
+    }
+    request = replace(
+        request,
+        values={
+            **request.values,
+            "scanned": [*request.values["scanned"], unknown],
+            "evidence_ids": [photo],
+        },
+    )
+    received = receive_transfer(request)
+    assert not Discrepancy.objects.filter(transfer=received.event.transfer).exists()
+    assert not TransferHold.objects.filter(lot=context.lot).exists()
+    [observation] = received.event.manifest["observations"]
+    assert observation["note"] == "Torn label on the box"
+    assert observation["evidence_ids"] == [str(photo)]
+    assert received.event.created_by_id == context.actor.user.pk
+    assert received.event.manifest["extras"] == []
+    assert received.event.stock_effects.get().movement.quantity == 1
+    before = StockMovement.objects.filter(lot=context.lot).count()
+    again = dispatch_transfer(dispatch_request(context.actor, prepared(custody, "1")))
+    receive_transfer(receive_request(context.actor, again, "1"))
+    assert StockMovement.objects.filter(lot=context.lot).count() == before + 2
+
+
+def test_unknown_scan_replaced_by_the_right_label_is_linked_and_leaves_no_discrepancy(custody):
+    from inventory.models import StockMovement
+    from inventory.transfers.models import Discrepancy
+    from inventory.transfers.services import dispatch_transfer, receive_transfer
+
+    context, _ = custody
+    sent = dispatch_transfer(dispatch_request(context.actor, prepared(custody, "1")))
+    request = receive_request(context.actor, sent, "1")
+    line = sent.event.transfer.lines.get()
+    unknown = {
+        "kind": "unidentified_extra",
+        "scan_id": uuid4(),
+        "unidentified_code": "SMUDGED-LABEL",
+        "quantity": Decimal("1"),
+        "replaced_by_line_id": line.pk,
+    }
+    wrong = replace(
+        request,
+        values={**request.values, "scanned": [{**unknown, "replaced_by_line_id": uuid4()}]},
+    )
+    with pytest.raises(InventoryConflictError):
+        receive_transfer(wrong)
+    not_scanned = replace(request, values={**request.values, "scanned": [unknown]})
+    with pytest.raises(InventoryConflictError):
+        receive_transfer(not_scanned)
+    scanned = replace(
+        request, values={**request.values, "scanned": [unknown, *request.values["scanned"]]}
+    )
+    received = receive_transfer(scanned)
+    assert not Discrepancy.objects.filter(transfer=received.event.transfer).exists()
+    [observation] = received.event.manifest["observations"]
+    assert observation["replaced_by_line_id"] == str(line.pk)
+    assert (
+        StockMovement.objects.filter(lot=context.lot, location=received.event.transfer.destination)
+        .get()
+        .quantity
+        == 1
+    )
+
+
+@pytest.mark.parametrize("extra_kind", ["identified_extra"])
 def test_extra_is_uncredited_and_signed_correction_closes_without_second_credit(
     custody, extra_kind
 ):
@@ -938,20 +1042,9 @@ def test_extra_is_uncredited_and_signed_correction_closes_without_second_credit(
     )
 
     context, _ = custody
-    expected = "3" if extra_kind == "identified_extra" else "1"
-    scanned = "4" if extra_kind == "identified_extra" else "1"
+    expected, scanned = "3", "4"
     sent = dispatch_transfer(dispatch_request(context.actor, prepared(custody, expected)))
     request = receive_request(context.actor, sent, scanned)
-    if extra_kind == "unidentified_extra":
-        unknown = {
-            "kind": "unidentified_extra",
-            "scan_id": uuid4(),
-            "unidentified_code": context.lot.code,
-            "quantity": Decimal("1"),
-        }
-        request = replace(
-            request, values={**request.values, "scanned": [*request.values["scanned"], unknown]}
-        )
     received = receive_transfer(request)
     discrepancy = Discrepancy.objects.get(receipt_event=received.event)
     observation = discrepancy.lines.get()

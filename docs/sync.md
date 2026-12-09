@@ -1299,7 +1299,9 @@ only and does not compensate other domain facts. See ADR 133 and incidents/READM
 
 `transfer.dispatch` schema1 carries transfer_id plus command_id, expected_revision
 and signature_upload_id. `transfer.receive` schema1 adds the closed scanned union,
-missing assertions/photo coverage and evidence_ids. Optional dispatch_source_event_id
+missing assertions/photo coverage and evidence_ids. An unidentified_extra scan adds optional
+note, evidence_ids and replaced_by_line_id (observation only, no discrepancy), and optional
+condition_readings[] are recorded at the destination inside the receipt (#454). Optional dispatch_source_event_id
 names the real same-transfer dispatch FieldEvent. These two families explicitly use
 checks_shift=False; facility custody has no Shift contract. They are distinct from
 future supplies.receive/B10. Current field_event.sync and the actual transfer action

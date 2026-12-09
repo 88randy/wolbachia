@@ -78,8 +78,8 @@ def test_receipt_scan_repeats_never_count_a_piece_twice_and_unknown_extra_never_
     assert result.received == {"line": Decimal("1")}
     assert result.duplicates == ("second",)
     assert result.missing == {}
-    assert len(result.extras) == 1
-    assert result.extras[0]["kind"] == "unidentified_extra"
+    assert result.extras == ()
+    assert [row["kind"] for row in result.observations] == ["unidentified_extra"]
 
 
 def test_same_scan_id_with_changed_quantity_conflicts_instead_of_silent_dedup():
@@ -152,6 +152,7 @@ def test_closed_wire_rejects_unknown_credit_fields_and_keeps_decimal_exact():
         "scan_id": str(uuid4()),
         "unidentified_code": "SYNTHETIC-UNPROVEN",
         "quantity": "99999999999999.999999",
+        "note": "Unreadable label on the box",
     }
     payload = {
         "command_id": str(uuid4()),
@@ -182,3 +183,60 @@ def test_closed_wire_rejects_unknown_credit_fields_and_keeps_decimal_exact():
             malformed = closed_union(data={"kind": kind})
             assert not malformed.is_valid()
             assert malformed.errors == {"kind": ["invalid_choice"]}
+
+
+def test_unknown_scan_replaced_by_the_right_label_must_name_a_scanned_manifest_line():
+    from inventory.transfers.policy import TransferPolicyError, reconcile_scans
+
+    expected = [
+        {"id": "line", "lot_id": "lot", "piece_id": None, "quantity": "1", "unit_version_id": "u"}
+    ]
+    right = {"kind": "expected", "scan_id": "right", "line_id": "line", "quantity": "1"}
+    unknown = {
+        "kind": "unidentified_extra",
+        "scan_id": "unknown",
+        "unidentified_code": "BAD",
+        "quantity": "1",
+        "replaced_by_line_id": "line",
+    }
+    result = reconcile_scans(expected, [unknown, right])
+    assert result.missing == {}
+    assert result.extras == ()
+    assert result.observations[0]["replaced_by_line_id"] == "line"
+    with pytest.raises(TransferPolicyError, match="transfer_scan_conflict"):
+        reconcile_scans(expected, [unknown])
+    with pytest.raises(TransferPolicyError, match="transfer_scan_conflict"):
+        reconcile_scans(expected, [{**unknown, "replaced_by_line_id": "other"}, right])
+
+
+def test_resolution_needs_no_outcome_for_observation_only_extras():
+    from inventory.transfers.policy import partition_outcomes, resolution_outstanding
+
+    lines = {"gone": ("missing", Decimal("2")), "obs": ("unidentified_extra", Decimal("1"))}
+    ack = {"line_id": "gone", "kind": "ack_missing", "quantity": "2"}
+    only_missing = resolution_outstanding(lines, [ack])
+    assert only_missing == {"gone": Decimal("2")}
+    partition_outcomes(only_missing, [ack])
+    chosen = {"line_id": "obs", "kind": "reference_signed_correction", "quantity": "1"}
+    assert set(resolution_outstanding(lines, [ack, chosen])) == {"gone", "obs"}
+    identified = {"gone": ("missing", Decimal("2")), "extra": ("identified_extra", Decimal("1"))}
+    assert set(resolution_outstanding(identified, [ack])) == {"gone", "extra"}
+
+
+def test_unknown_scan_without_replacement_needs_a_note():
+    from uuid import uuid4
+
+    from rest_framework.exceptions import ValidationError
+
+    from inventory.transfers.serializers import ClosedScanSerializer
+
+    row = {
+        "kind": "unidentified_extra",
+        "scan_id": str(uuid4()),
+        "unidentified_code": "X",
+        "quantity": "1",
+    }
+    with pytest.raises(ValidationError):
+        ClosedScanSerializer().to_internal_value(row)
+    assert ClosedScanSerializer().to_internal_value({**row, "replaced_by_line_id": str(uuid4())})
+    assert ClosedScanSerializer().to_internal_value({**row, "note": "Label torn"})
