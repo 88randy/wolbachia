@@ -1,8 +1,10 @@
 import { CancelledError, useMutation } from "@tanstack/react-query";
 import { ApiError, unwrap } from "@wolbachia/api-client";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useApiClient } from "../../api/ApiClientProvider";
 import { useGuardedWrite } from "../../operations/closure/use-closure-commands";
+import { useToast } from "../../ui/toast-context";
 import { useVoidLimits } from "../../void";
 
 const CONFLICT = 409;
@@ -46,6 +48,8 @@ function useReopenFields() {
 
 /** Explicit reopening of a closed quadrant: a required reason; the closure is voided, not deleted (#431). */
 export function useReopenQuadrant(quadrant: Target, refresh: () => void) {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
   const limits = useVoidLimits();
   const request = useReopenRequest(quadrant);
   const fields = useReopenFields();
@@ -55,6 +59,7 @@ export function useReopenQuadrant(quadrant: Target, refresh: () => void) {
     setOpen(false);
     setReason("");
     setFailure(null);
+    showToast({ message: t("geography.reopen.done"), tone: "success" });
     refresh();
   };
   const fail = (error: unknown) => {

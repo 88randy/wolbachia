@@ -128,5 +128,6 @@ export const geography = {
   "geography.reopen.submit": "Abrir cuadrante",
   "geography.reopen.conflict":
     "El cuadrante cambió mientras escribías. Se actualizó la información: revísala y vuelve a intentar.",
+  "geography.reopen.done": "Cuadrante abierto",
   "geography.reopen.failure": "No se pudo abrir el cuadrante. Reintenta.",
 } as const satisfies AreaCatalog<"geography">;

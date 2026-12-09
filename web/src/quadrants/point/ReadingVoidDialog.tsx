@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
 import { useApiClient } from "../../api/ApiClientProvider";
 import { invalidateOrgScoped } from "../../session/org-scoped-query";
 import { useSessionGuard } from "../../session/use-session-guard";
@@ -31,20 +30,18 @@ function useSubmitReadingVoid(readingId: string) {
 
 interface Props {
   readingId: string;
-  /** Code of the ovitrap that was checked, shown in the title. */
+  /** Names the reading in the title ("the check of OVT-0113 from ..."). */
   record: string;
   onClose: () => void;
 }
 
 /** A supervisor voids an accepted reading: it stays on record, struck through, with its reason (#431). */
 export function ReadingVoidDialog({ readingId, record, onClose }: Props) {
-  const { t } = useTranslation();
   const limits = useVoidLimits();
   const submit = useSubmitReadingVoid(readingId);
   return (
     <VoidDialog
       record={record}
-      consequence={t("pointPage.reading.voidConsequence")}
       limits={limits}
       submit={submit}
       onVoided={onClose}

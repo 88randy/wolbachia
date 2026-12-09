@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { CardTableColumn } from "../../components/kit/CardTable";
+import { useFormatDateTime } from "../../format/use-format-date-time";
 import { useCan } from "../../session/use-can";
 import { Button } from "../../ui/Button";
 import type { HistoryRow } from "./point-history";
@@ -14,11 +15,13 @@ function VoidAction({ row, onVoid }: { row: HistoryRow; onVoid: (row: HistoryRow
     <Button
       variant="tertiary"
       size="sm"
+      className="whitespace-nowrap"
+      aria-label={t("pointPage.reading.void")}
       onClick={() => {
         onVoid(row);
       }}
     >
-      {t("pointPage.reading.void")}
+      {t("pointPage.reading.voidShort")}
     </Button>
   );
 }
@@ -32,6 +35,7 @@ export function useReadingVoidColumn(): {
   dialog: ReactNode;
 } {
   const { t } = useTranslation();
+  const format = useFormatDateTime();
   const canVoid = useCan()("reading.void");
   const [voiding, setVoiding] = useState<HistoryRow>();
   const column: CardTableColumn<HistoryRow> = {
@@ -46,7 +50,10 @@ export function useReadingVoidColumn(): {
   const dialog = voiding && (
     <ReadingVoidDialog
       readingId={voiding.id}
-      record={voiding.ovitrapCode ?? voiding.id}
+      record={t("pointPage.reading.voidRecord", {
+        code: voiding.ovitrapCode ?? voiding.id,
+        date: format(voiding.at),
+      })}
       onClose={close}
     />
   );

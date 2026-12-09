@@ -37,6 +37,6 @@ export const pointPage = {
   "pointPage.bags.by": "Repartidor",
   "pointPage.bags.week": "Semana",
   "pointPage.reading.void": "Anular lectura",
-  "pointPage.reading.voidConsequence":
-    "La lectura no se borra: queda tachada en el historial y sus conteos y totales dejan de contarla.",
+  "pointPage.reading.voidShort": "Anular",
+  "pointPage.reading.voidRecord": "la revisión de {code} del {date}",
 } as const satisfies AreaCatalog<"pointPage">;

@@ -17,10 +17,11 @@ export const closure = {
   "closure.readiness.version": "Version: {version} · revision {revision}",
   "closure.actions.refresh": "Refresh readiness",
   "closure.actions.close": "Close quadrant",
+  "closure.actions.alreadyClosed": "Already closed",
   "closure.actions.confirm": "Confirm closure",
   "closure.confirm.title": "Close this quadrant version",
   "closure.confirm.consequence":
-    "Closure is final for this version. It prevents new tasks in this version and does not delete or modify historical records.",
+    "Closing blocks new tasks and captures until someone with permission opens the quadrant again with a reason. The history is kept.",
   "closure.write.conflict":
     "Readiness changed. Evidence was refreshed; review every blocker and explicitly confirm again.",
   "closure.write.changed":

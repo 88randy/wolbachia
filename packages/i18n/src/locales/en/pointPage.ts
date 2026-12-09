@@ -36,6 +36,6 @@ export const pointPage: Record<keyof typeof esPointPage, string> = {
   "pointPage.bags.by": "Courier",
   "pointPage.bags.week": "Week",
   "pointPage.reading.void": "Void reading",
-  "pointPage.reading.voidConsequence":
-    "The reading is not deleted: it stays struck through in the history and counts and totals stop counting it.",
+  "pointPage.reading.voidShort": "Void",
+  "pointPage.reading.voidRecord": "the check of {code} from {date}",
 };
