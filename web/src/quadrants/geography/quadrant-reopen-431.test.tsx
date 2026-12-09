@@ -95,6 +95,26 @@ describe("#431 closed quadrant on W23", () => {
         reason: "Sampling resumes in the area",
       });
     });
+    expect(await screen.findByText("Quadrant opened")).toBeDefined();
+  });
+
+  test("while closed, the close action is disabled and says why", async () => {
+    await openGeography({
+      language: "en",
+      me: closer,
+      routes: { "GET /api/v1/quadrants/": pageOf([closedQuadrant()]) },
+    });
+    const close = await screen.findByRole("button", { name: "Close quadrant" });
+    expect(close.getAttribute("aria-disabled")).toBe("true");
+    expect(close.getAttribute("aria-describedby")).toBe(
+      screen.getByText("Already closed").getAttribute("id"),
+    );
+    expect(screen.queryByRole("link", { name: "Close quadrant" })).toBeNull();
+  });
+
+  test("an open quadrant offers the close link", async () => {
+    await openGeography({ language: "en", me: closer });
+    expect(await screen.findByRole("link", { name: "Close quadrant" })).toBeDefined();
   });
 
   test("a conflict keeps the dialog open with a message", async () => {

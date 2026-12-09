@@ -127,5 +127,6 @@ export const geography = {
   "geography.reopen.submit": "Open quadrant",
   "geography.reopen.conflict":
     "The quadrant changed while you were typing. The information was refreshed: review it and try again.",
+  "geography.reopen.done": "Quadrant opened",
   "geography.reopen.failure": "The quadrant could not be opened. Try again.",
 } as const satisfies Record<keyof typeof Spanish, string>;

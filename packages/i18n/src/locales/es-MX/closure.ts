@@ -17,10 +17,11 @@ export const closure = {
   "closure.readiness.version": "Versión: {version} · revisión {revision}",
   "closure.actions.refresh": "Actualizar preparación",
   "closure.actions.close": "Cerrar cuadrante",
+  "closure.actions.alreadyClosed": "Ya está cerrado",
   "closure.actions.confirm": "Confirmar cierre",
   "closure.confirm.title": "Cerrar esta versión del cuadrante",
   "closure.confirm.consequence":
-    "El cierre es definitivo para esta versión. Impide nuevas tareas en ella y no borra ni modifica los registros históricos.",
+    "Cerrar bloquea tareas y capturas nuevas hasta que alguien con permiso abra el cuadrante de nuevo con un motivo. El historial se conserva.",
   "closure.write.conflict":
     "La preparación cambió. Se actualizó la evidencia; revisa todos los bloqueos y vuelve a confirmar de forma explícita.",
   "closure.write.changed":

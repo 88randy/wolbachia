@@ -153,6 +153,10 @@ describe("Sampling point page", () => {
       });
       await userEvent.click(await screen.findByRole("button", { name: "Void reading" }));
       const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toMatch(
+        /^Void the check of OVT-0042 from /,
+      );
+      expect(within(dialog).getAllByText(/struck through/)).toHaveLength(1);
       await userEvent.selectOptions(await within(dialog).findByRole("combobox"), "duplicate");
       await userEvent.click(within(dialog).getByRole("button", { name: "Void" }));
       await waitFor(() => {
