@@ -90,7 +90,19 @@ function StageBadge({ badge }: { badge: NonNullable<Stage["badge"]> }) {
   );
 }
 
-function StageCard({ stage, isLast }: { stage: Stage; isLast: boolean }) {
+/**
+ * Up to four stages share one row (auto-fit). Five never leave one card alone on a row: 3 + 2
+ * until the container fits all five, then one row. Arrows show only while the row is whole.
+ */
+const LAYOUT = {
+  row: {
+    grid: "grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]",
+    arrow: "@2xl:block",
+  },
+  five: { grid: "grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-5", arrow: "@4xl:block" },
+} as const;
+
+function StageCard({ stage, arrow }: { stage: Stage; arrow: string | undefined }) {
   return (
     <li className="relative flex min-w-0 flex-col gap-0.5 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
       <span className="flex min-h-6 items-center truncate text-caption font-medium text-ink-2">
@@ -107,10 +119,10 @@ function StageCard({ stage, isLast }: { stage: Stage; isLast: boolean }) {
           {stage.badge && <StageBadge badge={stage.badge} />}
         </div>
       )}
-      {!isLast && (
+      {arrow && (
         <ChevronRight
           aria-hidden="true"
-          className="absolute top-1/2 -right-4 z-10 hidden size-4 -translate-y-1/2 text-ink-3 @2xl:block"
+          className={`absolute top-1/2 -right-4 z-10 hidden size-4 -translate-y-1/2 text-ink-3 ${arrow}`}
         />
       )}
     </li>
@@ -119,18 +131,20 @@ function StageCard({ stage, isLast }: { stage: Stage; isLast: boolean }) {
 
 /**
  * Where things are now, stage by stage (from the shadcn dashboard-01 section cards): one compact
- * row whose 2 to 4 cards share the width. Each stage carries its exception badge, so a problem
+ * row whose 2 to 5 cards share the width. Each stage carries its exception badge, so a problem
  * shows where it happens.
  */
 export function StatusStrip({ label, stages }: { label: string; stages: readonly Stage[] }) {
+  const layout = stages.length === 5 ? LAYOUT.five : LAYOUT.row;
   return (
     <div className="@container min-w-0">
-      <ol
-        aria-label={label}
-        className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-x-6 gap-y-3 p-0"
-      >
+      <ol aria-label={label} className={`m-0 grid list-none gap-x-6 gap-y-3 p-0 ${layout.grid}`}>
         {stages.map((stage, index) => (
-          <StageCard key={stage.id} stage={stage} isLast={index === stages.length - 1} />
+          <StageCard
+            key={stage.id}
+            stage={stage}
+            arrow={index === stages.length - 1 ? undefined : layout.arrow}
+          />
         ))}
       </ol>
     </div>
