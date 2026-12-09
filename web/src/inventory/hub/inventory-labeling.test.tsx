@@ -44,6 +44,27 @@ test("the 'Por etiquetar' stage counts the exact queue and links to the filtered
   ).toContain("label_state=unlabeled");
 });
 
+test("five stages never leave one card alone: 3 + 2 until the row fits all five", async () => {
+  await openInventory({
+    path: "/inventory",
+    routes: { "GET /api/v1/lots/": lots },
+    me: inventoryMe({
+      permissions: [
+        ...inventoryPermissions,
+        "lot.label",
+        "transfer.read",
+        "inventory.allocate",
+        "inventory.write_off",
+      ],
+    }),
+  });
+  const strip = await screen.findByRole("list", { name: "Dónde está el material" });
+  expect(within(strip).getAllByRole("listitem")).toHaveLength(5);
+  expect(strip.className).toContain("@xl:grid-cols-3");
+  expect(strip.className).toContain("@4xl:grid-cols-5");
+  expect(strip.className).not.toContain("auto-fit");
+});
+
 test("the inbox offers Imprimir for an unlabeled lot and Confirmar for a printed one", async () => {
   await openInventory({
     path: "/inventory",
