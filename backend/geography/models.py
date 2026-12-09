@@ -187,6 +187,7 @@ class ReleasePointVersion(ImmutableMixin, OrgScopedModel):
 from geography.decisions.models import (  # noqa: E402, F401
     NextDayTask,
     QuadrantClosure,
+    QuadrantClosureVoid,
     ThirdPartyIntervention,
     ThirdPartyInterventionBlock,
 )

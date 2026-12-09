@@ -28,6 +28,7 @@ function dashboard(overrides: Record<string, unknown> = {}) {
     cutoff: "2026-11-09T12:00:00Z",
     week: "2026-W46",
     partial_week: true,
+    hidden_by_qa_count: 0,
     bands: [],
     previous_bands: [],
     totals,
@@ -145,6 +146,17 @@ test("W53 requests the organization's current epi week and exposes real lab tota
   );
   expect(within(summary).getAllByText(/^— vs W45/)).toHaveLength(6);
   expect(screen.queryByText(/field count/i)).toBeNull();
+});
+
+test("W53 says how many counts quality control hides, and nothing when none", async () => {
+  await openDashboard({ response: dashboard({ hidden_by_qa_count: 3 }) });
+  expect(await screen.findByText("Counts hidden by quality control: 3")).toBeDefined();
+});
+
+test("W53 shows no hidden-count note when nothing is hidden", async () => {
+  await openDashboard();
+  await screen.findByRole("list", { name: "Laboratory summary" });
+  expect(screen.queryByText(/hidden by quality control/)).toBeNull();
 });
 
 test("a quadrant on the second names-only page can filter the dashboard by its UUID", async () => {

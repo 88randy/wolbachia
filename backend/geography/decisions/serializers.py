@@ -1,13 +1,15 @@
 """B33 request contracts and immutable authored results."""
 
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.author_names import AuthorNamesMixin
 from geography.decisions.models import (
     QuadrantClosure,
+    QuadrantClosureVoid,
     ThirdPartyIntervention,
 )
 from geography.serializers import PointVersionSerializer
@@ -57,6 +59,11 @@ class RelocationDecisionResultSerializer(serializers.Serializer[Any]):
 
 class QuadrantClosureSerializer(AuthorNamesMixin, serializers.ModelSerializer[QuadrantClosure]):
     revision = serializers.IntegerField(source="quadrant_version.revision", read_only=True)
+    inherited_from = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.UUIDField(allow_null=True))
+    def get_inherited_from(self, closure: QuadrantClosure) -> str | None:
+        return cast("str | None", closure.readiness_snapshot.get("inherited_from"))
 
     class Meta:
         model = QuadrantClosure
@@ -65,9 +72,23 @@ class QuadrantClosureSerializer(AuthorNamesMixin, serializers.ModelSerializer[Qu
             "quadrant_version",
             "closed_at",
             "revision",
+            "inherited_from",
             "created_by",
             "created_at",
         ]
+        read_only_fields = fields
+
+
+class ReopenRequestSerializer(RevisionRequestSerializer):
+    reason = serializers.CharField(max_length=1000, trim_whitespace=False)
+
+
+class QuadrantReopeningSerializer(
+    AuthorNamesMixin, serializers.ModelSerializer[QuadrantClosureVoid]
+):
+    class Meta:
+        model = QuadrantClosureVoid
+        fields = ["id", "closure", "reason", "created_by", "created_at"]
         read_only_fields = fields
 
 

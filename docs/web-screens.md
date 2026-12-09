@@ -98,7 +98,7 @@ These apply to every screen. Designed once on the global-states board; they are 
 | W62 | Rule parameters (versioned) | ADM | editing creates a new version; before/after; effective date; history; never overwrites | R9; built in #36 (`/settings/rule-parameters`) |
 | W63 | Catalogs | ADM | tabs per catalog; items in use are deactivated, never deleted | implemented in #35 (`/settings/catalogs`); in-use counts and authors need backend follow-up |
 | W64 | Incident types | ADM | icon, default severity, owner, response time, escalation, what it blocks, required evidence; "Other" cannot be deactivated | — |
-| W65 | Roles and permissions matrix | ADM | profiles × actions with scope per cell; external profiles fixed read-only | — |
+| W65 | Roles and permissions matrix | ADM | profiles × actions, one scope per profile; external profiles read-only | — |
 | W66 | API keys | ADM | one key per institution with geo scope, endpoints, limit, validity; shown once | built (`/settings/api-keys`, `/api-keys/`); bearer keys serve scoped, audited `/institution/<indicator>/` aggregates (#440) |
 | W67 | Mobile app versions and phones | ADM | published and minimum version; signed APK upload with notes; phones with version | phones list built in #29 (`/settings/phones`); the rest — |
 | W68 | Organization | ADM | name, country, time zone, epi week, languages, logo, label phone | — |

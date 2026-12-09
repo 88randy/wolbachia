@@ -114,4 +114,19 @@ export const geography = {
   "geography.measure.m2": "{value} m²",
   "geography.measure.ha": "{value} ha",
   "geography.measure.areaBoth": "{big} ({small})",
+  "geography.closed.title": "Cuadrante cerrado",
+  "geography.closed.by": "Cerrado por {author} · {time}",
+  "geography.closed.inherited": "Cierre heredado de una versión anterior.",
+  "geography.closed.stays":
+    "Guardar una versión nueva no lo abre: sigue cerrado y no admite capturas hasta que alguien con permiso lo abra.",
+  "geography.reopen.action": "Abrir cuadrante",
+  "geography.reopen.title": "Abrir cuadrante {code}",
+  "geography.reopen.description":
+    "La apertura queda registrada con tu nombre y el motivo. El cierre anterior se conserva en el historial.",
+  "geography.reopen.reason": "Motivo de la apertura (obligatorio)",
+  "geography.reopen.reasonHint": "Escribe al menos {min} caracteres.",
+  "geography.reopen.submit": "Abrir cuadrante",
+  "geography.reopen.conflict":
+    "El cuadrante cambió mientras escribías. Se actualizó la información: revísala y vuelve a intentar.",
+  "geography.reopen.failure": "No se pudo abrir el cuadrante. Reintenta.",
 } as const satisfies AreaCatalog<"geography">;

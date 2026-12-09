@@ -70,6 +70,8 @@ function initialVersion(): Schemas["QuadrantVersion"] {
     created_by: null,
     created_by_name: null,
     point_resolutions: [],
+    is_closed: false,
+    closure: null,
   };
 }
 /** The block that holds the saved sampling point (3, 3); its quadrant is the one being edited. */

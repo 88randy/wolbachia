@@ -434,10 +434,7 @@ def generate_schedule(member: Membership, week: date) -> dict[str, int]:
             from geography.selectors import quadrant_version_at
 
             epoch = quadrant_version_at(point.block.quadrant, timezone.now())
-            if (
-                epoch is not None
-                and QuadrantClosure.objects.filter(quadrant_version=epoch).exists()
-            ):
+            if epoch is not None and QuadrantClosure.live().filter(quadrant_version=epoch).exists():
                 continue
             for action, due, rules in _due_actions(point, start):
                 task, is_created = ScheduledTask.objects.get_or_create(
@@ -550,7 +547,7 @@ def plan_closure_removals(member: Membership, plan: ClosureRemovalPlan) -> list[
         epoch = current_epoch(quadrant)
         if epoch.revision != plan.expected_revision:
             raise SchedulingConflictError("quadrant_revision_conflict")
-        if QuadrantClosure.objects.filter(quadrant_version=epoch).exists():
+        if QuadrantClosure.live().filter(quadrant_version=epoch).exists():
             raise SchedulingConflictError("quadrant_closed")
         traps = {trap.sampling_point_id: trap for trap in closure_physical(quadrant)[0]}
         existing = {

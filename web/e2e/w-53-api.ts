@@ -37,6 +37,7 @@ const DASHBOARD: Schemas["W53Dashboard"] = {
   cutoff: CLOCK,
   week: WEEK,
   partial_week: true,
+  hidden_by_qa_count: 0,
   bands: [],
   previous_bands: [],
   totals,

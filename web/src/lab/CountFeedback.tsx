@@ -5,6 +5,7 @@ import { ConflictCount } from "./ConflictCount";
 import type { LabScope } from "./lab-query";
 const FAILURE_MESSAGES = {
   conflict: "lab.error.conflict",
+  forbidden: "lab.error.forbidden",
   uncertain: "lab.error.uncertain",
   confirm: "lab.count.confirmHint",
   rejected: "lab.error.rejected",

@@ -86,6 +86,7 @@ class W53DashboardSerializer(serializers.Serializer[Any]):
     partial_week = serializers.BooleanField()
     bands = EntomologyBandVersionSerializer(many=True)
     previous_bands = EntomologyBandVersionSerializer(many=True)
+    hidden_by_qa_count = serializers.IntegerField(min_value=0)
     totals = W53CountsSerializer()
     previous_totals = W53CountsSerializer(allow_null=True)
     blocks = W53BlockPageSerializer()

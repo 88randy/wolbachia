@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { HiddenByQaNote } from "../components/kit/HiddenByQaNote";
 import { CardSkeleton } from "../ui/CardSkeleton";
 import { ErrorState } from "../ui/ErrorState";
 import { useTableUrlState } from "../data-table/use-table-url-state";
@@ -20,11 +21,14 @@ export function CountWorkspace({ scope, draftKey }: { scope: LabScope; draftKey:
       />
     );
   return (
-    <CountWorkspaceBody
-      scope={scope}
-      draftKey={draftKey}
-      controller={controller}
-      initial={query.data.results[0] ?? null}
-    />
+    <>
+      <HiddenByQaNote count={query.data.hidden_by_qa_count} />
+      <CountWorkspaceBody
+        scope={scope}
+        draftKey={draftKey}
+        controller={controller}
+        initial={query.data.results[0] ?? null}
+      />
+    </>
   );
 }

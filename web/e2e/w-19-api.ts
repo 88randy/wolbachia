@@ -171,6 +171,8 @@ const quadrant: Schemas["Quadrant"] = {
     perimeter_m: null,
     revision: 3,
     effective_from: CLOCK,
+    is_closed: false,
+    closure: null,
     geometry: {
       type: "Polygon",
       coordinates: [
@@ -209,6 +211,7 @@ const CLOSED_RECEIPT: Schemas["QuadrantClosure"] = {
   quadrant_version: VERSION_ID,
   closed_at: CLOCK,
   revision: 3,
+  inherited_from: null,
   created_by: ACTOR_ID,
   created_at: CLOCK,
 };

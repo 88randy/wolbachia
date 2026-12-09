@@ -22,6 +22,7 @@ export const pointPage = {
   "pointPage.history.when": "Cuándo",
   "pointPage.history.what": "Qué pasó",
   "pointPage.history.who": "Quién",
+  "pointPage.history.actions": "Acciones",
   "pointPage.history.eggs": "¿Tenía huevos?",
   "pointPage.event.place": "Se instaló la ovitrampa {code}",
   "pointPage.event.replace": "Se cambió la ovitrampa {code} por {next}",
@@ -35,4 +36,7 @@ export const pointPage = {
   "pointPage.bags.collected": "Recogida",
   "pointPage.bags.by": "Repartidor",
   "pointPage.bags.week": "Semana",
+  "pointPage.reading.void": "Anular lectura",
+  "pointPage.reading.voidConsequence":
+    "La lectura no se borra: queda tachada en el historial y sus conteos y totales dejan de contarla.",
 } as const satisfies AreaCatalog<"pointPage">;

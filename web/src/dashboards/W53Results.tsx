@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { DashboardLoadState } from "@/components/kit/DashboardLoadState";
 import { Grid } from "@/components/kit/Grid";
+import { HiddenByQaNote } from "@/components/kit/HiddenByQaNote";
 import { ErrorState } from "../ui/ErrorState";
 import { Refreshing } from "../ui/Refreshing";
 import { W53BlocksCard } from "./W53BlocksCard";
@@ -27,6 +28,7 @@ export function W53Results({ query, filters, change, groups }: ReturnType<typeof
         previous={query.data.previous_totals}
         week={query.data.week}
       />
+      <HiddenByQaNote count={query.data.hidden_by_qa_count} />
       <Grid columns={2}>
         <W53Trend trend={query.data.trend} />
         <W53BlocksCard blocks={query.data.blocks} filters={filters} change={change} />

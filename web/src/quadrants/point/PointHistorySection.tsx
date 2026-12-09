@@ -13,6 +13,7 @@ import type { EggsAnswer, HistoryRow } from "./point-history";
 import { POINT_PAGE_SIZE } from "./point-query";
 import type { PointPageData } from "./use-point-page";
 import { Struck } from "./Struck";
+import { useReadingVoidColumn } from "./use-reading-void-column";
 import { VoidedMark } from "./VoidedMark";
 
 const EGGS: Record<EggsAnswer, MessageKey> = {
@@ -73,6 +74,17 @@ function useHistoryRows(data: PointPageData, showVoided: boolean) {
   };
 }
 
+function CutNotice() {
+  const { t } = useTranslation();
+  return (
+    <div className="px-5 py-4">
+      <InlineNotice tone="info">
+        {t("pointPage.history.more", { count: POINT_PAGE_SIZE })}
+      </InlineNotice>
+    </div>
+  );
+}
+
 interface Props {
   data: PointPageData;
   showVoided: boolean;
@@ -82,7 +94,8 @@ interface Props {
 /** Placements, checks, replacements, relocations and removals of the point, newest first. */
 export function PointHistorySection({ data, showVoided, onShowVoided }: Props) {
   const { t } = useTranslation();
-  const columns = useHistoryColumns();
+  const voidColumn = useReadingVoidColumn();
+  const columns = [...useHistoryColumns(), ...voidColumn.columns];
   const { rows, isLoading, isCut } = useHistoryRows(data, showVoided);
   const toggle = (
     <Switch label={t("pointPage.history.showVoided")} isOn={showVoided} onChange={onShowVoided} />
@@ -99,13 +112,8 @@ export function PointHistorySection({ data, showVoided, onShowVoided }: Props) {
           rowKey={(row) => row.id}
         />
       )}
-      {isCut && (
-        <div className="px-5 py-4">
-          <InlineNotice tone="info">
-            {t("pointPage.history.more", { count: POINT_PAGE_SIZE })}
-          </InlineNotice>
-        </div>
-      )}
+      {isCut && <CutNotice />}
+      {voidColumn.dialog}
     </Section>
   );
 }

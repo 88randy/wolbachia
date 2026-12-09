@@ -163,6 +163,10 @@ class Bag(OvitrapRecord):
 
 
 class OvitrapVoid(OvitrapRecord):
+    # The phone's `record.void` event; null for a supervisor's web void of a reading (#431).
+    event = models.OneToOneField(  # type: ignore[assignment]  # nullable override of the base
+        "field_sync.FieldEvent", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     target_event = models.OneToOneField(
         "field_sync.FieldEvent", on_delete=models.PROTECT, related_name="ovitrap_void"
     )

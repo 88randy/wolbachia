@@ -21,6 +21,7 @@ export const pointPage: Record<keyof typeof esPointPage, string> = {
   "pointPage.history.when": "When",
   "pointPage.history.what": "What happened",
   "pointPage.history.who": "Who",
+  "pointPage.history.actions": "Actions",
   "pointPage.history.eggs": "Had eggs?",
   "pointPage.event.place": "Ovitrap {code} was installed",
   "pointPage.event.replace": "Ovitrap {code} was replaced by {next}",
@@ -34,4 +35,7 @@ export const pointPage: Record<keyof typeof esPointPage, string> = {
   "pointPage.bags.collected": "Collected",
   "pointPage.bags.by": "Courier",
   "pointPage.bags.week": "Week",
+  "pointPage.reading.void": "Void reading",
+  "pointPage.reading.voidConsequence":
+    "The reading is not deleted: it stays struck through in the history and counts and totals stop counting it.",
 };

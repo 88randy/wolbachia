@@ -199,4 +199,7 @@ export const lab: Record<keyof typeof esLab, string> = {
   "lab.detail.noticeRef": "Reference",
   "lab.detail.noticeDate": "Notice date",
   "lab.detail.superseded": "Replaces another shipment",
+  "lab.qa.hiddenCount": "Counts hidden by quality control: {count}",
+  "lab.error.forbidden":
+    "You do not have permission for this action. A count is corrected only by whoever entered it or a supervisor: ask a supervisor to correct it.",
 };

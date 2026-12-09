@@ -620,12 +620,12 @@ def test_voided_bag_retains_source_void_provenance(discovery_bag_context, api_cl
     assert void["params"]["reason_code"] == "other"
 
 
-def test_bag_history_hides_blind_counts_and_voids_without_disclosing_them(
+def test_bag_history_shows_counts_to_a_recount_holder_who_is_not_drawn(
     discovery_bag_context, make_member, api_client
 ):
     context = discovery_bag_context
     bag, original = counted_bag(context)
-    replacement = replace_count(context, original, 1)
+    replace_count(context, original, 1)
     user, _member, _profile = make_reader(
         context, make_member, codes=("home.read", "egg_count.read", "recount.create")
     )
@@ -635,10 +635,10 @@ def test_bag_history_hides_blind_counts_and_voids_without_disclosing_them(
 
     assert response.status_code == 200, response.content
     history = response.json()
-    assert not {"lab_count", "lab_count_void"} & {row["source_type"] for row in history["results"]}
-    assert str(original.pk) not in response.content.decode()
-    assert str(replacement.pk) not in response.content.decode()
-    assert not LabNumericDisclosure.objects.filter(created_by=user, count__bag=bag).exists()
+    # #431: recount.create alone hides nothing; the numbers are delivered and disclosed.
+    assert {"lab_count", "lab_count_void"} <= {row["source_type"] for row in history["results"]}
+    assert str(original.pk) in response.content.decode()
+    assert LabNumericDisclosure.objects.filter(created_by=user, count__bag=bag).exists()
 
 
 def test_bag_history_discloses_only_counts_delivered_on_the_returned_page(

@@ -54,6 +54,7 @@ def test_b33_defaults_match_documented_decision_and_intervention_roles_only():
     assert {slug: codes for slug, codes in actual.items() if codes} == {
         "admin": actions,
         "supervisor": actions,
+        "coordinator": {"quadrant.close"},  # #431
         "entomologist": {"intervention.read", "intervention.create"},
     }
 

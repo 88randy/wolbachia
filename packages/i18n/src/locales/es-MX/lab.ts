@@ -200,4 +200,7 @@ export const lab = {
   "lab.detail.noticeRef": "Referencia",
   "lab.detail.noticeDate": "Fecha del aviso",
   "lab.detail.superseded": "Reemplaza a otro envío",
+  "lab.qa.hiddenCount": "Conteos ocultos por control de calidad: {count}",
+  "lab.error.forbidden":
+    "No tienes permiso para esta acción. Un conteo solo lo corrige quien lo capturó o supervisión: pide a supervisión que lo corrija.",
 } as const satisfies AreaCatalog<"lab">;

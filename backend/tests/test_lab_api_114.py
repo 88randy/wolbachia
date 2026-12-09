@@ -314,7 +314,7 @@ def test_void_only_target_context_is_usable_without_list_queue_or_replacement_gr
                 "evidence_ids": [upload.public_id],
             },
         ).body["rejection"]["id"]
-    user, member = make_member(context.actor.organization, ["egg_count.void"])
+    user, member = make_member(context.actor.organization, ["egg_count.void", "egg_count.void_any"])
     member.scope = all_scope()
     member.save(update_fields=["scope"])
     profile = member.profiles.get()
@@ -386,6 +386,11 @@ def test_real_cookie_command_keeps_csrf_and_committed_receipt_wiring(monkeypatch
     client.force_login(blind.user)
     assert client.get("/api/v1/auth/csrf/").status_code == 204
     token = client.cookies["csrftoken"].value
+    # #431: only the user drawn (holding the open claim) is blind, so claim first.
+    claim = {"command_id": str(uuid4()), "expected_revision": 0, "role": "second"}
+    route = f"/api/v1/recounts/{request.pk}/claim/"
+    assert client.post(route, claim, format="json").status_code == 403
+    assert client.post(route, claim, format="json", HTTP_X_CSRFTOKEN=token).status_code == 201
     assert client.get(f"/api/v1/bags/{bag.pk}/").data["lab"] is None
     listed = client.get("/api/v1/bags/", {"code": bag.code})
     assert listed.data["count"] == 1
@@ -406,10 +411,6 @@ def test_real_cookie_command_keeps_csrf_and_committed_receipt_wiring(monkeypatch
     assert queued.data["results"][0]["id"] == str(request.pk)
     assert not {"value", "viability", "causes", "first_counter"} & queued.data["results"][0].keys()
     assert not LabNumericDisclosure.objects.filter(created_by=blind.user).exists()
-    claim = {"command_id": str(uuid4()), "expected_revision": 0, "role": "second"}
-    route = f"/api/v1/recounts/{request.pk}/claim/"
-    assert client.post(route, claim, format="json").status_code == 403
-    assert client.post(route, claim, format="json", HTTP_X_CSRFTOKEN=token).status_code == 201
     assert client.get("/api/v1/recount-requests/", {"code": bag.code}).data["count"] == 0
     independent = client.post(
         f"/api/v1/bags/{bag.pk}/recount/",

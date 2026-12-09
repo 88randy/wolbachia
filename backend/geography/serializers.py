@@ -1,6 +1,6 @@
 """Thin geography contracts; authored versions and coded warnings are read-only."""
 
-from typing import Any
+from typing import Any, cast
 
 from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema_field
@@ -17,11 +17,13 @@ from geography.models import (
     ExcludedPointResolution,
     PointVersion,
     Quadrant,
+    QuadrantClosure,
     QuadrantVersion,
     SamplingPoint,
 )
 from geography.selectors import (
     CURRENT_VERSIONS_ATTR,
+    LIVE_CLOSURES_ATTR,
     block_version_at,
     point_version_at,
     quadrant_version_at,
@@ -119,11 +121,56 @@ class ExcludedPointResolutionSerializer(OrgScopedModelSerializer):
         read_only_fields = fields
 
 
+class VersionClosureSerializer(OrgScopedModelSerializer):
+    """Who closed the epoch and when; `inherited_from` is set when a new version kept the closure."""
+
+    created_by_name = serializers.SerializerMethodField()
+    inherited_from = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_created_by_name(self, record: OrgScopedModel) -> str | None:
+        return author_name(record)
+
+    @extend_schema_field(serializers.UUIDField(allow_null=True))
+    def get_inherited_from(self, closure: QuadrantClosure) -> str | None:
+        return cast("str | None", closure.readiness_snapshot.get("inherited_from"))
+
+    class Meta:
+        model = QuadrantClosure
+        fields = [
+            "id",
+            "closed_at",
+            "inherited_from",
+            "created_by",
+            "created_by_name",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
 class QuadrantVersionSerializer(OrgScopedModelSerializer):
     geometry = PolygonField(read_only=True)
     point_resolutions = ExcludedPointResolutionSerializer(many=True, read_only=True)
+    is_closed = serializers.SerializerMethodField()
+    closure = serializers.SerializerMethodField()
 
     created_by_name = serializers.SerializerMethodField()
+
+    def _live_closure(self, version: QuadrantVersion) -> QuadrantClosure | None:
+        if hasattr(version, LIVE_CLOSURES_ATTR):  # attached by the list/detail queryset
+            return cast(
+                "QuadrantClosure | None", next(iter(getattr(version, LIVE_CLOSURES_ATTR)), None)
+            )
+        return QuadrantClosure.live().filter(quadrant_version=version).first()
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_is_closed(self, version: QuadrantVersion) -> bool:
+        return self._live_closure(version) is not None
+
+    @extend_schema_field(VersionClosureSerializer(allow_null=True))
+    def get_closure(self, version: QuadrantVersion) -> dict[str, Any] | None:
+        closure = self._live_closure(version)
+        return None if closure is None else dict(VersionClosureSerializer(closure).data)
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_created_by_name(self, record: OrgScopedModel) -> str | None:
@@ -143,6 +190,8 @@ class QuadrantVersionSerializer(OrgScopedModelSerializer):
             "created_by_name",
             "created_at",
             "point_resolutions",
+            "is_closed",
+            "closure",
         ]
         read_only_fields = fields
 

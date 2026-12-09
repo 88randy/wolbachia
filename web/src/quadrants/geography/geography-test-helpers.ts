@@ -35,6 +35,8 @@ export function version(revision = 1): Schemas["QuadrantVersion"] {
     created_by: null,
     created_by_name: null,
     point_resolutions: [],
+    is_closed: false,
+    closure: null,
   };
 }
 export function quadrant(): Schemas["Quadrant"] {
