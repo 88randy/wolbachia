@@ -41,4 +41,4 @@ drawn). A count is voided or replaced by its author, or by a holder of `egg_coun
 
 Publication paths (official `lab_results` export, legacy comparison, annotation export) call
 `publishable_counts` instead: the same rule, and in addition no count whose request is still open is
-published to a reader holding `recount.create` over its Bag, drawn or not (decision 220).
+published to a reader holding `recount.create` over its Bag, drawn or not (decision 222).
