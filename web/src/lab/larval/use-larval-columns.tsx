@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { StatusBadge } from "../../components/kit/StatusBadge";
@@ -5,8 +6,14 @@ import { usePeek } from "../../components/kit/use-peek";
 import { useCenterColumns } from "../../data-table/center-column";
 import type { DataTableColumn } from "../../data-table/table-types";
 import { useFormatCalendarDate, useFormatNumber } from "../../format/use-formatters";
+import { useLabScope } from "../use-lab-scope";
 import { LarvalMetricValue } from "./LarvalMetricValue";
-import { LARVAL_METRICS, METRIC_LABELS, speciesLabelKey } from "./larval-query";
+import {
+  LARVAL_METRICS,
+  METRIC_LABELS,
+  larvalModuleOptions,
+  speciesLabelKey,
+} from "./larval-query";
 import type { LarvalMetric, LarvalSurvey } from "./larval-query";
 
 type Column = DataTableColumn<LarvalSurvey>;
@@ -42,36 +49,23 @@ function MetricCell({ survey, metric }: { survey: LarvalSurvey; metric: LarvalMe
   );
 }
 
-const metricColumns = (): Column[] =>
-  LARVAL_METRICS.map((metric) => ({
+const metricColumns = (adopted: readonly string[]): Column[] =>
+  LARVAL_METRICS.filter((metric) => adopted.includes(metric)).map((metric) => ({
     id: metric,
     headerKey: METRIC_LABELS[metric],
     align: "end",
     cell: (survey) => <MetricCell survey={survey} metric={metric} />,
   }));
 
-function useCountColumns(): Column[] {
+/** Raw counts beyond the houses inspected live in the quick view, so the list fits 1024 px. */
+function useHousesColumn(): Column {
   const formatNumber = useFormatNumber();
-  return [
-    {
-      id: "houses_inspected",
-      headerKey: "larval.column.housesInspected",
-      align: "end",
-      cell: (r) => formatNumber(r.houses_inspected),
-    },
-    {
-      id: "containers_inspected",
-      headerKey: "larval.column.containersInspected",
-      align: "end",
-      cell: (r) => formatNumber(r.containers_inspected),
-    },
-    {
-      id: "total_pupae",
-      headerKey: "larval.column.pupae",
-      align: "end",
-      cell: (r) => formatNumber(r.total_pupae),
-    },
-  ];
+  return {
+    id: "houses_inspected",
+    headerKey: "larval.column.housesInspected",
+    align: "end",
+    cell: (r) => formatNumber(r.houses_inspected),
+  };
 }
 
 function useWhatColumns(): Column[] {
@@ -97,8 +91,12 @@ const STATUS: Column = {
   cell: (r) => <StatusBadge domain="larvalSurvey" state={r.is_voided ? "voided" : "active"} />,
 };
 
-/** Columns of W42: what, the three raw totals, the five indices (or their pending state), state. */
+/**
+ * Columns of W42: what, the houses inspected, only the indices the organization adopted (none
+ * until the module setting is known, so an unadopted index never shows a number), state.
+ */
 export function useLarvalColumns(): readonly Column[] {
-  const columns = [...useWhatColumns(), ...useCountColumns(), ...metricColumns(), STATUS];
+  const adopted = useQuery(larvalModuleOptions(useLabScope())).data?.adopted_metrics ?? [];
+  const columns = [...useWhatColumns(), useHousesColumn(), ...metricColumns(adopted), STATUS];
   return useCenterColumns(columns, (r) => r.center_id, { after: "code" });
 }

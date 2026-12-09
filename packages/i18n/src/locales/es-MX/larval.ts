@@ -4,7 +4,7 @@ import type { AreaCatalog } from "../area.ts";
 export const larval = {
   "larval.list.title": "Estudios larvarios",
   "larval.list.description":
-    "Encuestas de viviendas y criaderos (módulo opcional): cada encuesta guarda sus conteos y los índices se calculan con el protocolo vigente.",
+    "Encuestas de viviendas y criaderos; los índices se calculan con el protocolo vigente.",
   "larval.list.create": "Nueva encuesta",
   "larval.moduleOff.title": "El módulo de estudios larvarios está desactivado",
   "larval.moduleOff.body":
