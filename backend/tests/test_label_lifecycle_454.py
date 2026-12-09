@@ -1,5 +1,7 @@
 """#454: derived label state, reprint reason and the confirming scan."""
 
+from decimal import Decimal
+from functools import partial
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -7,8 +9,10 @@ import pytest
 from django.utils import timezone
 
 from catalogs.seeds import seed_default_catalogs
+from inventory.services import LotChange, revise_lot
 from reporting.models import LabelApplication, LabelPrintReceipt
 from tests.inventory_support import inventory_context
+from tests.query_budget import assert_constant_queries
 
 pytestmark = pytest.mark.django_db
 
@@ -128,3 +132,49 @@ def test_confirming_needs_the_record_label_permission(ctx):
     ctx.stock.profile.save(update_fields=["permission_codes"])
     assert confirm(ctx).status_code == 403
     assert not LabelApplication.objects.exists()
+
+
+def receipt_for(organization, author, lot):
+    return LabelPrintReceipt.objects.create(
+        organization=organization,
+        created_by=author,
+        resource_type="lot",
+        resource_id=lot.pk,
+        code=lot.code,
+        template_version="t",
+        paper="label",
+        quantity=1,
+        width_mm=50,
+        height_mm=25,
+        artifact_sha256="0" * 64,
+    )
+
+
+def add_printed_lots(ctx, count):
+    for _ in range(count):
+        version = revise_lot(
+            LotChange(
+                ctx.stock.actor,
+                {
+                    "code": f"L-{uuid4().hex[:8]}",
+                    "supply_id": ctx.stock.supply.pk,
+                    "initial_location_id": ctx.stock.location.pk,
+                    "quantity": Decimal("3"),
+                    "provenance": "Synthetic authored receipt",
+                },
+            )
+        )
+        receipt_for(ctx.org, ctx.stock.actor.user, version.lot)
+
+
+def test_label_state_costs_the_same_queries_for_few_or_many_lots(ctx):
+    assert_constant_queries(
+        ctx.client, "/api/v1/lots/?label_state=printed", partial(add_printed_lots, ctx)
+    )
+
+
+def test_label_state_ignores_another_organizations_receipts(ctx, org_b, make_member):
+    foreign = inventory_context(org_b, make_member)
+    receipt_for(org_b, foreign.actor.user, ctx.lot)
+    assert state_of(ctx) == "unlabeled"
+    assert print_label(ctx).status_code == 200
