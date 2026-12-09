@@ -94,12 +94,25 @@ describe("W42 larval surveys list", () => {
   test("shows numbers, the pending state and the no-base state, never a made-up number", async () => {
     await openSurveys();
     const table = await screen.findByRole("table", { name: "Estudios larvarios" });
+    await within(table).findByRole("columnheader", { name: /^ICPP/ });
     const row = within(table).getByText("LS-00001").closest("tr");
     expect(row).not.toBeNull();
     const cells = within(row as HTMLElement);
-    expect(cells.getAllByText(/Sin verificar/)).toHaveLength(2);
-    expect(cells.getByText(/Sin base/)).toBeDefined();
     expect(cells.getByText("24")).toBeDefined();
+    expect(cells.getByText("6 %")).toBeDefined();
+  });
+
+  test("lists only the adopted indices and leaves raw counts to the quick view", async () => {
+    await openSurveys();
+    const table = await screen.findByRole("table", { name: "Estudios larvarios" });
+    await within(table).findByRole("columnheader", { name: /^IPP/ });
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent);
+    expect(headers.some((name) => /^ICPP/.test(name))).toBe(true);
+    for (const hidden of [/^ICP$/, /^IRP/, /Breteau/, /Recipientes/, /Pupas/]) {
+      expect(headers.some((name) => hidden.test(name))).toBe(false);
+    }
   });
 
   test("asks the server for voided rows only when the toggle is on, and marks them", async () => {

@@ -3,8 +3,7 @@ import type { larval as source } from "../es-MX/larval.ts";
 
 export const larval: Record<keyof typeof source, string> = {
   "larval.list.title": "Larval studies",
-  "larval.list.description":
-    "House and container surveys (optional module): each survey keeps its counts and the indices are computed with the current protocol.",
+  "larval.list.description": "House and container surveys; indices follow the current protocol.",
   "larval.list.create": "New survey",
   "larval.moduleOff.title": "The larval studies module is turned off",
   "larval.moduleOff.body":
