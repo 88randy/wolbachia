@@ -7,6 +7,7 @@ from django.db import DatabaseError, connection, transaction
 
 from core.exceptions import ImmutableRecordError
 from notifications.models import Notification
+from organizations.models import Membership
 from privacy.export_jobs import run_export_job
 from privacy.models import ExportJob, ReportRevision
 from privacy.permissions import EXPORT_RUN
@@ -101,6 +102,37 @@ def test_only_the_requester_is_notified_and_losing_export_run_hides_the_object(
     assert notice["params"] == {}
     assert notice["object_ref"]["available"] is False
     assert notice["object_ref"]["id"] is None
+
+
+def test_no_notice_when_the_requester_lost_export_run_before_the_job_ends(
+    monkeypatch, make_member, small_sync_limit, private_root
+):
+    context = export_context(monkeypatch)
+    _readings(context, 3)
+    _client, response, _queued = _large_export(context, monkeypatch)
+    profile = context.field.profile
+    profile.permission_codes = [code for code in profile.permission_codes if code != EXPORT_RUN]
+    profile.save(update_fields=["permission_codes"])
+
+    run_export_job(UUID(response.json()["job_id"]))
+
+    assert ExportJob.objects.get().error_code == "export_requester_unauthorized"
+    assert not Notification.objects.filter(code__startswith="export.").exists()
+
+
+def test_no_notice_when_the_requester_left_the_organization(
+    monkeypatch, make_member, small_sync_limit, private_root
+):
+    context = export_context(monkeypatch)
+    _readings(context, 3)
+    _client, response, _queued = _large_export(context, monkeypatch)
+    Membership.objects.filter(
+        organization=context.actor.organization, user=context.actor.user
+    ).update(is_active=False)
+
+    run_export_job(UUID(response.json()["job_id"]))
+
+    assert not Notification.objects.filter(code__startswith="export.").exists()
 
 
 def test_revision_history_keeps_the_original_and_numbers_revisions(

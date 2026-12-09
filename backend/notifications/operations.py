@@ -192,8 +192,17 @@ def notify_permit_suspended(suspension: PermitSuspension, recipients: list[Membe
 
 def notify_export_finished(job: ExportJob) -> None:
     """`export.ready` / `export.failed` go only to the requester, whatever their scope."""
+    from django.core.exceptions import PermissionDenied
+
+    from privacy.export_jobs import require_export_authority
+    from uploads.access import UploadActor
+
     member = member_of(job.organization, job.created_by_id)
     if member is None or job.status not in ("ready", "failed"):
+        return
+    try:  # A requester who lost `export.run` between job and notice hears nothing.
+        require_export_authority(UploadActor(member.user, member.organization))
+    except PermissionDenied:
         return
     deliver(
         Notice(
