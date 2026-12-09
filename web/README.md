@@ -418,7 +418,7 @@ Global scrollbars and existing native-dialog surfaces use the same tokens; nativ
 Primitives: [Radix Dialog](https://www.radix-ui.com/primitives/docs/components/dialog),
 [Tabs](https://www.radix-ui.com/primitives/docs/components/tabs) and
 [cmdk](https://github.com/dip/cmdk), using the exact already-installed versions.
-Fonts are self-hosted Inter and latin 400/500 JetBrains Mono. Codequim blue remains
+Fonts are self-hosted Source Sans 3 (ADR row 225) and latin 400/500 JetBrains Mono. Codequim blue remains
 the action/focus accent; chart orange remains provisional until owner approval.
 The preview demonstrates skeleton, empty/no-results, scoped error with details,
 partial, refreshing and Undo states. Native alert/confirm/prompt is forbidden.
