@@ -48,7 +48,15 @@ test("five stages never leave one card alone: 3 + 2 until the row fits all five"
   await openInventory({
     path: "/inventory",
     routes: { "GET /api/v1/lots/": lots },
-    me: labeller(),
+    me: inventoryMe({
+      permissions: [
+        ...inventoryPermissions,
+        "lot.label",
+        "transfer.read",
+        "inventory.allocate",
+        "inventory.write_off",
+      ],
+    }),
   });
   const strip = await screen.findByRole("list", { name: "Dónde está el material" });
   expect(within(strip).getAllByRole("listitem")).toHaveLength(5);
