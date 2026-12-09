@@ -21,7 +21,7 @@ from accounts.models import Personnel
 from accounts.rfc_crypto import RfcEnvelope, decrypt_rfc
 from core.exceptions import FieldValidationError
 from core.time import local_day_start, server_now
-from lab.independent_qa.selectors import blind_visible_counts
+from lab.independent_qa.selectors import publishable_counts
 from lab.independent_qa.services import (
     NumericPublication,
     numeric_read_transaction,
@@ -163,7 +163,7 @@ def _lab_results(
         bag__in=bags,
         **_span(_bounds(actor, request.date_from, request.date_to), "created_at"),
     )
-    rows = blind_visible_counts(actor, rows)
+    rows = publishable_counts(actor, rows)
     rows = effective_effects(rows, "bag__reading__event", include_voided=request.include_voided)
     if not request.include_voided:
         rows = rows.filter(void_fact__isnull=True)

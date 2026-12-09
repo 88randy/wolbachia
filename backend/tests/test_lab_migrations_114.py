@@ -7,9 +7,16 @@ from django.db import DatabaseError, connection, transaction
 from django.db.migrations.exceptions import IrreversibleError
 from django.db.migrations.executor import MigrationExecutor
 from django.db.migrations.loader import MigrationLoader
+from django.http import Http404
 
 from lab.commands import execute_lab_command
-from lab.models import EggCountAttempt, LabCommand, LabMethod, LabMethodVersion, LabResultRevision
+from lab.models import (
+    EggCountAttempt,
+    LabCommand,
+    LabMethod,
+    LabMethodVersion,
+    LabResultRevision,
+)
 from tests.lab_support import capture_bag, count_input, lab_context, receive, synthetic_method
 from tests.test_geography_decisions_b_33 import field as geography_field_fixture
 from tests.test_lab_recounts_b_19 import allocation as allocation
@@ -191,6 +198,20 @@ OBSERVATION_REPLY_ADDITIVE_TRIGGERS = {
 # Explicit #327 insert-only guard added by incidents/0004, after the legacy incidents state.
 INCIDENT_CONVERSATION_ADDITIVE_TRIGGERS = {
     ("incidents_incidentcommentsource", "incidents_incidentcommentsource_guard"),
+}
+
+# Explicit #431 quadrant reopen guards (geography/0008), restored with the Lab-dependent schema.
+CLOSURE_VOID_ADDITIVE_TRIGGERS = {
+    ("geography_quadrantclosurevoid", "geography_quadrantclosurevoid_identity"),
+    ("geography_quadrantclosurevoid", "geography_quadrantclosurevoid_guard"),
+}
+
+
+# Explicit #454 insert-only guards (inventory/0018, which depends on lab/0022).
+PUTAWAY_COUNT_ADDITIVE_TRIGGERS = {
+    ("inventory_stockputaway", "inventory_stockputaway_guard"),
+    ("inventory_locationcount", "inventory_locationcount_guard"),
+    ("inventory_locationcountdifference", "inventory_locationcountdifference_guard"),
 }
 
 
@@ -584,6 +605,8 @@ def test_lab_upgrade_preserves_real_legacy_sources_and_reverse_never_deletes_aud
             | WRITE_OFF_ADDITIVE_TRIGGERS
             | OBSERVATION_REPLY_ADDITIVE_TRIGGERS
             | INCIDENT_CONVERSATION_ADDITIVE_TRIGGERS
+            | CLOSURE_VOID_ADDITIVE_TRIGGERS
+            | PUTAWAY_COUNT_ADDITIVE_TRIGGERS
         )
         assert legacy_before == [
             type(row).objects.filter(pk=row.pk).values().get() for row in legacy
@@ -664,6 +687,7 @@ def test_lab_upgrade_preserves_real_legacy_sources_and_reverse_never_deletes_aud
             counter, obligation, "recount_claim", {"expected_revision": 1, "role": "second"}
         )
         assert claimed.status == 201
+        from lab.models import LabNumericDisclosure
         from lab.selectors import published_result_projection
 
         counter_profile = counter.user.memberships.get(
@@ -671,7 +695,17 @@ def test_lab_upgrade_preserves_real_legacy_sources_and_reverse_never_deletes_aud
         ).profiles.get()
         counter_profile.permission_codes = ["egg_count.read"]
         counter_profile.save(update_fields=["permission_codes"])
-        assert published_result_projection(counter, obligation.count)["value"] == 0
+        # #431: holding the open claim is what makes the count blind, not `recount.create`.
+        with pytest.raises(Http404):
+            published_result_projection(counter, obligation.count)
+        assert not LabNumericDisclosure.objects.filter(created_by=counter.user).exists()
+        # An exposure recorded after the claim (any surface) still bars the recount.
+        LabNumericDisclosure.objects.create(
+            organization=context.actor.organization,
+            created_by=counter.user,
+            count=obligation.count,
+            surface="result",
+        )
         counter_profile.permission_codes += ["recount.create"]
         counter_profile.save(update_fields=["permission_codes"])
         _, exposed_attempt = qa_command(

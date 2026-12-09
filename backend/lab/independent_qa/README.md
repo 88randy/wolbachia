@@ -38,3 +38,7 @@ author, complete or get disclosed the count. Holding `recount.create` alone hide
 counts of the same filtered list or selected week this reader may not see, 0 for everybody not
 drawn). A count is voided or replaced by its author, or by a holder of `egg_count.void_any`
 (403 otherwise, `lab.access.authorize_result_void`). Tests: `tests/test_lab_blind_and_void_431.py`.
+
+Publication paths (official `lab_results` export, legacy comparison, annotation export) call
+`publishable_counts` instead: the same rule, and in addition no count whose request is still open is
+published to a reader holding `recount.create` over its Bag, drawn or not (decision 220).

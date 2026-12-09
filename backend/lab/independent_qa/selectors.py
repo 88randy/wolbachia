@@ -187,6 +187,30 @@ def _open_assignments(actor: UploadActor) -> QuerySet[RecountClaim]:
     )
 
 
+def publishable_counts(
+    actor: UploadActor, rows: QuerySet[EggCountAttempt]
+) -> QuerySet[EggCountAttempt]:
+    """Exports, comparison and annotation sets: blind QA for the actor, plus no open recount.
+
+    #431 narrowed the lab UI rule to the user drawn for a recount. A publication path keeps its
+    earlier exclusion for everybody who could be drawn (holds `recount.create` over the bag): a
+    count whose recount nobody resolved or superseded is not published to them, whether or not
+    they hold a claim yet. Authors and already disclosed or completed readers keep their count.
+    """
+    open_request = RecountRequest.objects.filter(
+        count_id=OuterRef("pk"), resolutions__isnull=True, supersession__isnull=True
+    )
+    return (
+        blind_visible_counts(actor, rows)
+        .alias(qa_open=Exists(open_request))
+        .exclude(
+            Q(qa_open=True, bag__in=scoped_bags(actor, RECOUNT_CREATE))
+            & ~Q(created_by=actor.user)
+            & Q(qa_disclosed=False, qa_authored=False, qa_completed_own=False)
+        )
+    )
+
+
 def hidden_by_qa_count(actor: UploadActor, rows: QuerySet[EggCountAttempt]) -> int:
     """How many of `rows` blind QA hides from the actor (0 for everybody not drawn)."""
     return rows.exclude(pk__in=blind_visible_counts(actor, rows).values("pk")).count()

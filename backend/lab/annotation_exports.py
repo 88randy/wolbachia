@@ -26,7 +26,7 @@ from lab.exceptions import (
     AnnotationExportInProgressError,
     AnnotationExportNotReadyError,
 )
-from lab.independent_qa.selectors import blind_visible_counts
+from lab.independent_qa.selectors import publishable_counts
 from lab.independent_qa.services import (
     NumericPublication,
     numeric_read_transaction,
@@ -61,7 +61,7 @@ logger = logging.getLogger(__name__)
 
 
 def visible_annotation_rows(actor: UploadActor) -> QuerySet[EggAnnotation]:
-    counts = blind_visible_counts(
+    counts = publishable_counts(
         actor,
         EggCountAttempt.objects.filter(
             organization=actor.organization, bag__in=scoped_bags(actor, ANNOTATION_EXPORT)

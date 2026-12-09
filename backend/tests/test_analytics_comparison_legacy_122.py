@@ -57,9 +57,11 @@ def test_legacy_comparison_hides_blind_groups_and_retains_actual_numeric_disclos
     api_client, monkeypatch, make_member
 ):
     context = lab_context(monkeypatch)
-    current = count_bag(context, "CMP-BLIND-CURRENT", 12)
+    # #431: counts owing an open independent recount stay unpublished to a reader who may be
+    # drawn for it (recount.create), drawn or not; a reader who cannot be drawn sees them.
+    current = count_bag(context, "CMP-BLIND-CURRENT", 12, has_eggs=False)
     monkeypatch.setattr("tests.ovitrap_support.CAPTURED", AT - timedelta(weeks=1))
-    previous = count_bag(context, "CMP-BLIND-PREVIOUS", 4)
+    previous = count_bag(context, "CMP-BLIND-PREVIOUS", 4, has_eggs=False)
     _quadrant, context.field.point = make_point(
         context.actor.organization,
         make_center(context.actor.organization, "CMP-PREVIOUS-ONLY"),
