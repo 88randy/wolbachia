@@ -134,11 +134,13 @@ describe("Sampling point page", () => {
       permissions: [...reader.permissions, "reading.void", "catalog.read"],
     };
     const READING = makeReading().id;
-    const catalog = { "GET /api/v1/catalogs/void-reason/items/": pageOf(makeVoidReasonItems()) };
+    const catalog = () => ({
+      "GET /api/v1/catalogs/void-reason/items/": pageOf(makeVoidReasonItems()),
+    });
     const voidPath = `POST /api/v1/readings/${READING}/void/`;
 
     test("offers the action only with reading.void", async () => {
-      await openPoint(reader, catalog);
+      await openPoint(reader, catalog());
       await screen.findByRole("heading", { level: 1, name: "OV-010" });
       await screen.findByText("Check of ovitrap OVT-0042");
       expect(screen.queryByRole("button", { name: "Void reading" })).toBeNull();
@@ -146,7 +148,7 @@ describe("Sampling point page", () => {
 
     test("sends the reason code and then closes the dialog", async () => {
       const { api } = await openPoint(voider, {
-        ...catalog,
+        ...catalog(),
         [voidPath]: Response.json(makeReading(), { status: 201 }),
       });
       await userEvent.click(await screen.findByRole("button", { name: "Void reading" }));
@@ -165,7 +167,7 @@ describe("Sampling point page", () => {
 
     test("a reading that a lab fact depends on answers 409 inside the dialog", async () => {
       await openPoint(voider, {
-        ...catalog,
+        ...catalog(),
         [voidPath]: apiError(409, "ovitrap_void_blocked"),
       });
       await userEvent.click(await screen.findByRole("button", { name: "Void reading" }));
