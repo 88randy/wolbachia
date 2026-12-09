@@ -13,7 +13,8 @@ START = ORIGINAL.index("CREATE FUNCTION inventory_custody_complete()")
 END = ORIGINAL.index("END; $$ LANGUAGE plpgsql;", START) + len("END; $$ LANGUAGE plpgsql;")
 OLD_FUNCTION = ORIGINAL[START:END]
 GUARD = "WHERE l.discrepancy_id=r.discrepancy_id\n            AND l.quantity<>"
-assert GUARD in OLD_FUNCTION
+if GUARD not in OLD_FUNCTION:
+    raise RuntimeError("0004 completion guard text changed; update 0020.")
 NEW_FUNCTION = OLD_FUNCTION.replace(
     GUARD,
     "WHERE l.discrepancy_id=r.discrepancy_id AND l.kind<>'unidentified_extra'\n            AND l.quantity<>",
