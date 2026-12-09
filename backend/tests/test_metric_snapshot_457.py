@@ -15,14 +15,17 @@ from analytics import permissions as analytics_permissions
 from analytics import services
 from analytics.models import MetricSnapshot
 from core.exceptions import ImmutableRecordError
-from core.time import epi_week_start_of
+from core.time import epi_week_start_of, server_now
 from lab.larval.permissions import ADMIN_CODES as LARVAL_ADMIN_CODES
 from lab.permissions import SAMPLE_READ
 from organizations.exceptions import AdministrationBusyError
 from organizations.models import Membership
+from tests.test_analytics_prevalence_122 import assay
 from tests.test_core_b_27 import member_with, selected
 from tests.test_lab_larval_119 import ALL_METRICS, SURVEYS, create, enable, make_quadrant
+from tests.test_lab_samples_b_21 import samples_context as sample_context_fixture
 
+samples_context = sample_context_fixture
 pytestmark = pytest.mark.django_db
 
 URL = "/api/v1/metric-snapshots/"
@@ -81,6 +84,8 @@ def test_freeze_stores_exact_sums_from_the_live_selector(setup):
         1,
     )
     assert body["exclusions"] == {"voided": 0}
+    assert body["reason"] == ""
+    assert body["center"] == str(quadrant.center_id)  # a lone quadrant stores its own center
     assert body["protocol_version"] == "op08-historical-v1"
     assert body["epi_convention"] == org.epi_week
     assert body["quadrant"] == str(quadrant.pk)
@@ -94,6 +99,17 @@ def test_zero_denominator_stores_null_value_never_zero(setup):
     body = freeze(client, "breteau", epi_year=2026, epi_week=10).json()
 
     assert (body["numerator"], body["denominator"], body["value"]) == (0, 0, None)
+    assert body["reason"] == "zero_denominator"
+
+
+def test_an_unadopted_metric_keeps_its_counts_and_explains_the_null_value(setup):
+    client, *_ = setup
+    enable(client, ["ipp"])  # icp is no longer adopted
+
+    body = freeze(client, "icp").json()
+
+    assert (body["numerator"], body["denominator"], body["value"]) == (15, 100, None)
+    assert body["reason"] == "protocol_not_verified"
 
 
 def test_a_week_across_the_epi_year_boundary_is_one_snapshot(setup):
@@ -111,8 +127,11 @@ def test_unknown_week_and_metric_are_coded_validation_errors(setup):
 
     week = freeze(client, epi_year=2025, epi_week=53).json()
     metric = freeze(client, "nope").json()
+    end_of_calendar = freeze(client, epi_year=9999, epi_week=52)
 
     assert week["fields"]["epi_week"][0]["code"] == "invalid_epi_week"
+    assert end_of_calendar.status_code == 400
+    assert end_of_calendar.json()["fields"]["epi_week"][0]["code"] == "invalid_epi_week"
     assert metric["fields"]["metric"][0]["code"] == "invalid_choice"
 
 
@@ -157,7 +176,7 @@ def test_list_filters_by_area_week_and_metric(setup):
     assert names(epi_week=6) == ["ipp"]
     assert names(metric="icpp") == ["icpp"]
     assert names(quadrant=str(quadrant.pk)) == ["ipp"]
-    assert names(center=str(center.pk)) == []  # whole-organization rows have no center
+    assert names(center=str(center.pk)) == ["ipp"]  # only the quadrant row; org-wide has no center
 
 
 def test_snapshot_rows_cannot_be_updated_or_deleted(setup):
@@ -220,6 +239,97 @@ def test_prevalence_without_samples_freezes_a_null_value(setup):
     assert (body["numerator"], body["denominator"], body["value"]) == (0, 0, None)
     assert body["protocol_version"] == "OP10-v1"
     assert set(body["exclusions"]) >= {"unreceived", "invalid"}
+    assert body["reason"] == "zero_denominator"
+
+
+def test_the_list_hides_a_metric_whose_source_dashboard_the_reader_cannot_see(
+    setup, org_a, make_member, api_client
+):
+    client, *_ = setup
+    freeze(client)
+    freeze(client, "prevalence")
+    supervisor = member_with(
+        make_member, org_a, (*analytics_permissions.SUPERVISOR_CODES, *LARVAL_ADMIN_CODES)
+    )
+    api_client.force_authenticate(supervisor)
+
+    rows = api_client.get(URL).json()["results"]
+
+    assert [row["metric"] for row in rows] == ["ipp"]  # no analytics.wolbachia.read
+    assert api_client.get("/api/v1/dashboards/prevalence/").status_code == 403
+
+
+def test_a_center_scoped_reader_lists_only_its_own_area(setup, org_a, make_member, api_client):
+    client, _, center, quadrant, _ = setup
+    _, other = make_quadrant(org_a, "b")
+    freeze(client, quadrant=str(quadrant.pk))
+    freeze(client, quadrant=str(other.pk))
+    freeze(client)  # whole organization
+    scope = selected(centers=[center.pk], quadrants=[quadrant.pk])
+    api_client.force_authenticate(member_with(make_member, org_a, CODES, scope=scope))
+
+    rows = api_client.get(URL).json()["results"]
+
+    assert [(row["center"], row["quadrant"]) for row in rows] == [
+        (str(center.pk), str(quadrant.pk))
+    ]
+
+
+def test_a_lone_quadrant_uses_its_center_and_a_mismatch_is_refused(setup, org_a):
+    client, _, center, quadrant, _ = setup
+    other_center, _ = make_quadrant(org_a, "b")
+
+    first = freeze(client, quadrant=str(quadrant.pk)).json()
+    again = freeze(client, quadrant=str(quadrant.pk), center=str(center.pk)).json()
+    mismatch = freeze(client, quadrant=str(quadrant.pk), center=str(other_center.pk))
+
+    assert (first["center"], first["revision"]) == (str(center.pk), 1)
+    assert again["revision"] == 2  # one chain for the area, however it was addressed
+    assert mismatch.status_code == 400
+    assert mismatch.json()["fields"]["quadrant"][0]["code"] == "center_mismatch"
+    with pytest.raises(DatabaseError), transaction.atomic():
+        MetricSnapshot.objects.create(
+            organization=org_a,
+            created_by=Membership.objects.filter(organization=org_a).first().user,
+            metric="ipp",
+            quadrant=quadrant,
+            epi_year=2026,
+            epi_week=5,
+            epi_convention="iso",
+            numerator=0,
+            denominator=0,
+            protocol_version="x",
+            partial=False,
+            cutoff=server_now(),
+            revision=9,
+        )
+
+
+def test_prevalence_freezes_a_real_numerator_with_its_exclusions(
+    samples_context, make_member, api_client
+):
+    context = samples_context
+    positive = assay(context, "SNAPSHOT-POSITIVE", "positive")
+    assay(context, "SNAPSHOT-NEGATIVE", "negative")
+    assay(context, "SNAPSHOT-INVALID", "invalid")
+    assay(context, "SNAPSHOT-UNRECEIVED", "unreceived")
+    user = member_with(
+        make_member,
+        context.actor.organization,
+        (*analytics_permissions.ADMIN_CODES, SAMPLE_READ),
+    )
+    api_client.force_authenticate(user)
+
+    body = freeze(
+        api_client, "prevalence", epi_year=2026, epi_week=6, quadrant=str(positive.quadrant_id)
+    )
+
+    assert body.status_code == 201, body.content
+    row = body.json()
+    assert (row["numerator"], row["denominator"], row["value"], row["reason"]) == (1, 2, 50.0, "")
+    assert row["exclusions"]["invalid"] == 1
+    assert row["exclusions"]["unreceived"] == 1
+    assert row["center"] == str(positive.center_id)
 
 
 # --- Concurrency --------------------------------------------------------------------------
@@ -227,7 +337,7 @@ def test_prevalence_without_samples_freezes_a_null_value(setup):
 
 @pytest.mark.django_db(transaction=True)
 def test_contending_freezes_never_share_a_revision(setup, monkeypatch):
-    _, org, _, _, user = setup
+    client, org, _, _, user = setup
     membership = Membership.objects.get(user=user, organization=org)
     reached, release = threading.Event(), threading.Event()
     original = services._figure
@@ -254,14 +364,12 @@ def test_contending_freezes_never_share_a_revision(setup, monkeypatch):
             assert reached.wait(timeout=10)
             with pytest.raises(AdministrationBusyError):
                 services.freeze_metric(membership, "ipp", 2026, 5)
+            busy = freeze(client)
+            assert busy.status_code == 429
+            assert busy.json()["code"] == "administration_in_progress"
         finally:
             release.set()
         assert future.result(timeout=10) == 1
     assert services.freeze_metric(membership, "ipp", 2026, 5).revision == 2
     revisions = MetricSnapshot.objects.filter(metric="ipp").values_list("revision", flat=True)
     assert sorted(revisions) == [1, 2]
-
-
-@pytest.mark.skip(reason="official figures pending owner source (#457)")
-def test_official_figures_match_the_approved_fixtures():
-    """Placeholder: approved scientific figures need the owner's verified source."""

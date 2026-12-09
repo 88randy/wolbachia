@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from analytics import services
 from analytics.models import MetricSnapshot
 from analytics.permissions import SNAPSHOT_FREEZE, SNAPSHOT_READ
+from analytics.services import readable_snapshots
 from analytics.snapshot_serializers import (
     FreezeSerializer,
     SnapshotQuerySerializer,
@@ -18,6 +19,7 @@ from analytics.snapshot_serializers import (
 )
 from core.pagination import StandardPagination
 from core.views import OrgScopedViewSetMixin
+from organizations.services import effective_scope
 
 
 class MetricSnapshotViewSet(
@@ -32,7 +34,11 @@ class MetricSnapshotViewSet(
     def get_queryset(self) -> QuerySet[MetricSnapshot]:
         if getattr(self, "swagger_fake_view", False) or self.action != "list":
             return MetricSnapshot.objects.none()
-        rows: QuerySet[MetricSnapshot] = super().get_queryset()
+        # The mixin applies `analytics.snapshot.read`; each metric also needs its source grants.
+        rows: QuerySet[MetricSnapshot] = readable_snapshots(
+            super().get_queryset(),
+            effective_scope(self.request.membership),  # type: ignore[attr-defined]
+        )
         query = SnapshotQuerySerializer(data=self.request.query_params)
         query.is_valid(raise_exception=True)
         for name, value in query.validated_data.items():

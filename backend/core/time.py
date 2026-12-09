@@ -60,6 +60,8 @@ def epi_week_start_of(year: int, week: int, convention: str) -> date | None:
         )
     except (ValueError, OverflowError):
         return None
+    if start.toordinal() + 6 > date.max.toordinal():  # the week must end inside the calendar
+        return None
     return start if epi_week_label(start, convention) == f"{year:04d}-W{week:02d}" else None
 
 

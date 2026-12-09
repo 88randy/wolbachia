@@ -11,7 +11,9 @@ area and epi week by calling the live selectors (`prevalence_dashboard`, `larval
 over the week, then appends `revision + 1` under `lock_organization_configuration` (a busy
 lock answers `429`). Rows are insert-only (model guard plus DB trigger); a later void changes
 the live dashboard but never a stored snapshot. `GET` lists with server-side filters and is
-scoped by `analytics.snapshot.read`. Tests: `test_metric_snapshot_457.py` (synthetic fixtures;
+scoped by `analytics.snapshot.read` and by each metric's own source read grants. New
+permissions reach organizations created later; for existing ones run
+`python manage.py seed_organization_defaults --organization <slug> --apply`. Tests: `test_metric_snapshot_457.py` (synthetic fixtures;
 approved scientific figures need the owner's source).
 
 ## B-26 prevalence (#122, partial delivery)

@@ -17,7 +17,7 @@ BEGIN
         WHERE c.id=NEW.center_id AND c.organization_id=NEW.organization_id))
      OR (NEW.quadrant_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM geography_quadrant q
         WHERE q.id=NEW.quadrant_id AND q.organization_id=NEW.organization_id
-          AND (NEW.center_id IS NULL OR q.center_id=NEW.center_id))) THEN
+          AND q.center_id=NEW.center_id)) THEN
     RAISE EXCEPTION 'Snapshot area must belong to its organization' USING ERRCODE='23514';
   END IF;
   RETURN NEW;
@@ -66,6 +66,7 @@ class Migration(migrations.Migration):
                 ("denominator", models.PositiveIntegerField()),
                 ("exclusions", models.JSONField(default=dict)),
                 ("value", models.FloatField(blank=True, null=True)),
+                ("reason", models.CharField(blank=True, default="", max_length=32)),
                 ("protocol_version", models.CharField(max_length=64)),
                 ("partial", models.BooleanField()),
                 ("cutoff", models.DateTimeField()),
@@ -126,6 +127,12 @@ class Migration(migrations.Migration):
                     models.CheckConstraint(
                         condition=models.Q(("revision__gte", 1)),
                         name="analytics_metricsnapshot_revision",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("quadrant__isnull", True), ("center__isnull", False), _connector="OR"
+                        ),
+                        name="analytics_metricsnapshot_quadrant_center",
                     ),
                     models.UniqueConstraint(
                         fields=(

@@ -19627,6 +19627,7 @@ export interface components {
             readonly exclusions: unknown;
             /** Format: double */
             readonly value: number | null;
+            readonly reason: string;
             readonly protocol_version: string;
             readonly partial: boolean;
             /** Format: date-time */

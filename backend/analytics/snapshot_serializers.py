@@ -42,6 +42,7 @@ class SnapshotSerializer(serializers.ModelSerializer[MetricSnapshot]):
             "denominator",
             "exclusions",
             "value",
+            "reason",
             "protocol_version",
             "partial",
             "cutoff",

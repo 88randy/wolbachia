@@ -48006,6 +48006,9 @@ components:
           format: double
           readOnly: true
           nullable: true
+        reason:
+          type: string
+          readOnly: true
         protocol_version:
           type: string
           readOnly: true
@@ -48044,6 +48047,7 @@ components:
       - partial
       - protocol_version
       - quadrant
+      - reason
       - revision
       - value
     SnapshotCatalog:
