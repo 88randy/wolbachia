@@ -125,8 +125,13 @@ snapshot, `previous_figure` has null value/numerator/denominator,
 `reason:historical_snapshot_unavailable`, empty `link_filters` and null
 `source_endpoint`; `previous_value` and `delta` are null. Changing the date
 window does not manufacture past open incidents/shifts.
-Dates without representable previous windows return coded 400. There is no
-MetricSnapshot or as-of replay guarantee; cutoff is the observation instant.
+Dates without representable previous windows return coded 400. These live dashboards give no
+as-of replay guarantee; cutoff is the observation instant. A published weekly figure is
+frozen with `POST /metric-snapshots/` (`{metric, epi_year, epi_week, center?, quadrant?}`),
+which appends `revision + 1`; `GET /metric-snapshots/` filters by `metric`, `center`,
+`quadrant`, `epi_year`, `epi_week`. Errors: `403` without `analytics.snapshot.freeze` or the
+source read grant over the area, `404` for a foreign area, `400 validation_error`
+(`unknown_metric`, `invalid_epi_week`, `center_mismatch`), `429 administration_in_progress`.
 
 The old `/analytics/comparison/?indicator=` response shape remains. Its
 laboratory average now applies W53's blind visibility before grouping, counts

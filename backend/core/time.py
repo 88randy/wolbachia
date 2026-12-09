@@ -50,6 +50,21 @@ def _mmwr_year_start_ordinal(year: int) -> int:
     return anchor.toordinal() - (anchor.weekday() + 1) % 7
 
 
+def epi_week_start_of(year: int, week: int, convention: str) -> date | None:
+    """First day of epi week `week` of `year`, or None when that label does not exist."""
+    try:
+        start = (
+            date.fromisocalendar(year, week, 1)
+            if convention == "iso"
+            else date.fromordinal(_mmwr_year_start_ordinal(year) + (week - 1) * 7)
+        )
+    except (ValueError, OverflowError):
+        return None
+    if start.toordinal() + 6 > date.max.toordinal():  # the week must end inside the calendar
+        return None
+    return start if epi_week_label(start, convention) == f"{year:04d}-W{week:02d}" else None
+
+
 def epi_week_label(day: date, convention: str) -> str:
     """ISO/MMWR week with at least four days in week one (shared capture/planning rule)."""
     if convention == "iso":

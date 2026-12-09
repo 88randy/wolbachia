@@ -4,9 +4,15 @@ from analytics.compare_views import FigureDashboardViewSet
 from analytics.entomology_views import W53DashboardViewSet
 from analytics.larval_views import LarvalDashboardViewSet
 from analytics.prevalence_views import PrevalenceDashboardViewSet
+from analytics.snapshot_views import MetricSnapshotViewSet
 from analytics.views import AnalyticsViewSet
 
 urlpatterns = [
+    path(
+        "metric-snapshots/",
+        MetricSnapshotViewSet.as_view({"get": "list", "post": "create"}),
+        name="metric-snapshots",
+    ),
     path(
         "dashboards/operations/",
         FigureDashboardViewSet.as_view({"get": "operations"}),
