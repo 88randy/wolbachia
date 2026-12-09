@@ -36,6 +36,7 @@ export function receipt(): Schemas["QuadrantClosure"] {
     quadrant_version: version(2).id,
     revision: 2,
     closed_at: CREATED_AT,
+    inherited_from: null,
     created_at: CREATED_AT,
     created_by: null,
   };

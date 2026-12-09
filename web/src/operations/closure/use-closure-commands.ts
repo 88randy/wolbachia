@@ -5,7 +5,7 @@ import { useApiClient } from "../../api/ApiClientProvider";
 import { useSessionGuard } from "../../session/use-session-guard";
 
 /** A late answer from a retired session never publishes; the caller retries on purpose. */
-function useGuardedWrite() {
+export function useGuardedWrite() {
   const begin = useSessionGuard();
   return async <T>(send: (signal: AbortSignal) => Promise<T>): Promise<T> => {
     const guard = begin();

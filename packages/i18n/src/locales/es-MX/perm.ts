@@ -50,6 +50,7 @@ export const perm = {
   "perm.object.condition": "lecturas de condiciones",
   "perm.object.device": "teléfonos",
   "perm.object.discrepancy": "discrepancias",
+  "perm.special.eggCountVoidAny": "Anular conteos de huevos de cualquier autor",
   "perm.object.egg_count": "conteos de huevos",
   "perm.object.egg_paddle": "papeletas",
   "perm.object.evaluation": "evaluaciones",

@@ -22,6 +22,8 @@ const QUADRANT: Schemas["Quadrant"] = {
     created_by: null,
     created_by_name: null,
     point_resolutions: [],
+    is_closed: false,
+    closure: null,
     geometry: {
       type: "Polygon",
       coordinates: [

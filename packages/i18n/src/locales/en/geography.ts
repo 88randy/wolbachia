@@ -113,4 +113,19 @@ export const geography = {
   "geography.measure.m2": "{value} m²",
   "geography.measure.ha": "{value} ha",
   "geography.measure.areaBoth": "{big} ({small})",
+  "geography.closed.title": "Quadrant closed",
+  "geography.closed.by": "Closed by {author} · {time}",
+  "geography.closed.inherited": "Closure inherited from an earlier version.",
+  "geography.closed.stays":
+    "Saving a new version does not open it: it stays closed and takes no captures until someone with permission opens it.",
+  "geography.reopen.action": "Open quadrant",
+  "geography.reopen.title": "Open quadrant {code}",
+  "geography.reopen.description":
+    "The opening is recorded with your name and the reason. The earlier closure stays in the history.",
+  "geography.reopen.reason": "Reason for opening (required)",
+  "geography.reopen.reasonHint": "Write at least {min} characters.",
+  "geography.reopen.submit": "Open quadrant",
+  "geography.reopen.conflict":
+    "The quadrant changed while you were typing. The information was refreshed: review it and try again.",
+  "geography.reopen.failure": "The quadrant could not be opened. Try again.",
 } as const satisfies Record<keyof typeof Spanish, string>;

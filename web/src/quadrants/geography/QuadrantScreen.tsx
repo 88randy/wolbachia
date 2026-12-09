@@ -11,6 +11,7 @@ import type { GeographyScope } from "./use-w-15";
 import { ReadOnlyQuadrantMap } from "./ReadOnlyQuadrantMap";
 import { W24Page } from "./W24Page";
 import { MeasureFacts } from "./MeasureFacts";
+import { ClosedQuadrantNotice } from "./ClosedQuadrantNotice";
 interface Props {
   scope: GeographyScope;
   quadrant: Schemas["Quadrant"];
@@ -36,7 +37,7 @@ function CloseAction({ scope, code }: { scope: GeographyScope; code: string }) {
  * W23/W24 on the record template, full width: the map editor is the work surface (owner
  * exception, its own layout) and coordinates are never typed; versions, blocks and points below.
  */
-export function QuadrantScreen({ scope, quadrant }: Props) {
+export function QuadrantScreen({ scope, quadrant, refresh }: Props) {
   const { t } = useTranslation();
   const canEdit = scope.canPublish || scope.canCreatePoint;
   return (
@@ -51,6 +52,7 @@ export function QuadrantScreen({ scope, quadrant }: Props) {
       }
       actions={<CloseAction scope={scope} code={quadrant.code} />}
     >
+      <ClosedQuadrantNotice scope={scope} quadrant={quadrant} refresh={refresh} />
       {canEdit ? (
         <MapEditorWorkspace scope={scope} focusCode={quadrant.code} />
       ) : (

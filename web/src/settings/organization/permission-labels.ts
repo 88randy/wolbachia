@@ -64,6 +64,7 @@ const GROUPS: Record<string, string> = {
 const BAND_PERMISSION_LABELS: Readonly<Record<string, MessageKey>> = {
   "entomology_band_version.read": "rules.bands.readPermission",
   "entomology_band_version.create": "rules.bands.createPermission",
+  "egg_count.void_any": "perm.special.eggCountVoidAny",
 };
 
 export const PERMISSION_GROUP_ORDER = [

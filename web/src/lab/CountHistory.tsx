@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { HiddenByQaNote } from "../components/kit/HiddenByQaNote";
 import { DataTable } from "../data-table/DataTable";
 import { FilterBar } from "../data-table/FilterBar";
 import { useTableUrlState } from "../data-table/use-table-url-state";
@@ -16,6 +17,7 @@ export function CountHistory({ scope, draftKey }: { scope: LabScope; draftKey: s
   return (
     <>
       <FilterBar controller={controller} />
+      <HiddenByQaNote count={query.data?.hidden_by_qa_count} />
       <DataTable
         density="compact"
         caption={t("lab.history.title")}
