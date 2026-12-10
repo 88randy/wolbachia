@@ -25,6 +25,7 @@ const GROUPS: Record<string, string> = {
   home: "operation",
   bag: "laboratory",
   egg_count: "laboratory",
+  public_counting: "laboratory",
   egg_annotation: "laboratory",
   egg_paddle: "laboratory",
   recount: "laboratory",

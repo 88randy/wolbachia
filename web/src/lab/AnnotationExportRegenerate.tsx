@@ -28,6 +28,7 @@ export function AnnotationExportRegenerate({
             author: row.author,
             include_voided: row.include_voided,
             format: row.format,
+            source: row.source,
           });
         }}
       >

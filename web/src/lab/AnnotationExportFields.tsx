@@ -15,6 +15,8 @@ const AUTHOR_FILTER = {
   lookup: PERSON_LOOKUP,
 } as const;
 const FORMATS = ["coco", "yolo"] as const;
+// Public contributions (#458) join the dataset only when chosen here; lab stays the default.
+const SOURCES = ["lab", "public", "both"] as const;
 
 interface DateInputProps {
   form: AnnotationExportFormModel;
@@ -70,7 +72,28 @@ function PeriodFields({ form }: { form: AnnotationExportFormModel }) {
   );
 }
 
-/** Period, author, format and the voided toggle of a W72 export job, on one field grid. */
+function DatasetChoices({ form }: { form: AnnotationExportFormModel }) {
+  const { t } = useTranslation();
+  const { values } = form;
+  return (
+    <>
+      <ExportChoice
+        legend={t("annotationExport.form.format")}
+        value={values.format}
+        options={FORMATS.map((value) => ({ value, label: t(`annotationExport.format.${value}`) }))}
+        onChange={values.setFormat}
+      />
+      <ExportChoice
+        legend={t("annotationExport.form.source")}
+        value={values.source}
+        options={SOURCES.map((value) => ({ value, label: t(`annotationExport.source.${value}`) }))}
+        onChange={values.setSource}
+      />
+    </>
+  );
+}
+
+/** Period, author, format, source and the voided toggle of a W72 export job, on one field grid. */
 export function AnnotationExportFields({ form }: { form: AnnotationExportFormModel }) {
   const { t } = useTranslation();
   const { values } = form;
@@ -82,12 +105,8 @@ export function AnnotationExportFields({ form }: { form: AnnotationExportFormMod
       ) : (
         <p className="m-0 text-label text-ink-2">{t("annotationExport.form.authorUnavailable")}</p>
       )}
-      <ExportChoice
-        legend={t("annotationExport.form.format")}
-        value={values.format}
-        options={FORMATS.map((value) => ({ value, label: t(`annotationExport.format.${value}`) }))}
-        onChange={values.setFormat}
-      />
+      <DatasetChoices form={form} />
+
       <div className="col-span-full">
         <Switch
           label={t("annotationExport.form.includeVoided")}
