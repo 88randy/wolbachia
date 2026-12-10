@@ -40,6 +40,7 @@ from organizations.centers import (
     rename_center,
     require_all_centers_grant,
 )
+from organizations.currency import CurrencyChangeRequest, change_currency
 from organizations.logo import validate_logo
 from organizations.models import Center, Membership, Organization, Profile
 from organizations.selectors import get_me_context
@@ -54,6 +55,7 @@ from organizations.serializers import (
     CenterReadinessSerializer,
     CenterSerializer,
     CenterUpdateSerializer,
+    CurrencyChangeSerializer,
     LogoUploadSerializer,
     MembershipChangeSerializer,
     MembershipCreateSerializer,
@@ -271,6 +273,7 @@ class OrganizationViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
         "partial_update": "organization.update",
         "logo": "organization.read",
         "upload_logo": "organization.update",
+        "change_currency": "organization.update",
     }
 
     @extend_schema(responses=OrganizationSettingsSerializer)
@@ -318,6 +321,16 @@ class OrganizationViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
                 cast(User, request.user), payload.validated_data["expected_revision"], {}, content
             ),
         )  # type: ignore[attr-defined,arg-type]
+        return Response(OrganizationSettingsSerializer(changed).data)
+
+    @extend_schema(request=CurrencyChangeSerializer, responses=OrganizationSettingsSerializer)
+    def change_currency(self, request: Request) -> Response:
+        payload = CurrencyChangeSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        changed = change_currency(
+            cast(Organization, getattr(request, "organization", None)),
+            CurrencyChangeRequest(cast(User, request.user), **payload.validated_data),
+        )
         return Response(OrganizationSettingsSerializer(changed).data)
 
 

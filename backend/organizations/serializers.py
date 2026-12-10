@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from core.author_names import AuthorNameField
 from core.serializers import OrgScopedModelSerializer
+from organizations.currency import CURRENCY_REASON_MAX_LENGTH, CURRENCY_REASON_MIN_LENGTH
 from organizations.models import Center, Membership, Organization, Profile
 from organizations.validators import validate_e164, validate_permission_code, validate_timezone
 
@@ -28,6 +29,7 @@ class MeOrganizationSerializer(serializers.Serializer[Any]):
     timezone = serializers.CharField()
     languages = serializers.ListField(child=serializers.CharField())
     epi_week = serializers.ChoiceField(choices=["iso", "mmwr"])
+    currency = serializers.CharField()
     label_phone = serializers.CharField(allow_blank=True)
     support_contact = serializers.CharField(allow_blank=True)
     logo_url = serializers.SerializerMethodField()
@@ -229,6 +231,16 @@ class OrganizationUpdateSerializer(serializers.Serializer[Any]):
     )
     emergency_phone = serializers.CharField(
         max_length=16, allow_blank=True, required=False, validators=[validate_e164]
+    )
+
+
+class CurrencyChangeSerializer(serializers.Serializer[Any]):
+    """A deliberate change: the code is checked against ISO 4217 by the service."""
+
+    expected_revision = serializers.IntegerField(min_value=1)
+    currency = serializers.RegexField(r"^[A-Z]{3}$")
+    reason = serializers.CharField(
+        min_length=CURRENCY_REASON_MIN_LENGTH, max_length=CURRENCY_REASON_MAX_LENGTH
     )
 
 

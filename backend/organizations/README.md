@@ -67,6 +67,12 @@ profiles. See [accounts](../accounts/README.md#personnel-administration-and-prot
   Settings include name, timezone, languages, epi_week, label_phone, work
   support_contact and the typed E.164 `work_phone` / `emergency_phone` (#327) that
   phones read from the rules snapshot; support_contact is display text, never dialled. Slug, country and organization identity are not tenant selectors.
+- `POST /organization/currency/` (#462 S4, `organization.update`): `{expected_revision, currency, reason}`.
+  `currency` must be in `data/iso4217.json` (`invalid_currency`) and differ from the current one
+  (`currency_unchanged`); the reason is 5-500 chars. It appends an insert-only `CurrencyChange`
+  (trigger-guarded) and a configuration revision. `currency_at(org, instant)` gives the currency in
+  effect at an instant; `fuel.load` uses it with `device_time` (`fuel_currency_mismatch`).
+  `PATCH /organization/` never changes the currency. `/me/` carries `organization.currency`.
 - `GET /roles/`; `PUT /roles/{id}/permissions/` takes permissions, scope,
   expected_revision. `GET/POST /memberships/`; `POST /memberships/{id}/change-scope/`
   takes scope, expected_revision and optional profiles/is_active. List filters and
