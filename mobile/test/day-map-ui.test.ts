@@ -127,7 +127,7 @@ void test("P10 native camera fits pending tasks independently of delivery and ig
   assert.deepEqual(dayInitialViewFor([], []), { center: [0, 0], zoom: 1 });
   // #461: an empty map fits the offline extract's own bounds, never a hard-coded city.
   const extent = [-89.74, 20.86, -89.52, 21.08] as const;
-  assert.deepEqual(dayInitialViewFor([], [], extent), {
+  assert.deepEqual(dayInitialViewFor([], [], { fallback: extent }), {
     bounds: [...extent],
     padding: { top: 48, right: 48, bottom: 48, left: 48 },
   });
