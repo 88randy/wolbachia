@@ -40,6 +40,17 @@ export const QUALIFICATION_BADGE: Readonly<
   expired: { key: "trainings.mobile.expired", tone: "critical", icon: "clock" },
   unavailable: { key: "trainings.state.unavailable", tone: "warning", icon: "alert" },
 };
+/** "Center · Quadrant" codes of a context; either part may be missing. */
+export function placeLabel(row: {
+  readonly center: { readonly code: string } | null;
+  readonly quadrant: { readonly code: string } | null;
+}): string {
+  return [row.center?.code, row.quadrant?.code].filter(Boolean).join(" · ");
+}
+/** Qualification context labels (#460); rows cached before them have none. */
+export function contextCodes(row: Eligibility): string {
+  return [row.center_code, row.quadrant_code].filter(Boolean).join(" · ");
+}
 export function trainingDate(value: string | null, locale: Locale, timeZone: string): string {
   return value === null
     ? ""
@@ -61,7 +72,7 @@ export function nextTrainingBoundary(source: TrainingSource | null, now: number)
       row.revoked_from,
     ]),
   ]
-    .filter((value): value is string => value !== null)
+    .filter((value): value is string => value != null)
     .map(Date.parse)
     .filter((value) => value > now);
   return values.length ? Math.min(...values) : null;

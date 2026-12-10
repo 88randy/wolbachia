@@ -4,7 +4,7 @@ import { AppText } from "../../ui/AppText.tsx";
 import { StatusCard } from "../../ui/StatusCard.tsx";
 import type { StatusTone } from "../../ui/StatusCard.tsx";
 import { qualificationState } from "./domain.ts";
-import { QUALIFICATION_BADGE, trainingDate } from "./presentation.ts";
+import { QUALIFICATION_BADGE, contextCodes, trainingDate } from "./presentation.ts";
 import type { Eligibility } from "./types.ts";
 import { TrainingFact } from "./TrainingFact.tsx";
 
@@ -33,6 +33,8 @@ export function QualificationCard({
       statusLabel={t(badge.key)}
       tone={TONES[badge.tone] ?? "info"}
     >
+      <TrainingFact label="trainings.mobile.context" value={contextCodes(row)} />
+
       <TrainingFact
         label="trainings.mobile.validUntil"
         value={trainingDate(row.valid_until, locale, timeZone)}
