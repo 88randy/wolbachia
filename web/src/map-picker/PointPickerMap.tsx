@@ -9,9 +9,10 @@ import { MAX_MAP_ZOOM } from "../quadrants/geography/map-source";
 import type { MapSource } from "../quadrants/geography/map-source";
 import { MapAttribution } from "../quadrants/geography/MapAttribution";
 import { useMapTheme } from "../quadrants/geography/use-map-theme";
+import { useDefaultMapView } from "../quadrants/geography/default-view";
+import type { CenterView } from "../quadrants/geography/default-view";
 import type { PickerArea } from "./picker-types";
 
-const MERIDA = { longitude: -89.62, latitude: 20.97, zoom: 12 };
 const DECIMALS = 7;
 const round = (value: number) => Number(value.toFixed(DECIMALS));
 
@@ -24,10 +25,10 @@ interface Props {
   label: string;
 }
 
-function initialView(value: number[] | null, areas: readonly PickerArea[]) {
+function initialView(value: number[] | null, areas: readonly PickerArea[], empty: CenterView) {
   if (value) return { longitude: value[0] ?? 0, latitude: value[1] ?? 0, zoom: 17 };
   const vertices = areas.flatMap((area) => area.geometry.coordinates[0] ?? []);
-  if (!vertices.length) return MERIDA;
+  if (!vertices.length) return empty;
   const longitudes = vertices.map((point) => Number(point[0]));
   const latitudes = vertices.map((point) => Number(point[1]));
   return {
@@ -49,6 +50,7 @@ export default function PointPickerMap({
   label,
 }: Props) {
   const colors = useMapTheme();
+  const empty = useDefaultMapView();
   const mapStyle = useMemo(
     () => baseMapStyle(source),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the url and kind define the style.
@@ -65,7 +67,7 @@ export default function PointPickerMap({
   return (
     <div className="relative h-80 w-full overflow-hidden rounded-xl border border-line">
       <Map
-        initialViewState={initialView(value, areas)}
+        initialViewState={initialView(value, areas, empty)}
         mapStyle={mapStyle}
         maxZoom={MAX_MAP_ZOOM}
         workerUrl={workerUrl}

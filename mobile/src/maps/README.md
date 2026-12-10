@@ -96,8 +96,10 @@ With it the map fills the screen and the filter row, route header and stacked no
 - eatures/shift-open/map-preparation.ts decides readiness: every day quadrant needs a manifest row
   whose file is present and verified (hasCoverage). Departure blocks on it when the rule
   departure_requires_offline_map is 1 and names the uncovered quadrants.
-- An empty map fits the extract's bounds from its PMTiles header (cachedTilesBounds) until map views
-  exist (#462). Publishing a new extract version is a backend task (publish_map_extract, see
-  ackend/geography/README.md).
+- A map with nothing to show opens at the bundle's `map_view` (#462: center view, organization view,
+  quadrant or extract bounds; cached by `map-view-cache.ts`), then at the extract's PMTiles header
+  bounds (cachedTilesBounds), then the world. Publishing a new extract version is a backend task
+  (publish_map_extract, see `backend/geography/README.md`). The renderer opens the newest cached
+  extract file only, so a courier whose quadrants span two extracts sees one of them.
 - No glyphs or sprites are bundled: road names and place labels are not drawn; the app draws
   point and zone labels itself.

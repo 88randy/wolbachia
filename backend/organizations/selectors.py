@@ -39,6 +39,7 @@ class MeContext:
     auth_policy: dict[str, int] = field(default_factory=default_auth_policy)
     support: dict[str, str] | None = None
     notice: dict[str, Any] | None = None
+    map_view: dict[str, Any] | None = None
 
 
 def _active_memberships(user: User) -> QuerySet[Membership]:
@@ -180,10 +181,15 @@ def get_me_context(user: User, organization_slug: str | None) -> MeContext:
                 is_platform_admin=True,
             )
         raise
+    from geography.map_views import home_center_id, resolve_map_view
+    from organizations.services import effective_scope
     from privacy.notice import notice_status
 
     status = notice_status(user, membership.organization)
     return MeContext(
+        map_view=resolve_map_view(
+            membership.organization, home_center_id(effective_scope(membership))
+        ),
         is_platform_admin=platform,
         support={
             "contact": membership.organization.support_contact,
