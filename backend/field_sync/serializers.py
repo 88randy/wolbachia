@@ -24,7 +24,7 @@ from field_sync.projection_serializers import (
 from inventory.allocations.serializers import SupplyBundleSerializer
 from lab.samples.capture_serializers import SampleCaptureSnapshotSerializer
 from notifications.producers import NotificationBundleSerializer
-from organizations.serializers import MeScopeSerializer
+from organizations.serializers import MapViewStateSerializer, MeScopeSerializer
 from people.serializers import EligibilityBundleSerializer, EligibilityChangeSerializer
 from releases.projection_serializers import PermitBundleSerializer
 from reviews.history_serializers import CourierHistoryEntrySerializer
@@ -256,6 +256,7 @@ class BootstrapSerializer(serializers.Serializer[Any]):
     rules_version = serializers.CharField()
     next_change_at = serializers.DateTimeField(allow_null=True)
     map_manifest_ready = serializers.BooleanField()
+    map_view = MapViewStateSerializer(allow_null=True)
     assignments = serializers.ListField(child=serializers.DictField())
     supplies = SupplyBundleSerializer(many=True)
     permits = PermitBundleSerializer(many=True)

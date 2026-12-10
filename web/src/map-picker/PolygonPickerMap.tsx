@@ -15,9 +15,9 @@ import type { Polygon } from "../quadrants/geography/geometry";
 import { useMapTheme } from "../quadrants/geography/use-map-theme";
 import { createEditorDraw, DRAW_MODES } from "../quadrants/editor/terra-draw";
 import { roundPolygon } from "../quadrants/editor/geo-math";
+import { useDefaultMapView } from "../quadrants/geography/default-view";
+import type { CenterView } from "../quadrants/geography/default-view";
 import type { PickerArea } from "./picker-types";
-
-const MERIDA = { longitude: -89.62, latitude: 20.97, zoom: 12 };
 
 interface Props {
   value: Polygon | null;
@@ -28,12 +28,12 @@ interface Props {
   label: string;
 }
 
-function initialView(value: Polygon | null, areas: readonly PickerArea[]) {
+function initialView(value: Polygon | null, areas: readonly PickerArea[], empty: CenterView) {
   const vertices = [
     ...(value?.coordinates[0] ?? []),
     ...areas.flatMap((area) => area.geometry.coordinates[0] ?? []),
   ];
-  if (!vertices.length) return MERIDA;
+  if (!vertices.length) return empty;
   const longitudes = vertices.map((point) => Number(point[0]));
   const latitudes = vertices.map((point) => Number(point[1]));
   return {
@@ -50,6 +50,7 @@ export default function PolygonPickerMap(props: Props) {
   const { value, onChange, areas, source, onFailure, label } = props;
   const { t } = useTranslation();
   const colors = useMapTheme();
+  const empty = useDefaultMapView();
   const [draw, setDraw] = useState<TerraDraw | null>(null);
   const initial = useRef(value);
   const change = useRef(onChange);
@@ -104,7 +105,7 @@ export default function PolygonPickerMap(props: Props) {
     <div className="flex flex-col gap-2">
       <div className="relative h-96 w-full overflow-hidden rounded-xl border border-line">
         <Map
-          initialViewState={initialView(value, areas)}
+          initialViewState={initialView(value, areas, empty)}
           mapStyle={mapStyle}
           maxZoom={MAX_MAP_ZOOM}
           workerUrl={workerUrl}

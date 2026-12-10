@@ -12,6 +12,7 @@ import { MAX_MAP_ZOOM } from "../../quadrants/geography/map-source";
 import type { MapSource } from "../../quadrants/geography/map-source";
 import { MapAttribution } from "../../quadrants/geography/MapAttribution";
 import { useMapTheme } from "../../quadrants/geography/use-map-theme";
+import { useDefaultMapView } from "../../quadrants/geography/default-view";
 import { initialView } from "../../quadrants/editor/editor-features";
 import { roundPolygon } from "../../quadrants/editor/geo-math";
 import { createEditorDraw, DRAW_MODES } from "../../quadrants/editor/terra-draw";
@@ -43,7 +44,8 @@ export default function ZoneDrawMap({ source, quadrants, zone, onZone, onFailure
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the url and kind define the style.
     [source.url, source.isRaster],
   );
-  const view = useMemo(() => initialView(quadrants), [quadrants]);
+  const empty = useDefaultMapView();
+  const view = useMemo(() => initialView(quadrants, empty), [quadrants, empty]);
   useEffect(
     () => () => {
       drawRef.current?.stop();

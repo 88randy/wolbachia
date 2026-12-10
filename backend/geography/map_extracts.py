@@ -31,7 +31,7 @@ from core.void_reason import resolve_void_reason
 from field_sync.producers import ProducerContext, filter_producer_rows
 from field_sync.services import ChangeInput, FanoutScope, fanout_courier_changes
 from geography.models import MapExtract, MapExtractVersion, Quadrant, QuadrantVersion
-from organizations.models import Organization
+from organizations.models import Center, Organization
 
 logger = logging.getLogger(__name__)
 
@@ -173,11 +173,25 @@ def _contains(bounds: list[float], box: tuple[float, float, float, float]) -> bo
     )
 
 
+def eligible_versions(
+    versions: Iterable[MapExtractVersion], center_id: UUID | str | None
+) -> list[MapExtractVersion]:
+    """A center with a current extract of its own uses only those; otherwise the organization-wide."""
+    pool = list(versions)
+    own = [v for v in pool if center_id is not None and str(v.extract.center_id) == str(center_id)]
+    return own or [v for v in pool if v.extract.center_id is None]
+
+
 def covering_version(
-    versions: Iterable[MapExtractVersion], geometry: dict[str, Any]
+    versions: Iterable[MapExtractVersion], geometry: dict[str, Any], center_id: UUID | str | None
 ) -> MapExtractVersion | None:
+    """The smallest eligible extract containing the quadrant (#461), preferring its center's (#462)."""
     box = geometry_bbox(geometry)
-    candidates = [version for version in versions if _contains(version.bounds, box)]
+    candidates = [
+        version
+        for version in eligible_versions(versions, center_id)
+        if _contains(version.bounds, box)
+    ]
     return min(
         candidates,
         key=lambda version: (
@@ -211,7 +225,7 @@ def manifest_row(quadrant: Quadrant, version: MapExtractVersion | None) -> dict[
     return row
 
 
-def _latest_quadrant_versions(quadrants: QuerySet[Quadrant]) -> QuerySet[QuadrantVersion]:
+def latest_quadrant_versions(quadrants: QuerySet[Quadrant]) -> QuerySet[QuadrantVersion]:
     latest = (
         QuadrantVersion.objects.filter(quadrant=OuterRef("quadrant_id"))
         .order_by("-revision")
@@ -231,11 +245,24 @@ def build_map_manifests(ctx: ProducerContext) -> list[dict[str, Any]]:
         return []
     quadrants = filter_producer_rows(Quadrant.objects.all(), ctx, ("center_id", "pk"))
     rows = []
-    for current in _latest_quadrant_versions(quadrants).filter(organization=ctx.organization):
-        chosen = covering_version(versions, current.geometry)
+    for current in latest_quadrant_versions(quadrants).filter(organization=ctx.organization):
+        chosen = covering_version(versions, current.geometry, current.quadrant.center_id)
         if chosen is not None:
             rows.append(manifest_row(current.quadrant, chosen))
     return rows
+
+
+def uncovered_quadrants(organization: Organization, center_id: UUID | str | None) -> list[Quadrant]:
+    """Admin list (#462): quadrants whose current geometry no eligible extract contains."""
+    versions = current_extract_versions(organization)
+    quadrants = Quadrant.objects.filter(organization=organization)
+    if center_id is not None:
+        quadrants = quadrants.filter(center_id=center_id)
+    return [
+        current.quadrant
+        for current in latest_quadrant_versions(quadrants)
+        if covering_version(versions, current.geometry, current.quadrant.center_id) is None
+    ]
 
 
 def emit_map_manifest(
@@ -249,8 +276,9 @@ def emit_map_manifest(
         if versions is None
         else versions
     )
+    quadrant = quadrant_version.quadrant
     row = manifest_row(
-        quadrant_version.quadrant, covering_version(current, quadrant_version.geometry)
+        quadrant, covering_version(current, quadrant_version.geometry, quadrant.center_id)
     )
     emit(
         ChangeInput(
@@ -268,14 +296,21 @@ def emit_map_manifest(
     )
 
 
-def _publish_affected(organization: Organization, bounds: list[list[float]]) -> None:
-    """Fan out a new manifest to every quadrant whose choice can change (inside either bbox)."""
+def _publish_affected(
+    organization: Organization, bounds: list[list[float]], center_id: UUID | None
+) -> None:
+    """Fan out a new manifest to every quadrant whose choice can change.
+
+    Those inside either bbox, plus every quadrant of the extract's center: its first or last
+    current version switches the whole center between its own extracts and the organization's.
+    """
     versions = current_extract_versions(organization)
     quadrants = Quadrant.objects.filter(organization=organization)
     affected = [
         current
-        for current in _latest_quadrant_versions(quadrants)
-        if any(_contains(box, geometry_bbox(current.geometry)) for box in bounds)
+        for current in latest_quadrant_versions(quadrants)
+        if (center_id is not None and current.quadrant.center_id == center_id)
+        or any(_contains(box, geometry_bbox(current.geometry)) for box in bounds)
     ]
     with ExitStack() as stack:
         for current in affected:
@@ -313,22 +348,34 @@ class ExtractLabel:
     code: str
     name: str = ""
     licence: str = ""
+    center_code: str = ""
 
 
 def register_extract(organization: Organization, label: ExtractLabel) -> MapExtract:
-    """Return the organization's extract `label.code`, creating it on first publication."""
+    """Return the organization's extract `label.code`, creating it on first publication.
+
+    The center (#462) is fixed at creation: naming a different one later is refused.
+    """
     if CODE_PATTERN.fullmatch(label.code) is None:
         raise FieldValidationError("code", "invalid_code")
+    center = None
+    if label.center_code:
+        center = Center.objects.filter(organization=organization, code=label.center_code).first()
+        if center is None:
+            raise FieldValidationError("center", "not_found")
     with transaction.atomic():
         Organization.objects.select_for_update(no_key=True).get(pk=organization.pk)
         extract = MapExtract.objects.filter(organization=organization, code=label.code).first()
         if extract is None:
-            extract = MapExtract.objects.create(
+            return MapExtract.objects.create(
                 organization=organization,
                 code=label.code,
                 name=label.name or label.code,
                 licence=label.licence.strip(),
+                center=center,
             )
+        if label.center_code and extract.center_id != center.pk:  # type: ignore[union-attr]
+            raise FieldValidationError("center", "map_extract_center_immutable")
         return extract
 
 
@@ -366,7 +413,9 @@ def publish_extract_version(upload: ExtractUpload) -> MapExtractVersion:
             previous = _current(extract)
             version = _append_version(extract, stored, upload.author)
             _publish_affected(
-                organization, [version.bounds, *([previous.bounds] if previous else [])]
+                organization,
+                [version.bounds, *([previous.bounds] if previous else [])],
+                extract.center_id,
             )
             return version
     except BaseException:
@@ -403,7 +452,9 @@ def void_extract_version(request: ExtractVoid) -> MapExtractVersion:
         if was_current:
             restored = _current(extract)
             _publish_affected(
-                request.organization, [target.bounds, *([restored.bounds] if restored else [])]
+                request.organization,
+                [target.bounds, *([restored.bounds] if restored else [])],
+                extract.center_id,
             )
         return target
 

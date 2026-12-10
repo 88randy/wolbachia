@@ -853,11 +853,6 @@
       "count": 1
     }
   },
-  "web/src/quadrants/editor/EditorMap.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "web/src/quadrants/editor/EditorStatusLine.tsx": {
     "no-restricted-syntax": {
       "count": 1
