@@ -247,6 +247,45 @@ class MapExtractVersion(ImmutableMixin, VoidableMixin, OrgScopedModel):
         return f"{self.extract_id}@{self.version}"
 
 
+class QuadrantImport(ImmutableMixin, OrgScopedModel):
+    """One validated GeoJSON upload for a center (#462 S2). Insert-only; applying is a fact row.
+
+    `status` is the staging verdict (`validated` = every feature valid, else `failed`).
+    `base_revision` is the organization geography revision the results were computed on;
+    apply needs it unchanged. `feature_results` keeps each feature's outcome and, when its
+    geometry is valid, the normalized Polygon that apply publishes. The file itself is not
+    kept: its name, size and SHA-256 identify it.
+    """
+
+    STATUS_VALIDATED = "validated"
+    STATUS_FAILED = "failed"
+
+    center = models.ForeignKey(
+        "organizations.Center", on_delete=models.PROTECT, related_name="quadrant_imports"
+    )
+    status = models.CharField(
+        max_length=10,
+        choices=[(STATUS_VALIDATED, STATUS_VALIDATED), (STATUS_FAILED, STATUS_FAILED)],
+    )
+    base_revision = models.PositiveIntegerField()
+    source_name = models.CharField(max_length=255)
+    source_sha256 = models.CharField(max_length=64)
+    source_size_bytes = models.PositiveIntegerField()
+    feature_results = models.JSONField()
+
+    class Meta(ImmutableMixin.Meta):
+        pass
+
+
+class QuadrantImportApplication(ImmutableMixin, OrgScopedModel):
+    """The single apply of an import: the exact QuadrantVersion ids it created, in feature order."""
+
+    quadrant_import = models.OneToOneField(
+        QuadrantImport, on_delete=models.PROTECT, related_name="application"
+    )
+    quadrant_version_ids = models.JSONField()
+
+
 # Concrete B33 models share this app and its append-only migration history.
 from geography.decisions.models import (  # noqa: E402, F401
     NextDayTask,

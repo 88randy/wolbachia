@@ -102,6 +102,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 UPLOADS_PRIVATE_ROOT = BASE_DIR / "private_uploads"
 # Per-file upload limit; values above the 10 MiB SQL ceiling in uploads.limits are capped.
 UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)
+# Bulk quadrant import (#462 S2): GeoJSON file bytes and feature count limits.
+QUADRANT_IMPORT_MAX_BYTES = env.int("QUADRANT_IMPORT_MAX_BYTES", default=10 * 1024 * 1024)
+QUADRANT_IMPORT_MAX_FEATURES = env.int("QUADRANT_IMPORT_MAX_FEATURES", default=2000)
 
 # Cookies: the web uses the Django session cookie + CSRF token (decision 9).
 SESSION_COOKIE_HTTPONLY = True
@@ -287,6 +290,7 @@ REST_FRAMEWORK = {
         "export_download": env("THROTTLE_EXPORT_DOWNLOAD_RATE", default="30/hour"),
         "portal": env("THROTTLE_PORTAL_RATE", default="30/min"),
         "risk_import_upload": env("THROTTLE_RISK_IMPORT_UPLOAD_RATE", default="10/hour"),
+        "quadrant_import_upload": env("THROTTLE_QUADRANT_IMPORT_UPLOAD_RATE", default="30/hour"),
         "platform": env("THROTTLE_PLATFORM_RATE", default="120/min"),
         "platform_write": env("THROTTLE_PLATFORM_WRITE_RATE", default="60/hour"),
         "password_change": env("THROTTLE_PASSWORD_CHANGE_RATE", default="10/hour"),
