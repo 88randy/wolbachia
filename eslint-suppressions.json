@@ -1123,11 +1123,6 @@
       "count": 2
     }
   },
-  "web/src/test/fake-api.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/tutorials/FlowNodeButton.tsx": {
     "no-restricted-syntax": {
       "count": 1

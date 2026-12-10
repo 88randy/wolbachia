@@ -191,7 +191,7 @@ class TransferAuthorizationViewSet(
                 valid_from=data["valid_from"],
                 valid_until=data["valid_until"],
                 reference=data["reference"],
-                fields=tuple(data["fields"]),
+                fields=tuple(data["fields"]) if "fields" in data else None,
             ),
         )
         created = self.get_queryset().get(pk=created.pk)

@@ -172,6 +172,7 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | expediente de personal | personnel | `Personnel`, `personnel_id` | Organization-private work context and protected RFC for one Membership; the shared User remains separate. |
 | recibo de acceso | access log | `AccessLog`, `/access-log/` | Append-only actor/action/target/context/time/origin/result receipt; no RFC or contact content. |
 | sobre cifrado de RFC | RFC envelope | `RfcEnvelope` | AES-256-GCM ciphertext, nonce, externally wrapped data key and actual wrapping-key identity; separate organization-keyed duplicate fingerprint. |
+| identificación oficial | national ID | `national_id`, `NationalIdType`, `national_id_type` | The personal ID of the organization's country (#462). `NationalIdType` is the platform catalog (code, country, pattern, normalization, label key); `MX-RFC` is the RFC and `rfc` stays its alias in Mexican organizations. Same envelope as the RFC. |
 | repartidor | courier | `courier` | The field user of the mobile app. Not "worker", "delivery worker" or "field user". |
 | entomólogo | entomologist | `entomologist` | Counts eggs in the web. |
 | promotor | community promoter | `community_promoter` | Short form in UI profile codes: PRO. |

@@ -5,6 +5,12 @@ value storage, public API, ARCO policy, retention process or legal calendar. The
 full privacy workspace remains #120. Protected RFC storage belongs to #100;
 an authorization does not create a personal value or prove legal compliance.
 
+**National ID (#462, ADR 234).** The transferable field is the organization's national ID:
+`national_id`, with `rfc` as its alias (and default) in Mexican organizations; grants issued
+before #462 keep `["rfc"]`. Readers accept both (`NATIONAL_ID_GRANT`). Outside Mexico the
+official export column is `operator_national_id` (notes `national_id_not_authorized`, or
+`national_id_undefined` when the country has no definition); Mexico keeps `operator_rfc`.
+
 `create_transfer_authorization(actor, TransferAuthorizationInput)` records an
 explicit recipient, the fixed `uieb_shipment` purpose and `rfc` field, a real
 Center/optional exact Quadrant, a caller-supplied validity interval and reference.

@@ -181,6 +181,7 @@ async function harness(local?: TestStores) {
       label_phone: "",
       support_contact: "",
       logo_url: null,
+      national_id_type: null,
     },
   };
   await stores.kv.set("session_profile", JSON.stringify(profile));

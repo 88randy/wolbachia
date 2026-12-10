@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.author_names import AuthorNameField
@@ -22,6 +23,12 @@ class MeUserSerializer(serializers.Serializer[Any]):
     last_name = serializers.CharField()
 
 
+class MeNationalIdTypeSerializer(serializers.Serializer[Any]):
+    code = serializers.CharField()
+    label_key = serializers.CharField()
+    pattern = serializers.CharField()
+
+
 class MeOrganizationSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     slug = serializers.SlugField()
@@ -34,6 +41,15 @@ class MeOrganizationSerializer(serializers.Serializer[Any]):
     label_phone = serializers.CharField(allow_blank=True)
     support_contact = serializers.CharField(allow_blank=True)
     logo_url = serializers.SerializerMethodField()
+    # The country's national ID definition (#462); null hides the field in the clients.
+    national_id_type = serializers.SerializerMethodField()
+
+    @extend_schema_field(MeNationalIdTypeSerializer(allow_null=True))
+    def get_national_id_type(self, organization: Organization) -> dict[str, str] | None:
+        from accounts.national_ids import type_for_country
+
+        definition = type_for_country(organization.country)
+        return None if definition is None else MeNationalIdTypeSerializer(definition).data
 
     def get_logo_url(self, organization: Organization) -> str | None:
         return "/api/v1/organization/logo/" if organization.logo_content else None

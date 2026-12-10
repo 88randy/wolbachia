@@ -52,6 +52,7 @@ export const regulatory: Record<keyof typeof esRegulatory, string> = {
   "regulatory.transfers.status.expired": "Expired",
   "regulatory.transfers.status.revoked": "Revoked",
   "regulatory.transfers.field.rfc": "RFC",
+  "regulatory.transfers.fieldNationalId": "National ID",
   "regulatory.transfers.allQuadrants": "Whole center",
   "regulatory.transfers.form.institution": "Receiving institution",
   "regulatory.transfers.form.center": "Center",

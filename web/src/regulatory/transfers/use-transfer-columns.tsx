@@ -1,3 +1,4 @@
+import type { MessageKey } from "@wolbachia/i18n";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StatusBadge } from "../../components/kit/StatusBadge";
@@ -6,6 +7,13 @@ import { useFormatDate } from "../../format/use-formatters";
 import type { TransferRow } from "../reg-queries";
 
 type Column = DataTableColumn<TransferRow>;
+
+/** Transferable fields: the national ID, named `rfc` in Mexican organizations (#462). */
+type TransferField = "rfc" | "national_id";
+export const FIELD_KEYS = {
+  rfc: "regulatory.transfers.field.rfc",
+  national_id: "regulatory.transfers.fieldNationalId",
+} as const satisfies Record<TransferField, MessageKey>;
 
 /** A value with a muted second line (the reference, the revocation reason). */
 function Muted({ main, note }: { main: ReactNode; note: string | null | undefined }) {
@@ -38,7 +46,7 @@ function useWhoColumns(): Column[] {
       headerKey: "regulatory.transfers.col.fields",
       cell: (row) =>
         (Array.isArray(row.fields) ? (row.fields as string[]) : [])
-          .map((field) => (field === "rfc" ? t("regulatory.transfers.field.rfc") : field))
+          .map((field) => (field in FIELD_KEYS ? t(FIELD_KEYS[field as TransferField]) : field))
           .join(", "),
     },
   ];

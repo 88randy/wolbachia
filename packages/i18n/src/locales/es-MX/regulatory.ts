@@ -55,6 +55,7 @@ export const regulatory = {
   "regulatory.transfers.status.expired": "Vencida",
   "regulatory.transfers.status.revoked": "Revocada",
   "regulatory.transfers.field.rfc": "RFC",
+  "regulatory.transfers.fieldNationalId": "Identificación oficial",
   "regulatory.transfers.allQuadrants": "Todo el centro",
   "regulatory.transfers.form.institution": "Institución que recibe",
   "regulatory.transfers.form.center": "Centro",

@@ -27,7 +27,12 @@ from privacy.exceptions import (
     ExportNotRevisableError,
 )
 from privacy.exports import EXPORT_MAX_ROWS, ExportRequest, build_export, to_csv, to_xlsx
-from privacy.models import DataTransferAuthorization, ExportJob, ReportRevision
+from privacy.models import (
+    NATIONAL_ID_GRANT,
+    DataTransferAuthorization,
+    ExportJob,
+    ReportRevision,
+)
 from privacy.permissions import EXPORT_RUN
 from uploads.access import UploadActor, current_scope
 from uploads.exceptions import UploadStorageError
@@ -235,8 +240,8 @@ def _transfer_ended_since_ready(job: ExportJob) -> bool:
             organization_id=job.organization_id,
             recipient_institution=job.recipient_institution,
             purpose=job.purpose,
-            fields=["rfc"],
         )
+        .filter(NATIONAL_ID_GRANT)
         .filter(
             Q(revocation__created_at__gt=job.finished_at)
             | Q(valid_until__gt=job.finished_at, valid_until__lte=server_now())

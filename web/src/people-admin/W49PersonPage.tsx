@@ -14,27 +14,37 @@ import { CardSkeleton } from "../ui/CardSkeleton";
 import { InlineNotice } from "../ui/InlineNotice";
 import { PersonActions } from "./PersonActions";
 import { RevokeSessionsButton } from "./RevokeSessionsButton";
+import { hasNationalId, nationalIdKeys, useNationalIdType } from "./national-id";
 import { RfcField } from "./RfcField";
 import { usePeopleLookups } from "./use-people-lookups";
 import { usePersonFacts } from "./use-person-facts";
 import { personQueryOptions } from "./users-query";
 import type { Person } from "./users-query";
 
-/** Work data and the RFC: masked, revealed only by an explicit, logged action. */
+/**
+ * Work data and the national ID (RFC in Mexico): masked, revealed only by an explicit, logged
+ * action. Hidden when the organization's country has no national ID definition (#462).
+ */
 function PersonData({ person }: { person: Person }) {
   const { t } = useTranslation();
   const can = useCan();
-  const rfc = {
+  const type = useNationalIdType();
+  const facts = usePersonFacts(person, usePeopleLookups());
+  const nationalId = type && {
     id: "rfc",
-    label: t("users.column.rfc"),
+    label: t(nationalIdKeys(type).label),
     value: (
-      <RfcField personId={person.id} hasRfc={person.has_rfc} canReveal={can("user.reveal_rfc")} />
+      <RfcField
+        personId={person.id}
+        type={type}
+        hasRfc={hasNationalId(person, type)}
+        canReveal={can("user.reveal_rfc")}
+      />
     ),
   };
-  const facts = usePersonFacts(person, usePeopleLookups());
   return (
     <Section title={t("users.record.data")} description={t("users.record.privacy")}>
-      <FactList facts={[rfc, ...facts]} />
+      <FactList facts={nationalId ? [nationalId, ...facts] : facts} />
     </Section>
   );
 }

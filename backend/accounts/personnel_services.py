@@ -1,4 +1,4 @@
-"""Scoped personnel commands and commit-before-disclosure RFC access."""
+"""Scoped personnel commands and commit-before-disclosure national ID (RFC) access."""
 
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -11,10 +11,18 @@ from django.db import DatabaseError, IntegrityError, transaction
 from django.views.decorators.debug import sensitive_variables
 from rest_framework.exceptions import NotFound
 
+from accounts import national_ids
 from accounts.models import AccessLog, Device, DeviceSession, Personnel, RevokeReason, User
+from accounts.national_ids import MX_RFC
 from accounts.personnel_scope import authorize_membership_scope
 from accounts.revocation import Revocation, cancel_final_uploads, revoke_active
-from accounts.rfc_crypto import RfcEnvelope, decrypt_rfc, encrypt_rfc, rotate_rfc
+from accounts.rfc_crypto import (
+    RfcEnvelope,
+    decrypt_rfc,
+    encrypt_rfc,
+    rotate_envelope,
+    rotate_rfc,
+)
 from core.exceptions import FieldValidationError
 from core.time import server_now
 from core.void_reason import validate_void_reason
@@ -134,19 +142,67 @@ def _receipt(  # noqa: PLR0913 -- the receipt and its optional reason
     )
 
 
-def _set_envelope(person: Personnel, envelope: RfcEnvelope) -> None:
-    for field in ("ciphertext", "nonce", "wrapped_key", "key_version", "fingerprint"):
-        setattr(person, f"rfc_{field}", getattr(envelope, field))
+ENVELOPE_PARTS = ("ciphertext", "nonce", "wrapped_key", "key_version", "fingerprint")
+DUPLICATE_CONSTRAINTS = {"personnel_unique_org_rfc", "personnel_unique_org_national_id"}
+EMPTY_ENVELOPE = RfcEnvelope(b"", b"", b"", "", "")
 
 
-def _envelope(person: Personnel) -> RfcEnvelope:
-    return RfcEnvelope(
-        ciphertext=bytes(person.rfc_ciphertext),
-        nonce=bytes(person.rfc_nonce),
-        wrapped_key=bytes(person.rfc_wrapped_key),
-        key_version=person.rfc_key_version,
-        fingerprint=person.rfc_fingerprint,
+def _set_envelope(person: Personnel, code: str, envelope: RfcEnvelope) -> None:
+    """Write the generic envelope; MX-RFC is mirrored to `rfc_*` until the contract step."""
+    person.national_id_type_id = code
+    legacy = envelope if code == MX_RFC else EMPTY_ENVELOPE
+    for part in ENVELOPE_PARTS:
+        setattr(person, f"national_id_{part}", getattr(envelope, part))
+        setattr(person, f"rfc_{part}", getattr(legacy, part))
+
+
+def stored_national_id(person: Personnel) -> tuple[str, RfcEnvelope] | None:
+    """The stored type and envelope; a not yet backfilled RFC row reads its legacy fields."""
+    if person.national_id_type_id:
+        prefix, code = "national_id", person.national_id_type_id
+    elif person.rfc_ciphertext:
+        prefix, code = "rfc", MX_RFC
+    else:
+        return None
+    return code, RfcEnvelope(
+        ciphertext=bytes(getattr(person, f"{prefix}_ciphertext")),
+        nonce=bytes(getattr(person, f"{prefix}_nonce")),
+        wrapped_key=bytes(getattr(person, f"{prefix}_wrapped_key")),
+        key_version=getattr(person, f"{prefix}_key_version"),
+        fingerprint=getattr(person, f"{prefix}_fingerprint"),
     )
+
+
+@sensitive_variables()
+def decrypt_stored(  # noqa: PLR0913 -- the KMS context fields bind the envelope
+    organization_id: UUID, person_id: UUID, code: str, envelope: RfcEnvelope
+) -> str:
+    """MX-RFC goes through `decrypt_rfc` (its original purpose); other types by their own."""
+    if code == MX_RFC:
+        return decrypt_rfc(organization_id, person_id, envelope)
+    return national_ids.decrypt(code, organization_id, person_id, envelope)
+
+
+@sensitive_variables()
+def _new_envelope(  # noqa: PLR0913 -- the KMS context fields bind the envelope
+    actor: UploadActor, person_id: UUID, fields: Mapping[str, Any], field: str
+) -> tuple[str, RfcEnvelope]:
+    """Encrypt `rfc` (the MX alias, unchanged errors) or `national_id` by the country's type."""
+    definition = national_ids.type_for_country(actor.organization.country)
+    if field == "rfc":
+        if definition is None or definition.code != MX_RFC:
+            raise FieldValidationError("rfc", "unsupported")
+        return MX_RFC, encrypt_rfc(actor.organization.pk, person_id, fields["rfc"])
+    if definition is None:
+        raise FieldValidationError("national_id", "national_id_unsupported")
+    envelope = national_ids.encrypt(
+        definition, actor.organization.pk, person_id, fields["national_id"]
+    )
+    return definition.code, envelope
+
+
+def _id_field(fields: Mapping[str, Any]) -> str | None:
+    return "rfc" if "rfc" in fields else "national_id" if "national_id" in fields else None
 
 
 def _check_revision(person: Personnel, expected_revision: int) -> None:
@@ -202,7 +258,10 @@ def _reject_duplicate_rfc(
             result=AccessLog.Result.RFC_REJECTED,
             revision=1 if person is None else person.revision,
         )
-    raise FieldValidationError("rfc", code) from None
+    # The error keeps the input's name: `rfc` (MX alias, unchanged codes) or `national_id`.
+    if _id_field(fields) == "rfc":
+        raise FieldValidationError("rfc", code) from None
+    raise FieldValidationError("national_id", f"national_id_{code}") from None
 
 
 @sensitive_variables()
@@ -223,8 +282,11 @@ def create_personnel(actor: UploadActor, fields: Mapping[str, Any]) -> Personnel
             raise NotFound
         authorize_membership_scope(actor, "user.create", membership)
     identifier = uuid4()
+    field = _id_field(fields)
     envelope = (
-        encrypt_rfc(actor.organization.pk, identifier, fields["rfc"]) if fields.get("rfc") else None
+        _new_envelope(actor, identifier, fields, field)
+        if field is not None and fields.get(field)
+        else None
     )
     try:
         with personnel_transaction(actor, None if membership is None else membership.user_id):
@@ -261,12 +323,12 @@ def create_personnel(actor: UploadActor, fields: Mapping[str, Any]) -> Personnel
                 },
             )
             if envelope is not None:
-                _set_envelope(person, envelope)
+                _set_envelope(person, *envelope)
             person.save()
             _receipt(actor, person, AccessLog.Action.CREATE)
     except IntegrityError as error:
         constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", "")
-        if constraint == "personnel_unique_org_rfc":
+        if constraint in DUPLICATE_CONSTRAINTS:
             _reject_duplicate_rfc(actor, fields)
         if constraint in {"accounts_user_username_key", "accounts_personnel_membership_id_key"}:
             raise FieldValidationError("membership_id", "unavailable") from None
@@ -284,9 +346,8 @@ def update_personnel(actor: UploadActor, user_id: UUID, fields: Mapping[str, Any
         raise NotFound
     authorize_personnel(actor, "user.update", before.center_id, before.quadrant_id)
     authorize_membership_scope(actor, "user.update", before.membership)
-    envelope = (
-        encrypt_rfc(actor.organization.pk, before.pk, fields["rfc"]) if "rfc" in fields else None
-    )
+    field = _id_field(fields)
+    envelope = None if field is None else _new_envelope(actor, before.pk, fields, field)
     try:
         with personnel_transaction(actor, user_id):
             person = _locked_person(actor, user_id, "user.update")
@@ -300,14 +361,14 @@ def update_personnel(actor: UploadActor, user_id: UUID, fields: Mapping[str, Any
                 if name in fields:
                     setattr(person, name, fields[name])
             if envelope is not None:
-                _set_envelope(person, envelope)
+                _set_envelope(person, *envelope)
             person.revision += 1
             person.save()
             _receipt(actor, person, AccessLog.Action.UPDATE)
     except IntegrityError as error:
         if (
             getattr(getattr(error.__cause__, "diag", None), "constraint_name", "")
-            == "personnel_unique_org_rfc"
+            in DUPLICATE_CONSTRAINTS
         ):
             _reject_duplicate_rfc(actor, fields, user_id)
         raise
@@ -407,20 +468,32 @@ def revoke_scoped_personnel_sessions(
 
 @sensitive_variables()
 def reveal_personnel_rfc(actor: UploadActor, user_id: UUID) -> str:
-    """No plaintext escapes until its receipt has durably committed with fresh authority."""
+    """The MX alias of the reveal: only an MX-RFC value, otherwise 404."""
+    return reveal_personnel_national_id(actor, user_id, only=MX_RFC)[1]
+
+
+@sensitive_variables()
+def reveal_personnel_national_id(
+    actor: UploadActor, user_id: UUID, only: str | None = None
+) -> tuple[str, str]:
+    """(type, value). No plaintext escapes until its receipt durably commits with fresh authority.
+
+    Every type keeps the `user.reveal_rfc` permission and receipt action until the contract step.
+    """
     before = Personnel.objects.filter(
         organization=actor.organization, membership__user_id=user_id
     ).first()
-    if before is None or not before.rfc_ciphertext:
+    stored = None if before is None else stored_national_id(before)
+    if before is None or stored is None or only not in {None, stored[0]}:
         raise NotFound
     authorize_personnel(actor, "user.reveal_rfc", before.center_id, before.quadrant_id)
     authorize_membership_scope(actor, "user.reveal_rfc", before.membership)
-    plaintext = decrypt_rfc(actor.organization.pk, before.pk, _envelope(before))
+    plaintext = decrypt_stored(actor.organization.pk, before.pk, *stored)
     with personnel_transaction(actor, user_id, durable=True):
         person = _locked_person(actor, user_id, "user.reveal_rfc")
         _check_revision(person, before.revision)
         _receipt(actor, person, AccessLog.Action.REVEAL_RFC)
-    return plaintext
+    return stored[0], plaintext
 
 
 @sensitive_variables()
@@ -429,16 +502,22 @@ def rotate_personnel_rfc(actor: UploadActor, user_id: UUID, expected_revision: i
     before = Personnel.objects.filter(
         organization=actor.organization, membership__user_id=user_id
     ).first()
-    if before is None or not before.rfc_ciphertext:
+    stored = None if before is None else stored_national_id(before)
+    if before is None or stored is None:
         raise NotFound
     authorize_personnel(actor, "user.reveal_rfc", before.center_id, before.quadrant_id)
     authorize_membership_scope(actor, "user.reveal_rfc", before.membership)
     _check_revision(before, expected_revision)
-    envelope = rotate_rfc(actor.organization.pk, before.pk, _envelope(before))
+    code, old = stored
+    envelope = (
+        rotate_rfc(actor.organization.pk, before.pk, old)
+        if code == MX_RFC
+        else rotate_envelope(national_ids.purpose(code), actor.organization.pk, before.pk, old)
+    )
     with personnel_transaction(actor, user_id):
         person = _locked_person(actor, user_id, "user.reveal_rfc")
         _check_revision(person, expected_revision)
-        _set_envelope(person, envelope)
+        _set_envelope(person, code, envelope)
         person.revision += 1
         person.save()
         _receipt(actor, person, AccessLog.Action.ROTATE_RFC)

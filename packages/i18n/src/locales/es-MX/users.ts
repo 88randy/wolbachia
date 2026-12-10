@@ -30,6 +30,13 @@ export const users = {
   "users.rfc.hide": "Ocultar",
   "users.rfc.logged": "Mostraste el RFC. Quedó en la bitácora de accesos.",
   "users.rfc.failed": "No se pudo mostrar el RFC. Intenta otra vez.",
+  "users.nationalId.mxRfc": "RFC",
+  "users.nationalId.generic": "Identificación oficial",
+  "users.nationalId.hidden": "Identificación oculta",
+  "users.nationalId.mask": "••••••••",
+  "users.nationalId.none": "Sin identificación",
+  "users.nationalId.logged": "Mostraste la identificación. Quedó en la bitácora de accesos.",
+  "users.nationalId.failed": "No se pudo mostrar la identificación. Intenta otra vez.",
 
   "users.record.data": "Datos",
   "users.record.summary": "Resumen",

@@ -5,7 +5,7 @@ type RevealState =
   { kind: "hidden" } | { kind: "loading" } | { kind: "shown"; rfc: string } | { kind: "failed" };
 
 /**
- * Showing an RFC is an explicit action that the backend logs. The value lives only in this
+ * Showing a national ID (RFC) is an explicit action that the backend logs. The value lives only in this
  * component's state: it never enters the query cache, storage or the URL, and Hide drops it.
  */
 export function useRfcReveal(personId: string) {
@@ -13,10 +13,10 @@ export function useRfcReveal(personId: string) {
   const [state, setState] = useState<RevealState>({ kind: "hidden" });
   const reveal = async () => {
     setState({ kind: "loading" });
-    const reply = await client.POST("/api/v1/users/{id}/reveal-rfc/", {
+    const reply = await client.POST("/api/v1/users/{id}/reveal-national-id/", {
       params: { path: { id: personId } },
     });
-    setState(reply.data ? { kind: "shown", rfc: reply.data.rfc } : { kind: "failed" });
+    setState(reply.data ? { kind: "shown", rfc: reply.data.national_id } : { kind: "failed" });
   };
   return {
     state,

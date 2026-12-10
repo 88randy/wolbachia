@@ -6,7 +6,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from core.time import server_now
 from inventory.transfers.scope import StorageContext, allows_transfer_vector
-from privacy.models import DataTransferAuthorization
+from privacy.models import NATIONAL_ID_GRANT, DataTransferAuthorization
 from uploads.access import UploadActor, current_scope
 
 SHIPMENT_RFC_TRANSFER = "shipment.rfc_transfer"
@@ -31,12 +31,11 @@ def can_transfer_rfc(
         organization__is_active=True,
         recipient_institution=recipient_institution,
         purpose=SHIPMENT_TRANSFER_PURPOSE,
-        fields=["rfc"],
         valid_from__lte=now,
         valid_until__gt=now,
         revocation__isnull=True,
         center__organization=actor.organization,
-    )
+    ).filter(NATIONAL_ID_GRANT)
     return all(
         grants.filter(center_id=pair["center_id"], quadrant_id=pair["quadrant_id"]).exists()
         for pair in contexts

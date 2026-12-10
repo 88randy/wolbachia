@@ -8,6 +8,7 @@ from uuid import UUID
 from django.http import Http404
 from django.utils.timezone import is_aware
 
+from accounts.national_ids import MX_RFC, type_for_country
 from core.exceptions import FieldValidationError
 from core.void_reason import validate_void_reason, visible_length
 from geography.models import Quadrant
@@ -30,7 +31,7 @@ class TransferAuthorizationInput:
     valid_from: datetime
     valid_until: datetime
     reference: str
-    fields: tuple[str, ...]
+    fields: tuple[str, ...] | None  # None: the organization's default name for the national ID
 
 
 def create_transfer_authorization(
@@ -51,6 +52,7 @@ def create_transfer_authorization(
         ):
             raise Http404
         require_contexts(actor, TRANSFER_AUTHORIZATION_MANAGE, [_request_context(request)])
+        fields = _transfer_fields(actor, request.fields)
         _validate_authorization(request)
         return cast(
             DataTransferAuthorization,
@@ -59,7 +61,7 @@ def create_transfer_authorization(
                 created_by=actor.user,
                 recipient_institution=request.recipient_institution.strip(),
                 purpose=SHIPMENT_TRANSFER_PURPOSE,
-                fields=list(request.fields),
+                fields=fields,
                 center=center,
                 quadrant_id=request.quadrant_id,
                 valid_from=request.valid_from,
@@ -76,9 +78,24 @@ def _request_context(request: TransferAuthorizationInput) -> dict[str, str | Non
     }
 
 
-def _validate_authorization(request: TransferAuthorizationInput) -> None:
-    if request.fields != ("rfc",):
+def _transfer_fields(actor: UploadActor, requested: tuple[str, ...] | None) -> list[str]:
+    """The national ID is the only transferable field; `rfc` is its alias in Mexico (#462).
+
+    Omitted fields default to the organization's name for it. A country without a national ID
+    definition has nothing to transfer.
+    """
+    definition = type_for_country(actor.organization.country)
+    allowed = {("national_id",)} | (
+        {("rfc",)} if definition and definition.code == MX_RFC else set()
+    )
+    default = ("rfc",) if ("rfc",) in allowed else ("national_id",)
+    chosen = default if requested is None else requested
+    if definition is None or chosen not in allowed:
         raise FieldValidationError("fields", "unsupported_transfer_fields")
+    return list(chosen)
+
+
+def _validate_authorization(request: TransferAuthorizationInput) -> None:
     if (
         not request.recipient_institution.strip()
         or len(request.recipient_institution.strip()) > 200

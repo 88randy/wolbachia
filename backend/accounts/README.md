@@ -67,6 +67,26 @@ returning `rfc: rejected`; only current reveal authority receives `rfc: duplicat
 Rejected creation receipts have a null target because no file was created. The
 receipt retains actor/action/work context and never the candidate or matching file.
 
+### National ID per country (#462 S3, ADR 234)
+
+The RFC is the Mexican case of a generic national ID. `NationalIdType` (platform
+catalog, seeded `MX-RFC`) gives each country one code, full-match pattern,
+normalization and label key; the organization's country selects it
+(`national_ids.type_for_country`). `POST/PATCH /users/` accept `national_id`
+(or `rfc`, its alias in Mexican organizations, with the original error codes).
+`POST /users/{id}/reveal-national-id/` returns `{national_id, type}` under the same
+`user.reveal_rfc` permission, throttle, receipt and `no-store` rules;
+`reveal-rfc/` stays as the MX alias. A country without a definition hides the
+field (`/me/` `organization.national_id_type` is null) and refuses `national_id`.
+
+Storage is an expand step: `national_id_*` plus `national_id_type`; `MX-RFC` keeps
+the `personnel-rfc-v1` KMS purpose and is mirrored to `rfc_*`, which stay readable
+until the contract step. Other types use `personnel-national-id-v1:<code>`.
+Migration 0013 copied existing RFC envelopes as `MX-RFC` without decrypting; the
+database guard allows only that exact copy without a revision bump, ties a stored
+type to the organization's country, and refuses a country change while personnel
+hold IDs of the old type.
+
 ### External key configuration
 
 | Setting | Purpose |
