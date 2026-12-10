@@ -1,6 +1,6 @@
 """Official exports (W57): CSV/XLSX of releases, readings and lab results.
 
-The personal-data column (`operator_rfc`) is filled only when a live, unrevoked data-transfer
+The personal-data column (`operator_rfc`; `operator_national_id` outside Mexico, #462) is filled only when a live, unrevoked data-transfer
 authorization covers the recipient, purpose and exact row context; otherwise it is empty and the `note`
 column says so. Every export leaves one access-log entry.
 """
@@ -18,7 +18,9 @@ from xml.sax.saxutils import escape
 from django.db.models import QuerySet
 
 from accounts.models import Personnel
-from accounts.rfc_crypto import RfcEnvelope, decrypt_rfc
+from accounts.national_ids import MX_RFC, type_for_country
+from accounts.personnel_services import decrypt_stored, stored_national_id
+from accounts.rfc_crypto import RfcEnvelope
 from core.exceptions import FieldValidationError
 from core.time import local_day_start, server_now
 from lab.independent_qa.selectors import publishable_counts
@@ -30,7 +32,7 @@ from lab.independent_qa.services import (
 from lab.models import EggCountAttempt
 from organizations.selectors import filter_by_effective_scope
 from ovitraps.models import Bag, OvitrapReading
-from privacy.models import DataTransferAuthorization, ExportLog
+from privacy.models import NATIONAL_ID_GRANT, DataTransferAuthorization, ExportLog
 from privacy.permissions import EXPORT_RUN
 from releases.models import Release
 from reviews.effect_receipts import effective_effects
@@ -40,6 +42,9 @@ SYNC_MAX_ROWS = 10_000  # one response; more rows run as an ExportJob (ADR 212)
 EXPORT_MAX_ROWS = 50_000  # absolute ceiling of a background job
 NOTE_RFC_NOT_AUTHORIZED = "rfc_not_authorized"
 RFC_COLUMN = "operator_rfc"
+NATIONAL_ID_COLUMN = "operator_national_id"
+NOTE_NATIONAL_ID_NOT_AUTHORIZED = "national_id_not_authorized"
+NOTE_NATIONAL_ID_UNDEFINED = "national_id_undefined"
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 _RELEASE_CENTER = "permit_version__permit__center_id"
@@ -220,13 +225,36 @@ def _membership(actor: UploadActor) -> Any:  # noqa: ANN401
     return Membership.objects.get(user=actor.user, organization=actor.organization)
 
 
+@dataclass(frozen=True)
+class _IdColumn:
+    """The organization's national ID column; Mexico keeps its `rfc` names (#462 alias)."""
+
+    code: str | None
+    header: str
+    not_authorized: str
+
+    @classmethod
+    def for_country(cls, country: str) -> "_IdColumn":
+        definition = type_for_country(country)
+        if definition is None:
+            return cls(None, NATIONAL_ID_COLUMN, NOTE_NATIONAL_ID_UNDEFINED)
+        if definition.code == MX_RFC:
+            return cls(MX_RFC, RFC_COLUMN, NOTE_RFC_NOT_AUTHORIZED)
+        return cls(definition.code, NATIONAL_ID_COLUMN, NOTE_NATIONAL_ID_NOT_AUTHORIZED)
+
+
 class _RfcResolver:
-    """Prime outside locks; release cached values only after current grant/person revalidation."""
+    """Prime outside locks; release cached values only after current grant/person revalidation.
+
+    Resolves the organization's national ID type (RFC in Mexico). A country without a
+    definition releases nothing: every row carries the `national_id_undefined` note.
+    """
 
     def __init__(self, actor: UploadActor, recipient: str, purpose: str) -> None:
         self._actor = actor
         self._recipient = recipient.strip()
         self._purpose = purpose
+        self.column = _IdColumn.for_country(actor.organization.country)
         self._grants: set[tuple[UUID, UUID | None]] = set()
         self._rfc: dict[UUID, tuple[UUID, str, str]] = {}
         self._identities: dict[UUID, tuple[UUID, str]] = {}
@@ -236,21 +264,33 @@ class _RfcResolver:
         self._grants = (
             set(
                 DataTransferAuthorization.objects.filter(
+                    NATIONAL_ID_GRANT,
                     organization=self._actor.organization,
                     recipient_institution=self._recipient,
                     purpose=self._purpose,
-                    fields=["rfc"],
                     valid_from__lte=now,
                     valid_until__gt=now,
                     revocation__isnull=True,
                 ).values_list("center_id", "quadrant_id")
             )
-            if self._recipient and self._purpose
+            if self._recipient and self._purpose and self.column.code is not None
             else set()
         )
 
     def _authorized(self, center: Any, quadrant: Any) -> bool:  # noqa: ANN401
         return (center, quadrant) in self._grants
+
+    def _people(self, users: Iterable[UUID]) -> list[tuple[Personnel, str, RfcEnvelope]]:
+        """Files holding the organization's current type; another type is never released."""
+        people = Personnel.objects.filter(
+            organization=self._actor.organization, membership__user_id__in=users
+        ).select_related("membership")
+        found = []
+        for person in people:
+            stored = stored_national_id(person)
+            if stored is not None and stored[0] == self.column.code:
+                found.append((person, *stored))
+        return found
 
     def prime(self, rows: list[dict[str, Any]]) -> None:
         """Batch personnel reads and keep external KMS I/O outside the final SQL boundary."""
@@ -260,47 +300,31 @@ class _RfcResolver:
             for row in rows
             if row["_user"] is not None and self._authorized(row["_center"], row["_quadrant"])
         }
-        people = Personnel.objects.filter(
-            organization=self._actor.organization, membership__user_id__in=users
-        ).select_related("membership")
-        for person in people:
-            if person.rfc_ciphertext:
-                self._rfc[person.membership.user_id] = (
-                    person.pk,
-                    person.rfc_fingerprint,
-                    decrypt_rfc(
-                        self._actor.organization.pk,
-                        person.pk,
-                        RfcEnvelope(
-                            ciphertext=bytes(person.rfc_ciphertext),
-                            nonce=bytes(person.rfc_nonce),
-                            wrapped_key=bytes(person.rfc_wrapped_key),
-                            key_version=person.rfc_key_version,
-                            fingerprint=person.rfc_fingerprint,
-                        ),
-                    ),
-                )
+        for person, code, envelope in self._people(users):
+            self._rfc[person.membership.user_id] = (
+                person.pk,
+                envelope.fingerprint,
+                decrypt_stored(self._actor.organization.pk, person.pk, code, envelope),
+            )
 
     def recheck(self) -> None:
         """Called under the actor/Organization boundary; never performs external I/O."""
         self._load_grants()
         self._identities = {
-            user: (person, fingerprint)
-            for user, person, fingerprint in Personnel.objects.filter(
-                organization=self._actor.organization, membership__user_id__in=self._rfc
-            ).values_list("membership__user_id", "pk", "rfc_fingerprint")
+            person.membership.user_id: (person.pk, envelope.fingerprint)
+            for person, _code, envelope in self._people(self._rfc)
         }
 
     def resolve(self, user_id: UUID | None, center: Any, quadrant: Any) -> tuple[str, str]:  # noqa: ANN401
         if user_id is None:
-            return "", NOTE_RFC_NOT_AUTHORIZED
+            return "", self.column.not_authorized
         cached = self._rfc.get(user_id)
         if (
             cached is None
             or not self._authorized(center, quadrant)
             or self._identities.get(user_id) != cached[:2]
         ):
-            return "", NOTE_RFC_NOT_AUTHORIZED
+            return "", self.column.not_authorized
         return cached[2], ""
 
 
@@ -339,7 +363,7 @@ def build_export(
             )
             publish_numeric_access_batch(actor, counts, NumericPublication(EXPORT_RUN, "result"))
         _record_export(actor, request, table)
-    return (*columns, RFC_COLUMN, "note"), table
+    return (*columns, resolver.column.header, "note"), table
 
 
 def _export_table(

@@ -17,6 +17,9 @@ class PersonnelSerializer(OrgScopedModelSerializer):
     quadrant_id = serializers.UUIDField(read_only=True, allow_null=True)
     is_active = serializers.BooleanField(source="membership.is_active", read_only=True)
     has_rfc = serializers.SerializerMethodField()
+    national_id_type = serializers.CharField(
+        source="national_id_type_id", read_only=True, allow_null=True
+    )
     deactivation_reason = serializers.SerializerMethodField()
 
     class Meta:
@@ -33,6 +36,7 @@ class PersonnelSerializer(OrgScopedModelSerializer):
             "revision",
             "is_active",
             "has_rfc",
+            "national_id_type",
             "deactivation_reason",
         ]
         read_only_fields = fields
@@ -76,9 +80,15 @@ class PersonnelWriteSerializer(serializers.Serializer[Any]):
     rfc = serializers.CharField(
         max_length=32, required=False, write_only=True, trim_whitespace=True
     )
+    # The organization's country picks the type (#462); `rfc` remains its MX alias.
+    national_id = serializers.CharField(
+        max_length=32, required=False, write_only=True, trim_whitespace=True
+    )
     expected_revision = serializers.IntegerField(min_value=1, required=False)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if {"rfc", "national_id"} <= attrs.keys():
+            raise serializers.ValidationError({"national_id": "Send rfc or national_id."})
         if self.partial:
             if "expected_revision" not in attrs:
                 raise serializers.ValidationError({"expected_revision": "Required."})
@@ -98,6 +108,12 @@ class TemporaryPasswordSerializer(serializers.Serializer[Any]):
 
 class RfcRevealSerializer(serializers.Serializer[Any]):
     rfc = serializers.CharField()
+
+
+class NationalIdRevealSerializer(serializers.Serializer[Any]):
+    national_id = serializers.CharField()
+    # Wire name `type` names the national ID type code (e.g. MX-RFC).
+    type = serializers.CharField()
 
 
 class OperationalTrainingSerializer(serializers.Serializer[Any]):

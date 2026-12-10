@@ -238,8 +238,33 @@ class TokenPair(OrgScopedModel):
         return str(self.pk)
 
 
+class NationalIdType(models.Model):
+    """Platform catalog: the national ID of one country (#462, ADR 234). Seeded, not edited.
+
+    `pattern` is a full-match regex over the normalized value. `label_key` names the
+    `packages/i18n` label; clients still map `code` through a typed record.
+    """
+
+    class Normalization(models.TextChoices):
+        # NFKC, uppercase, then drop whitespace and hyphens (today's RFC rule).
+        NFKC_UPPER_STRIP = "nfkc_upper_strip"
+
+    code = models.CharField(primary_key=True, max_length=32)
+    country = models.CharField(max_length=2, unique=True)
+    pattern = models.CharField(max_length=200)
+    normalization = models.CharField(max_length=32, choices=Normalization.choices)
+    label_key = models.CharField(max_length=100)
+
+    def __str__(self) -> str:
+        return self.code
+
+
 class Personnel(OrgScopedModel):
-    """Organization-private personnel state; the shared login identity is never edited here."""
+    """Organization-private personnel state; the shared login identity is never edited here.
+
+    #462 expand step: `national_id_*` is the generic envelope. `MX-RFC` rows are dual-written to
+    the legacy `rfc_*` fields, which stay readable until the contract step drops them.
+    """
 
     membership = models.OneToOneField(
         "organizations.Membership", on_delete=models.PROTECT, related_name="personnel"
@@ -257,6 +282,19 @@ class Personnel(OrgScopedModel):
     rfc_wrapped_key = models.BinaryField(default=bytes, blank=True)
     rfc_key_version = models.CharField(max_length=2048, blank=True)
     rfc_fingerprint = models.CharField(max_length=64, blank=True)
+    national_id_type = models.ForeignKey(
+        NationalIdType,
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+        db_index=False,  # tiny catalog; lookups go through the organization index
+    )
+    national_id_ciphertext = models.BinaryField(default=bytes, blank=True, db_default=b"")
+    national_id_nonce = models.BinaryField(default=bytes, blank=True, db_default=b"")
+    national_id_wrapped_key = models.BinaryField(default=bytes, blank=True, db_default=b"")
+    national_id_key_version = models.CharField(max_length=2048, blank=True, db_default="")
+    national_id_fingerprint = models.CharField(max_length=64, blank=True, db_default="")
 
     class Meta:
         constraints = [
@@ -264,6 +302,11 @@ class Personnel(OrgScopedModel):
                 fields=["organization", "rfc_fingerprint"],
                 condition=~models.Q(rfc_fingerprint=""),
                 name="personnel_unique_org_rfc",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "national_id_type", "national_id_fingerprint"],
+                condition=~models.Q(national_id_fingerprint=""),
+                name="personnel_unique_org_national_id",
             ),
             models.CheckConstraint(
                 condition=models.Q(created_by__isnull=False), name="personnel_real_author"

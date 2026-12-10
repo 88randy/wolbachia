@@ -18,6 +18,11 @@ class TransferFact(ImmutableMixin, OrgScopedModel):
         ]
 
 
+# The transferable field is the national ID (#462); "rfc" is its alias in Mexican organizations
+# and stays valid in records issued before #462 (they are immutable).
+NATIONAL_ID_GRANT = models.Q(fields=["rfc"]) | models.Q(fields=["national_id"])
+
+
 class DataTransferAuthorization(TransferFact):
     recipient_institution = models.CharField(max_length=200)
     purpose = models.CharField(max_length=32, choices=[("uieb_shipment", "uieb_shipment")])
@@ -38,7 +43,7 @@ class DataTransferAuthorization(TransferFact):
                 name="privacy_transfer_valid_interval",
             ),
             models.CheckConstraint(
-                condition=models.Q(purpose="uieb_shipment", fields=["rfc"]),
+                condition=models.Q(purpose="uieb_shipment") & NATIONAL_ID_GRANT,
                 name="privacy_transfer_supported_fields",
             ),
         ]

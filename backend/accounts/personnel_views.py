@@ -24,6 +24,7 @@ from accounts.personnel_selectors import (
 from accounts.personnel_serializers import (
     AccessLogFilterSerializer,
     AccessLogSerializer,
+    NationalIdRevealSerializer,
     OperationalPersonnelSerializer,
     PersonnelDeactivateSerializer,
     PersonnelFilterSerializer,
@@ -36,6 +37,7 @@ from accounts.personnel_services import (
     create_personnel,
     deactivate_personnel,
     issue_temporary_password,
+    reveal_personnel_national_id,
     reveal_personnel_rfc,
     update_personnel,
 )
@@ -67,6 +69,7 @@ class PersonnelViewSet(
         "partial_update": "user.update",
         "deactivate": "user.deactivate",
         "reveal_rfc": "user.reveal_rfc",
+        "reveal_national_id": "user.reveal_rfc",
         "temporary_password": "user.update",
         "operational": "user.operational_read",
     }
@@ -74,14 +77,14 @@ class PersonnelViewSet(
     def get_throttles(self) -> list[BaseThrottle]:
         """Share each protected-RFC budget by user while retaining global limits."""
         self.throttle_scope = None
-        if self.action == "reveal_rfc":
+        if self.action in {"reveal_rfc", "reveal_national_id"}:
             self.throttle_scope = "rfc_reveal"
         elif self.action == "temporary_password":
             self.throttle_scope = "temporary_password"  # noqa: S105 -- a throttle scope name
         elif (
             self.action in {"create", "partial_update"}
             and isinstance(self.request.data, Mapping)
-            and "rfc" in self.request.data
+            and {"rfc", "national_id"} & self.request.data.keys()
         ):
             self.throttle_scope = "rfc_write"
         return [*super().get_throttles(), ScopedRateThrottle()]
@@ -151,6 +154,20 @@ class PersonnelViewSet(
         rfc = reveal_personnel_rfc(actor_from_request(request), person.membership.user_id)
         return Response(
             RfcRevealSerializer({"rfc": rfc}).data, headers={"Cache-Control": "no-store"}
+        )
+
+    @extend_schema(request=None, responses=NationalIdRevealSerializer)
+    @action(detail=True, methods=["post"], url_path="reveal-national-id")
+    @sensitive_variables()
+    def reveal_national_id(self, request: Request, pk: str | None = None) -> Response:
+        """The generic reveal (#462); 'reveal-rfc/' stays as its MX alias."""
+        person = self.get_object()
+        code, value = reveal_personnel_national_id(
+            actor_from_request(request), person.membership.user_id
+        )
+        return Response(
+            NationalIdRevealSerializer({"national_id": value, "type": code}).data,
+            headers={"Cache-Control": "no-store"},
         )
 
     @extend_schema(request=None, responses=TemporaryPasswordSerializer)
