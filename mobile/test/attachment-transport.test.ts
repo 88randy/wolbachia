@@ -575,6 +575,7 @@ void test("a fresh username/Me without original session provenance cannot claim 
       label_phone: "",
       support_contact: "",
       logo_url: null,
+      national_id_type: null,
     },
     permissions: me.permissions,
   };

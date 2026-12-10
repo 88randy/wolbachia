@@ -277,6 +277,7 @@ void test("SecureStore failure after owner CAS cannot activate credentials or st
     label_phone: "",
     support_contact: "",
     logo_url: null,
+    national_id_type: null,
   };
   const response = {
     ...source,
@@ -1250,6 +1251,7 @@ void test("login versus adopted-only reserve is arbitrated atomically in either 
         label_phone: "",
         support_contact: "",
         logo_url: null,
+        national_id_type: null,
       },
       permissions: [],
     },
