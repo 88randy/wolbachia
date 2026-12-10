@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { PORTAL_FORMATS } from "./portal-config";
+import { FORMAT_CHOICE_LABEL, PORTAL_FORMATS } from "./portal-config";
 import type { DownloadDraft, Format } from "./portal-config";
 
 interface PortalFormatChoicesProps {
@@ -15,7 +15,7 @@ export function PortalFormatChoices({ name, choice, onChange }: PortalFormatChoi
   return (
     <fieldset className="m-0 border-0 p-0">
       <legend className="mb-2 p-0 text-label font-semibold text-ink">
-        {t("regulatory.portal.downloads.formats", { report: name })}
+        {t("regulatory.portal.downloadsFormats", { report: name })}
       </legend>
       <div className="flex gap-4">
         {PORTAL_FORMATS.map((format) => (
@@ -31,7 +31,7 @@ export function PortalFormatChoices({ name, choice, onChange }: PortalFormatChoi
                 );
               }}
             />
-            {t(`regulatory.portal.format.${format}`)}
+            {t(FORMAT_CHOICE_LABEL[format])}
           </label>
         ))}
       </div>

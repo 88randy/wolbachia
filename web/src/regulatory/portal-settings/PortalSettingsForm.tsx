@@ -45,7 +45,7 @@ function PortalNotices({ form, onReload }: { form: PortalForm; onReload: () => v
             </Button>
           }
         >
-          {t("regulatory.portal.error.conflict")}
+          {t("regulatory.portal.errorConflict")}
         </InlineNotice>
       )}
       {form.action.hasFailed && !form.hasConflict && !hasFieldProblems && (

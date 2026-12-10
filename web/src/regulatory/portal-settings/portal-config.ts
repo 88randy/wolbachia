@@ -30,6 +30,28 @@ export const PERIOD_KINDS = [
   "date_range",
 ] as const satisfies readonly PeriodKind[];
 
+/** API codes mapped to static i18n keys (keys never concatenate API values). */
+export const AUDIENCE_LABEL = {
+  public: "regulatory.portal.audiencePublic",
+  signed_in: "regulatory.portal.audienceSignedIn",
+} as const satisfies Record<Audience, MessageKey>;
+
+export const FORMAT_CHOICE_LABEL = {
+  csv: "regulatory.portal.formatCsv",
+  pdf: "regulatory.portal.formatPdf",
+} as const satisfies Record<Format, MessageKey>;
+
+export const MODE_LABEL = {
+  threshold: "regulatory.portal.modeThreshold",
+  none: "regulatory.portal.modeNone",
+} as const satisfies Record<SuppressionMode, MessageKey>;
+
+export const PERIOD_CHOICE_LABEL = {
+  all_time: "regulatory.portal.periodAllTime",
+  last_weeks: "regulatory.portal.periodLastWeeks",
+  date_range: "regulatory.portal.periodDateRange",
+} as const satisfies Record<PeriodKind, MessageKey>;
+
 /** Same default the server gives a new organization. */
 const DEFAULT_MIN_CELL = 10;
 
@@ -194,15 +216,15 @@ const FIELDS: readonly FieldName[] = [
 
 function problemOf(field: FieldName, code: string, params: Record<string, unknown>) {
   if (code === "portal_show_everything_ack_required")
-    return { key: "regulatory.portal.error.ack", params } as const;
+    return { key: "regulatory.portal.errorAck", params } as const;
   if (code === "portal_min_cell_invalid")
-    return { key: "regulatory.portal.error.minCell", params } as const;
+    return { key: "regulatory.portal.errorMinCell", params } as const;
   if (code === "portal_download_indicator_disabled")
-    return { key: "regulatory.portal.error.downloadIndicator", params } as const;
+    return { key: "regulatory.portal.errorDownloadIndicator", params } as const;
   if (code !== "portal_period_invalid") return undefined;
   return field.endsWith("_weeks")
-    ? ({ key: "regulatory.portal.error.weeks", params } as const)
-    : ({ key: "regulatory.portal.error.period", params } as const);
+    ? ({ key: "regulatory.portal.errorWeeks", params } as const)
+    : ({ key: "regulatory.portal.errorPeriod", params } as const);
 }
 
 /** The coded 400 of a save, one problem per field the form shows. */

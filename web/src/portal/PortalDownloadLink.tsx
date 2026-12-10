@@ -1,6 +1,7 @@
 import { Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { buttonVariants } from "../ui/button-variants";
+import { FORMAT_LABEL, REPORT_LABEL } from "./portal-labels";
 
 /**
  * One file of W71. A plain link with `download`: the browser sends the session cookie itself, and
@@ -18,13 +19,13 @@ export function PortalDownloadLink(props: {
       href={`/api/v1/portal/${encodeURIComponent(slug)}/downloads/${report}.${format}`}
       download
       aria-label={t("portal.downloads.get", {
-        report: t(`portal.downloads.report.${report}`),
-        format: t(`portal.downloads.format.${format}`),
+        report: t(REPORT_LABEL[report]),
+        format: t(FORMAT_LABEL[format]),
       })}
       className={buttonVariants({ variant: "secondary", size: "sm" })}
     >
       <Download aria-hidden="true" className="size-4" />
-      {t(`portal.downloads.format.${format}`)}
+      {t(FORMAT_LABEL[format])}
     </a>
   );
 }

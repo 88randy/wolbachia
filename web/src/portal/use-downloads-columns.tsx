@@ -15,23 +15,23 @@ export function useDownloadsColumns(slug: string): CardTableColumn<DownloadRow>[
   return [
     {
       id: "report",
-      header: t("portal.downloads.col.report"),
+      header: t("portal.downloads.colReport"),
       cell: (row) => <ReportCell row={row} />,
     },
     {
       id: "period",
-      header: t("portal.downloads.col.period"),
+      header: t("portal.downloads.colPeriod"),
       cell: (row) => periodText(row.period),
     },
     {
       id: "cutoff",
-      header: t("portal.downloads.col.cutoff"),
+      header: t("portal.downloads.colCutoff"),
       fit: "nowrap",
       cell: (row) => (row.cutoff === null ? t("portal.noCutoff") : format.date(row.cutoff)),
     },
     {
       id: "formats",
-      header: t("portal.downloads.col.formats"),
+      header: t("portal.downloads.colFormats"),
       cell: (row) => <FormatsCell slug={slug} row={row} />,
     },
   ];
