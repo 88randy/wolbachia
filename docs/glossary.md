@@ -261,6 +261,8 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | manifiesto de mapa | map manifest | `MapManifest`, `map_manifests` | Licensed offline asset metadata (asset id/version/hash/size/quadrant); one row per quadrant naming the covering extract version (#461). It does not certify local file readiness; the phone derives the download URL from code, version and hash. |
 | extracto de mapa | map extract | `MapExtract`, `map_extract` | An organization's offline vector map area (PMTiles v3, e.g. `merida`) with its licence. Quadrants are matched to extracts by bounds, never by name (#461). |
 | versión de extracto | extract version | `MapExtractVersion` | One immutable published file of a map extract: version number, SHA-256, size, bounds and zooms read from the PMTiles header. Correcting = voiding with reason; the previous version becomes current again (#461). |
+| vista de mapa | map view | `MapViewVersion`, `map_view` | Where web and phone maps open for an organization or one center: center point and zoom (insert-only; the newest row is current). Unset falls back to the organization view, then quadrant or extract bounds (#462). |
+| centro del extracto | extract center | `MapExtract.center` | The one center a map extract serves, fixed at registration; null = organization-wide extract used by centers without their own (#462). |
 
 ## Scoped incidents (#104)
 
