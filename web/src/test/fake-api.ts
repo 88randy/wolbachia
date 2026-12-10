@@ -121,6 +121,13 @@ export function noContent(status = 204): Response {
   return new Response(null, { status });
 }
 
+/** Mexico's national ID definition as `/me/` reports it (#462). */
+const MX_RFC_TYPE = {
+  code: "MX-RFC",
+  label_key: "users.nationalId.mxRfc",
+  pattern: "[A-Z&Ñ]{3,4}[0-9]{6}[A-Z0-9]{3}",
+};
+
 /** An organization as `/me/` names it. */
 export function makeOrganization(slug: string, name: string): NonNullable<Me["organization"]> {
   return {
@@ -134,6 +141,7 @@ export function makeOrganization(slug: string, name: string): NonNullable<Me["or
     label_phone: "",
     support_contact: "",
     logo_url: null,
+    national_id_type: MX_RFC_TYPE,
   };
 }
 
@@ -148,16 +156,8 @@ export function makeMe(overrides: Partial<Me> = {}): Me {
       last_name: "Pérez",
     },
     organization: {
+      ...makeOrganization("norte", "Región Norte"),
       id: "0c9e5b2a-8a54-4c7f-9e0d-6a9f5f3a1b21",
-      slug: "norte",
-      name: "Región Norte",
-      country: "MX",
-      timezone: "America/Mexico_City",
-      languages: ["es-MX", "en"],
-      epi_week: "iso",
-      label_phone: "",
-      support_contact: "",
-      logo_url: null,
     },
     profiles: [{ slug: "supervisor", label_es: "Supervisora", label_en: "Supervisor" }],
     permissions: ["catalog.read", "rule_parameter.read"],

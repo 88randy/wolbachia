@@ -30,6 +30,13 @@ export const users: Record<keyof typeof source, string> = {
   "users.rfc.hide": "Hide",
   "users.rfc.logged": "You showed the RFC. It was recorded in the access log.",
   "users.rfc.failed": "The RFC could not be shown. Try again.",
+  "users.nationalId.mxRfc": "RFC",
+  "users.nationalId.generic": "National ID",
+  "users.nationalId.hidden": "National ID hidden",
+  "users.nationalId.mask": "••••••••",
+  "users.nationalId.none": "No national ID",
+  "users.nationalId.logged": "You showed the national ID. It was recorded in the access log.",
+  "users.nationalId.failed": "The national ID could not be shown. Try again.",
 
   "users.record.data": "Details",
   "users.record.summary": "Summary",

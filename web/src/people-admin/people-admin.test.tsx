@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { centerStorageKey, writeCenter } from "../centers/center-selection";
 import { endSessionExpiry } from "../session/session-events";
-import { apiError, createFakeApi, makeMe } from "../test/fake-api";
+import { apiError, createFakeApi, makeMe, makeOrganization } from "../test/fake-api";
 import type { FakeApiRoutes } from "../test/fake-api";
 import { renderApp } from "../test/render-app";
 
@@ -51,6 +51,7 @@ const PERSON = {
   revision: 4,
   is_active: true,
   has_rfc: false,
+  national_id_type: null,
   deactivation_reason: null,
 };
 const MEMBERSHIP = {
@@ -258,6 +259,47 @@ describe("W49 person actions", () => {
         is_active: true,
       });
     });
+  });
+});
+
+describe("national ID per country (#462)", () => {
+  test("Mexico labels the masked national ID as RFC", async () => {
+    await open("/settings/users/user-1", {
+      "GET /api/v1/users/user-1/": Response.json({
+        ...PERSON,
+        has_rfc: true,
+        national_id_type: "MX-RFC",
+      }),
+    });
+    expect(await screen.findByText("RFC")).toBeDefined();
+    expect(screen.getByLabelText("RFC oculto")).toBeDefined();
+  });
+
+  test("another country's type uses the generic label", async () => {
+    const organization = {
+      ...makeOrganization("norte", "Región Norte"),
+      national_id_type: {
+        code: "ZZ-SYNTH",
+        label_key: "users.nationalId.generic",
+        pattern: "[0-9]{8}",
+      },
+    };
+    await open("/settings/users/user-1", {
+      "GET /api/v1/me/": () => Response.json({ ...ME, organization }),
+      "GET /api/v1/users/user-1/": Response.json({ ...PERSON, national_id_type: "ZZ-SYNTH" }),
+    });
+    expect(await screen.findByText("Identificación oficial")).toBeDefined();
+    expect(screen.queryByText("RFC")).toBeNull();
+  });
+
+  test("a country without a definition hides the field", async () => {
+    const organization = { ...makeOrganization("norte", "Región Norte"), national_id_type: null };
+    await open("/settings/users/user-1", {
+      "GET /api/v1/me/": () => Response.json({ ...ME, organization }),
+    });
+    await screen.findAllByText("Luis Mora");
+    expect(screen.queryByText("RFC")).toBeNull();
+    expect(screen.queryByText("Sin RFC")).toBeNull();
   });
 });
 

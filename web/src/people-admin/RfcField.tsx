@@ -3,19 +3,23 @@ import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, Lock } from "lucide-react";
 import { Button } from "../ui/Button";
 import { InlineNotice } from "../ui/InlineNotice";
+import { nationalIdKeys } from "./national-id";
 import { useRfcReveal } from "./use-rfc-reveal";
 
 interface Props {
   personId: string;
+  /** The organization's national ID type (MX-RFC in Mexico). */
+  type: string;
   hasRfc: boolean;
   canReveal: boolean;
 }
 
-/** RFC locked by default; "Show" is logged by the backend and never cached here. */
-export function RfcField({ personId, hasRfc, canReveal }: Props) {
+/** National ID (RFC) locked by default; "Show" is logged by the backend and never cached here. */
+export function RfcField({ personId, type, hasRfc, canReveal }: Props) {
   const { t } = useTranslation();
+  const keys = nationalIdKeys(type);
   const rfc = useRfcReveal(personId);
-  if (!hasRfc) return <span className="text-ink-2">{t("users.rfc.none")}</span>;
+  if (!hasRfc) return <span className="text-ink-2">{t(keys.none)}</span>;
   const shown = rfc.state.kind === "shown" ? rfc.state.rfc : null;
   return (
     <div className="flex flex-col items-end gap-2">
@@ -25,7 +29,7 @@ export function RfcField({ personId, hasRfc, canReveal }: Props) {
         ) : (
           <span className="inline-flex items-center gap-1.5 font-mono text-ink-2">
             <Lock aria-hidden="true" className="size-3.5 text-warning-fg" />
-            <span aria-label={t("users.rfc.hidden")}>{t("users.rfc.mask")}</span>
+            <span aria-label={t(keys.hidden)}>{t(keys.mask)}</span>
           </span>
         )}
         {canReveal && (
@@ -40,10 +44,8 @@ export function RfcField({ personId, hasRfc, canReveal }: Props) {
           </Button>
         )}
       </div>
-      {shown && <InlineNotice tone="warning">{t("users.rfc.logged")}</InlineNotice>}
-      {rfc.state.kind === "failed" && (
-        <InlineNotice tone="critical">{t("users.rfc.failed")}</InlineNotice>
-      )}
+      {shown && <InlineNotice tone="warning">{t(keys.logged)}</InlineNotice>}
+      {rfc.state.kind === "failed" && <InlineNotice tone="critical">{t(keys.failed)}</InlineNotice>}
     </div>
   );
 }

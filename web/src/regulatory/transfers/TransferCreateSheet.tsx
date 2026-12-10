@@ -8,6 +8,8 @@ import { useChangedFrom } from "../../forms/use-changed-from";
 import { Button } from "../../ui/Button";
 import { CenterQuadrantFields } from "../CenterQuadrantFields";
 import { DateRangeField } from "../toolbar/DateRangeField";
+import { useNationalIdType } from "../../people-admin/national-id";
+import { FIELD_KEYS } from "./use-transfer-columns";
 import { useTransferForm } from "./use-transfer-form";
 import type { TransferForm } from "./use-transfer-form";
 
@@ -73,10 +75,11 @@ function RecipientSection({ form }: { form: TransferForm }) {
 
 function TermsSection({ form }: { form: TransferForm }) {
   const { t } = useTranslation();
+  const field = FIELD_KEYS[useNationalIdType() === "MX-RFC" ? "rfc" : "national_id"];
   return (
     <FormSection
       title={t("regulatory.transfers.formTerms")}
-      description={`${t("regulatory.transfers.form.fields")}: ${t("regulatory.transfers.field.rfc")}`}
+      description={`${t("regulatory.transfers.form.fields")}: ${t(field)}`}
     >
       <FieldGrid>
         <div className="col-span-full">
@@ -93,7 +96,7 @@ function TermsSection({ form }: { form: TransferForm }) {
   );
 }
 
-/** W59 "Nueva autorización" in the list's side panel. Only the RFC field can be authorized. */
+/** W59 "Nueva autorización" in the list's side panel. Only the national ID (RFC in Mexico) can be authorized. */
 export function TransferCreateSheet() {
   const { t } = useTranslation();
   const form = useTransferForm();
