@@ -82,6 +82,8 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["centersAdmin.close.title", ["name"]],
   ["centersAdmin.close.whoCan", ["permission"]],
   ["centersAdmin.closeRow.stockPrepared", ["count"]],
+  ["centersAdmin.mapView.uncoveredList", ["codes", "count"]],
+  ["centersAdmin.mapView.value", ["latitude", "longitude", "zoom"]],
   ["centersAdmin.reason.activeQuadrants", ["count"]],
   ["centersAdmin.reason.motorcycles", ["count"]],
   ["centersAdmin.reason.openShifts", ["count"]],
