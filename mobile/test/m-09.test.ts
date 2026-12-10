@@ -177,6 +177,7 @@ async function harness(local?: TestStores) {
       timezone: "America/Mexico_City",
       epi_week: "iso" as const,
       languages: ["es-MX"],
+      currency: "MXN",
       label_phone: "",
       support_contact: "",
       logo_url: null,

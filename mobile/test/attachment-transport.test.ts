@@ -571,6 +571,7 @@ void test("a fresh username/Me without original session provenance cannot claim 
       timezone: "America/Mexico_City",
       languages: ["es-MX"],
       epi_week: "iso" as const,
+      currency: "MXN",
       label_phone: "",
       support_contact: "",
       logo_url: null,

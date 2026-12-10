@@ -29,6 +29,8 @@ interface Dependencies {
   readonly shift: () => Promise<FuelShift>;
   readonly photo: EvidencePort;
   readonly uuid: () => string;
+  /** The organization currency from /me; a draft keeps the one it was begun with. */
+  readonly currency: () => string;
   readonly now: () => Date;
 }
 interface WriteContext {
@@ -167,7 +169,7 @@ export class FuelService {
       rulesVersion: versions.rules,
       litres: "",
       amount: "",
-      currency: "MXN",
+      currency: this.deps.currency(),
       odometer: "",
       isFullRefill: false,
       receipt: null,
