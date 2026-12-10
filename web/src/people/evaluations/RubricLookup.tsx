@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Section } from "../../components/kit/Section";
-import { RubricVersions } from "./RubricVersions";
+import { VisibilityControl } from "../visibility/VisibilityControl";
+import { RubricLookupDetail } from "./RubricLookupDetail";
 import { RubricLookupForm } from "./RubricLookupForm";
 import { RubricLookupStatus } from "./RubricLookupStatus";
 import { useRubricLookup } from "./use-rubric-lookup";
@@ -13,26 +14,22 @@ export function RubricLookup({ scope, onSelect }: Props) {
   const { t } = useTranslation();
   const model = useRubricLookup(scope);
   const rubric = model.rubric;
+  const choose = onSelect ? { onSelect } : {};
   return (
-    <Section title={t("evaluations.rubric.title")}>
-      <RubricLookupForm scope={scope} model={model} />
-      <RubricLookupStatus model={model} />
+    <div className="flex min-w-0 flex-col gap-4">
+      <Section title={t("evaluations.rubric.title")}>
+        <RubricLookupForm scope={scope} model={model} />
+        <RubricLookupStatus model={model} />
+        {rubric && <RubricLookupDetail scope={scope} rubric={rubric} {...choose} />}
+      </Section>
       {rubric && (
-        <>
-          <p>
-            {rubric.code}
-            {t("evaluations.rubric.separator")}
-            {rubric.name}
-          </p>
-          <p>{t("evaluations.rubric.choose")}</p>
-          <RubricVersions
-            key={rubric.id}
-            scope={scope}
-            id={rubric.id}
-            {...(onSelect ? { onSelect } : {})}
-          />
-        </>
+        <VisibilityControl
+          key={rubric.id}
+          scope={scope}
+          kind="evaluation_rubric"
+          itemId={rubric.id}
+        />
       )}
-    </Section>
+    </div>
   );
 }
