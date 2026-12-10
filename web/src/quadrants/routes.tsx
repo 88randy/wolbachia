@@ -12,6 +12,7 @@ const W23MapEditorPage = lazyRouteComponent(
   () => import("./editor/W23MapEditorPage"),
   "W23MapEditorPage",
 );
+const W79ImportPage = lazyRouteComponent(() => import("./import/W79ImportPage"), "W79ImportPage");
 const W22Page = lazyRouteComponent(() => import("./geography/W22Page"), "W22Page");
 const W23Page = lazyRouteComponent(() => import("./geography/W23Page"), "W23Page");
 const PointPage = lazyRouteComponent(() => import("./point/PointPage"), "PointPage");
@@ -49,6 +50,15 @@ const mapEditorRoute = createRoute({
   }, W23MapEditorPage),
   errorComponent: AreaErrorState,
 });
+const quadrantImportRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/quadrants/import",
+  beforeLoad: ({ context }) => {
+    requirePermission("quadrants", context.me, "quadrant.publish");
+  },
+  component: W79ImportPage,
+  errorComponent: AreaErrorState,
+});
 const quadrantClosureRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/quadrants/$code/closure",
@@ -74,10 +84,11 @@ const legacyQuadrantsRoute = createRoute({
   },
 });
 
-/** Quadrants area: W22 map and list, W23 map editor and versions, W33 closure, and the read-only page of a point. */
+/** Quadrants area: W22 map and list, W23 map editor, W79 bulk import and versions, W33 closure, and the read-only page of a point. */
 export const quadrantRoutes = [
   areaListHomeRoute("quadrants", W22Page),
   mapEditorRoute,
+  quadrantImportRoute,
   quadrantVersionsRoute,
   quadrantPointRoute,
   quadrantClosureRoute,

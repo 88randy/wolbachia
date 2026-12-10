@@ -35,3 +35,19 @@ class GeographyBusyError(DomainError):
 
     def response_headers(self) -> dict[str, str]:
         return {"Retry-After": "1"}
+
+
+class QuadrantRevisionConflictError(DomainError):
+    """The organization's quadrants changed after the import was validated (#462 S2)."""
+
+    code = "quadrant_revision_conflict"
+    status_code = HTTPStatus.CONFLICT
+    default_detail = "Quadrants changed since the import was validated. Upload it again."
+
+
+class QuadrantImportNotApplicableError(DomainError):
+    """Only a fully valid import that was never applied can be applied."""
+
+    code = "quadrant_import_not_applicable"
+    status_code = HTTPStatus.CONFLICT
+    default_detail = "The import was already applied or has invalid features."
