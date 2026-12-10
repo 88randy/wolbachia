@@ -92,6 +92,11 @@ export const STATUS_REGISTRY = {
   },
   // Planning
   /** `CategoryEnum` of a block, plus `none` for an uncategorized one. */
+  /** Outcome of one feature of a bulk quadrant import (#462 S2). */
+  quadrantImportFeature: {
+    valid: { tone: "success", labelKey: "mapEditor.import.valid" },
+    invalid: { tone: "critical", labelKey: "mapEditor.import.invalid" },
+  },
   risk: {
     high: { tone: "critical", labelKey: "scheduling.risk.high" },
     medium: { tone: "warning", labelKey: "scheduling.risk.medium" },
