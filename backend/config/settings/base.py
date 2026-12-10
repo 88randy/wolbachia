@@ -118,7 +118,8 @@ THROTTLE_LABELS_RATE = env("THROTTLE_LABELS_RATE", default="30/min")
 THROTTLE_RFC_WRITE_RATE = env("THROTTLE_RFC_WRITE_RATE", default="10/hour")
 THROTTLE_TEMPORARY_PASSWORD_RATE = env("THROTTLE_TEMPORARY_PASSWORD_RATE", default="20/hour")
 
-# [ASSUMPTION] Engineering disclosure safeguards (#439), not legal anonymization.
+# [ASSUMPTION] Engineering disclosure safeguards (#439), not legal anonymization. Since #459 the
+# two values below are only the defaults of organizations that never saved a portal configuration.
 PORTAL_MIN_CELL = env.int("PORTAL_MIN_CELL", default=10)
 if PORTAL_MIN_CELL < 2:
     raise ImproperlyConfigured("PORTAL_MIN_CELL must be an integer of at least 2.")
@@ -129,6 +130,8 @@ if not PORTAL_SUPPRESSION_POLICY_VERSION.strip():
     raise ImproperlyConfigured("PORTAL_SUPPRESSION_POLICY_VERSION must not be blank.")
 PORTAL_EXCLUDE_OPEN_BLIND_COUNTS = env.bool("PORTAL_EXCLUDE_OPEN_BLIND_COUNTS", default=True)
 INSTITUTION_ALLOW_DISABLED_PORTAL = env.bool("INSTITUTION_ALLOW_DISABLED_PORTAL", default=True)
+# [ASSUMPTION] Optional external page of the institution API docs, linked from W71 (#459).
+PORTAL_API_DOCS_URL = env("PORTAL_API_DOCS_URL", default="")
 
 # Authentication (#4). Token lifetimes, grace windows and lockout thresholds are global (the
 # organization is unknown before login), env-configurable defaults [PENDING client].
@@ -308,6 +311,7 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     # Names the sync enums explicitly so the older `StatusEnum` (rule versions) keeps its name.
     "ENUM_NAME_OVERRIDES": {
+        "PortalPeriodKindEnum": "privacy.models.PortalConfigurationVersion.PeriodKind",
         "CredentialDeliveryEnum": ["password", "invite"],
         "LabelResourceTypeEnum": [
             "lot",

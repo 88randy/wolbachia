@@ -9,3 +9,5 @@ GEOGRAPHY_WRITE_CODES = (QUADRANT_READ, QUADRANT_PUBLISH, SAMPLING_POINT_CREATE)
 INTERVENTION_READ = "intervention.read"
 INTERVENTION_CREATE = "intervention.create"
 QUADRANT_CLOSE = "quadrant.close"
+# Publish and void offline map extract versions (#461); admin by default.
+MAP_EXTRACT_MANAGE = "map_extract.manage"

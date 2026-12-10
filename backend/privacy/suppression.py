@@ -2,8 +2,6 @@
 
 from dataclasses import dataclass
 
-from django.conf import settings
-
 
 @dataclass(frozen=True)
 class Cell:
@@ -12,21 +10,14 @@ class Cell:
     contributors: int
 
 
-def policy_version() -> str:
-    """Include configured defaults so consumers can distinguish different policies."""
-    return (
-        f"{settings.PORTAL_SUPPRESSION_POLICY_VERSION}:k{settings.PORTAL_MIN_CELL}"
-        f":openqa{int(settings.PORTAL_EXCLUDE_OPEN_BLIND_COUNTS)}"
-    )
+def suppressed_cells(cells: list[Cell], threshold: int | None) -> set[tuple[str, str]]:
+    """Protect nonempty primary cells and the second cell needed by either margin.
 
-
-def suppressed_cells(cells: list[Cell]) -> set[tuple[str, str]]:
-    """Protect nonempty primary cells and the second cell needed by either margin."""
-    hidden = {
-        (cell.period, cell.area)
-        for cell in cells
-        if 0 < cell.contributors < settings.PORTAL_MIN_CELL
-    }
+    `threshold` None is an organization that publishes everything (#459): nothing is hidden.
+    """
+    if threshold is None:
+        return set()
+    hidden = {(cell.period, cell.area) for cell in cells if 0 < cell.contributors < threshold}
     groups: dict[tuple[str, str], list[Cell]] = {}
     for cell in cells:
         if cell.contributors:

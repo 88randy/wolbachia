@@ -604,14 +604,14 @@ void test("AC delta: nonpending tasks apply new versions, ignore equal/old versi
   assert.equal((await store.read()).tasks.length, 0);
 });
 
-void test("AC map delta: manifest updates/removes use asset identity and version guards", async () => {
+void test("AC map delta: manifest updates/removes use quadrant identity and version guards", async () => {
   const { store } = await setup();
   await store.replace(bundle(), FIXED_NOW);
   const entry = {
     sequence: 2,
     action: "upsert",
     resource_type: "map_manifests",
-    resource_id: manifest.asset_id,
+    resource_id: manifest.quadrant_id,
     resource_version: "2",
     data: { ...manifest, version: "2", size_bytes: 200 },
   };
@@ -954,7 +954,7 @@ void test("Regression manifest readiness: reported incomplete or unlicensed asse
           sequence: 2,
           action: "upsert",
           resource_type: "map_manifests",
-          resource_id: manifest.asset_id,
+          resource_id: manifest.quadrant_id,
           resource_version: "2",
           data: entry,
         },
@@ -967,8 +967,9 @@ void test("Regression manifest readiness: reported incomplete or unlicensed asse
     assert.equal((await day.read()).map.kind, "unavailable");
     await day.verifyMap();
     const cached = await day.read();
-    assert.equal(cached.map.kind, "unavailable");
+    // #461: coverage is per quadrant; the still-available q2 keeps its verified file.
     assert.equal(hasCoverage("q1", cached.map), false);
+    assert.equal(hasCoverage("q2", cached.map), true);
     assert.equal(cached.tasks.length, 1);
   }
 });
@@ -986,7 +987,7 @@ void test("Regression manifest boundary: a malformed manifest cannot advance the
           sequence: 2,
           action: "upsert" as const,
           resource_type: "map_manifests",
-          resource_id: manifest.asset_id,
+          resource_id: manifest.quadrant_id,
           resource_version: "2",
           data: { asset_id: manifest.asset_id, licensed: false },
         },

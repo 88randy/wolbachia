@@ -100,7 +100,7 @@ function assignmentStatement(change: ProjectionChange) {
 function manifestStatement(change: ProjectionChange): SqlStatement {
   if (change.action === "remove") return removeManifest(change);
   const manifest = parseManifest(change.data);
-  if (manifest === null || manifest.asset_id !== change.resource_id)
+  if (manifest === null || manifest.quadrant_id !== change.resource_id)
     throw new Error("Malformed map manifest change.");
   return upsertManifest(manifest, change);
 }
@@ -193,7 +193,7 @@ export class DayStore {
       INVALIDATE_ATTACHMENTS,
       removeMissingTasks(bundle.tasks.map((task) => task.id)),
       ...bundle.tasks.map((task) => upsertTask(task)),
-      removeMissingManifests(bundle.manifests.map((manifest) => manifest.asset_id)),
+      removeMissingManifests(bundle.manifests.map((manifest) => manifest.quadrant_id)),
       ...bundle.manifests.map((manifest) => upsertManifest(manifest)),
       bundleMetadata(bundle.meta),
       ...courierBundleStatements(body),

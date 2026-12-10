@@ -30,6 +30,7 @@ from geography.geometry import (
     validate_location,
     validate_polygon,
 )
+from geography.map_extracts import emit_map_manifest
 from geography.models import (
     Block,
     BlockVersion,
@@ -209,6 +210,7 @@ def create_quadrant(center: Center, change: QuadrantCreation) -> tuple[Quadrant,
                 created_by=member.user,
             )
             emit_geography_reference(version, emit)
+            emit_map_manifest(version, emit)
             return quadrant, version
 
 
@@ -301,6 +303,7 @@ def publish_quadrant(quadrant: Quadrant, change: QuadrantPublication) -> Quadran
 
         inherit_closure(version, current, member.user)
         emit_geography_reference(version, emit)
+        emit_map_manifest(version, emit)
         version.spacing_warnings = _resolution_warnings(version)
         return version
 

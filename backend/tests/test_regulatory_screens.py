@@ -11,9 +11,10 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from core.time import server_now
 from organizations.models import Center, Organization, all_scope
-from privacy.models import ExportLog, PortalSettings
+from privacy.models import ExportLog
 from privacy.permissions import ADMIN_CODES, REGULATORY_CODES
 from tests.conftest import MemberFactory
+from tests.portal_support import configuration
 
 pytestmark = pytest.mark.django_db
 
@@ -113,7 +114,9 @@ def test_portal_is_public_aggregate_and_configurable(
     assert public.get(f"/api/v1/portal/{org_a.slug}/").status_code == 404
     saved = regulator.put(
         "/api/v1/portal-settings/update/",
-        {"enabled": True, "indicators": ["releases_total", "releases_by_week", "coverage"]},
+        configuration(
+            indicators=["releases_total", "releases_by_week", "coverage"], expected_revision=0
+        ),
         format="json",
     )
     assert saved.status_code == 200, saved.content
@@ -123,7 +126,11 @@ def test_portal_is_public_aggregate_and_configurable(
     assert home.json()["indicators"]["values"] == {"releases_total": 0}
     assert public.get(f"/api/v1/portal/{org_a.slug}/releases-by-week/").json()["rows"] == []
     assert public.get(f"/api/v1/portal/{org_a.slug}/coverage/").json()["areas"] == []
-    PortalSettings.objects.filter(organization=org_a).update(indicators=["releases_total"])
+    regulator.put(
+        "/api/v1/portal-settings/update/",
+        configuration(indicators=["releases_total"], expected_revision=1),
+        format="json",
+    )
     assert public.get(f"/api/v1/portal/{org_a.slug}/coverage/").status_code == 404
 
 

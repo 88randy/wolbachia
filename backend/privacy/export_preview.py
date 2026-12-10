@@ -59,7 +59,7 @@ def preview_table(stream: BinaryIO, file_format: str) -> tuple[list[str], list[l
     return header, body, more
 
 
-def _safe(value: str) -> str:
+def pdf_text(value: str) -> str:
     """Built-in PDF fonts cover Latin-1 only; anything else becomes `?` (cut, never overflow)."""
     text = value.encode("latin-1", "replace").decode("latin-1")
     return text if len(text) <= MAX_CELL else text[: MAX_CELL - 1] + "..."
@@ -79,7 +79,10 @@ def preview_pdf(header: list[str], rows: list[list[str]]) -> bytes:
     style.fontSize = 6
     style.leading = 7
     data = [
-        [Paragraph(_safe(cell).replace("&", "&amp;").replace("<", "&lt;"), style) for cell in row]
+        [
+            Paragraph(pdf_text(cell).replace("&", "&amp;").replace("<", "&lt;"), style)
+            for cell in row
+        ]
         for row in [header, *rows]
     ]
     table = Table(data, repeatRows=1)

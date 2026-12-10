@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 from privacy import portal
 from privacy.institution_authentication import InstitutionBearerAuthentication
 from privacy.models import ApiKey
+from privacy.portal_config import current_policy
 from privacy.serializers import (
     PortalCoverageSerializer,
     PortalIndicatorsSerializer,
@@ -41,10 +42,12 @@ class InstitutionIndicatorView(APIView):
     def get(self, request: Request, indicator: str) -> Response:
         key = cast(ApiKey, request.auth)
         scope = portal.PortalScope(key.center_id, key.quadrant_id)
+        # Same mask and periods as the public portal (#459); the key lists the figures (ADR 191).
+        policy = current_policy(key.organization)
         if indicator == "coverage":
-            payload = portal.coverage(key.organization, scope)
+            payload = portal.coverage(key.organization, policy, scope)
         elif indicator == "releases_by_week":
-            payload = portal.releases_by_week(key.organization, scope)
+            payload = portal.releases_by_week(key.organization, policy, scope)
         else:
-            payload = portal.indicators(key.organization, [indicator], scope)
+            payload = portal.indicators(key.organization, policy, [indicator], scope)
         return Response(payload, headers={"Cache-Control": "private, no-store"})

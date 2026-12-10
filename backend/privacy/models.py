@@ -84,7 +84,10 @@ class ArcoRequest(OrgScopedModel):
 
 
 class PortalSettings(OrgScopedModel):
-    """Public portal switches of one organization (disabled until an admin enables it)."""
+    """Legacy portal switches (#439), read-only since #459: kept for history, never written.
+
+    The portal reads `PortalConfigurationVersion`; migration 0010 copied each row into revision 1.
+    """
 
     organization = models.OneToOneField(
         "organizations.Organization", on_delete=models.PROTECT, related_name="portal_settings"
@@ -93,6 +96,65 @@ class PortalSettings(OrgScopedModel):
     # Subset of portal.PORTAL_INDICATORS.
     indicators = models.JSONField(default=list)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class PortalConfigurationVersion(ImmutableMixin, OrgScopedModel):
+    """One saved public-portal configuration of an organization (#459). Insert-only.
+
+    The highest `revision` is in force from its `created_at`; a change is a new row with its
+    author. Revision 1 of an organization that existed before #459 was copied from its
+    `PortalSettings` row and the environment defaults (author null).
+    """
+
+    class SuppressionMode(models.TextChoices):
+        THRESHOLD = "threshold"
+        NONE = "none"
+
+    class PeriodKind(models.TextChoices):
+        ALL_TIME = "all_time"
+        LAST_WEEKS = "last_weeks"
+        DATE_RANGE = "date_range"
+
+    revision = models.PositiveIntegerField()
+    enabled = models.BooleanField()
+    # Subset of portal.PORTAL_INDICATORS.
+    indicators = models.JSONField()
+    suppression_mode = models.CharField(max_length=16, choices=SuppressionMode.choices)
+    min_cell = models.PositiveSmallIntegerField(null=True)
+    exclude_open_blind_counts = models.BooleanField()
+    totals_period = models.CharField(max_length=16, choices=PeriodKind.choices)
+    totals_weeks = models.PositiveSmallIntegerField(null=True)
+    totals_from = models.DateField(null=True)
+    totals_to = models.DateField(null=True)
+    # Null: every week since the first release (the behavior before #459).
+    trends_weeks = models.PositiveSmallIntegerField(null=True)
+    coverage_period = models.CharField(max_length=16, choices=PeriodKind.choices)
+    coverage_weeks = models.PositiveSmallIntegerField(null=True)
+    coverage_from = models.DateField(null=True)
+    coverage_to = models.DateField(null=True)
+    # [{report, formats[], audience}]; report is releases_by_week or coverage.
+    downloads = models.JSONField()
+    show_everything_ack = models.BooleanField()
+
+    class Meta(ImmutableMixin.Meta):
+        ordering = ["organization_id", "-revision"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "revision"], name="privacy_portalconfig_revision"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(revision__gte=1), name="privacy_portalconfig_revision_min"
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(suppression_mode="threshold", min_cell__gte=2)
+                    | models.Q(
+                        suppression_mode="none", min_cell__isnull=True, show_everything_ack=True
+                    )
+                ),
+                name="privacy_portalconfig_suppression",
+            ),
+        ]
 
 
 class ExportLog(OrgScopedModel):

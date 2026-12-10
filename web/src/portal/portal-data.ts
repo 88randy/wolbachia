@@ -11,10 +11,21 @@ export const SUMMARY_CODES = [
 ] as const;
 export type SummaryCode = (typeof SUMMARY_CODES)[number];
 
+export type PeriodKind = "all_time" | "last_weeks" | "date_range";
+
+/** The window a figure covers; `from`/`to` are calendar days, null when the window is open. */
+export interface PortalPeriodData {
+  kind: PeriodKind;
+  from: string | null;
+  to: string | null;
+}
+
 export interface PortalHomeData {
   organization: { name: string; slug: string; logoUrl: string | null };
   enabled: readonly string[];
   cutoff: string | null;
+  period: PortalPeriodData;
+  policy: string;
   values: Readonly<Record<string, number | null>>;
   suppressed: Readonly<Record<string, boolean>>;
 }
@@ -28,6 +39,7 @@ export interface WeekRow {
 
 export interface PortalTrendsData {
   cutoff: string | null;
+  period: PortalPeriodData;
   weeks: readonly WeekRow[];
 }
 
@@ -45,6 +57,7 @@ export interface Zone {
 
 export interface PortalMapData {
   cutoff: string | null;
+  period: PortalPeriodData;
   zones: readonly Zone[];
 }
 
@@ -55,6 +68,15 @@ const asRecord = (value: unknown): Json =>
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const asText = (value: unknown): string | null => (typeof value === "string" ? value : null);
 const asNumber = (value: unknown): number | null => (typeof value === "number" ? value : null);
+
+const PERIOD_KINDS: readonly PeriodKind[] = ["all_time", "last_weeks", "date_range"];
+
+/** An older or partial payload reads as the whole history, which is what it always meant. */
+export function readPeriod(raw: unknown): PortalPeriodData {
+  const period = asRecord(raw);
+  const kind = PERIOD_KINDS.find((item) => item === period["kind"]);
+  return { kind: kind ?? "all_time", from: asText(period["from"]), to: asText(period["to"]) };
+}
 
 export function readHome(raw: unknown): PortalHomeData {
   const body = asRecord(raw);
@@ -71,6 +93,8 @@ export function readHome(raw: unknown): PortalHomeData {
       (item): item is string => typeof item === "string",
     ),
     cutoff: asText(indicators["cutoff"]),
+    period: readPeriod(indicators["period"]),
+    policy: asText(body["suppression_policy_version"]) ?? "",
     values: Object.fromEntries(
       Object.entries(values).map(([key, value]) => [key, typeof value === "number" ? value : null]),
     ),
@@ -115,6 +139,7 @@ export function readTrends(raw: unknown): PortalTrendsData {
   }
   return {
     cutoff: asText(body["cutoff"]),
+    period: readPeriod(body["period"]),
     weeks: [...byWeek.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
   };
 }
@@ -135,7 +160,7 @@ export function readMap(raw: unknown): PortalMapData {
       },
     ];
   });
-  return { cutoff: asText(body["cutoff"]), zones };
+  return { cutoff: asText(body["cutoff"]), period: readPeriod(body["period"]), zones };
 }
 
 /** The portal answers 404 when it is off or the address is wrong: that is its own state. */
@@ -152,6 +177,29 @@ const ONE_MINUTE_MS = 60_000;
 const PORTAL_HOME = "/api/v1/portal/{org_slug}/";
 const PORTAL_TRENDS = "/api/v1/portal/{org_slug}/releases-by-week/";
 const PORTAL_MAP = "/api/v1/portal/{org_slug}/coverage/";
+
+const PORTAL_DOWNLOADS = "/api/v1/portal/{org_slug}/downloads/";
+
+/**
+ * W71: the reports this caller may download. Unlike the figures, the answer depends on the
+ * session (`signed_in` unlocks the sign-in-only reports and the API access section), so its key
+ * is not a public API path: a sign in or sign out drops it and it is read again.
+ */
+export function usePortalDownloads(slug: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ["portal-downloads", slug],
+    staleTime: ONE_MINUTE_MS,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await client.GET(PORTAL_DOWNLOADS, {
+          params: { path: { org_slug: slug } },
+          signal,
+        }),
+      ),
+  });
+}
 
 export function usePortalHome(slug: string) {
   const client = useApiClient();

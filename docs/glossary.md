@@ -258,7 +258,9 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | Spanish | English name in code | API / field form | Notes |
 | --- | --- | --- | --- |
 | tarea asignada | assigned task | `AssignedTask`, `assignments` | Downloaded scheduling assignments v2 task (#109): code -> point_code, point -> point_id, revision -> version, category -> risk. quadrant_assignment is ownership metadata, never a task. No server completion status or coordinates; [ASSUMPTION] progress uses local captures and server removal, while optional location/reference/history enrichment awaits #196. |
-| manifiesto de mapa | map manifest | `MapManifest`, `map_manifests` | Licensed offline asset metadata (asset id/version/hash/size/quadrant); it does not publish a download URL or certify local file readiness. |
+| manifiesto de mapa | map manifest | `MapManifest`, `map_manifests` | Licensed offline asset metadata (asset id/version/hash/size/quadrant); one row per quadrant naming the covering extract version (#461). It does not certify local file readiness; the phone derives the download URL from code, version and hash. |
+| extracto de mapa | map extract | `MapExtract`, `map_extract` | An organization's offline vector map area (PMTiles v3, e.g. `merida`) with its licence. Quadrants are matched to extracts by bounds, never by name (#461). |
+| versión de extracto | extract version | `MapExtractVersion` | One immutable published file of a map extract: version number, SHA-256, size, bounds and zooms read from the PMTiles header. Correcting = voiding with reason; the previous version becomes current again (#461). |
 
 ## Scoped incidents (#104)
 

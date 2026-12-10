@@ -8,7 +8,7 @@ import type { Attachments } from "../../attachments/create-attachments.ts";
 import type { EvidencePort } from "../ovitrap-check/types.ts";
 import type { SyncEngine } from "../../sync/sync-engine.ts";
 import { readCatalogSnapshot, readRulesSnapshot } from "./catalog-snapshot.ts";
-import { createMapPreparation } from "./map-preparation.ts";
+import type { MapPreparationSource } from "./domain.ts";
 import { ShiftOpenService } from "./service.ts";
 import { ShiftOpenStore } from "./store.ts";
 
@@ -20,6 +20,8 @@ interface Dependencies {
   readonly uuid: () => string;
   readonly attachments: Attachments;
   readonly evidence: EvidencePort;
+  /** Native file preparation from the app root; tests pass a fake (#461). */
+  readonly maps: MapPreparationSource;
   readonly fetch?: (request: Request) => Promise<Response>;
   readonly onOpened?: () => Promise<void>;
   readonly refreshOpenShift?: () => Promise<void>;
@@ -64,7 +66,7 @@ export function createShiftOpen(deps: Dependencies): ShiftOpenService {
     engine: deps.engine,
     now: () => new Date(),
     uuid: deps.uuid,
-    maps: createMapPreparation(() => deps.tokens.getOrigin()),
+    maps: deps.maps,
     evidence: { port: deps.evidence, attachments: deps.attachments },
     refreshCatalog: () => downloadCatalog(deps, store),
     ...(deps.onOpened === undefined ? {} : { onOpened: deps.onOpened }),

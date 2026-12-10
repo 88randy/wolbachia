@@ -26,7 +26,7 @@ from core.void_reason import validate_void_reason
 from geography.models import Quadrant
 from organizations.models import Center, Organization
 from privacy.models import ApiKey, ApiKeyEvent
-from privacy.portal import PORTAL_INDICATORS, portal_settings
+from privacy.portal_config import PORTAL_INDICATORS, published_policy
 
 TOKEN_PREFIX = "cq_live_"  # noqa: S105 -- public label of the token, not a secret
 MAX_RATE_LIMIT_PER_DAY = 1_000_000
@@ -162,7 +162,10 @@ def authenticate_api_key(token: str, endpoint: str, now: datetime | None = None)
         raise ApiKeyRefused("key_not_valid_now", key)
     if endpoint not in key.endpoints:
         raise ApiKeyRefused("endpoint_not_allowed", key)
-    if not settings.INSTITUTION_ALLOW_DISABLED_PORTAL and portal_settings(key.organization) is None:
+    if (
+        not settings.INSTITUTION_ALLOW_DISABLED_PORTAL
+        and published_policy(key.organization) is None
+    ):
         raise ApiKeyRefused("portal_disabled", key)
     if not _within_rate_limit(key, moment):
         tomorrow = (moment.astimezone(UTC) + timedelta(days=1)).replace(

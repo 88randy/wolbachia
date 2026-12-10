@@ -72,6 +72,7 @@ async function harness(fetch: (request: Request) => Promise<Response>) {
     uuid: randomUUID,
     attachments: {} as never, // unused: the catalog download takes no photos
     evidence: { capture: () => Promise.resolve(null) },
+    maps: { prepare: () => Promise.reject(new Error("Unused map")) },
     fetch,
   });
   return { ...stores, credentials, auth, service };

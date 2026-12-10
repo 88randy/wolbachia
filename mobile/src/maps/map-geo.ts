@@ -1,5 +1,4 @@
 import type { InitialViewState } from "@maplibre/maplibre-react-native";
-import { DEMO_CENTER, DEMO_ZOOM } from "./map-types.ts";
 import type { LngLatPair, MapPoint, MapZone } from "./map-types.ts";
 
 /** West, south, east, north. */
@@ -53,14 +52,20 @@ export function zoneFeature(zone: MapZone): GeoJSON.Feature<GeoJSON.Polygon> {
 
 const PAD = 48;
 
-/** Fit everything shown; fall back to the Merida demo view when empty. */
+/** Whole world when nothing is shown and no offline extract is on the phone. */
+const WORLD_VIEW: InitialViewState = { center: [0, 0], zoom: 1 };
+
+/** Fit everything shown; when empty, fit the offline extract's bounds (#461). */
 export function initialViewFor(
   points: readonly MapPoint[],
   zones: readonly MapZone[],
-  lines: readonly (readonly LngLatPair[])[] = [],
+  extra: {
+    readonly lines?: readonly (readonly LngLatPair[])[];
+    readonly fallback?: Bounds | null;
+  } = {},
 ): InitialViewState {
-  const bounds = boundsOf(points, zones, lines);
-  if (bounds === null) return { center: [...DEMO_CENTER], zoom: DEMO_ZOOM };
+  const bounds = boundsOf(points, zones, extra.lines) ?? extra.fallback ?? null;
+  if (bounds === null) return WORLD_VIEW;
   return { bounds: [...bounds], padding: { top: PAD, right: PAD, bottom: PAD, left: PAD } };
 }
 
@@ -68,6 +73,7 @@ export function initialViewFor(
 export function dayInitialViewFor(
   points: readonly MapPoint[],
   zones: readonly MapZone[],
+  fallback: Bounds | null = null,
 ): InitialViewState {
   const pending = points.filter(
     (point) =>
@@ -75,7 +81,7 @@ export function dayInitialViewFor(
       (point.status === "pending" || point.status === "inProgress" || point.status === "unknown"),
   );
   const targets = pending.length > 0 ? pending : points;
-  if (targets.length === 0) return initialViewFor([], zones);
+  if (targets.length === 0) return initialViewFor([], zones, { fallback });
   const bounds = boundsOf(targets, []);
   if (bounds !== null && bounds[0] === bounds[2] && bounds[1] === bounds[3])
     return { center: [bounds[0], bounds[1]], zoom: SINGLE_POINT_ZOOM };
