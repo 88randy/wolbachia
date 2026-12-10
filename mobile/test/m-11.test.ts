@@ -42,6 +42,7 @@ async function harness(t: Parameters<typeof receiptHarness>[0]) {
   const local = await receiptHarness(t);
   await local.db.runAtomically([setStatement(SHIFT_KEY, JSON.stringify(ORIGINAL_SHIFT))]);
   let sequence = 500;
+  let currency = "USD";
   let camera: EvidencePort["capture"] = () =>
     Promise.resolve({ id: receiptId(sequence++), fileRef: pathToFileURL(local.source).href });
   const compose = (journal: Journal) =>
@@ -56,6 +57,7 @@ async function harness(t: Parameters<typeof receiptHarness>[0]) {
       photo: { capture: (context) => camera(context) },
       uuid: () => receiptId(sequence++),
       now: () => NOW,
+      currency: () => currency,
     });
   const service = compose(local);
   return {
@@ -64,6 +66,9 @@ async function harness(t: Parameters<typeof receiptHarness>[0]) {
     compose,
     camera: (next: EvidencePort["capture"]) => {
       camera = next;
+    },
+    setCurrency: (next: string) => {
+      currency = next;
     },
     setShift: (shift: Omit<FuelShift, "guard">) =>
       local.db.runAtomically([setStatement(SHIFT_KEY, JSON.stringify(shift))]),
@@ -79,6 +84,21 @@ async function filled(h: Awaited<ReturnType<typeof harness>>) {
   await h.service.edit("isFullRefill", true, id);
   return id;
 }
+
+void test("M11 a draft takes the /me currency when begun and keeps it after a currency change", async (t) => {
+  const h = await harness(t),
+    id = await filled(h);
+  assert.equal((await h.service.read()).draft?.currency, "USD");
+  h.setCurrency("EUR");
+  await h.service.save(id);
+  const [saved] = await h.db.query("SELECT payload FROM outbox_event WHERE id=?", [id]);
+  assert.ok(saved);
+  const payload = JSON.parse(readText(saved, "payload")) as { currency: string };
+  assert.equal(payload.currency, "USD");
+  await h.setShift({ id: receiptId(71), motorcycleCode: "M-03", odometer: 12180 });
+  await h.service.begin();
+  assert.equal((await h.service.read()).draft?.currency, "EUR");
+});
 
 void test("M11 a retained prior-shift draft never prevents capture for the current motorcycle", async (t) => {
   for (const shouldSave of [false, true]) {

@@ -77,6 +77,8 @@ export const sync = {
     "No pudimos actualizar tu bandeja, así que la app la pedirá completa otra vez. No tienes que hacer nada.",
   "sync.batch.syncInProgress":
     "Ya se está enviando información de tu cuenta desde otro teléfono. La app lo intentará de nuevo en unos segundos.",
+  "sync.result.fuelCurrencyMismatch":
+    "La organización cambió su moneda. Vuelve a capturar la carga en la nueva moneda.",
   "sync.result.fuelMotorcycleMismatch":
     "La carga corresponde a otra motocicleta. Avisa a tu supervisor para revisarla.",
   "sync.result.fuelEfficiencyReview":

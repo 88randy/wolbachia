@@ -24,5 +24,10 @@ urlpatterns = [
         OrganizationViewSet.as_view({"get": "logo", "post": "upload_logo"}),
         name="organization-logo",
     ),
+    path(
+        "organization/currency/",
+        OrganizationViewSet.as_view({"post": "change_currency"}),
+        name="organization-currency",
+    ),
     *router.urls,
 ]

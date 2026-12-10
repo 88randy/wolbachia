@@ -13924,6 +13924,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/organization/currency/:
+    post:
+      operationId: organization_currency_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - organization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CurrencyChangeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CurrencyChangeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CurrencyChangeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationSettings'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/organization/logo/:
     get:
       operationId: organization_logo_retrieve
@@ -28517,6 +28566,26 @@ components:
       description: |-
         * `password` - password
         * `invite` - invite
+    CurrencyChangeRequest:
+      type: object
+      description: 'A deliberate change: the code is checked against ISO 4217 by the
+        service.'
+      properties:
+        expected_revision:
+          type: integer
+          minimum: 1
+        currency:
+          type: string
+          minLength: 1
+          pattern: ^[A-Z]{3}$
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+      required:
+      - currency
+      - expected_revision
+      - reason
     Dashboard:
       type: object
       properties:
@@ -35342,6 +35411,8 @@ components:
             type: string
         epi_week:
           $ref: '#/components/schemas/EpiWeekEnum'
+        currency:
+          type: string
         label_phone:
           type: string
         support_contact:
@@ -35352,6 +35423,7 @@ components:
           readOnly: true
       required:
       - country
+      - currency
       - epi_week
       - id
       - label_phone
@@ -36857,6 +36929,8 @@ components:
             type: string
         epi_week:
           $ref: '#/components/schemas/EpiWeekEnum'
+        currency:
+          type: string
         label_phone:
           type: string
         support_contact:
@@ -36873,6 +36947,7 @@ components:
           type: string
       required:
       - country
+      - currency
       - emergency_phone
       - epi_week
       - id
