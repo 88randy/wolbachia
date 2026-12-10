@@ -6,6 +6,7 @@ import { useSessionIdentity } from "../../session/use-session-identity";
 import { useDocumentTitle } from "../../shell/use-document-title";
 import { organizationOptions } from "./use-w-03";
 import { OrganizationForm } from "./OrganizationForm";
+import { OrganizationCurrency } from "./OrganizationCurrency";
 import { PendingState } from "../../states/PendingState";
 import { ErrorState } from "../../ui/ErrorState";
 import { PageHeader } from "../../components/kit/PageHeader";
@@ -30,6 +31,7 @@ export function OrganizationScreen() {
         />
       )}
       {seed && <OrganizationForm initial={seed} />}
+      {query.data && <OrganizationCurrency organization={query.data} />}
     </PageShell>
   );
 }
