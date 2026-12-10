@@ -196,29 +196,19 @@ async function readRecords(db: SqlExecutor, metadata: string): Promise<TrainingR
   );
   return row ? (readRecord(JSON.parse(readText(row, "value"))).records as TrainingRecords) : null;
 }
-function permittedRecords(
-  records: TrainingRecords | null,
-  input: { context: unknown; permissions: unknown; identity: EvidenceIdentity },
-) {
+/** Own rows (#460) re-read through the contract; cache binding already pins owner, session and scope. */
+function ownRecords(records: TrainingRecords | null): TrainingRecords | null {
   if (records === null) return null;
-  const { context, permissions, identity } = input;
-  const canRead = (permission: string) =>
-    Array.isArray(permissions) && permissions.includes(permission);
-  return {
-    ...records,
-    certificates: canRead("training.read")
-      ? records.certificates
-          .map(readCertification)
-          .filter((row) => row.subject_id === identity.owner.userId && contextMatches(row, context))
-      : [],
-    evaluations: canRead("evaluation.read")
-      ? records.evaluations
-          .map(readEvaluation)
-          .filter((row) => row.subject_id === identity.owner.userId && contextMatches(row, context))
-      : [],
-  };
-}
-/** Caller holds the existing short projection writer. Its original raw rows fence later REST publication. */
+  try {
+    return {
+      ...records,
+      certificates: records.certificates.map(readCertification),
+      evaluations: records.evaluations.map(readEvaluation),
+    };
+  } catch {
+    return null; // A copy cached in the pre-#460 office shape counts as not downloaded.
+  }
+} /** Caller holds the existing short projection writer. Its original raw rows fence later REST publication. */
 export async function readTrainingSource(
   db: SqlExecutor,
   identity: EvidenceIdentity,
@@ -229,20 +219,14 @@ export async function readTrainingSource(
   const metadata = readText(row, "metadata"),
     context = readText(row, "context"),
     profile = readText(row, "profile");
-  const permissions = readRecord(JSON.parse(profile)).permissions;
   return {
     eligibility: readEligibilityRows(
       readText(row, "eligibility_rows"),
       identity,
       readRecord(JSON.parse(context)).context,
     ),
-    records: permittedRecords(await readRecords(db, metadata), {
-      context: readRecord(JSON.parse(context)).context,
-      permissions,
-      identity,
-    }),
-    canReadTraining: Array.isArray(permissions) && permissions.includes("training.read"),
-    canReadEvaluations: Array.isArray(permissions) && permissions.includes("evaluation.read"),
+    records: ownRecords(await readRecords(db, metadata)),
+
     guard: {
       sql: `SELECT 1 FROM (${READ_SOURCE}) WHERE metadata=? AND context=? AND profile=? AND eligibility_rows=?`,
       params: [...params, metadata, context, profile, readText(row, "eligibility_rows")],

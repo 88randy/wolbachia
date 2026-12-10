@@ -47,17 +47,28 @@ visual values come from the existing shared tokens and primitives. APIs used:
 [TanStack Query `useQuery`](https://tanstack.com/query/latest/docs/framework/react/reference/useQuery)
 and [React state](https://react.dev/reference/react/useState). No new dependency.
 
-| Criterion or edge | Test |
-| --- | --- |
-| Inclusive range, missing/invalid/reversed dates, leap-year 366-day limit | `annotation-export-domain.test.ts` |
-| Poll only while visible jobs are queued/running; stop for terminal/empty pages | `annotation-export-domain.test.ts` |
-| Form validation/focus and exact COCO/YOLO/voided request | `W72Page.test.tsx` |
-| Ready-only native download, expired regeneration, isolated history invalidation and pre-generation photo/disclosure notices | `W72Page.test.tsx` |
-| Server-limit interpolation and date field ownership | `annotation-export-error.test.ts`, `W72Page.test.tsx` |
-| Permission-gated route, export-only home card and screen axe scan | `W72Page.test.tsx` |
+| Criterion or edge                                                                                                           | Test                                                  |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Inclusive range, missing/invalid/reversed dates, leap-year 366-day limit                                                    | `annotation-export-domain.test.ts`                    |
+| Poll only while visible jobs are queued/running; stop for terminal/empty pages                                              | `annotation-export-domain.test.ts`                    |
+| Form validation/focus and exact COCO/YOLO/voided request                                                                    | `W72Page.test.tsx`                                    |
+| Ready-only native download, expired regeneration, isolated history invalidation and pre-generation photo/disclosure notices | `W72Page.test.tsx`                                    |
+| Server-limit interpolation and date field ownership                                                                         | `annotation-export-error.test.ts`, `W72Page.test.tsx` |
+| Permission-gated route, export-only home card and screen axe scan                                                           | `W72Page.test.tsx`                                    |
 
 Browser light/dark layout, zoom, narrow widths and assistive-technology/device
 qualification require browser/device QA; unit axe coverage does not certify them.
+
+## Public counting review (W75, #458)
+
+`/lab/public-counting` (`public_counting.review`) lists contributions from public
+links with server paging and a status filter; the side sheet reuses
+`AnnotationViewerSurface` and records accept/reject decisions with a revision.
+Corrections void a decision with a reason (`ReasonedVoidButton`). Users with
+`public_counting.manage` also see the switch, licence versions and links; a new
+link's full URL is shown once. The public page lives in `src/public-counting`
+under `/contribute/<org>` with its own layout; the token stays in the `#t=`
+fragment and travels only in the `X-Contribution-Token` header.
 
 ## Bag reception (W34, #30)
 
@@ -308,36 +319,36 @@ Only while unsaved, an annotation-owned `beforeunload` listener requests the bro
 standard confirmation for tab close/reload; browsers only allow their native dialog
 for that event, so no custom in-app copy or modal can replace it.
 
-| Criterion or edge | Test |
-| --- | --- |
-| Add/move/delete/undo/redo and bounded mark history | `annotation-state.test.ts` |
-| First-click/keyboard navigation from an empty focused numeric field | `count-a11y.test.tsx`, W35 browser journey |
-| Outlined boxes, filled points and constant screen-sized points/handles | `annotation-canvas-draw.test.ts` |
-| Automatic selection, upload locks, gallery/camera split and identical retry | `annotation-upload-choice.test.tsx` |
-| Card/body drops, items/files fallback, first-image note, MIME/header validation, actionable errors, drag-depth highlight and listener cleanup | `annotation-upload-choice.test.tsx` |
-| A valid card drop completes upload and opens the canvas step | `annotation-submit.test.tsx` |
-| Recovery waits for session admission; failed upload retries preserve recovered marks through save | `annotation-submit.test.tsx` |
-| Upload, author one mark, reload, recover the canvas and save the retained mark | `e2e/egg-annotation.spec.ts` |
-| Real browser DataTransfer drop on the body prevents navigation and opens the canvas | `e2e/egg-annotation.spec.ts` |
-| Three-step navigation, shortcut table, remembered tips and nested dialog focus return | `annotation-help.test.tsx` |
-| Nearest corners, click threshold, unchanged edits and resize viewport preservation | `annotation-canvas.test.tsx`, `annotation-coordinates.test.ts`, `annotation-state.test.ts` |
-| Toolbar/compact-menu focus, touch context menu, max-mark announcements, plurals and download lifetime | `annotation-tools.test.tsx`, `annotation-canvas.test.tsx` |
-| Right-drag pans in every tool without deleting; stationary right-click deletes; context menu/cancel safety | `annotation-canvas.test.tsx`, `e2e/egg-annotation.spec.ts` |
-| Unsaved toolbar/menu/breadcrumb/sidebar exits, keep/leave/default focus, empty/saved exits and conditional beforeunload | `annotation-submit.test.tsx` |
-| Real browser Back rollback and confirmation, mouse pan cursors | `e2e/egg-annotation.spec.ts` |
-| One photo write, debounced marks, pagehide flush, photo-write failure retention, terminal clear and retired-session write fence | `use-annotation-draft.test.ts`, `annotation-draft.test.ts` |
-| Active visible/idle time and side-effect-free replacement command identity | `annotation-active-time.test.ts`, `annotation-command.test.ts` |
-| Zoom/pan transforms, cursor anchor, integer clamping and resizing | `annotation-coordinates.test.ts` |
-| Image-pixel grid spacing across sizes/zooms; per-user validated preference persistence | `annotation-canvas-draw.test.ts`, `use-annotation-preferences.test.ts` |
-| Swatch radio semantics, bounded slider keys, conditional grid size and shared shortcut rows/guide focus | `annotation-settings.test.tsx`, `annotation-help.test.tsx` |
-| Mark-derived payload, summary, confirmation and explicit replay | `annotation-submit.test.tsx` |
-| Photo upload, mixed keyboard marks, grid/settings and save; light/dark, es-MX/en, 320/1280 px, +30% text, axe | `e2e/egg-annotation.spec.ts` |
-| Missing upload permission and actionable field errors with server limits | `annotation-submit.test.tsx`, `annotation-upload-error.test.ts` |
-| Explicit draft recovery with 1,000 marks on a 4096 px image, preserved dismissal, zoom/pan and further editing | `e2e/egg-annotation.spec.ts` |
-| Authorized history viewer with zoom and no editing tools | `e2e/egg-annotation.spec.ts` |
-| Real IndexedDB expiry/session purge/finish cleanup, full-height canvas, visible toolbar, overlay focus and stable draft status | `e2e/egg-annotation.spec.ts` |
-| Localized annotation-route breadcrumb | `shell/breadcrumb-path.test.ts` |
-| Validation, immutable count/annotation transaction, UUID replay, correction retention and current scope/permissions | `backend/tests/test_egg_annotations.py` |
+| Criterion or edge                                                                                                                             | Test                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Add/move/delete/undo/redo and bounded mark history                                                                                            | `annotation-state.test.ts`                                                                 |
+| First-click/keyboard navigation from an empty focused numeric field                                                                           | `count-a11y.test.tsx`, W35 browser journey                                                 |
+| Outlined boxes, filled points and constant screen-sized points/handles                                                                        | `annotation-canvas-draw.test.ts`                                                           |
+| Automatic selection, upload locks, gallery/camera split and identical retry                                                                   | `annotation-upload-choice.test.tsx`                                                        |
+| Card/body drops, items/files fallback, first-image note, MIME/header validation, actionable errors, drag-depth highlight and listener cleanup | `annotation-upload-choice.test.tsx`                                                        |
+| A valid card drop completes upload and opens the canvas step                                                                                  | `annotation-submit.test.tsx`                                                               |
+| Recovery waits for session admission; failed upload retries preserve recovered marks through save                                             | `annotation-submit.test.tsx`                                                               |
+| Upload, author one mark, reload, recover the canvas and save the retained mark                                                                | `e2e/egg-annotation.spec.ts`                                                               |
+| Real browser DataTransfer drop on the body prevents navigation and opens the canvas                                                           | `e2e/egg-annotation.spec.ts`                                                               |
+| Three-step navigation, shortcut table, remembered tips and nested dialog focus return                                                         | `annotation-help.test.tsx`                                                                 |
+| Nearest corners, click threshold, unchanged edits and resize viewport preservation                                                            | `annotation-canvas.test.tsx`, `annotation-coordinates.test.ts`, `annotation-state.test.ts` |
+| Toolbar/compact-menu focus, touch context menu, max-mark announcements, plurals and download lifetime                                         | `annotation-tools.test.tsx`, `annotation-canvas.test.tsx`                                  |
+| Right-drag pans in every tool without deleting; stationary right-click deletes; context menu/cancel safety                                    | `annotation-canvas.test.tsx`, `e2e/egg-annotation.spec.ts`                                 |
+| Unsaved toolbar/menu/breadcrumb/sidebar exits, keep/leave/default focus, empty/saved exits and conditional beforeunload                       | `annotation-submit.test.tsx`                                                               |
+| Real browser Back rollback and confirmation, mouse pan cursors                                                                                | `e2e/egg-annotation.spec.ts`                                                               |
+| One photo write, debounced marks, pagehide flush, photo-write failure retention, terminal clear and retired-session write fence               | `use-annotation-draft.test.ts`, `annotation-draft.test.ts`                                 |
+| Active visible/idle time and side-effect-free replacement command identity                                                                    | `annotation-active-time.test.ts`, `annotation-command.test.ts`                             |
+| Zoom/pan transforms, cursor anchor, integer clamping and resizing                                                                             | `annotation-coordinates.test.ts`                                                           |
+| Image-pixel grid spacing across sizes/zooms; per-user validated preference persistence                                                        | `annotation-canvas-draw.test.ts`, `use-annotation-preferences.test.ts`                     |
+| Swatch radio semantics, bounded slider keys, conditional grid size and shared shortcut rows/guide focus                                       | `annotation-settings.test.tsx`, `annotation-help.test.tsx`                                 |
+| Mark-derived payload, summary, confirmation and explicit replay                                                                               | `annotation-submit.test.tsx`                                                               |
+| Photo upload, mixed keyboard marks, grid/settings and save; light/dark, es-MX/en, 320/1280 px, +30% text, axe                                 | `e2e/egg-annotation.spec.ts`                                                               |
+| Missing upload permission and actionable field errors with server limits                                                                      | `annotation-submit.test.tsx`, `annotation-upload-error.test.ts`                            |
+| Explicit draft recovery with 1,000 marks on a 4096 px image, preserved dismissal, zoom/pan and further editing                                | `e2e/egg-annotation.spec.ts`                                                               |
+| Authorized history viewer with zoom and no editing tools                                                                                      | `e2e/egg-annotation.spec.ts`                                                               |
+| Real IndexedDB expiry/session purge/finish cleanup, full-height canvas, visible toolbar, overlay focus and stable draft status                | `e2e/egg-annotation.spec.ts`                                                               |
+| Localized annotation-route breadcrumb                                                                                                         | `shell/breadcrumb-path.test.ts`                                                            |
+| Validation, immutable count/annotation transaction, UUID replay, correction retention and current scope/permissions                           | `backend/tests/test_egg_annotations.py`                                                    |
 
 Browser fixtures are synthetic. Physical phone/tablet pinch, camera capture,
 screen-reader qualification and performance on field hardware require device QA.

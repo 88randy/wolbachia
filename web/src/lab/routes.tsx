@@ -24,6 +24,7 @@ const W38Page = lazyRouteComponent(() => import("./W38Page"), "W38Page");
 const W40Page = lazyRouteComponent(() => import("./W40Page"), "W40Page");
 const W41Page = lazyRouteComponent(() => import("./W41Page"), "W41Page");
 const W72Page = lazyRouteComponent(() => import("./W72Page"), "W72Page");
+const W75Page = lazyRouteComponent(() => import("./W75Page"), "W75Page");
 const W42Page = lazyRouteComponent(() => import("./larval/W42Page"), "W42Page");
 
 const labReceptionRoute = createRoute({
@@ -124,6 +125,12 @@ const annotationExportsRoute = listRoute(
   W72Page,
   "annotationExport.page.title",
 );
+const publicCountingRoute = listRoute(
+  "/lab/public-counting",
+  "public_counting.review",
+  W75Page,
+  "publicCounting.page.title",
+);
 
 /**
  * Lab area: home, W34 reception, W35 count and history, W36-W38, W40 and W41. W39 (`/lab/write-offs`) lives in
@@ -141,6 +148,7 @@ export const labRoutes = [
   resultsRoute,
   materialsRoute,
   annotationExportsRoute,
+  publicCountingRoute,
   larvalRoute,
   ...pcrRoutes,
 ];

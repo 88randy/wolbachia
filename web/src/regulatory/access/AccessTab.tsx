@@ -1,3 +1,4 @@
+import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import { StatusBadge } from "../../components/kit/StatusBadge";
 import { DataTable } from "../../data-table/DataTable";
@@ -10,6 +11,18 @@ import type { AccessRow } from "../reg-queries";
 import { useRegList } from "../use-reg-list";
 
 type Column = DataTableColumn<AccessRow>;
+
+/** Each logged action mapped to a static i18n key (keys never concatenate API values). */
+const ACTION_LABEL = {
+  "user.create": "regulatory.access.action.user.create",
+  "user.update": "regulatory.access.action.user.update",
+  "user.deactivate": "regulatory.access.action.user.deactivate",
+  "user.reveal_rfc": "regulatory.access.action.user.reveal_rfc",
+  "user.rotate_rfc": "regulatory.access.action.user.rotate_rfc",
+  "user.temporary_password": "regulatory.access.action.user.temporary_password",
+  "portal.configured": "regulatory.access.actionPortalConfigured",
+  "portal.downloaded": "regulatory.access.actionPortalDownloaded",
+} as const satisfies Record<AccessRow["action"], MessageKey>;
 
 function useWhatColumns(): Column[] {
   const { t } = useTranslation();
@@ -49,7 +62,7 @@ function useAccessColumns(): Column[] {
     {
       id: "action",
       headerKey: "regulatory.access.col.action",
-      cell: (row) => t(`regulatory.access.action.${row.action}`),
+      cell: (row) => t(ACTION_LABEL[row.action]),
     },
     ...useWhatColumns(),
   ];

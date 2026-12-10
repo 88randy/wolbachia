@@ -19,6 +19,7 @@ function exportRow(status: AnnotationExport["status"], id = EXPORT_ID): Annotati
     author: null,
     include_voided: false,
     format: "coco",
+    source: "lab",
     status,
     image_count: 2,
     box_count: 5,
@@ -90,6 +91,7 @@ describe("W72 annotation training exports", () => {
       date_to: "2026-11-25",
       include_voided: true,
       format: "yolo",
+      source: "lab",
     });
   });
 
@@ -128,6 +130,7 @@ describe("W72 annotation training exports", () => {
       author: expired.author,
       include_voided: true,
       format: "yolo",
+      source: "lab",
     });
   });
 

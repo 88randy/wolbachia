@@ -76,6 +76,18 @@ export const orgAdmin = {
   "orgAdmin.organization.emergencyPhone": "Emergency phone the courier app dials",
   "orgAdmin.organization.phoneFormat":
     "International format with + and country code, for example +525555550100. Leave empty if there is none.",
+  "orgAdmin.currency.title": "Currency",
+  "orgAdmin.currency.hint":
+    "Fuel amounts are captured and shown in this currency. Loads already captured keep their currency.",
+  "orgAdmin.currency.current": "Current currency",
+  "orgAdmin.currency.change": "Change currency",
+  "orgAdmin.currency.code": "New currency (ISO 4217 code, for example USD)",
+  "orgAdmin.currency.reason": "Reason for the change",
+  "orgAdmin.currency.reasonHint":
+    "At least 5 characters. It is saved with your name in the change log.",
+  "orgAdmin.currency.saved": "Currency changed",
+  "orgAdmin.currency.invalid": "This is not an ISO 4217 currency code.",
+  "orgAdmin.currency.unchanged": "This is already the organization's currency.",
   "orgAdmin.brand.saved": "Logo saved",
   "orgAdmin.brand.logo": "Logo",
   "orgAdmin.brand.initials": "Organization initials",

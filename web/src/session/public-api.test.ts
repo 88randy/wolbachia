@@ -4,9 +4,11 @@ import { removeOrganizationQueries } from "./organization-cache";
 import { isPublicApiPath } from "./public-api";
 
 describe("the public API predicate (one rule for attestation and the session cache)", () => {
-  test("only the public portal API is public; portal settings and look-alikes are not", () => {
+  test("only the public portal and contribute APIs are public; portal settings and look-alikes are not", () => {
     expect(isPublicApiPath("/api/v1/portal/{org_slug}/")).toBe(true);
     expect(isPublicApiPath("/api/v1/portal/{org_slug}/coverage/")).toBe(true);
+    expect(isPublicApiPath("/api/v1/contribute/{org_slug}/submissions/")).toBe(true);
+    expect(isPublicApiPath("/api/v1/public-counting/links/")).toBe(false);
     expect(isPublicApiPath("/api/v1/portal-settings/")).toBe(false);
     expect(isPublicApiPath("portal")).toBe(false);
     expect(isPublicApiPath(["/api/v1/portal/"])).toBe(false);

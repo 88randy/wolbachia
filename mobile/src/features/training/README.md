@@ -17,17 +17,15 @@ before a queued read and rejects stale completions after invalidation. REST
 publication and denial cleanup both compare the original raw source rows, so a
 late reply cannot overwrite or erase a successor bootstrap after scope ABA.
 
-The generated client reads only the current user's
-`GET /users/{subject_id}/trainings/?proof=false` and
-`GET /evaluations/?subject=...&include_voided=true`. Each permission is independent;
-private evaluation access is never inferred from `training.read`. Cached
-certifications omit issuer/evidence material; evaluation feedback retains actual
-revision, predecessor, original author, observation/reason and void provenance,
-but excludes raw section scores and critical responses. The first authorized
-page has an explicit partial-history notice when the server supplies `next`.
-Course/version UUIDs are displayed when the contract has no historical course
-label; no display label or enabled action is guessed.
-
+Since #460 the generated client reads only the self routes `GET /me/trainings/` and
+`GET /me/evaluations/?include_voided=true`, for every member, without office read codes.
+The server projects each row by the item's visibility setting; absent keys are hidden parts
+and the cards render only what arrived (course name, center/quadrant, dates, score,
+observations, evaluator, correction). Raw section scores, critical responses and evidence
+are never cached. A stricter setting applies at the next refresh; the cached copy is not
+re-filtered on the device. A copy cached in the pre-#460 office shape counts as not
+downloaded. With no rows P30 shows the empty state, not a denial. Qualification cards
+show the bootstrap `center_code` / `quadrant_code` when present.
 Qualification narrows the server's semantic receipt at exact UTC half-open
 boundaries. Expiry, future validity, withdrawn certificates and an elapsed
 `next_change_at` cannot grant eligibility. Missing/ambiguous action-context rows,

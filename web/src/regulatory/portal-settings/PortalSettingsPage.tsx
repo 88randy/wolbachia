@@ -23,7 +23,7 @@ function RevisionNote({ config }: { config: PortalConfiguration }) {
     <p className="m-0 text-label text-ink-2">
       {t("regulatory.portal.revision", {
         revision: config.revision,
-        author: config.author_name ?? t("regulatory.portal.history.migrated"),
+        author: config.author_name ?? t("regulatory.portal.historyMigrated"),
         when: formatDateTime(config.created_at),
       })}
     </p>
