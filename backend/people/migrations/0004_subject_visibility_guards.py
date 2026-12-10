@@ -64,6 +64,12 @@ RECEIPT_EDITS = (
         " (target->>'rubric_id')::uuid)\n      OR (NEW.operation IN ('training.visibility',"
         "'rubric.visibility') AND NEW.target_id IS DISTINCT FROM (target->>'item_id')::uuid)",
     ),
+    # Eligibility producer v2 publishes display-only labels outside the assessed facts.
+    (
+        "people_complete_guard",
+        "ARRAY['id','organization_id','assessment_receipt','version']",
+        "ARRAY['id','organization_id','assessment_receipt','version','center_code','quadrant_code']",
+    ),
 )
 
 
