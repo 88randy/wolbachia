@@ -34,7 +34,7 @@ DROP TRIGGER geography_quadrantimport_guard ON geography_quadrantimport;
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("geography", "0010_register_bundled_extract"),
+        ("geography", "0011_map_views"),
         ("organizations", "0010_organization_call_phones"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
