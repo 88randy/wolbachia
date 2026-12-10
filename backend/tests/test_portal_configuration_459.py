@@ -348,7 +348,10 @@ def test_download_catalog_lists_only_configured_reports_for_this_caller(
     assert anonymous["api_docs_url"] is None
     government, _user = member_client(org_a, make_member, ("portal.read",))
     signed = government.get(prefix + "downloads/").json()
-    assert sorted(entry["report"] for entry in signed["reports"]) == ["coverage", "releases_by_week"]
+    assert sorted(entry["report"] for entry in signed["reports"]) == [
+        "coverage",
+        "releases_by_week",
+    ]
     assert signed["signed_in"] is True
     foreign, _user = member_client(org_b, make_member, ("portal.read",))
     assert [e["report"] for e in foreign.get(prefix + "downloads/").json()["reports"]] == [
