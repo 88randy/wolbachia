@@ -70,17 +70,6 @@ export const platform: Record<keyof typeof source, string> = {
   "platform.field.reasonHint": "At least {min} characters.",
   "platform.field.logo": "Logo (PNG)",
 
-  "platform.language.es-MX": "Spanish (Mexico)",
-  "platform.language.en": "English",
-  "platform.country.MX": "Mexico",
-  "platform.country.GT": "Guatemala",
-  "platform.country.CO": "Colombia",
-  "platform.country.BR": "Brazil",
-  "platform.country.US": "United States",
-  "platform.country.HN": "Honduras",
-  "platform.country.SV": "El Salvador",
-  "platform.country.PE": "Peru",
-
   "platform.centers.add": "Add center",
   "platform.centers.remove": "Remove center {index}",
   "platform.centers.duplicate": "Two centers have the same code.",

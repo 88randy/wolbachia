@@ -68,8 +68,6 @@ export const orgAdmin = {
   "orgAdmin.organization.iso": "ISO · lunes a domingo",
   "orgAdmin.organization.mmwr": "MMWR · domingo a sábado",
   "orgAdmin.organization.languages": "Idiomas",
-  "orgAdmin.organization.spanish": "Español de México",
-  "orgAdmin.organization.english": "English",
   "orgAdmin.organization.languageRequired": "Selecciona al menos un idioma para guardar.",
   "orgAdmin.organization.phone": "Teléfono en etiquetas de ovitrampa",
   "orgAdmin.organization.support": "Contacto de soporte",
