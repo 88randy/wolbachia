@@ -1,4 +1,4 @@
-/** Mexican Spanish messages of W75 and W76, the holiday calendars (#462 S5). */
+/** Mexican Spanish messages of W77 and W78, the holiday calendars (#462 S5). */
 import type { AreaCatalog } from "../area.ts";
 
 export const holidays = {

@@ -1,6 +1,6 @@
 # holidays
 
-Holiday calendars and business-day arithmetic (#462 S5, ADR 229).
+Holiday calendars and business-day arithmetic (#462 S5, ADR 230).
 
 ## Model
 
@@ -51,6 +51,6 @@ a legal determination. Rule-based days are computed per year (first Monday of Fe
 Monday of March, third Monday of November; October 1 every six years from 2024). Fraction IX
 (election days) is not seeded.
 
-New years are added by a platform admin from the web (W75, `/platform/holiday-calendars`, "Nuevo
+New years are added by a platform admin from the web (W77, `/platform/holiday-calendars`, "Nuevo
 año") or `POST /api/v1/platform/holiday-calendars/`. Add the next year before December: the ARCO
 deadline of a late-December request already reaches into it.

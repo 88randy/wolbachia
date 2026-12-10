@@ -66,7 +66,7 @@ function CountryPicker(props: { country: string; onChange: (country: string) => 
   );
 }
 
-/** W75: the national holiday sets per country and year, kept by platform admins (#462 S5). */
+/** W77: the national holiday sets per country and year, kept by platform admins (#462 S5). */
 export function PlatformHolidaysPage() {
   const { t } = useTranslation();
   const [country, setCountry] = useState<string>("MX");

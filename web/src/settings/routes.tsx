@@ -135,7 +135,7 @@ const personRoute = createRoute({
   errorComponent: AreaErrorState,
 });
 
-/** Settings area: home, W62 rules, W63 catalogs, W64 incident types, W65 roles, W67 phones, W68 (+ centers), W76 holidays, W48 users, W49 person. */
+/** Settings area: home, W62 rules, W63 catalogs, W64 incident types, W65 roles, W67 phones, W68 (+ centers), W78 holidays, W48 users, W49 person. */
 export const settingsRoutes = [
   areaHomeRoute("settings", SettingsPage),
   settingsListRoute("/settings/phones", PHONES_PERMISSION, PhonesPage),

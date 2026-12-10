@@ -99,7 +99,7 @@ function OrganizationYears({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-/** W76: the organization's local holidays on top of its country's national set (#462 S5). */
+/** W78: the organization's local holidays on top of its country's national set (#462 S5). */
 export function OrganizationHolidaysPage() {
   const { t } = useTranslation();
   const canEdit = useCan()(ORGANIZATION_UPDATE);

@@ -37,7 +37,7 @@ const newOrganizationRoute = createRoute({
   errorComponent: AreaErrorState,
 });
 
-// W75; the segment is a reserved organization slug in the backend.
+// W77; the segment is a reserved organization slug in the backend.
 const holidayCalendarsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/platform/holiday-calendars",
@@ -64,7 +64,7 @@ const organizationRoute = createRoute({
   errorComponent: AreaErrorState,
 });
 
-/** Platform area: organizations list, the wizard, W75 holiday calendars and an organization record. */
+/** Platform area: organizations list, the wizard, W77 holiday calendars and an organization record. */
 export const platformRoutes = [
   areaListHomeRoute("platform", OrganizationsPage),
   newOrganizationRoute,
