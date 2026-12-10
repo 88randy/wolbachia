@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from core.author_names import AuthorNameField
 from core.serializers import OrgScopedModelSerializer
+from organizations.currency import CURRENCY_REASON_MAX_LENGTH, CURRENCY_REASON_MIN_LENGTH
 from organizations.models import Center, Membership, Organization, Profile
 from organizations.registries import LocaleField
 from organizations.validators import validate_e164, validate_permission_code, validate_timezone
@@ -29,6 +30,7 @@ class MeOrganizationSerializer(serializers.Serializer[Any]):
     timezone = serializers.CharField()
     languages = serializers.ListField(child=serializers.CharField())
     epi_week = serializers.ChoiceField(choices=["iso", "mmwr"])
+    currency = serializers.CharField()
     label_phone = serializers.CharField(allow_blank=True)
     support_contact = serializers.CharField(allow_blank=True)
     logo_url = serializers.SerializerMethodField()
@@ -85,8 +87,22 @@ class MeNoticeSerializer(serializers.Serializer[Any]):
     acknowledged = serializers.BooleanField()
 
 
+class MapViewStateSerializer(serializers.Serializer[Any]):
+    """Initial map view (#462): `source` is `center`, `organization`, `quadrants` or `extract`."""
+
+    longitude = serializers.FloatField()
+    latitude = serializers.FloatField()
+    zoom = serializers.FloatField()
+    bounds = serializers.ListField(child=serializers.FloatField(), allow_null=True)
+    source = serializers.CharField(help_text="center, organization, quadrants or extract")
+
+
 class MeSerializer(serializers.Serializer[Any]):
-    """`organization` is null when the user has several organizations and sent no header."""
+    """`organization` is null when the user has several organizations and sent no header.
+
+    `map_view` is the view of the caller's center (the one center its scope is limited to, else
+    the organization), null when nothing can place it.
+    """
 
     user = MeUserSerializer()
     organization = MeOrganizationSerializer(allow_null=True)
@@ -98,6 +114,7 @@ class MeSerializer(serializers.Serializer[Any]):
     auth_policy = MeAuthPolicySerializer()
     support = MeSupportSerializer(allow_null=True)
     notice = MeNoticeSerializer(allow_null=True)
+    map_view = MapViewStateSerializer(allow_null=True)
     is_platform_admin = serializers.BooleanField()
     must_change_password = serializers.BooleanField(source="user.must_change_password")
 
@@ -228,6 +245,16 @@ class OrganizationUpdateSerializer(serializers.Serializer[Any]):
     )
     emergency_phone = serializers.CharField(
         max_length=16, allow_blank=True, required=False, validators=[validate_e164]
+    )
+
+
+class CurrencyChangeSerializer(serializers.Serializer[Any]):
+    """A deliberate change: the code is checked against ISO 4217 by the service."""
+
+    expected_revision = serializers.IntegerField(min_value=1)
+    currency = serializers.RegexField(r"^[A-Z]{3}$")
+    reason = serializers.CharField(
+        min_length=CURRENCY_REASON_MIN_LENGTH, max_length=CURRENCY_REASON_MAX_LENGTH
     )
 
 

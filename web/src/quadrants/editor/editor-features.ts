@@ -1,5 +1,6 @@
 /* eslint-disable max-lines-per-function, max-params -- fast mode (demo 2026-11-20): Terra Draw editor, split after the demo. */
 import type { Schemas } from "@wolbachia/api-client";
+import type { CenterView } from "../geography/default-view";
 import { centerPatterns, geometryOf } from "./editor-model";
 
 interface Hidden {
@@ -78,9 +79,12 @@ export function editorFeatures(
 }
 
 /** Fits the outlines of any quadrant shape: full records or the codes-and-outlines lookup. */
-export function initialView(quadrants: readonly Parameters<typeof geometryOf>[0][]) {
+export function initialView(
+  quadrants: readonly Parameters<typeof geometryOf>[0][],
+  empty: CenterView,
+) {
   const vertices = quadrants.flatMap((item) => geometryOf(item)?.coordinates[0] ?? []);
-  if (!vertices.length) return { longitude: -89.62, latitude: 20.97, zoom: 12 };
+  if (!vertices.length) return empty;
   const longitudes = vertices.map((point) => Number(point[0]));
   const latitudes = vertices.map((point) => Number(point[1]));
   const bounds: [[number, number], [number, number]] = [

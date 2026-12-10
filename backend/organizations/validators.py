@@ -1,4 +1,7 @@
+import json
 import re
+from functools import cache
+from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.exceptions import ValidationError
@@ -34,3 +37,15 @@ def validate_e164(value: str) -> None:
     """A dialable international number such as +525555550100; blank means not configured."""
     if value and not E164_PATTERN.fullmatch(value):
         raise ValidationError("Use an E.164 number such as +525555550100.", code="invalid_e164")
+
+
+@cache
+def iso4217_codes() -> frozenset[str]:
+    """ISO 4217 List One alphabetic codes from the committed data file (see data/README.md)."""
+    data = json.loads((Path(__file__).parent / "data" / "iso4217.json").read_text("utf-8"))
+    return frozenset(data["codes"])
+
+
+def validate_currency_code(value: str) -> None:
+    if value not in iso4217_codes():
+        raise ValidationError("Use an ISO 4217 alphabetic code.", code="invalid_currency")

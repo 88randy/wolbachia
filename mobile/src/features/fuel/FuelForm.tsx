@@ -22,6 +22,7 @@ export function FuelForm({ model }: { readonly model: M11Model }) {
           key={`${draft.eventId}:${field}`}
           field={field}
           labelKey={LABEL_KEYS[field]}
+          labelParams={field === "amount" ? { currency: draft.currency } : undefined}
           value={draft[field]}
           disabled={disabled}
           isSubmitted={model.submittedId === draft.eventId}

@@ -13,6 +13,7 @@ import { CENTERS_PATH, centerDetailOptions } from "./centers-api";
 import type { CenterRow } from "./centers-api";
 import { CenterHeaderActions } from "./CenterHeaderActions";
 import { useCenterCounts, useCenterFacts } from "./use-center-facts";
+import { MapViewSection } from "./MapViewSection";
 import { useCentersScope } from "./use-centers-scope";
 
 function CenterBelongings({ center }: { center: CenterRow }) {
@@ -49,6 +50,7 @@ function CenterRecord({ center }: { center: CenterRow }) {
       }
     >
       <CenterBelongings center={center} />
+      <MapViewSection center={center.id} />
     </RecordPage>
   );
 }

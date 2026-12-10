@@ -51,6 +51,8 @@ export const perm: Record<keyof typeof source, string> = {
   "perm.object.device": "phones",
   "perm.object.discrepancy": "discrepancies",
   "perm.special.eggCountVoidAny": "Void egg counts by any author",
+  "perm.special.publicCountingManage": "Manage public counting",
+  "perm.special.publicCountingReview": "Review public counting contributions",
   "perm.object.egg_count": "egg counts",
   "perm.object.egg_paddle": "egg paddles",
   "perm.object.evaluation": "evaluations",

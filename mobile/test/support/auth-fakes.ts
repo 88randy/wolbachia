@@ -68,6 +68,7 @@ export function loginResponse(): Schemas["MobileLoginResponse"] {
       auth_policy: { web_session_seconds: 43_200 },
       support: null,
       notice: null,
+      map_view: null,
       is_platform_admin: false,
       must_change_password: false,
     },

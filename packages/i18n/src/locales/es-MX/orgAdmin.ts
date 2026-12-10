@@ -75,6 +75,18 @@ export const orgAdmin = {
   "orgAdmin.organization.emergencyPhone": "Teléfono de emergencia que marca la app del repartidor",
   "orgAdmin.organization.phoneFormat":
     "Formato internacional con + y lada del país, por ejemplo +525555550100. Déjalo vacío si no hay.",
+  "orgAdmin.currency.title": "Moneda",
+  "orgAdmin.currency.hint":
+    "Los montos de combustible se capturan y muestran en esta moneda. Las cargas ya capturadas conservan su moneda.",
+  "orgAdmin.currency.current": "Moneda actual",
+  "orgAdmin.currency.change": "Cambiar moneda",
+  "orgAdmin.currency.code": "Nueva moneda (código ISO 4217, por ejemplo USD)",
+  "orgAdmin.currency.reason": "Motivo del cambio",
+  "orgAdmin.currency.reasonHint":
+    "Al menos 5 caracteres. Se guarda con tu nombre en el registro de cambios.",
+  "orgAdmin.currency.saved": "Moneda cambiada",
+  "orgAdmin.currency.invalid": "Este no es un código de moneda ISO 4217.",
+  "orgAdmin.currency.unchanged": "Esta ya es la moneda de la organización.",
   "orgAdmin.brand.saved": "Logotipo guardado",
   "orgAdmin.brand.logo": "Logotipo",
   "orgAdmin.brand.initials": "Iniciales de la organización",
