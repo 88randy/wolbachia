@@ -13,6 +13,7 @@ import {
 import { useAnnotationExportCreate } from "./use-annotation-export-create";
 
 export type ExportFormat = "coco" | "yolo";
+export type ExportSource = "lab" | "public" | "both";
 type DateField = "date_from" | "date_to";
 
 function useExportValues() {
@@ -21,9 +22,10 @@ function useExportValues() {
   const [author, setAuthor] = useState<string>();
   const [includeVoided, setIncludeVoided] = useState(false);
   const [format, setFormat] = useState<ExportFormat>("coco");
+  const [source, setSource] = useState<ExportSource>("lab");
   return {
-    ...{ from, to, author, includeVoided, format },
-    ...{ setFrom, setTo, setAuthor, setIncludeVoided, setFormat },
+    ...{ from, to, author, includeVoided, format, source },
+    ...{ setFrom, setTo, setAuthor, setIncludeVoided, setFormat, setSource },
   };
 }
 
@@ -74,6 +76,7 @@ function send({ values, refs, command, canPickAuthor }: SendInput) {
       date_to: values.to,
       include_voided: values.includeVoided,
       format: values.format,
+      source: values.source,
       ...(canPickAuthor && values.author ? { author: values.author } : {}),
     })
     .then((failure) => {

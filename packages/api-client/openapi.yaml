@@ -3053,6 +3053,129 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/contribute/{org_slug}/:
+    get:
+      operationId: contribute_retrieve
+      description: No session, no cookies; the link token travels only in a header
+        (#458).
+      parameters:
+      - in: header
+        name: X-Contribution-Token
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: locale
+        schema:
+          type: string
+      - in: path
+        name: org_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - contribute
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContributionPage'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/contribute/{org_slug}/submissions/:
+    post:
+      operationId: contribute_submissions_create
+      description: No session, no cookies; the link token travels only in a header
+        (#458).
+      parameters:
+      - in: header
+        name: X-Contribution-Token
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: org_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - contribute
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicSubmissionInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSubmission'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSubmission'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/contribute/{org_slug}/uploads/:
+    post:
+      operationId: contribute_uploads_create
+      description: No session, no cookies; the link token travels only in a header
+        (#458).
+      parameters:
+      - in: header
+        name: X-Contribution-Token
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: org_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - contribute
+      requestBody:
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/webp:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUpload'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/courier-assignments/:
     get:
       operationId: courier_assignments_list
@@ -16761,6 +16884,574 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public-counting/licences/:
+    get:
+      operationId: public_counting_licences_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - public-counting
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedContributionLicenceList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: public_counting_licences_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - public-counting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContributionLicencePublishRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          description: No response body
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public-counting/links/:
+    get:
+      operationId: public_counting_links_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - public-counting
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedContributionLinkList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: public_counting_links_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - public-counting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContributionLinkCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContributionLinkCreated'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public-counting/links/{id}/revoke/:
+    post:
+      operationId: public_counting_links_revoke_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this contribution link.
+        required: true
+      tags:
+      - public-counting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContributionLinkRevokeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public-counting/settings/:
+    get:
+      operationId: public_counting_settings_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - public-counting
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCountingSettings'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    put:
+      operationId: public_counting_settings_update
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - public-counting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicCountingSettingsRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCountingSettings'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public-counting/submissions/:
+    get:
+      operationId: public_counting_submissions_list
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: link
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 16
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          enum:
+          - pending_review
+          - accepted
+          - rejected
+          type: string
+          minLength: 1
+        description: |-
+          * `pending_review` - pending_review
+          * `accepted` - accepted
+          * `rejected` - rejected
+      tags:
+      - public-counting
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicSubmissionSummaryList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public-counting/submissions/{id}/:
+    get:
+      operationId: public_counting_submissions_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this public egg submission.
+        required: true
+      tags:
+      - public-counting
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSubmissionDetail'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public-counting/submissions/{id}/decision/:
+    post:
+      operationId: public_counting_submissions_decision_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this public egg submission.
+        required: true
+      tags:
+      - public-counting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicDecisionInputRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSubmissionDetail'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public-counting/submissions/{id}/decision/void/:
+    post:
+      operationId: public_counting_submissions_decision_void_create
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this public egg submission.
+        required: true
+      tags:
+      - public-counting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicDecisionVoidInputRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSubmissionDetail'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public-counting/submissions/{id}/image/:
+    get:
+      operationId: public_counting_submissions_image_retrieve
+      description: |-
+        Resolves the active organization of the request and scopes every query to it.
+
+        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+        `resolve_active_membership`. The organization comes from the user's membership, never from
+        the body: `organization_id` in a payload is ignored.
+
+        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+        `APIView`s do not have.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this public egg submission.
+        required: true
+      tags:
+      - public-counting
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/quadrant-assignments/:
     get:
       operationId: quadrant_assignments_list
@@ -24880,6 +25571,16 @@ components:
       - effective_from
       - value
       - version_id
+    AnnotationExportSourceEnum:
+      enum:
+      - lab
+      - public
+      - both
+      type: string
+      description: |-
+        * `lab` - lab
+        * `public` - public
+        * `both` - both
     ApiKey:
       type: object
       description: What the list and the detail show. The secret and its digest are
@@ -28078,6 +28779,152 @@ components:
       - device_time
       - humidity_pct
       - temperature_c
+    ContributionLicence:
+      type: object
+      properties:
+        version:
+          type: string
+        locale:
+          type: string
+        body:
+          type: string
+        effective_from:
+          type: string
+          format: date-time
+      required:
+      - body
+      - effective_from
+      - locale
+      - version
+    ContributionLicencePublishRequest:
+      type: object
+      properties:
+        version:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9._-]{1,40}$
+        bodies:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 20000
+      required:
+      - bodies
+      - version
+    ContributionLink:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        label:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        max_submissions:
+          type: integer
+        submission_count:
+          type: integer
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - code
+      - created_at
+      - expires_at
+      - id
+      - label
+      - max_submissions
+      - revoked_at
+      - submission_count
+    ContributionLinkCreateRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          default: ''
+          maxLength: 120
+        expires_at:
+          type: string
+          format: date-time
+        max_submissions:
+          type: integer
+          maximum: 100000
+          minimum: 1
+      required:
+      - expires_at
+    ContributionLinkCreated:
+      type: object
+      description: 'Returned once, at creation: the only time the token leaves the
+        server.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        label:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        max_submissions:
+          type: integer
+        submission_count:
+          type: integer
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        token:
+          type: string
+      required:
+      - code
+      - created_at
+      - expires_at
+      - id
+      - label
+      - max_submissions
+      - revoked_at
+      - submission_count
+      - token
+    ContributionLinkRevokeRequest:
+      type: object
+      properties:
+        reason_code:
+          type: string
+          minLength: 1
+          maxLength: 64
+        reason:
+          type: string
+          maxLength: 1000
+          default: ''
+      required:
+      - reason_code
+    ContributionPage:
+      type: object
+      properties:
+        organization:
+          $ref: '#/components/schemas/PublicOrganization'
+        licence:
+          $ref: '#/components/schemas/PublicLicence'
+        limits:
+          $ref: '#/components/schemas/PublicLimits'
+      required:
+      - licence
+      - limits
+      - organization
     CorrectionOutcome:
       type: object
       properties:
@@ -29025,6 +29872,8 @@ components:
           type: boolean
         format:
           $ref: '#/components/schemas/FormatEnum'
+        source:
+          $ref: '#/components/schemas/AnnotationExportSourceEnum'
         status:
           $ref: '#/components/schemas/EggAnnotationExportStatusEnum'
         image_count:
@@ -29057,6 +29906,7 @@ components:
       - point_count
       - sha256
       - size_bytes
+      - source
       - status
     EggAnnotationExportCreateRequest:
       type: object
@@ -29076,6 +29926,10 @@ components:
           default: false
         format:
           $ref: '#/components/schemas/FormatEnum'
+        source:
+          allOf:
+          - $ref: '#/components/schemas/AnnotationExportSourceEnum'
+          default: lab
       required:
       - date_from
       - date_to
@@ -38313,6 +39167,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Condition'
+    PaginatedContributionLicenceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContributionLicence'
+    PaginatedContributionLinkList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContributionLink'
     PaginatedDeviceList:
       type: object
       required:
@@ -39621,6 +40521,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProtocolTypeOption'
+    PaginatedPublicSubmissionSummaryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSubmissionSummary'
     PaginatedQuadrantList:
       type: object
       required:
@@ -43539,6 +44462,355 @@ components:
       required:
       - admin
       - organization
+    PublicCountingSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        default_link_quota:
+          type: integer
+          maximum: 100000
+          minimum: 1
+        licence_version:
+          type: string
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - default_link_quota
+      - enabled
+      - licence_version
+      - updated_at
+    PublicCountingSettingsRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        default_link_quota:
+          type: integer
+          maximum: 100000
+          minimum: 1
+      required:
+      - default_link_quota
+      - enabled
+    PublicDecision:
+      type: object
+      properties:
+        revision:
+          type: integer
+        outcome:
+          $ref: '#/components/schemas/PublicDecisionOutcomeEnum'
+        reason_code:
+          $ref: '#/components/schemas/PublicDecisionReasonEnum'
+        reason:
+          type: string
+        author:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        void:
+          allOf:
+          - $ref: '#/components/schemas/PublicDecisionVoid'
+          nullable: true
+      required:
+      - author
+      - created_at
+      - outcome
+      - reason
+      - reason_code
+      - revision
+      - void
+    PublicDecisionInputRequest:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/PublicDecisionOutcomeEnum'
+        reason_code:
+          $ref: '#/components/schemas/PublicDecisionReasonEnum'
+        reason:
+          type: string
+          maxLength: 1000
+          default: ''
+        expected_revision:
+          type: integer
+          minimum: 0
+      required:
+      - expected_revision
+      - outcome
+      - reason_code
+    PublicDecisionOutcomeEnum:
+      enum:
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `accepted` - accepted
+        * `rejected` - rejected
+    PublicDecisionReasonEnum:
+      enum:
+      - valid_annotation
+      - not_egg_paddle
+      - poor_quality
+      - wrong_marks
+      - personal_data
+      - duplicate
+      - other
+      type: string
+      description: |-
+        * `valid_annotation` - valid_annotation
+        * `not_egg_paddle` - not_egg_paddle
+        * `poor_quality` - poor_quality
+        * `wrong_marks` - wrong_marks
+        * `personal_data` - personal_data
+        * `duplicate` - duplicate
+        * `other` - other
+    PublicDecisionVoid:
+      type: object
+      properties:
+        revision:
+          type: integer
+        reason_code:
+          type: string
+        reason:
+          type: string
+        author:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author
+      - created_at
+      - reason
+      - reason_code
+      - revision
+    PublicDecisionVoidInputRequest:
+      type: object
+      properties:
+        reason_code:
+          type: string
+          minLength: 1
+          maxLength: 64
+        reason:
+          type: string
+          maxLength: 1000
+          default: ''
+        expected_revision:
+          type: integer
+          minimum: 0
+      required:
+      - expected_revision
+      - reason_code
+    PublicLicence:
+      type: object
+      properties:
+        version:
+          type: string
+        locale:
+          type: string
+        body:
+          type: string
+      required:
+      - body
+      - locale
+      - version
+    PublicLimits:
+      type: object
+      properties:
+        max_bytes:
+          type: integer
+        max_pixels:
+          type: integer
+        max_marks:
+          type: integer
+      required:
+      - max_bytes
+      - max_marks
+      - max_pixels
+    PublicOrganization:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+      - name
+    PublicSubmission:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/PublicSubmissionStatusEnum'
+      required:
+      - public_id
+      - status
+    PublicSubmissionDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        link_code:
+          type: string
+        status:
+          $ref: '#/components/schemas/PublicSubmissionStatusEnum'
+        revision:
+          type: integer
+        box_count:
+          type: integer
+        point_count:
+          type: integer
+        licence_version:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        image_url:
+          type: string
+        image_width:
+          type: integer
+        image_height:
+          type: integer
+        marks:
+          type: array
+          items:
+            $ref: '#/components/schemas/EggMark'
+        tool_version:
+          type: string
+        elapsed_seconds:
+          type: integer
+          nullable: true
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicDecision'
+      required:
+      - box_count
+      - created_at
+      - decisions
+      - elapsed_seconds
+      - id
+      - image_height
+      - image_url
+      - image_width
+      - licence_version
+      - link_code
+      - marks
+      - point_count
+      - reference
+      - revision
+      - status
+      - tool_version
+    PublicSubmissionInputRequest:
+      type: object
+      properties:
+        client_submission_id:
+          type: string
+          format: uuid
+        upload_id:
+          type: string
+          format: uuid
+        image_width:
+          type: integer
+          minimum: 1
+        image_height:
+          type: integer
+          minimum: 1
+        marks:
+          type: array
+          items:
+            $ref: '#/components/schemas/EggMarkRequest'
+          maxItems: 5000
+        tool_version:
+          type: string
+          minLength: 1
+          maxLength: 64
+        elapsed_seconds:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        licence_version:
+          type: string
+          minLength: 1
+          maxLength: 40
+        licence_accepted:
+          type: boolean
+      required:
+      - client_submission_id
+      - image_height
+      - image_width
+      - licence_accepted
+      - licence_version
+      - marks
+      - tool_version
+      - upload_id
+    PublicSubmissionStatusEnum:
+      enum:
+      - pending_review
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `pending_review` - pending_review
+        * `accepted` - accepted
+        * `rejected` - rejected
+    PublicSubmissionSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        link_code:
+          type: string
+        status:
+          $ref: '#/components/schemas/PublicSubmissionStatusEnum'
+        revision:
+          type: integer
+        box_count:
+          type: integer
+        point_count:
+          type: integer
+        licence_version:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - box_count
+      - created_at
+      - id
+      - licence_version
+      - link_code
+      - point_count
+      - reference
+      - revision
+      - status
+    PublicUpload:
+      type: object
+      properties:
+        upload_id:
+          type: string
+          format: uuid
+        image_width:
+          type: integer
+        image_height:
+          type: integer
+      required:
+      - image_height
+      - image_width
+      - upload_id
     PublicationStateEnum:
       enum:
       - outboxed

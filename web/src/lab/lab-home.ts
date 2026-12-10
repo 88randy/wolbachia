@@ -69,6 +69,11 @@ const LAB_SHORTCUTS: readonly ShortcutDef[] = [
     ["egg_annotation.export"],
     ["/lab/annotation-exports", "annotationExport.page.title", "annotationExport.page.card"],
   ),
+  shortcut(
+    "public-counting",
+    ["public_counting.review"],
+    ["/lab/public-counting", "publicCounting.page.title", "publicCounting.page.card"],
+  ),
 ];
 
 /** Lab home (issue 450): bags arrive, get counted, samples wait for a result, PCR batches run. */

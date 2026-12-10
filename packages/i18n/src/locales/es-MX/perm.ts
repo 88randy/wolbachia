@@ -51,6 +51,8 @@ export const perm = {
   "perm.object.device": "teléfonos",
   "perm.object.discrepancy": "discrepancias",
   "perm.special.eggCountVoidAny": "Anular conteos de huevos de cualquier autor",
+  "perm.special.publicCountingManage": "Administrar el conteo público",
+  "perm.special.publicCountingReview": "Revisar aportes del conteo público",
   "perm.object.egg_count": "conteos de huevos",
   "perm.object.egg_paddle": "papeletas",
   "perm.object.evaluation": "evaluaciones",

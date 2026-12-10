@@ -173,7 +173,8 @@ describe("org-scoped queries", () => {
   const SRC = join(import.meta.dirname, "..");
   // `portal/` is the public read-only portal: no session, keyed by the organization slug in its
   // URL. Paged reads use `orgScopedInfiniteQueryOptions`, so no feature file is exempt.
-  const EXEMPT = ["session", "api", "test", "portal"];
+  // `public-counting/` is the same kind of sessionless page (`/contribute/<org>`, #458).
+  const EXEMPT = ["session", "api", "test", "portal", "public-counting"];
   const files = readdirSync(SRC, { recursive: true, encoding: "utf8" })
     .filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.(ts|tsx)$/.test(file))
     .filter((file) => !EXEMPT.includes(file.split(/[\\/]/)[0] ?? ""));

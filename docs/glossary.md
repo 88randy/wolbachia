@@ -7,6 +7,9 @@ One English name per domain term across backend, mobile and web. Spanish appears
 | Spanish | English name in code | Notes |
 | --- | --- | --- |
 | anotación de huevos | egg annotation (`EggAnnotation`) | Immutable verified egg paddle image and marks linked to the single `EggCountAttempt` they produced. Correction appends a new annotation through void + replacement. |
+| enlace de conteo público | public counting link (`ContributionLink`) | Expiring, revocable link an organization shares with outside contributors; its token lives only in the URL fragment and is stored hashed. |
+| envío público de huevos | public egg submission (`PublicEggSubmission`) | Marks an outside contributor drew on one sanitized photo; it stays out of lab figures and enters the training dataset only after an accepted, non-voided review decision. |
+| licencia de contribución | contribution licence (`ContributionLicenceVersion`) | Versioned licence text per locale that a contributor accepts with each submission. |
 | marca | mark (`marks`) | One manually identified egg in image pixels, origin top-left. The total number of boxes and points is the official count. |
 | recuadro | box (`kind: "box"`) | Integer `x`, `y`, `w`, `h`; positive width/height and a rectangle fully inside the verified oriented image. |
 | punto | point (`kind: "point"`) | Integer `x`, `y` inside the verified oriented image. A quick-count mark, retained alongside boxes. |
