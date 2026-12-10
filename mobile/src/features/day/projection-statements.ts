@@ -48,7 +48,7 @@ export function upsertManifest(manifest: MapManifest, change?: ProjectionChange)
     sql: `INSERT INTO day_map_manifest(id,version,sequence,payload,removed) VALUES (?,?,?,?,0)
     ON CONFLICT(id) DO UPDATE SET version=excluded.version,sequence=excluded.sequence,payload=excluded.payload,removed=0 WHERE ${change === undefined ? "1" : NEWER}`,
     params: [
-      manifest.asset_id,
+      manifest.quadrant_id, // one row per quadrant (#461): many quadrants share one extract
       change?.resource_version ?? manifest.version,
       change?.sequence ?? 0,
       JSON.stringify(manifest),

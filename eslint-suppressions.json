@@ -298,14 +298,6 @@
       "count": 1
     }
   },
-  "mobile/src/features/shift-open/P7Screen.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "mobile/src/features/shift-open/SafetyItem.tsx": {
     "complexity": {
       "count": 1

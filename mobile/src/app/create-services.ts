@@ -12,6 +12,8 @@ import { getRandomBytes, randomUUID } from "expo-crypto";
 import { createOvitrapCheck } from "../features/ovitrap-check/create-ovitrap-check.ts";
 import type { OvitrapService } from "../features/ovitrap-check/service.ts";
 import { createShiftOpen } from "../features/shift-open/create-shift-open.ts";
+import { createNativeMapPreparation } from "../features/shift-open/native-map-preparation.ts";
+import type { MapPreparationSource } from "../features/shift-open/domain.ts";
 import type { ShiftOpenService } from "../features/shift-open/service.ts";
 
 import { createAuth } from "../auth/create-auth.ts";
@@ -127,15 +129,20 @@ export async function createServices(): Promise<AppServices> {
   const attachments = createAttachments({ db, auth, tokens, deviceId, requests });
   const shared = { kv, outbox, server, deviceId, tokens, requests, auth, attachments };
   const engine = createEngine(shared, bundle);
-  const day = createDay(db, bundle);
+  const { day, maps } = createDayMap(db, bundle, tokens);
   const evidence = createNativePhotoAcquisition(() => auth.getSnapshot().phase === "unlocked");
-  const shifts = createShift({ ...shared, db, engine, evidence, logout }, bundle);
+  const shifts = createShift({ ...shared, db, engine, evidence, logout, maps }, bundle);
   const captureDeps = { db, engine, requests, tokens, attachments, evidence, auth, ...shifts };
   const captures = createCaptures(captureDeps, bundle, day);
   const forms = createLocalForms({ ...captureDeps, day, bundle, deviceId });
   const scanner = createScanner(db, bundle, { ...captures, ...forms });
   const reads = createReadScreens({ db, auth, tokens, requests, bundle, deviceId, attachments });
   return { ...shared, ...captures, ...shifts, scanner, engine, day, ...forms, ...reads };
+}
+/** One offline map source for the day map and the shift gate: same files, same checks (#461). */
+function createDayMap(db: SqlExecutor, bundle: DayBundleService, tokens: TokenStore) {
+  const maps = createNativeMapPreparation(db, () => tokens.getOrigin());
+  return { maps, day: createDay(db, bundle, maps) };
 }
 function createSignOut(deps: {
   readonly db: SqlExecutor;
@@ -162,6 +169,7 @@ function createShift(
   deps: Pick<AppServices, "engine" | "tokens" | "auth" | "deviceId" | "attachments"> & {
     readonly db: SqlExecutor;
     readonly evidence: EvidencePort;
+    readonly maps: MapPreparationSource;
     readonly requests: SessionRequests;
     readonly tokens: CredentialStore;
     readonly logout: () => Promise<unknown>;

@@ -113,10 +113,10 @@ DEFAULT_PARAMETER_SEEDS = (
     ParameterSeed(
         "delivery_signature_mode", ValueType.INTEGER, Unit.COUNT, 0, Decimal(0), Decimal(2)
     ),
-    # Boolean stored as 0/1. The offline map pack is recommended, not required, until the tile
-    # source is chosen (client decision delegated); 1 restores the blocking departure gate.
+    # Boolean stored as 0/1. Departure requires the verified offline map (owner 2026-12-08, #461);
+    # 0 lets an organization opt out (the map is then only recommended).
     ParameterSeed(
-        "departure_requires_offline_map", ValueType.INTEGER, Unit.COUNT, 0, Decimal(0), Decimal(1)
+        "departure_requires_offline_map", ValueType.INTEGER, Unit.COUNT, 1, Decimal(0), Decimal(1)
     ),
     # Courier track sampling (#370), read by the phone only. [ASSUMPTION] Bounds keep the track
     # useful and the battery cost bounded; the client may tune values inside them.

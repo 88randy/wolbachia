@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useT } from "../i18n/I18nProvider.tsx";
 import { useStyles } from "../theme/ThemeProvider.tsx";
 import { dayInitialViewFor, initialViewFor } from "./map-geo.ts";
+import { cachedTilesBounds } from "./map-tiles-cache.ts";
 import { createMapStyles } from "./map-styles.ts";
 import type { MapDisplayProps } from "./map-display-types.ts";
 import { OVERVIEW_ZOOM } from "./map-zoom.ts";
@@ -12,9 +13,14 @@ export function useMapCanvas(props: MapDisplayProps) {
   const styles = useStyles(createMapStyles);
   const t = useT();
   const { points, zones, lines, fitToPoints = false } = props;
+  // Empty map: the offline extract's own bounds (#461); #462 replaces this with map views.
+  const [extent] = useState(cachedTilesBounds);
   const view = useMemo(
-    () => (fitToPoints ? dayInitialViewFor(points, zones) : initialViewFor(points, zones, lines)),
-    [points, zones, lines, fitToPoints],
+    () =>
+      fitToPoints
+        ? dayInitialViewFor(points, zones, extent)
+        : initialViewFor(points, zones, { lines, fallback: extent }),
+    [points, zones, lines, fitToPoints, extent],
   );
   const [zoom, setZoom] = useState(OVERVIEW_ZOOM);
   const map: Omit<MapProps, "mapStyle"> = {
