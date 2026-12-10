@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AreaIndex } from "../components/kit/AreaIndex";
 import type { AreaShortcut } from "../components/kit/ShortcutList";
 import { PortalCutoff } from "./PortalCutoff";
+import { PortalPeriodNote } from "./PortalPeriodNote";
 import { usePortalHome, SUMMARY_CODES } from "./portal-data";
 import type { PortalHomeData, SummaryCode } from "./portal-data";
 import { usePortalFormat } from "./use-portal-format";
@@ -45,7 +46,10 @@ export function PortalHome() {
   );
   return (
     <div className="flex flex-col gap-4">
-      <PortalCutoff iso={home.cutoff} />
+      <div className="flex flex-wrap gap-2">
+        <PortalCutoff iso={home.cutoff} />
+        <PortalPeriodNote period={home.period} />
+      </div>
       <AreaIndex
         title={t("portal.home.title", { organization: home.organization.name })}
         description={t("portal.home.lead")}

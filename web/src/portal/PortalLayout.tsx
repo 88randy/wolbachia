@@ -2,8 +2,7 @@ import { useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useDocumentTitle } from "../shell/use-document-title";
-import { PortalBrand } from "./PortalBrand";
-import { PortalNav } from "./PortalNav";
+import { PortalHeader } from "./PortalHeader";
 import { PortalError, PortalLoading, PortalMissing } from "./PortalStates";
 import { isPortalMissing, usePortalHome } from "./portal-data";
 
@@ -48,15 +47,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
       >
         {t("shell.a11y.skipToContent")}
       </a>
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <PortalBrand
-            organizationName={home.data?.organization.name ?? ""}
-            logoUrl={home.data?.organization.logoUrl ?? null}
-          />
-          {home.data && <PortalNav slug={slug} enabled={home.data.enabled} />}
-        </div>
-      </header>
+      <PortalHeader slug={slug} home={home.data} />
       <main id="portal-main" className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
         <PortalBody home={home}>{children}</PortalBody>
       </main>
