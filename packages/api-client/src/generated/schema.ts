@@ -8874,6 +8874,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{id}/reveal-national-id/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The generic reveal (#462); 'reveal-rfc/' stays as its MX alias. */
+        post: operations["users_reveal_national_id_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{id}/reveal-rfc/": {
         parameters: {
             query?: never;
@@ -13845,6 +13862,11 @@ export interface components {
             void_reason_min_length: number;
             void_reason_max_length: number;
         };
+        MeNationalIdType: {
+            code: string;
+            label_key: string;
+            pattern: string;
+        };
         MeNotice: {
             version: string;
             acknowledged: boolean;
@@ -13861,6 +13883,7 @@ export interface components {
             label_phone: string;
             support_contact: string;
             readonly logo_url: string | null;
+            readonly national_id_type: components["schemas"]["MeNationalIdType"] | null;
         };
         MeOrganizationChoice: {
             slug: string;
@@ -14159,6 +14182,10 @@ export interface components {
             /** Format: uuid */
             readonly created_by: string | null;
             readonly created_by_name?: string | null;
+        };
+        NationalIdReveal: {
+            national_id: string;
+            type: string;
         };
         NextDayTask: {
             /** Format: uuid */
@@ -14486,6 +14513,7 @@ export interface components {
             label_phone: string;
             support_contact: string;
             readonly logo_url: string | null;
+            readonly national_id_type: components["schemas"]["MeNationalIdType"] | null;
             revision: number;
             work_phone: string;
             emergency_phone: string;
@@ -16696,6 +16724,7 @@ export interface components {
             work_email?: string;
             work_phone?: string;
             rfc?: string;
+            national_id?: string;
             expected_revision?: number;
         };
         PatchedReviseAssignmentRequest: {
@@ -17203,6 +17232,7 @@ export interface components {
             readonly revision: number;
             readonly is_active: boolean;
             readonly has_rfc: boolean;
+            readonly national_id_type: string | null;
             readonly deactivation_reason: string | null;
         };
         PersonnelDeactivateRequest: {
@@ -17221,6 +17251,7 @@ export interface components {
             work_email?: string;
             work_phone?: string;
             rfc?: string;
+            national_id?: string;
             expected_revision?: number;
         };
         /**
@@ -38482,6 +38513,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Personnel"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    users_reveal_national_id_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this personnel. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NationalIdReveal"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

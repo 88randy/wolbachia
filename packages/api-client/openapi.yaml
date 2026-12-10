@@ -23330,6 +23330,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/users/{id}/reveal-national-id/:
+    post:
+      operationId: users_reveal_national_id_create
+      description: The generic reveal (#462); 'reveal-rfc/' stays as its MX alias.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this personnel.
+        required: true
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NationalIdReveal'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/users/{id}/reveal-rfc/:
     post:
       operationId: users_reveal_rfc_create
@@ -35311,6 +35347,19 @@ components:
       required:
       - void_reason_max_length
       - void_reason_min_length
+    MeNationalIdType:
+      type: object
+      properties:
+        code:
+          type: string
+        label_key:
+          type: string
+        pattern:
+          type: string
+      required:
+      - code
+      - label_key
+      - pattern
     MeNotice:
       type: object
       properties:
@@ -35350,6 +35399,11 @@ components:
           type: string
           nullable: true
           readOnly: true
+        national_id_type:
+          allOf:
+          - $ref: '#/components/schemas/MeNationalIdType'
+          nullable: true
+          readOnly: true
       required:
       - country
       - epi_week
@@ -35358,6 +35412,7 @@ components:
       - languages
       - logo_url
       - name
+      - national_id_type
       - slug
       - support_contact
       - timezone
@@ -36108,6 +36163,16 @@ components:
       - supply_id
       - unit
       - unit_version_id
+    NationalIdReveal:
+      type: object
+      properties:
+        national_id:
+          type: string
+        type:
+          type: string
+      required:
+      - national_id
+      - type
     NextDayTask:
       type: object
       properties:
@@ -36865,6 +36930,11 @@ components:
           type: string
           nullable: true
           readOnly: true
+        national_id_type:
+          allOf:
+          - $ref: '#/components/schemas/MeNationalIdType'
+          nullable: true
+          readOnly: true
         revision:
           type: integer
         work_phone:
@@ -36880,6 +36950,7 @@ components:
       - languages
       - logo_url
       - name
+      - national_id_type
       - revision
       - slug
       - support_contact
@@ -40789,6 +40860,11 @@ components:
           writeOnly: true
           minLength: 1
           maxLength: 32
+        national_id:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 32
         expected_revision:
           type: integer
           minimum: 1
@@ -42072,6 +42148,10 @@ components:
         has_rfc:
           type: boolean
           readOnly: true
+        national_id_type:
+          type: string
+          readOnly: true
+          nullable: true
         deactivation_reason:
           type: string
           nullable: true
@@ -42084,6 +42164,7 @@ components:
       - id
       - is_active
       - membership_id
+      - national_id_type
       - personnel_id
       - quadrant_id
       - revision
@@ -42133,6 +42214,11 @@ components:
           type: string
           maxLength: 40
         rfc:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 32
+        national_id:
           type: string
           writeOnly: true
           minLength: 1
