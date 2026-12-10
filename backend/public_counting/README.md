@@ -1,6 +1,6 @@
 # public_counting
 
-Public egg counting link (#458, ADR 226). Outside contributors mark eggs on their own egg paddle
+Public egg counting link (#458, ADR 228). Outside contributors mark eggs on their own egg paddle
 photos; staff review each submission before it can enter the W72 training dataset.
 
 ## Tables (all insert-only, SQL guard `<table>_guard`)
