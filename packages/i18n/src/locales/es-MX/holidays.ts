@@ -1,0 +1,56 @@
+/** Mexican Spanish messages of W77 and W78, the holiday calendars (#462 S5). */
+import type { AreaCatalog } from "../area.ts";
+
+export const holidays = {
+  "holidays.platform.title": "Calendarios de días festivos",
+  "holidays.platform.description":
+    "Días de descanso nacionales por país y año. Los plazos en días hábiles los usan.",
+  "holidays.platform.country": "País",
+  "holidays.organization.title": "Días festivos",
+  "holidays.organization.description":
+    "Los días nacionales de tu país más los días locales de tu organización.",
+  "holidays.organization.hub": "Días festivos locales para los plazos en días hábiles.",
+  "holidays.organization.missing":
+    "Falta el calendario nacional de {years}. Los plazos en días hábiles de ese año no se pueden calcular; pide al administrador de la plataforma que lo registre.",
+  "holidays.action.newRevision": "Corregir días",
+  "holidays.action.newYear": "Nuevo año",
+  "holidays.action.editLocal": "Editar días locales",
+  "holidays.action.newLocalYear": "Días locales de otro año",
+  "holidays.form.description":
+    "Guardar crea una nueva revisión del año completo. Las revisiones anteriores se conservan.",
+  "holidays.form.submit": "Guardar revisión",
+  "holidays.form.yearSection": "Año",
+  "holidays.form.year": "Año",
+  "holidays.form.datesSection": "Días festivos",
+  "holidays.form.date": "Fecha",
+  "holidays.form.name": "Nombre",
+  "holidays.form.addRow": "Agregar día",
+  "holidays.form.removeRow": "Quitar el día {date} de esta revisión",
+  "holidays.problem.year": "Escribe un año entre 2000 y 2100.",
+  "holidays.problem.date": "Cada fecha debe ser del año de la revisión.",
+  "holidays.problem.name": "Cada día necesita un nombre.",
+  "holidays.problem.duplicate": "Hay una fecha repetida.",
+  "holidays.col.date": "Fecha",
+  "holidays.col.name": "Día",
+  "holidays.col.source": "Origen",
+  "holidays.source.national": "Nacional",
+  "holidays.source.local": "Local",
+  "holidays.list.empty": "Sin días festivos en este año.",
+  "holidays.list.noYears": "Este país aún no tiene calendarios.",
+  "holidays.year.noRevision": "Sin días locales registrados.",
+  "holidays.year.revision": "Revisión {revision}, vigente desde {since}",
+  "holidays.year.tableLabel": "Días festivos de {year}",
+  "holidays.error.conflict":
+    "Alguien guardó otra revisión de este año. Cierra el panel y vuelve a abrirlo para partir de la vigente.",
+  "holidays.error.invalid": "Revisa las fechas y los nombres.",
+  "holidays.error.failed": "No se pudo guardar. Intenta de nuevo.",
+  "holidays.error.load": "No se pudieron cargar los calendarios.",
+  "holidays.name.newYear": "Año Nuevo",
+  "holidays.name.constitutionDay": "Día de la Constitución",
+  "holidays.name.benitoJuarezBirthday": "Natalicio de Benito Juárez",
+  "holidays.name.laborDay": "Día del Trabajo",
+  "holidays.name.independenceDay": "Día de la Independencia",
+  "holidays.name.revolutionDay": "Día de la Revolución",
+  "holidays.name.christmas": "Navidad",
+  "holidays.name.executivePowerTransmission": "Transmisión del Poder Ejecutivo Federal",
+} as const satisfies AreaCatalog<"holidays">;

@@ -1944,6 +1944,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/business-days/:
+    get:
+      operationId: business_days_retrieve
+      description: '`GET /business-days/?from=&add=`: a read-only helper; the server
+        never trusts its answer.'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: add
+        schema:
+          type: integer
+          maximum: 366
+          minimum: 0
+        required: true
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - business-days
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessDays'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/catalogs/:
     get:
       operationId: catalogs_list
@@ -7377,6 +7420,71 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/holiday-calendars/:
+    get:
+      operationId: holiday_calendars_retrieve
+      description: '`/holiday-calendars/`: the organization''s local holidays; its
+        country set is read-only.'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - holiday-calendars
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationHolidayCalendars'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: holiday_calendars_create
+      description: '`/holiday-calendars/`: the organization''s local holidays; its
+        country set is read-only.'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - holiday-calendars
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayCalendarWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayCalendarVersion'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -16228,6 +16336,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Availability'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/platform/holiday-calendars/:
+    get:
+      operationId: platform_holiday_calendars_list
+      description: '`/platform/holiday-calendars/`: the per-country sets, kept by
+        platform admins.'
+      parameters:
+      - in: query
+        name: country
+        schema:
+          type: string
+          minLength: 1
+      tags:
+      - platform
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HolidayCalendarVersion'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: platform_holiday_calendars_create
+      description: '`/platform/holiday-calendars/`: the per-country sets, kept by
+        platform admins.'
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountryHolidayCalendarWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayCalendarVersion'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -27238,6 +27403,23 @@ components:
       - schema_version
       - scope_revision
       - supplies
+    BusinessDays:
+      type: object
+      properties:
+        add:
+          type: integer
+          maximum: 366
+          minimum: 0
+        date:
+          type: string
+          format: date
+        from:
+          type: string
+          format: date
+      required:
+      - add
+      - date
+      - from
     CancellationOutcome:
       type: object
       properties:
@@ -29424,6 +29606,28 @@ components:
           $ref: '#/components/schemas/LabQueueQueryRequest'
       required:
       - command_id
+    CountryHolidayCalendarWriteRequest:
+      type: object
+      properties:
+        year:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        expected_revision:
+          type: integer
+          minimum: 0
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/HolidayEntryRequest'
+        country:
+          type: string
+          minLength: 1
+      required:
+      - country
+      - dates
+      - expected_revision
+      - year
     CourierChangeActionEnum:
       enum:
       - upsert
@@ -32205,6 +32409,89 @@ components:
       required:
       - center_id
       - quadrant_id
+    HolidayCalendarVersion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        country:
+          type: string
+          readOnly: true
+        year:
+          type: integer
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/HolidayEntry'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - country
+      - created_at
+      - dates
+      - id
+      - revision
+      - year
+    HolidayCalendarWriteRequest:
+      type: object
+      properties:
+        year:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        expected_revision:
+          type: integer
+          minimum: 0
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/HolidayEntryRequest'
+      required:
+      - dates
+      - expected_revision
+      - year
+    HolidayEntry:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        name_key:
+          type: string
+          default: ''
+          pattern: ^holidays\.name\.[a-z][a-zA-Z0-9]{0,47}$
+        name:
+          type: string
+          default: ''
+          maxLength: 80
+      required:
+      - date
+    HolidayEntryRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        name_key:
+          type: string
+          minLength: 1
+          default: ''
+          pattern: ^holidays\.name\.[a-z][a-zA-Z0-9]{0,47}$
+        name:
+          type: string
+          default: ''
+          maxLength: 80
+      required:
+      - date
     HomeItem:
       type: object
       properties:
@@ -38151,6 +38438,25 @@ components:
         * `-created_at` - -created_at
         * `code` - code
         * `-code` - -code
+    OrganizationHolidayCalendars:
+      type: object
+      description: The organization's country sets (read-only here) and its own overlays,
+        current revisions.
+      properties:
+        country:
+          type: string
+        national:
+          type: array
+          items:
+            $ref: '#/components/schemas/HolidayCalendarVersion'
+        local:
+          type: array
+          items:
+            $ref: '#/components/schemas/HolidayCalendarVersion'
+      required:
+      - country
+      - local
+      - national
     OrganizationSettings:
       type: object
       properties:

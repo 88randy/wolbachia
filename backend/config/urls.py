@@ -39,6 +39,7 @@ api_v1_patterns: list[URLPattern | URLResolver] = [
     path("", include("scheduling.urls")),
     path("", include("discovery.urls")),
     path("", include("privacy.urls")),
+    path("", include("holidays.urls")),
     path("", include("analytics.urls")),
 ]
 

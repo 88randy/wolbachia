@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "reporting",
     "analytics",
     "platform_admin.apps.PlatformAdminConfig",
+    "holidays",
 ]
 
 MIDDLEWARE = [

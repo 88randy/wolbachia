@@ -1,5 +1,5 @@
 import type { Locale, MessageKey } from "@wolbachia/i18n";
-import { NEW_ORGANIZATION_SEGMENT } from "../platform-queries";
+import { RESERVED_SEGMENTS } from "../platform-queries";
 import type { ProvisionBody } from "../platform-queries";
 import { defaultTimezone } from "./timezones";
 
@@ -72,7 +72,7 @@ const required = (value: string) => value.trim() === "";
 function dataErrors(draft: OrganizationDraft, errors: DraftErrors): void {
   if (required(draft.name)) errors["name"] = "platform.field.required";
   if (required(draft.slug)) errors["slug"] = "platform.field.required";
-  else if (!SLUG_PATTERN.test(draft.slug) || draft.slug === NEW_ORGANIZATION_SEGMENT)
+  else if (!SLUG_PATTERN.test(draft.slug) || RESERVED_SEGMENTS.includes(draft.slug))
     errors["slug"] = "platform.field.slugInvalid";
 }
 
