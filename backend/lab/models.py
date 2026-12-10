@@ -235,6 +235,13 @@ class EggAnnotationExport(LabFact):
     )
     include_voided = models.BooleanField(default=False)
     format = models.CharField(max_length=4, choices=[("coco", "coco"), ("yolo", "yolo")])
+    # #458: accepted public submissions join only when asked; `lab` keeps earlier exports intact.
+    source = models.CharField(
+        max_length=6,
+        choices=[("lab", "lab"), ("public", "public"), ("both", "both")],
+        default="lab",
+        db_default="lab",
+    )
 
     class Meta(LabFact.Meta):
         ordering = ["-created_at", "-id"]
@@ -250,6 +257,10 @@ class EggAnnotationExport(LabFact):
             models.CheckConstraint(
                 condition=models.Q(format__in=["coco", "yolo"]),
                 name="lab_annotation_export_format",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(source__in=["lab", "public", "both"]),
+                name="lab_annotation_export_source",
             ),
         ]
 
