@@ -44,7 +44,3 @@ export interface MapZone {
   readonly tone: BadgeTone;
   readonly patternIndex: number;
 }
-
-/** Merida, Yucatan: demo region and fallback view. */
-export const DEMO_CENTER: LngLatPair = [-89.6237, 20.9674];
-export const DEMO_ZOOM = 13;

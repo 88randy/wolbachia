@@ -158,6 +158,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["field.lifecycle.reasonLimits", ["max", "min"]],
   ["field.map.otherWeek", ["count"]],
   ["field.open.checksMissing", ["count"]],
+  ["field.open.mapMissing", ["quadrants"]],
   ["field.open.odometerLast", ["km"]],
   ["field.open.recoveryBlocked", ["code", "date", "motorcycle"]],
   ["field.open.recoveryNotice", ["code", "date", "motorcycle"]],

@@ -102,11 +102,16 @@ export function parseAssignment(value: unknown): AssignedTask | null {
     ...releaseLocation(value),
   };
 }
+/** The asset is blank only on an uncovered quadrant's row, which also has no version (#461). */
+function isManifestAsset(value: unknown, version: string): value is string {
+  return version === "" ? typeof value === "string" : isText(value);
+}
 /** Empty version/checksum and zero size are reported unavailable states, not malformed rows. */
 export function parseManifest(value: unknown): MapManifest | null {
   if (!isRecord(value)) return null;
   const version = value.version === "" ? "" : readVersion(value.version);
-  if (!isText(value.asset_id) || !isText(value.quadrant_id) || version === null) return null;
+  if (!isText(value.quadrant_id) || version === null || !isManifestAsset(value.asset_id, version))
+    return null;
   if (!isManifestChecksum(value.sha256)) return null;
   if (!isNonnegativeInteger(value.size_bytes) || typeof value.licensed !== "boolean") return null;
   return {
