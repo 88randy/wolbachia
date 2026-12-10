@@ -47,7 +47,7 @@ function useCreateTransfer({ draft, validFrom, validUntil }: CreateInput) {
             quadrant_id: draft.quadrant === "" ? null : draft.quadrant,
             valid_from: validFrom ?? "",
             valid_until: validUntil ?? "",
-            // No `fields`: the backend names the national ID by country (`rfc` in Mexico, #462).
+            // No `fields`: the backend names the national ID by country (`rfc` in Mexico, issue 462).
             reference: draft.reference.trim(),
           },
           signal,
