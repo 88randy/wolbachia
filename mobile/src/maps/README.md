@@ -84,13 +84,20 @@ With it the map fills the screen and the filter row, route header and stacked no
 ## Tiles and offline
 
 - Stack: `@maplibre/maplibre-react-native` 11.5.1 (already a dependency, with its Expo plugin).
-- Source: a Protomaps vector extract of Mérida (`backend/geography/map_data/merida.pmtiles`,
-  about 4 MB, bbox -89.74,20.86,-89.52,21.08, zoom 0-15), (c) OpenStreetMap contributors (ODbL).
-  Attribution is shown under the map.
-- Our backend serves it at `GET /api/v1/map-tiles/merida.pmtiles` (public map data, no session).
-  The app downloads it once into `Paths.document/maps/` and reads it with `pmtiles://file:///...`,
-  so it works offline. No request ever goes to `tile.openstreetmap.org`.
-- Regenerate or enlarge the extract with `pmtiles extract https://build.protomaps.com/<YYYYMMDD>.pmtiles
-merida.pmtiles --bbox=... --maxzoom=15` (go-pmtiles).
+- Source: the organization's map extracts (#461). The sync manifest (map_manifests, one row per
+  quadrant) names the exact file: extract code, version, size and SHA-256. A Protomaps vector
+  extract, (c) OpenStreetMap contributors (ODbL); attribution is shown under the map.
+- The backend serves it at GET /api/v1/map-tiles/<code>/<version>.pmtiles?sha256=<hash> (public map
+  data, no session, immutable). map-install.ts downloads to <code>-<version>.pmtiles.part under
+  Paths.document/maps/, checks free space, size and SHA-256, then renames it and only then removes
+  older versions of that extract. A failed download or hash keeps the previous file
+  (map_verification_failed, map_storage_full). The renderer reads pmtiles://file:///..., so it
+  works offline. No request ever goes to ile.openstreetmap.org.
+- eatures/shift-open/map-preparation.ts decides readiness: every day quadrant needs a manifest row
+  whose file is present and verified (hasCoverage). Departure blocks on it when the rule
+  departure_requires_offline_map is 1 and names the uncovered quadrants.
+- An empty map fits the extract's bounds from its PMTiles header (cachedTilesBounds) until map views
+  exist (#462). Publishing a new extract version is a backend task (publish_map_extract, see
+  ackend/geography/README.md).
 - No glyphs or sprites are bundled: road names and place labels are not drawn; the app draws
   point and zone labels itself.

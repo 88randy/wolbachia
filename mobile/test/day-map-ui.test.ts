@@ -98,6 +98,7 @@ void test("P10 native camera fits pending tasks independently of delivery and ig
     stubs: {
       react: REACT,
       "@maplibre/maplibre-react-native": { Map: "Map" },
+      "map-tiles-cache.ts": { cachedTilesBounds: () => null },
       "MapCamera.tsx": { MapCamera: "Camera" },
       "MapLayers.tsx": { MapLayers: "Layers" },
     },
@@ -123,7 +124,13 @@ void test("P10 native camera fits pending tasks independently of delivery and ig
   });
   assert.deepEqual(plain(camera([pending, completed])), { center: [-89.6, 21], zoom: 16 });
   assert.deepEqual(plain(camera([completed])), { center: [-90, 22], zoom: 16 });
-  assert.deepEqual(dayInitialViewFor([], []), { center: [-89.6237, 20.9674], zoom: 13 });
+  assert.deepEqual(dayInitialViewFor([], []), { center: [0, 0], zoom: 1 });
+  // #461: an empty map fits the offline extract's own bounds, never a hard-coded city.
+  const extent = [-89.74, 20.86, -89.52, 21.08] as const;
+  assert.deepEqual(dayInitialViewFor([], [], extent), {
+    bounds: [...extent],
+    padding: { top: 48, right: 48, bottom: 48, left: 48 },
+  });
 });
 
 interface CameraRequests {
@@ -621,6 +628,7 @@ void test("locate is a 48dp named control and empty native-map press clears sele
       "MapCamera.tsx": { MapCamera: "Camera" },
       "MapLayers.tsx": { MapLayers: "Layers" },
       "@maplibre/maplibre-react-native": { Map: "Map" },
+      "map-tiles-cache.ts": { cachedTilesBounds: () => null },
     },
   });
   const locate = pressables(

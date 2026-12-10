@@ -17,13 +17,18 @@ interface VerifyInput {
   readonly manifests: readonly MapManifest[];
   readonly inspect: MapFileInspector;
 }
+/** A kept older version (update not verified yet) is checked against its own recorded hash. */
+function expectedOf(file: VerifiedAsset, manifest: MapManifest): readonly [string, number] {
+  return file.sha256 ? [file.sha256, file.size] : [manifest.sha256, manifest.size_bytes];
+}
 async function verifyAsset(input: VerifyInput, manifest: MapManifest): Promise<MapFile | null> {
   const file = input.preparation?.verifiedAssets.find((asset) => asset.id === manifest.asset_id);
   if (!manifest.licensed || !file || !file.fileRef.startsWith("file:///")) return null;
   if (!input.preparation?.coverage.includes(manifest.quadrant_id)) return null;
   try {
     const actual = await input.inspect(file);
-    if (actual.sha256 !== manifest.sha256 || actual.size !== manifest.size_bytes) return null;
+    const [sha256, size] = expectedOf(file, manifest);
+    if (actual.sha256 !== sha256 || actual.size !== size) return null;
     return { fileRef: file.fileRef, quadrantId: manifest.quadrant_id, assetId: manifest.asset_id };
   } catch {
     return null;
@@ -31,14 +36,10 @@ async function verifyAsset(input: VerifyInput, manifest: MapManifest): Promise<M
 }
 /** Reverify disk files before mounting the renderer, including after a cold start or retry. */
 export async function verifyMap(input: VerifyInput): Promise<MapState> {
-  if (
-    !isMapReady(input.preparation) ||
-    input.manifests.length === 0 ||
-    !input.manifests.every(isManifestAvailable)
-  )
-    return { kind: "unavailable" };
+  const available = input.manifests.filter(isManifestAvailable);
+  if (!isMapReady(input.preparation) || available.length === 0) return { kind: "unavailable" };
   const files: MapFile[] = [];
-  for (const manifest of input.manifests) {
+  for (const manifest of available) {
     const file = await verifyAsset(input, manifest);
     if (file !== null) files.push(file);
   }

@@ -74,6 +74,8 @@ export interface MapPreparation {
   readonly verifiedAssets: readonly VerifiedAsset[];
   readonly progress: number;
   readonly error: string | null;
+  /** Codes of the day quadrants no verified extract covers (#461); absent before that. */
+  readonly missing?: readonly string[];
 }
 /** B-13 supplies the manifest; implementations verify licensed PMTiles on disk, never GPS/network flags. */
 export interface MapPreparationSource {

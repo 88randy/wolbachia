@@ -5,8 +5,18 @@ from uuid import UUID
 
 from django.db import models
 
-from core.models import ImmutableMixin, OrgScopedModel
+from core.models import (
+    ImmutableMixin,
+    ImmutableQuerySet,
+    OrgScopedModel,
+    VoidableMixin,
+    VoidableQuerySet,
+)
 from geography.measured import MeasuredGeometryMixin
+
+
+class VoidableVersionQuerySet(ImmutableQuerySet, VoidableQuerySet):  # type: ignore[override]
+    """Insert-only rows that can still be voided."""
 
 
 class Quadrant(ImmutableMixin, OrgScopedModel):
@@ -181,6 +191,60 @@ class ReleasePointVersion(ImmutableMixin, OrgScopedModel):
                 name="geography_releaseversion_org_point_id_uniq",
             ),
         ]
+
+
+class MapExtract(ImmutableMixin, OrgScopedModel):
+    """An offline vector-tile region (PMTiles) of one organization; its files are versions.
+
+    The bootstrap picks a version by its bounds, never by `code` (#461; #462 adds centers).
+    """
+
+    code = models.CharField(max_length=50)
+    name = models.CharField(max_length=200)
+    licence = models.CharField(max_length=200, blank=True)
+
+    class Meta(ImmutableMixin.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "code"], name="geography_mapextract_org_code"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class MapExtractVersion(ImmutableMixin, VoidableMixin, OrgScopedModel):
+    """One published PMTiles file. Insert-only; a void withdraws it and the previous one is current.
+
+    `created_by` is the author (null only for the seed migration). `bounds` is the WGS84 bbox
+    `[west, south, east, north]` read from the PMTiles header.
+    """
+
+    mutable_fields = frozenset({"voided_at", "voided_by", "void_reason", "void_reason_code"})
+
+    extract = models.ForeignKey(MapExtract, on_delete=models.PROTECT, related_name="versions")
+    version = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    size_bytes = models.PositiveBigIntegerField()
+    bounds = models.JSONField()
+    min_zoom = models.PositiveSmallIntegerField()
+    max_zoom = models.PositiveSmallIntegerField()
+    storage_key = models.CharField(max_length=255)
+    published_at = models.DateTimeField()
+
+    objects = VoidableVersionQuerySet.as_manager()  # type: ignore[misc,assignment]
+
+    class Meta(ImmutableMixin.Meta, VoidableMixin.Meta):
+        constraints = [
+            *VoidableMixin.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["extract", "version"], name="geography_mapextract_version_unique"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.extract_id}@{self.version}"
 
 
 # Concrete B33 models share this app and its append-only migration history.

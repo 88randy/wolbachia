@@ -301,6 +301,11 @@ export const field = {
   "field.open.gate.checklist": "Marca todos los puntos de la revisión.",
   "field.open.gate.closed": "La jornada ya se cerró.",
   "field.open.gate.map": "Falta guardar el mapa en el teléfono. Conéctate a internet.",
+  "field.open.mapMissing":
+    "No hay mapa sin internet para los cuadrantes {quadrants}. Conéctate al Wi-Fi de la base y vuelve a intentar.",
+  "field.open.mapVerificationFailed":
+    "El mapa descargado no pasó la verificación. Se conserva el mapa anterior.",
+  "field.open.mapStorageFull": "No hay espacio en el teléfono para guardar el mapa.",
   "field.open.gate.motorcycle": "Elige una moto que esté disponible.",
   "field.open.gate.note": "Falta una nota en un punto.",
   "field.open.gate.odometer": "Escribe los kilómetros del odómetro.",

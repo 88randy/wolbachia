@@ -299,6 +299,11 @@ export const field = {
   "field.open.gate.checklist": "Mark every point of the check.",
   "field.open.gate.closed": "The shift is already closed.",
   "field.open.gate.map": "The map still needs to be saved on the phone. Connect to the internet.",
+  "field.open.mapMissing":
+    "No offline map for quadrants {quadrants}. Connect to the base Wi-Fi and retry.",
+  "field.open.mapVerificationFailed":
+    "The downloaded map failed verification. The previous map is kept.",
+  "field.open.mapStorageFull": "There is no space on the phone to save the map.",
   "field.open.gate.motorcycle": "Pick a motorcycle that is available.",
   "field.open.gate.note": "A note is missing on a point.",
   "field.open.gate.odometer": "Write the odometer kilometers.",
