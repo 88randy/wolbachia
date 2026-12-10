@@ -4554,6 +4554,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/map-extracts/uncovered-quadrants/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Quadrants with no manifest row: no eligible extract contains them (#462). */
+        get: operations["map_extracts_uncovered_quadrants_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/map-views/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Current view of the organization and of each center that has one; writes append a row. */
+        get: operations["map_views_list"];
+        put?: never;
+        /** @description Current view of the organization and of each center that has one; writes append a row. */
+        post: operations["map_views_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/material-requests/": {
         parameters: {
             query?: never;
@@ -10050,6 +10085,7 @@ export interface components {
             /** Format: date-time */
             next_change_at: string | null;
             map_manifest_ready: boolean;
+            map_view: components["schemas"]["MapViewState"] | null;
             assignments: {
                 [key: string]: unknown;
             }[];
@@ -13734,6 +13770,8 @@ export interface components {
             readonly code: string;
             readonly name: string;
             readonly licence: string;
+            /** Format: uuid */
+            readonly center: string | null;
             readonly versions: components["schemas"]["MapExtractVersion"][];
         };
         MapExtractUploadRequest: {
@@ -13765,6 +13803,46 @@ export interface components {
             /** Format: uuid */
             quadrant_id: string;
             licensed: boolean;
+        };
+        /** @description `center` null is the organization's view. Ranges are WGS84 degrees and web zoom levels. */
+        MapView: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            center?: string | null;
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            zoom: number;
+            bounds?: number[] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description `center` null is the organization's view. Ranges are WGS84 degrees and web zoom levels. */
+        MapViewRequest: {
+            /** Format: uuid */
+            center?: string | null;
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            zoom: number;
+            bounds?: number[] | null;
+        };
+        /** @description Initial map view (#462): `source` is `center`, `organization`, `quadrants` or `extract`. */
+        MapViewState: {
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            zoom: number;
+            bounds: number[] | null;
+            /** @description center, organization, quadrants or extract */
+            source: string;
         };
         MaterialMappingRequest: {
             /** Format: uuid */
@@ -13810,7 +13888,12 @@ export interface components {
             /** Format: decimal */
             quantity: string;
         };
-        /** @description `organization` is null when the user has several organizations and sent no header. */
+        /**
+         * @description `organization` is null when the user has several organizations and sent no header.
+         *
+         *     `map_view` is the view of the caller's center (the one center its scope is limited to, else
+         *     the organization), null when nothing can place it.
+         */
         Me: {
             user: components["schemas"]["MeUser"];
             organization: components["schemas"]["MeOrganization"] | null;
@@ -13822,6 +13905,7 @@ export interface components {
             auth_policy: components["schemas"]["MeAuthPolicy"];
             support: components["schemas"]["MeSupport"] | null;
             notice: components["schemas"]["MeNotice"] | null;
+            map_view: components["schemas"]["MapViewState"] | null;
             is_platform_admin: boolean;
             must_change_password: boolean;
         };
@@ -15486,6 +15570,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["MapExtract"][];
         };
+        PaginatedMapViewList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["MapView"][];
+        };
         PaginatedMaterialRequestProjectionList: {
             /** @example 123 */
             count: number;
@@ -16421,6 +16520,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["TransferPreparationStock"][];
+        };
+        PaginatedUncoveredQuadrantList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["UncoveredQuadrant"][];
         };
         PaginatedUserLookupList: {
             /** @example 123 */
@@ -21188,6 +21302,13 @@ export interface components {
          * @enum {string}
          */
         UnblockedByRoleEnum: "admin" | "supervisor";
+        UncoveredQuadrant: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            /** Format: uuid */
+            readonly center: string;
+        };
         UnidentifiedExtra: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -30089,6 +30210,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MapExtractVersion"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    map_extracts_uncovered_quadrants_list: {
+        parameters: {
+            query?: {
+                center?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedUncoveredQuadrantList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    map_views_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMapViewList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    map_views_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapViewRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapView"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

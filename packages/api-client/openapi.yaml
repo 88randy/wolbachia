@@ -12011,6 +12011,130 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/map-extracts/uncovered-quadrants/:
+    get:
+      operationId: map_extracts_uncovered_quadrants_list
+      description: 'Quadrants with no manifest row: no eligible extract contains them
+        (#462).'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: center
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - map-extracts
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUncoveredQuadrantList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/map-views/:
+    get:
+      operationId: map_views_list
+      description: Current view of the organization and of each center that has one;
+        writes append a row.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - map-views
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMapViewList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: map_views_create
+      description: Current view of the organization and of each center that has one;
+        writes append a row.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - map-views
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MapViewRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapView'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/material-requests/:
     get:
       operationId: material_requests_list
@@ -25955,6 +26079,10 @@ components:
           nullable: true
         map_manifest_ready:
           type: boolean
+        map_view:
+          allOf:
+          - $ref: '#/components/schemas/MapViewState'
+          nullable: true
         assignments:
           type: array
           items:
@@ -26006,6 +26134,7 @@ components:
       - history
       - map_manifest_ready
       - map_manifests
+      - map_view
       - next_change_at
       - notifications
       - ovitraps
@@ -34800,12 +34929,18 @@ components:
         licence:
           type: string
           readOnly: true
+        center:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
         versions:
           type: array
           items:
             $ref: '#/components/schemas/MapExtractVersion'
           readOnly: true
       required:
+      - center
       - code
       - id
       - licence
@@ -34902,6 +35037,117 @@ components:
       - sha256
       - size_bytes
       - version
+    MapView:
+      type: object
+      description: '`center` null is the organization''s view. Ranges are WGS84 degrees
+        and web zoom levels.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        center:
+          type: string
+          format: uuid
+          nullable: true
+        longitude:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        latitude:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        zoom:
+          type: number
+          format: double
+          maximum: 22
+          minimum: 0
+        bounds:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+          maxItems: 4
+          minItems: 4
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - latitude
+      - longitude
+      - zoom
+    MapViewRequest:
+      type: object
+      description: '`center` null is the organization''s view. Ranges are WGS84 degrees
+        and web zoom levels.'
+      properties:
+        center:
+          type: string
+          format: uuid
+          nullable: true
+        longitude:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        latitude:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        zoom:
+          type: number
+          format: double
+          maximum: 22
+          minimum: 0
+        bounds:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+          maxItems: 4
+          minItems: 4
+      required:
+      - latitude
+      - longitude
+      - zoom
+    MapViewState:
+      type: object
+      description: 'Initial map view (#462): `source` is `center`, `organization`,
+        `quadrants` or `extract`.'
+      properties:
+        longitude:
+          type: number
+          format: double
+        latitude:
+          type: number
+          format: double
+        zoom:
+          type: number
+          format: double
+        bounds:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+        source:
+          type: string
+          description: center, organization, quadrants or extract
+      required:
+      - bounds
+      - latitude
+      - longitude
+      - source
+      - zoom
     MaterialMappingRequest:
       type: object
       properties:
@@ -35011,8 +35257,11 @@ components:
       - recipient_institution
     Me:
       type: object
-      description: '`organization` is null when the user has several organizations
-        and sent no header.'
+      description: |-
+        `organization` is null when the user has several organizations and sent no header.
+
+        `map_view` is the view of the caller's center (the one center its scope is limited to, else
+        the organization), null when nothing can place it.
       properties:
         user:
           $ref: '#/components/schemas/MeUser'
@@ -35046,6 +35295,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/MeNotice'
           nullable: true
+        map_view:
+          allOf:
+          - $ref: '#/components/schemas/MapViewState'
+          nullable: true
         is_platform_admin:
           type: boolean
         must_change_password:
@@ -35054,6 +35307,7 @@ components:
       - auth_policy
       - is_platform_admin
       - limits
+      - map_view
       - must_change_password
       - notice
       - organization
@@ -38539,6 +38793,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MapExtract'
+    PaginatedMapViewList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MapView'
     PaginatedMaterialRequestProjectionList:
       type: object
       required:
@@ -39977,6 +40254,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TransferPreparationStock'
+    PaginatedUncoveredQuadrantList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UncoveredQuadrant'
     PaginatedUserLookupList:
       type: object
       required:
@@ -51826,6 +52126,24 @@ components:
       description: |-
         * `admin` - admin
         * `supervisor` - supervisor
+    UncoveredQuadrant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        center:
+          type: string
+          format: uuid
+          readOnly: true
+      required:
+      - center
+      - code
+      - id
     UnidentifiedExtra:
       type: object
       properties:
