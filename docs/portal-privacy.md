@@ -7,7 +7,7 @@ An organization may choose `suppression_mode = none` after an explicit
 acknowledgment: then no small-cell suppression applies (voided and ineffective
 sources, and open recounts when configured, are still excluded). That choice
 supersedes the mandatory suppression of ADR 179/190 for that organization only
-(ADR 226). The environment values below are now the defaults of organizations
+(ADR 227). The environment values below are now the defaults of organizations
 that never saved a configuration. Each payload adds `period {kind, from, to}`,
 and the policy string ends with `:c<revision>`. W71 files carry the same
 values, protected markers, cut-off, period and policy as the screen.
