@@ -33,6 +33,8 @@ paths:
           - user.reveal_rfc
           - user.rotate_rfc
           - user.temporary_password
+          - portal.configured
+          - portal.downloaded
           type: string
           minLength: 1
         description: |-
@@ -42,6 +44,8 @@ paths:
           * `user.reveal_rfc` - Reveal Rfc
           * `user.rotate_rfc` - Rotate Rfc
           * `user.temporary_password` - Temporary Password
+          * `portal.configured` - Portal Configured
+          * `portal.downloaded` - Portal Downloaded
       - in: query
         name: actor_id
         schema:
@@ -16162,7 +16166,8 @@ paths:
   /api/v1/portal-settings/:
     get:
       operationId: portal_settings_list
-      description: 'Admin switch of the public portal: enabled or not, and which indicators.'
+      description: 'REG-06: the versioned public-portal configuration (#459). A save
+        is a new revision.'
       parameters:
       - in: header
         name: X-Organization
@@ -16170,6 +16175,12 @@ paths:
           type: string
         description: Slug of the active organization. Required only for users with
           more than one active membership; when sent it is always validated.
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
       tags:
       - portal-settings
       security:
@@ -16180,9 +16191,43 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PortalSettings'
+                $ref: '#/components/schemas/PaginatedPortalConfigurationList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/portal-settings/history/:
+    get:
+      operationId: portal_settings_history_list
+      description: 'REG-06: the versioned public-portal configuration (#459). A save
+        is a new revision.'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      tags:
+      - portal-settings
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPortalConfigurationList'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -16193,7 +16238,8 @@ paths:
   /api/v1/portal-settings/update/:
     put:
       operationId: portal_settings_update_update
-      description: 'Admin switch of the public portal: enabled or not, and which indicators.'
+      description: 'REG-06: the versioned public-portal configuration (#459). A save
+        is a new revision.'
       parameters:
       - in: header
         name: X-Organization
@@ -16207,7 +16253,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PortalSettingsRequest'
+              $ref: '#/components/schemas/PortalConfigurationWriteRequest'
         required: true
       security:
       - cookieAuth: []
@@ -16217,7 +16263,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PortalSettings'
+                $ref: '#/components/schemas/PortalConfiguration'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -16228,17 +16274,29 @@ paths:
   /api/v1/portal/{org_slug}/:
     get:
       operationId: portal_retrieve
-      description: Public, read-only, aggregates only. 404 when the organization has
-        the portal off.
+      description: |-
+        Public, read-only, aggregates only. 404 when the organization has the portal off.
+
+        A session is read only to recognize `portal.read` (W71) and `portal.manage` (`?preview=1`);
+        it never widens a figure beyond the organization's configuration.
       parameters:
       - in: path
         name: org_slug
         schema:
           type: string
         required: true
+      - in: query
+        name: preview
+        schema:
+          type: string
+          enum:
+          - '1'
+        description: '`1`: the saved configuration even while the portal is off (portal.manage
+          only).'
       tags:
       - portal
       security:
+      - cookieAuth: []
       - {}
       responses:
         '200':
@@ -16256,8 +16314,48 @@ paths:
   /api/v1/portal/{org_slug}/coverage/:
     get:
       operationId: portal_coverage_retrieve
-      description: Public, read-only, aggregates only. 404 when the organization has
-        the portal off.
+      description: |-
+        Public, read-only, aggregates only. 404 when the organization has the portal off.
+
+        A session is read only to recognize `portal.read` (W71) and `portal.manage` (`?preview=1`);
+        it never widens a figure beyond the organization's configuration.
+      parameters:
+      - in: path
+        name: org_slug
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: preview
+        schema:
+          type: string
+          enum:
+          - '1'
+        description: '`1`: the saved configuration even while the portal is off (portal.manage
+          only).'
+      tags:
+      - portal
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalCoverage'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/portal/{org_slug}/downloads/:
+    get:
+      operationId: portal_downloads_retrieve
+      description: 'W71: the configured reports this caller may download, with period
+        and cut-off.'
       parameters:
       - in: path
         name: org_slug
@@ -16267,13 +16365,55 @@ paths:
       tags:
       - portal
       security:
+      - cookieAuth: []
       - {}
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PortalCoverage'
+                $ref: '#/components/schemas/PortalDownloads'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/portal/{org_slug}/downloads/{file_name}:
+    get:
+      operationId: portal_download_file
+      description: 'One W71 file: same mask, period and policy as the screen; 404
+        when not configured.'
+      parameters:
+      - in: path
+        name: file_name
+        schema:
+          type: string
+          enum:
+          - coverage.csv
+          - coverage.pdf
+          - releases_by_week.csv
+          - releases_by_week.pdf
+        required: true
+      - in: path
+        name: org_slug
+        schema:
+          type: string
+          pattern: ^[-a-zA-Z0-9_]+$
+        required: true
+      tags:
+      - portal
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -16295,6 +16435,7 @@ paths:
       tags:
       - portal
       security:
+      - cookieAuth: []
       - {}
       responses:
         '200':
@@ -16313,17 +16454,29 @@ paths:
   /api/v1/portal/{org_slug}/releases-by-week/:
     get:
       operationId: portal_releases_by_week_retrieve
-      description: Public, read-only, aggregates only. 404 when the organization has
-        the portal off.
+      description: |-
+        Public, read-only, aggregates only. 404 when the organization has the portal off.
+
+        A session is read only to recognize `portal.read` (W71) and `portal.manage` (`?preview=1`);
+        it never widens a figure beyond the organization's configuration.
       parameters:
       - in: path
         name: org_slug
         schema:
           type: string
         required: true
+      - in: query
+        name: preview
+        schema:
+          type: string
+          enum:
+          - '1'
+        description: '`1`: the saved configuration even while the portal is off (portal.manage
+          only).'
       tags:
       - portal
       security:
+      - cookieAuth: []
       - {}
       responses:
         '200':
@@ -24264,6 +24417,8 @@ components:
       - user.reveal_rfc
       - user.rotate_rfc
       - user.temporary_password
+      - portal.configured
+      - portal.downloaded
       type: string
       description: |-
         * `user.create` - Create
@@ -24272,6 +24427,8 @@ components:
         * `user.reveal_rfc` - Reveal Rfc
         * `user.rotate_rfc` - Rotate Rfc
         * `user.temporary_password` - Temporary Password
+        * `portal.configured` - Portal Configured
+        * `portal.downloaded` - Portal Downloaded
     AccessLogOriginEnum:
       enum:
       - web
@@ -25154,6 +25311,14 @@ components:
       required:
       - id
       - kind
+    AudienceEnum:
+      enum:
+      - public
+      - signed_in
+      type: string
+      description: |-
+        * `public` - public
+        * `signed_in` - signed_in
     Availability:
       type: object
       properties:
@@ -30248,6 +30413,14 @@ components:
       description: |-
         * `coco` - coco
         * `yolo` - yolo
+    FormatsEnum:
+      enum:
+      - csv
+      - pdf
+      type: string
+      description: |-
+        * `csv` - csv
+        * `pdf` - pdf
     FreezeMetricEnum:
       enum:
       - prevalence
@@ -38853,6 +39026,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PointVersion'
+    PaginatedPortalConfigurationList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalConfiguration'
     PaginatedProfileList:
       type: object
       required:
@@ -41827,6 +42019,165 @@ components:
       - geometry
       - releases
       - suppressed
+    PortalConfiguration:
+      type: object
+      description: The configuration in force; `revision` 0 means never configured
+        (portal off).
+      properties:
+        enabled:
+          type: boolean
+        indicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndicatorsEnum'
+          maxItems: 20
+        suppression_mode:
+          $ref: '#/components/schemas/SuppressionModeEnum'
+        min_cell:
+          type: integer
+          maximum: 1000
+          nullable: true
+        exclude_open_blind_counts:
+          type: boolean
+        totals_period:
+          $ref: '#/components/schemas/PortalPeriodKindEnum'
+        totals_weeks:
+          type: integer
+          nullable: true
+        totals_from:
+          type: string
+          format: date
+          nullable: true
+        totals_to:
+          type: string
+          format: date
+          nullable: true
+        trends_weeks:
+          type: integer
+          nullable: true
+        coverage_period:
+          $ref: '#/components/schemas/PortalPeriodKindEnum'
+        coverage_weeks:
+          type: integer
+          nullable: true
+        coverage_from:
+          type: string
+          format: date
+          nullable: true
+        coverage_to:
+          type: string
+          format: date
+          nullable: true
+        downloads:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalDownloadEntry'
+        show_everything_ack:
+          type: boolean
+        revision:
+          type: integer
+        author_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - coverage_from
+      - coverage_period
+      - coverage_to
+      - coverage_weeks
+      - created_at
+      - downloads
+      - enabled
+      - exclude_open_blind_counts
+      - indicators
+      - min_cell
+      - revision
+      - show_everything_ack
+      - suppression_mode
+      - totals_from
+      - totals_period
+      - totals_to
+      - totals_weeks
+      - trends_weeks
+    PortalConfigurationWriteRequest:
+      type: object
+      description: 'Every field is required (REG-06-G1): a missing one is a 400, never
+        a 500.'
+      properties:
+        enabled:
+          type: boolean
+        indicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndicatorsEnum'
+          maxItems: 20
+        suppression_mode:
+          $ref: '#/components/schemas/SuppressionModeEnum'
+        min_cell:
+          type: integer
+          maximum: 1000
+          nullable: true
+        exclude_open_blind_counts:
+          type: boolean
+        totals_period:
+          $ref: '#/components/schemas/PortalPeriodKindEnum'
+        totals_weeks:
+          type: integer
+          nullable: true
+        totals_from:
+          type: string
+          format: date
+          nullable: true
+        totals_to:
+          type: string
+          format: date
+          nullable: true
+        trends_weeks:
+          type: integer
+          nullable: true
+        coverage_period:
+          $ref: '#/components/schemas/PortalPeriodKindEnum'
+        coverage_weeks:
+          type: integer
+          nullable: true
+        coverage_from:
+          type: string
+          format: date
+          nullable: true
+        coverage_to:
+          type: string
+          format: date
+          nullable: true
+        downloads:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalDownloadEntryRequest'
+        show_everything_ack:
+          type: boolean
+        expected_revision:
+          type: integer
+          minimum: 0
+      required:
+      - coverage_from
+      - coverage_period
+      - coverage_to
+      - coverage_weeks
+      - downloads
+      - enabled
+      - exclude_open_blind_counts
+      - expected_revision
+      - indicators
+      - min_cell
+      - show_everything_ack
+      - suppression_mode
+      - totals_from
+      - totals_period
+      - totals_to
+      - totals_weeks
+      - trends_weeks
     PortalCoverage:
       type: object
       properties:
@@ -41834,6 +42185,8 @@ components:
           type: string
           format: date-time
           nullable: true
+        period:
+          $ref: '#/components/schemas/PortalPeriod'
         areas:
           type: array
           items:
@@ -41843,6 +42196,85 @@ components:
       required:
       - areas
       - cutoff
+      - period
+      - suppression_policy_version
+    PortalDownloadEntry:
+      type: object
+      properties:
+        report:
+          $ref: '#/components/schemas/ReportEnum'
+        formats:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormatsEnum'
+          maxItems: 2
+          minItems: 1
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+      required:
+      - audience
+      - formats
+      - report
+    PortalDownloadEntryRequest:
+      type: object
+      properties:
+        report:
+          $ref: '#/components/schemas/ReportEnum'
+        formats:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormatsEnum'
+          maxItems: 2
+          minItems: 1
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+      required:
+      - audience
+      - formats
+      - report
+    PortalDownloadItem:
+      type: object
+      description: 'One W71 report for this caller: its formats, audience, period
+        and cut-off.'
+      properties:
+        report:
+          $ref: '#/components/schemas/ReportEnum'
+        formats:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormatsEnum'
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+        period:
+          $ref: '#/components/schemas/PortalPeriod'
+        cutoff:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - audience
+      - cutoff
+      - formats
+      - period
+      - report
+    PortalDownloads:
+      type: object
+      properties:
+        suppression_policy_version:
+          type: string
+        signed_in:
+          type: boolean
+        api_docs_url:
+          type: string
+          nullable: true
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalDownloadItem'
+      required:
+      - api_docs_url
+      - reports
+      - signed_in
       - suppression_policy_version
     PortalHome:
       type: object
@@ -41869,6 +42301,8 @@ components:
           type: string
           format: date-time
           nullable: true
+        period:
+          $ref: '#/components/schemas/PortalPeriod'
         values:
           type: object
           additionalProperties:
@@ -41883,6 +42317,7 @@ components:
           type: string
       required:
       - cutoff
+      - period
       - suppressed
       - suppression_policy_version
       - values
@@ -41900,6 +42335,33 @@ components:
       - logo_url
       - name
       - slug
+    PortalPeriod:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/PortalPeriodKindEnum'
+        to:
+          type: string
+          format: date
+          nullable: true
+        from:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - from
+      - kind
+      - to
+    PortalPeriodKindEnum:
+      enum:
+      - all_time
+      - last_weeks
+      - date_range
+      type: string
+      description: |-
+        * `all_time` - All Time
+        * `last_weeks` - Last Weeks
+        * `date_range` - Date Range
     PortalReleaseRow:
       type: object
       properties:
@@ -41929,6 +42391,8 @@ components:
           type: string
           format: date-time
           nullable: true
+        period:
+          $ref: '#/components/schemas/PortalPeriod'
         unit:
           type: string
         rows:
@@ -41939,38 +42403,10 @@ components:
           type: string
       required:
       - cutoff
+      - period
       - rows
       - suppression_policy_version
       - unit
-    PortalSettings:
-      type: object
-      properties:
-        enabled:
-          type: boolean
-        indicators:
-          type: array
-          items:
-            $ref: '#/components/schemas/IndicatorsEnum'
-          maxItems: 20
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - indicators
-      - updated_at
-    PortalSettingsRequest:
-      type: object
-      properties:
-        enabled:
-          type: boolean
-        indicators:
-          type: array
-          items:
-            $ref: '#/components/schemas/IndicatorsEnum'
-          maxItems: 20
-      required:
-      - indicators
     PrepareInventoryIntentRequest:
       required:
       - kind
@@ -45301,6 +45737,14 @@ components:
       required:
       - expected_revision
       - reason
+    ReportEnum:
+      enum:
+      - releases_by_week
+      - coverage
+      type: string
+      description: |-
+        * `releases_by_week` - releases_by_week
+        * `coverage` - coverage
     ReportedIncident:
       type: object
       description: |-
@@ -49510,6 +49954,14 @@ components:
           type: string
       required:
       - contact
+    SuppressionModeEnum:
+      enum:
+      - threshold
+      - none
+      type: string
+      description: |-
+        * `threshold` - Threshold
+        * `none` - None
     Survey:
       type: object
       properties:

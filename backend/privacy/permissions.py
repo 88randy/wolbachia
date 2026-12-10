@@ -6,6 +6,8 @@ EXPORT_RUN = "export.run"
 ARCO_READ = "arco_request.read"
 ARCO_MANAGE = "arco_request.manage"
 PORTAL_MANAGE = "portal.manage"
+# Signed-in W71 reports and the API access page of one's own organization (#459); never a figure.
+PORTAL_READ = "portal.read"
 API_KEY_READ = "api_key.read"
 API_KEY_MANAGE = "api_key.manage"
 

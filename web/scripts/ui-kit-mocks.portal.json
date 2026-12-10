@@ -15,6 +15,27 @@
       "suppressed": {}
     }
   },
+  "/api/v1/portal/demo/downloads/": {
+    "suppression_policy_version": "portal.suppression.v2:threshold:k10:openqa1",
+    "signed_in": false,
+    "api_docs_url": null,
+    "reports": [
+      {
+        "report": "releases_by_week",
+        "formats": ["csv", "pdf"],
+        "audience": "public",
+        "period": { "kind": "all_time", "from": null, "to": null },
+        "cutoff": "2026-12-02T12:00:00Z"
+      },
+      {
+        "report": "coverage",
+        "formats": ["csv"],
+        "audience": "public",
+        "period": { "kind": "all_time", "from": null, "to": null },
+        "cutoff": "2026-12-02T12:00:00Z"
+      }
+    ]
+  },
   "/api/v1/portal/demo/releases-by-week/": {
     "cutoff": "2026-12-02T12:00:00Z",
     "rows": [

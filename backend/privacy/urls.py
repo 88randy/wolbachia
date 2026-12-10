@@ -1,6 +1,6 @@
 """Routes of the privacy app, mounted under `/api/v1/` by `config.urls`."""
 
-from django.urls import path
+from django.urls import path, re_path
 from rest_framework.routers import SimpleRouter
 
 from privacy.institution_views import InstitutionIndicatorView
@@ -12,6 +12,8 @@ from privacy.views import (
     ExportLogViewSet,
     ExportViewSet,
     PortalCoverageView,
+    PortalDownloadFileView,
+    PortalDownloadsView,
     PortalHomeView,
     PortalLogoView,
     PortalReleasesByWeekView,
@@ -48,6 +50,17 @@ urlpatterns = [
         name="portal-releases-by-week",
     ),
     path("portal/<slug:org_slug>/logo/", PortalLogoView.as_view(), name="portal-logo"),
+    path(
+        "portal/<slug:org_slug>/downloads/",
+        PortalDownloadsView.as_view(),
+        name="portal-downloads",
+    ),
+    re_path(
+        r"^portal/(?P<org_slug>[-a-zA-Z0-9_]+)/downloads/"
+        r"(?P<file_name>(?:releases_by_week|coverage)\.(?:csv|pdf))$",
+        PortalDownloadFileView.as_view(),
+        name="portal-download-file",
+    ),
     path("portal/<slug:org_slug>/coverage/", PortalCoverageView.as_view(), name="portal-coverage"),
     path("retention/", RetentionViewSet.as_view({"get": "overview"}), name="retention"),
     *router.urls,

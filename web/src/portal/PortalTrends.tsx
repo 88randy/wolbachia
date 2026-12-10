@@ -67,6 +67,7 @@ export function PortalTrends() {
     <div className="flex flex-col gap-6">
       <PortalHero
         cutoff={query.data.cutoff}
+        period={query.data.period}
         title={t("portal.trends.title")}
         lead={t("portal.trends.lead")}
       />
