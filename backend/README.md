@@ -24,6 +24,7 @@ Django + DRF API shared by the mobile app and the web (single API under `/api/v1
 | `accounts/` | Shared `User` identity and authentication (#4); membership-private `Personnel`, protected RFC and durable `AccessLog` (#100); device sessions, bearer tokens and final-upload hook |
 | `organizations/` | `Organization`, `Profile`, `Membership`; services, selectors, `GET /me/`, `bootstrap_organization` |
 | `platform_admin/` | Platform role (`PlatformAdmin`), insert-only `PlatformAuditEntry`, `/api/v1/platform/` (the only cross-organization surface) and `create_platform_admin` |
+| `holidays/` | Insert-only `HolidayCalendarVersion` (country sets + organization overlays), `business_days.add`, `/holiday-calendars/`, `/business-days/`, `/platform/holiday-calendars/` (#462 S5; see its README) |
 | `catalogs/` | `Catalog`, `CatalogItem`; item services, catalog snapshot, `/catalogs/...` and `/field/catalog/` (see its README) |
 | `rules/` | `RuleParameter`, immutable `RuleParameterVersion`; value-in-force selectors, rules snapshot, `/rule-parameters/...` and `/field/rules/` (see its README) |
 | `field_sync/` | `FieldEvent` (insert-only), the event handler registry, the sync pipeline, `record.void`, `POST /field/sync/` (see its README and `docs/sync.md`) |

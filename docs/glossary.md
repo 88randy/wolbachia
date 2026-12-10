@@ -261,6 +261,8 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | manifiesto de mapa | map manifest | `MapManifest`, `map_manifests` | Licensed offline asset metadata (asset id/version/hash/size/quadrant); one row per quadrant naming the covering extract version (#461). It does not certify local file readiness; the phone derives the download URL from code, version and hash. |
 | extracto de mapa | map extract | `MapExtract`, `map_extract` | An organization's offline vector map area (PMTiles v3, e.g. `merida`) with its licence. Quadrants are matched to extracts by bounds, never by name (#461). |
 | versión de extracto | extract version | `MapExtractVersion` | One immutable published file of a map extract: version number, SHA-256, size, bounds and zooms read from the PMTiles header. Correcting = voiding with reason; the previous version becomes current again (#461). |
+| calendario de días festivos | holiday calendar | `HolidayCalendarVersion`, `holiday-calendars` | Insert-only revisions of the holidays of one year: a country set (platform admins) or an organization overlay of local days (organization admins). The highest revision is in force; a correction is a new revision (#462 S5). |
+| día hábil | business day | `business_days.add`, `business-days` | Not Saturday, Sunday, nor a holiday of the country set or the organization overlay. A year without a country set fails closed with `holiday_calendar_missing` (#462 S5). |
 
 ## Scoped incidents (#104)
 

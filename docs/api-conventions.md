@@ -2777,3 +2777,7 @@ Each `calculations[]` item is `{metric, numerator, denominator, value|null, unit
 Writes while the module is disabled return `409 module_disabled` (safe `blocked_by`); reads keep working. Field errors
 (`400 validation_error`): `exceeds_inspected`, `below_houses_positive_pupae`, `species_protocol_mismatch`,
 `unknown_protocol`, `future_date`, `source_mixing_not_allowed`, `min_value`. A foreign or out-of-scope quadrant or survey is `404`.
+
+## Holiday calendars and business days (#462 S5, ADR 229)
+
+Insert-only `HolidayCalendarVersion` revisions per year; see [the holidays app](../backend/holidays/README.md) for the full contract. `GET/POST /holiday-calendars/` (`organization.read` / `organization.update`) read the in-force country set and local overlay of the caller's organization and append an overlay revision; `GET/POST /platform/holiday-calendars/` (platform admins) do the same for country sets. Writes carry `expected_revision` (409 `holiday_calendar_conflict` when stale). `GET /business-days/?from=&add=` answers `{from, add, date}`; a year without a country set is 409 `holiday_calendar_missing` with `blocked_by[0].params.year`. Server deadlines call `holidays.business_days.add` and never trust a client date.
