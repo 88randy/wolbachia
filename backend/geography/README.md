@@ -268,6 +268,45 @@ versions. Full contract, bound assumption and lock paths: ../../docs/sync.md.
   The legacy `/map-tiles/merida.pmtiles` keeps serving the bundled file for old builds (#146).
 - Tests: `../tests/test_offline_map_461.py`.
 
+## Maps per center (#462 S1)
+
+- `MapExtract.center` (nullable, same-organization FK enforced in the database, fixed when the
+  extract is registered: `publish_map_extract --center <code>`). An extract with a center serves
+  only that center's quadrants; a center with no extract of its own uses the organization-wide
+  extracts (`center` null). Inside the eligible set the #461 rule still applies: the smallest
+  current extract whose bounds contain the quadrant wins.
+- `GET /api/v1/map-extracts/uncovered-quadrants/?center=<id>` (`map_extract.manage`, paginated)
+  lists the quadrants no eligible extract covers; the center detail page shows them.
+- Insert-only `MapViewVersion` (organization, nullable center, longitude, latitude, zoom,
+  optional bounds; database trigger refuses updates). `GET/POST /api/v1/map-views/`
+  (`organization.update`; an organization-wide view needs the all-centers grant, a center view
+  a grant covering that center) returns the latest view per center plus the organization's.
+- `/me/` and the field bootstrap carry `map_view` for the caller's center (a scope of exactly
+  one center, else the organization): center view, then organization view, then the union of
+  the center's (or organization's) quadrant bounds, then the newest extract's bounds, else
+  null. `source` names the step that answered. Code: `map_views.py`.
+- Tests: `../tests/test_center_maps_462.py`.
+
+### Cutting a regional extract (documented tool, not a dependency)
+
+The backend never runs it. An operator cuts the file and then publishes it with
+`publish_map_extract`. The tool is the `pmtiles` CLI from
+[protomaps/go-pmtiles](https://github.com/protomaps/go-pmtiles) (BSD-3-Clause; single binary
+from its GitHub releases or the `protomaps/go-pmtiles` Docker image). Syntax per
+[docs.protomaps.com/pmtiles/cli](https://docs.protomaps.com/pmtiles/cli); the source archive
+must be clustered.
+
+```sh
+# 1. Cut the region (bbox = min_lon,min_lat,max_lon,max_lat; or --region=area.geojson).
+pmtiles extract planet-or-country.pmtiles center-north.pmtiles \
+  --bbox=<min_lon>,<min_lat>,<max_lon>,<max_lat> --maxzoom=15
+# 2. Register and publish it for one center (omit --center for an organization-wide extract).
+python manage.py publish_map_extract --organization <slug> --extract center-north \
+  --file center-north.pmtiles --center <center-code> --name "..." --licence "..."
+```
+
+Check the source's tile policy before downloading (OpenStreetMap tiles forbid bulk/offline use;
+see the lessons in `CLAUDE.md`).
 ## Bulk quadrant import (#462 S2, ADR 231)
 
 - `imports.py` (services) and `import_views.py` (API). `POST /api/v1/quadrant-imports/` takes

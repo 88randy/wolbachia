@@ -1,6 +1,7 @@
 import { createRoute, createRouter } from "@tanstack/react-router";
 import type { RouterHistory } from "@tanstack/react-router";
 import { portalRoutes } from "../portal/routes";
+import { contributeRoutes } from "../public-counting/routes";
 import { ForgotPasswordPage } from "../auth/ForgotPasswordPage";
 import { LoginPage } from "../auth/LoginPage";
 import { LegacyResetPasswordPage } from "../auth/LegacyResetPasswordPage";
@@ -87,6 +88,7 @@ export const routeTree = rootRoute.addChildren([
   selectOrganizationRoute,
   changePasswordRoute,
   ...portalRoutes,
+  ...contributeRoutes,
   authenticatedRoute.addChildren([...areaRouteModules, notFoundRoute]),
 ]);
 

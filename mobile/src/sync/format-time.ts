@@ -1,5 +1,8 @@
-/** Zone used only before the profile names an organization (the backend's organization default). */
-export const DEFAULT_TIME_ZONE = "America/Merida";
+/**
+ * Zone used only before the stored profile names an organization (or when its zone is invalid).
+ * Deliberately UTC, never a city: every organization has its own zone in `/me/` (#462 S6).
+ */
+export const DEFAULT_TIME_ZONE = "UTC";
 
 function parts(date: Date, timeZone: string) {
   const values = new Intl.DateTimeFormat("en-US", {

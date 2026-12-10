@@ -26,8 +26,21 @@ const text = messages["es-MX"]["common.actions.save"]; // "Guardar"
 | --------------- | ------------------------------------------------------------- |
 | `messages`      | `Record<Locale, Record<MessageKey, string>>`                  |
 | `MessageKey`    | Union of every key, derived from `src/locales/es-MX/index.ts` |
-| `Locale`        | `'es-MX' \| 'en'`                                             |
+| `Locale`        | Union of the registry tags (`'es-MX' \| 'en'` today)           |
+| `LOCALES`       | Every registered locale, in registry order                    |
 | `defaultLocale` | `'es-MX'`                                                     |
+
+`@wolbachia/i18n/regions` exports `COUNTRY_ZONES` (ISO 3166-1 alpha-2 code -> IANA zones), generated from
+`data/` (see `data/README.md`). It is a separate entry so the phone bundle does not carry it.
+
+## Adding a locale (#462 S6)
+
+1. Create `src/locales/<tag>/` with every area file and an `index.ts` (copy `en/`).
+2. Add one line to the registry in `src/index.ts` (`"<tag>": <catalog>,`) and its import.
+3. `npm run generate` rewrites `backend/organizations/data/locales.json`, which the backend uses to validate
+   organization languages. `test/registries.test.ts` fails while a folder is unregistered or a copy is stale.
+
+The web names languages and countries with `Intl.DisplayNames`, so no key per locale or country is needed (the phone must not use it: Hermes lacks it).
 
 `es-MX` is the source of the key list. `en` is typed `Record<MessageKey, string>`, so a missing or extra key fails `tsc` (checked), and a test also compares both key sets.
 

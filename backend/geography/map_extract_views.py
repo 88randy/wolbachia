@@ -16,9 +16,10 @@ from geography.map_extracts import (
     ExtractUpload,
     ExtractVoid,
     publish_extract_version,
+    uncovered_quadrants,
     void_extract_version,
 )
-from geography.models import MapExtract, MapExtractVersion
+from geography.models import MapExtract, MapExtractVersion, Quadrant
 from geography.permissions import MAP_EXTRACT_MANAGE
 
 
@@ -48,8 +49,19 @@ class MapExtractSerializer(serializers.ModelSerializer[MapExtract]):
 
     class Meta:
         model = MapExtract
-        fields = ["id", "code", "name", "licence", "versions"]
+        fields = ["id", "code", "name", "licence", "center", "versions"]
         read_only_fields = fields
+
+
+class UncoveredQuadrantSerializer(serializers.ModelSerializer[Quadrant]):
+    class Meta:
+        model = Quadrant
+        fields = ["id", "code", "center"]
+        read_only_fields = fields
+
+
+class UncoveredQuerySerializer(serializers.Serializer[Any]):
+    center = serializers.UUIDField(required=False)
 
 
 class MapExtractUploadSerializer(serializers.Serializer[Any]):
@@ -68,10 +80,28 @@ class MapExtractViewSet(OrgScopedViewSetMixin, mixins.ListModelMixin, viewsets.G
         "list": MAP_EXTRACT_MANAGE,
         "publish_version": MAP_EXTRACT_MANAGE,
         "void_version": MAP_EXTRACT_MANAGE,
+        "uncovered": MAP_EXTRACT_MANAGE,
     }
 
     def get_queryset(self) -> QuerySet[Any]:
         return super().get_queryset().order_by("code")
+
+    @extend_schema(
+        parameters=[UncoveredQuerySerializer],
+        responses={200: UncoveredQuadrantSerializer(many=True)},
+    )
+    @action(detail=False, methods=["get"], url_path="uncovered-quadrants")
+    def uncovered(self, request: Request) -> Response:
+        """Quadrants with no manifest row: no eligible extract contains them (#462)."""
+        query = UncoveredQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        rows = uncovered_quadrants(
+            request.organization,  # type: ignore[attr-defined]
+            query.validated_data.get("center"),
+        )
+        rows.sort(key=lambda quadrant: quadrant.code)
+        page = self.paginate_queryset(rows)  # type: ignore[arg-type]
+        return self.get_paginated_response(UncoveredQuadrantSerializer(page, many=True).data)
 
     @extend_schema(
         request={"multipart/form-data": MapExtractUploadSerializer},

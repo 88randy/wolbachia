@@ -1090,7 +1090,7 @@ export const mobile = {
   "mobile.fuel.motorcycle": "Moto",
   "mobile.fuel.motorcycleFixed": "La moto es la de tu jornada abierta; no se puede cambiar aquí.",
   "mobile.fuel.litres": "Litros (L)",
-  "mobile.fuel.amount": "Monto (MXN)",
+  "mobile.fuel.amount": "Monto ({currency})",
   "mobile.fuel.odometer": "Odómetro actual (km)",
   "mobile.fuel.fullRefill": "¿Llenaste el tanque?",
   "mobile.fuel.fullRefillYes": "Sí · tanque lleno",

@@ -86,6 +86,7 @@ export const AREAS = [
       "material_request.read",
       "pcr.read",
       "egg_annotation.export",
+      "public_counting.review",
       "larval_survey.read",
     ],
   },

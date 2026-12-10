@@ -1,9 +1,9 @@
-import { defaultLocale, messages } from "@wolbachia/i18n";
+import { defaultLocale, LOCALES } from "@wolbachia/i18n";
 import type { Locale } from "@wolbachia/i18n";
 import { readStored, STORAGE_KEYS } from "../storage/safe-storage";
 
-/** Every locale the shared catalogs provide. */
-export const LOCALES = Object.keys(messages) as Locale[];
+/** Every locale of the shared registry. */
+export { LOCALES };
 
 export function isLocale(value: unknown): value is Locale {
   return LOCALES.some((locale) => locale === value);

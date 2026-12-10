@@ -34,7 +34,8 @@ const PROFILE = {
   sessionId: PROJECTION_IDENTITY.sessionId,
   userId: PROJECTION_IDENTITY.owner.userId,
   organization: { id: PROJECTION_IDENTITY.owner.organizationId },
-  permissions: ["training.read", "evaluation.read"],
+  // The default courier holds no office read codes (#460).
+  permissions: ["field.bootstrap", "field_event.sync"],
 };
 function records() {
   return {
@@ -76,32 +77,56 @@ async function readActionQualification(db: SqlExecutor, input = action()) {
   const source = await readTrainingSource(db, input.identity);
   return { state: qualificationForAction(source.eligibility, input) };
 }
-void test("P30 offline scoped cache preserves feedback/void provenance but excludes raw private material", async () => {
+void test("P30 caches own records without office codes, keeps feedback and drops raw private material", async () => {
   const { db } = await createStores();
   await prepare(db);
   const source = await readTrainingSource(db, PROJECTION_IDENTITY);
   await saveTrainingRecords(db, source, records());
   const cached = await readTrainingSource(db, PROJECTION_IDENTITY);
   assert.equal(cached.eligibility.length, 1);
-  const [feedback] = cached.records?.evaluations ?? [];
-  assert.ok(feedback?.current);
-  assert.ok(feedback.void);
-  assert.equal(feedback.current.predecessor_id, CONTRACT_IDS.actor);
-  assert.equal(feedback.void.reason, "Original observation corrected");
-  assert.equal(feedback.current.created_by, CONTRACT_IDS.actor);
+  assert.equal(cached.eligibility[0]?.quadrant_code, "Q-07");
+  const { certificates = [], evaluations = [] } = cached.records ?? {};
+  assert.equal(certificates[0]?.course.name, "Synthetic vector course");
+  assert.partialDeepStrictEqual(evaluations[0], {
+    voided: true,
+    observations: "Retained improvement feedback",
+    void: { reason_code: "other", recorded_at: "2026-11-04T00:00:00Z" },
+  });
+  assert.equal(evaluations[0]?.history?.[1]?.corrected, true);
   const serialized = JSON.stringify(
     await db.query("SELECT value FROM kv WHERE key='training_records'"),
   );
   for (const key of ["section_scores", "critical_responses", "issuer_reference"])
     assert.equal(serialized.includes(key), false);
-  await db.runAtomically([
-    setStatement("session_profile", JSON.stringify({ ...PROFILE, permissions: [] })),
+});
+void test("P30 renders an outcome-only projection: hidden parts stay absent", async () => {
+  const { db } = await createStores();
+  await prepare(db);
+  const {
+    score,
+    observations,
+    evaluator_name,
+    history,
+    void: voidFact,
+    ...outcomeOnly
+  } = trainingEvaluation();
+  assert.ok(score && observations && evaluator_name && history && voidFact);
+  const source = await readTrainingSource(db, PROJECTION_IDENTITY);
+  await saveTrainingRecords(db, source, {
+    ...records(),
+    evaluations: [readEvaluation(outcomeOnly)],
+  });
+  const [feedback] = (await readTrainingSource(db, PROJECTION_IDENTITY)).records?.evaluations ?? [];
+  assert.deepEqual(Object.keys(feedback ?? {}).sort(), [
+    "center",
+    "id",
+    "observed_at",
+    "outcome",
+    "quadrant",
+    "revision",
+    "rubric",
+    "voided",
   ]);
-  const denied = await readTrainingSource(db, PROJECTION_IDENTITY);
-  assert.ok(denied.records);
-  assert.deepEqual(denied.records.certificates, []);
-  assert.deepEqual(denied.records.evaluations, []);
-  assert.equal(denied.canReadEvaluations, false);
 });
 void test("P30 malformed eligibility invalidates once and old deltas cannot restore expired authority", async () => {
   const { db } = await createStores();

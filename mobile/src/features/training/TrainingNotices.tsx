@@ -15,9 +15,9 @@ function accessNotices({ source }: Model): MessageKey[] {
   if (!source) return [];
   const keys: MessageKey[] = [];
   if (!source.eligibility.length) keys.push("trainings.mobile.empty");
-  if (!source.canReadTraining) keys.push("trainings.mobile.trainingDenied");
-  if (!source.canReadEvaluations) keys.push("trainings.mobile.privateDenied");
   if (!source.records) keys.push("trainings.mobile.notDownloaded");
+  else if (!source.records.certificates.length && !source.records.evaluations.length)
+    keys.push("trainings.mobile.noOwnRecords");
   if (source.records?.hasMoreCertificates || source.records?.hasMoreEvaluations)
     keys.push("trainings.mobile.partial");
   return keys;

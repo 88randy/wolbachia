@@ -394,6 +394,36 @@ class TrainingNoticeRoute(PeopleRecord):
         ]
 
 
+class SubjectVisibilityVersion(PeopleRecord):
+    """What a person sees of their own records of one Training or EvaluationRubric (#460).
+
+    Keyed by the item, not its version, so a setting survives new item versions. The latest
+    revision wins; with no row the conservative default of `people.visibility` applies.
+    """
+
+    item_kind = models.CharField(
+        max_length=32,
+        choices=[("training", "training"), ("evaluation_rubric", "evaluation_rubric")],
+    )
+    item_id = models.UUIDField()
+    revision = models.PositiveIntegerField()
+    level = models.CharField(
+        max_length=16,
+        choices=[(key, key) for key in ("full", "outcome_only", "selected")],
+    )
+    parts = models.JSONField(default=list)
+    effective_from = models.DateTimeField()
+
+    class Meta(PeopleRecord.Meta):
+        constraints = [
+            *PeopleRecord.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["organization", "item_kind", "item_id", "revision"],
+                name="people_visibility_revision",
+            ),
+        ]
+
+
 class EligibilityAssessmentReceipt(ContextRecord):
     subject = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"

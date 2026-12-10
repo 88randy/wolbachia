@@ -190,6 +190,8 @@ def test_people_upgrade_retains_legacy_and_raw_guards_preserve_real_private_chai
                 for suffix in ("guard", "complete_guard")
             }
             | {"uploads_certification_parent_guard"}
+            # #460 subject visibility: insert-only and same-organization item check.
+            | {"people_visibility_guard", "people_visibility_item"}
             | RELEASE_ADDITIVE_TRIGGERS
             # #117 follows canonical Release and is restored with its People dependency.
             | {

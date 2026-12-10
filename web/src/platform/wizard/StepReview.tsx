@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FactList } from "../../components/kit/FactList";
 import { Button } from "../../ui/Button";
+import { countryName, languageName } from "../../format/display-names";
 import { zoneLabel } from "./timezones";
 import type { OrganizationDraft } from "./wizard-draft";
 
@@ -40,17 +41,17 @@ function ReviewBlock(props: {
 }
 
 function RegionFacts({ draft }: { draft: OrganizationDraft }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const epiWeek =
     draft.epiWeek === "iso" ? "platform.field.epiWeekIso" : "platform.field.epiWeekMmwr";
-  const languages = draft.languages.map((language) => t(`platform.language.${language}`));
+  const languages = draft.languages.map((language) => languageName(language, i18n.language));
   return (
     <FactList
       facts={[
         {
           id: "country",
           label: t("platform.field.country"),
-          value: t(`platform.country.${draft.country as "MX"}`),
+          value: countryName(draft.country, i18n.language),
         },
         { id: "timezone", label: t("platform.field.timezone"), value: zoneLabel(draft.timezone) },
         { id: "epiWeek", label: t("platform.field.epiWeek"), value: t(epiWeek) },

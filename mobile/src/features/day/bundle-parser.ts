@@ -7,6 +7,7 @@ import {
   parseManifest,
 } from "./assignment-parser.ts";
 import type { AssignedTask, BundleMeta, MapManifest } from "./types.ts";
+import { parseMapView } from "../../maps/map-view-cache.ts";
 export interface ParsedBundle {
   readonly tasks: readonly AssignedTask[];
   readonly manifests: readonly MapManifest[];
@@ -21,6 +22,7 @@ interface RawBundle {
   readonly cursor: string;
   readonly next_change_at: string | null;
   readonly map_manifest_ready: boolean;
+  readonly map_view?: unknown;
   readonly assignments: readonly unknown[];
   readonly map_manifests: readonly unknown[];
   readonly sampling_points?: readonly unknown[];
@@ -73,6 +75,7 @@ export function parseBundle(body: unknown, now: Date): ParsedBundle {
       scope_revision: body.scope_revision,
       next_change_at: body.next_change_at,
       map_manifest_ready: body.map_manifest_ready,
+      map_view: parseMapView(body.map_view),
       fetched_at: now.toISOString(),
       unreadable_rows: assignments.length - tasks.length + pointRows.length - samplingPoints.length,
     },

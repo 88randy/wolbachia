@@ -7,6 +7,9 @@ One English name per domain term across backend, mobile and web. Spanish appears
 | Spanish | English name in code | Notes |
 | --- | --- | --- |
 | anotación de huevos | egg annotation (`EggAnnotation`) | Immutable verified egg paddle image and marks linked to the single `EggCountAttempt` they produced. Correction appends a new annotation through void + replacement. |
+| enlace de conteo público | public counting link (`ContributionLink`) | Expiring, revocable link an organization shares with outside contributors; its token lives only in the URL fragment and is stored hashed. |
+| envío público de huevos | public egg submission (`PublicEggSubmission`) | Marks an outside contributor drew on one sanitized photo; it stays out of lab figures and enters the training dataset only after an accepted, non-voided review decision. |
+| licencia de contribución | contribution licence (`ContributionLicenceVersion`) | Versioned licence text per locale that a contributor accepts with each submission. |
 | marca | mark (`marks`) | One manually identified egg in image pixels, origin top-left. The total number of boxes and points is the official count. |
 | recuadro | box (`kind: "box"`) | Integer `x`, `y`, `w`, `h`; positive width/height and a rectangle fully inside the verified oriented image. |
 | punto | point (`kind: "point"`) | Integer `x`, `y` inside the verified oriented image. A quick-count mark, retained alongside boxes. |
@@ -121,6 +124,7 @@ Rules:
 | alcance efectivo | effective scope | `effective_scope` | The action-granting profile scope intersects membership scope in both applicable dimensions; unrelated grants never combine into a new pair. |
 | contexto de captura | capture context | `capture_context` | Current self effective `field_event.sync` whole paired grants observed in bootstrap/changes; neither immutable original authority nor a permanent offline permission. |
 | revisión de configuración | configuration revision | `ConfigurationRevision`, `revision`, `expected_revision` | Immutable authored snapshot of organization settings, profile permissions or membership assignments. |
+| moneda de la organización | organization currency | `Organization.currency`, `/me/` `organization.currency`, `/organization/currency/` | ISO 4217 alphabetic code of fuel amounts (#462 S4). Changed only with a reason; each change is an insert-only `CurrencyChange`. Recorded amounts keep their own currency (no conversion). |
 | paquete de configuración | snapshot | `/field/catalog/`, `/field/rules/`, `version` | Compact copy of a configuration that the phone keeps offline; `version` is a content hash and the `ETag`. |
 
 
@@ -262,6 +266,8 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | manifiesto de mapa | map manifest | `MapManifest`, `map_manifests` | Licensed offline asset metadata (asset id/version/hash/size/quadrant); one row per quadrant naming the covering extract version (#461). It does not certify local file readiness; the phone derives the download URL from code, version and hash. |
 | extracto de mapa | map extract | `MapExtract`, `map_extract` | An organization's offline vector map area (PMTiles v3, e.g. `merida`) with its licence. Quadrants are matched to extracts by bounds, never by name (#461). |
 | versión de extracto | extract version | `MapExtractVersion` | One immutable published file of a map extract: version number, SHA-256, size, bounds and zooms read from the PMTiles header. Correcting = voiding with reason; the previous version becomes current again (#461). |
+| vista de mapa | map view | `MapViewVersion`, `map_view` | Where web and phone maps open for an organization or one center: center point and zoom (insert-only; the newest row is current). Unset falls back to the organization view, then quadrant or extract bounds (#462). |
+| centro del extracto | extract center | `MapExtract.center` | The one center a map extract serves, fixed at registration; null = organization-wide extract used by centers without their own (#462). |
 
 ## Scoped incidents (#104)
 
@@ -365,6 +371,7 @@ list by code). The transfer-line `piece_code` is the EggPaddle label, a differen
 | requisito de capacitación | ActionTrainingRequirementVersion | Nonempty exact acceptable training/version pins for a real action/context/effective instant. |
 | rúbrica | EvaluationRubric, EvaluationRubricVersion | Stable identity and immutable weights/threshold/critical checks, without retroactive rescoring. |
 | evaluación | Evaluation, EvaluationAttempt, EvaluationCompletion, EvaluationVoid | Retained observation/successor, genuine server completion order and reasoned void fact. |
+| visibilidad para la persona | subject visibility (`SubjectVisibilityVersion`) | Insert-only, per Training or EvaluationRubric setting of what a member reads of their own records: `full`, `outcome_only` or `selected` parts; latest revision wins, default `outcome_only`. API: `/trainings/{id}/visibility/`, `/evaluation-rubrics/{id}/visibility/`; read through `/me/trainings/` and `/me/evaluations/` (#460). |
 | recibo de evaluación de elegibilidad | EligibilityAssessmentReceipt | Genuine self/session semantic publication proof; historical scalar pair UUID permits token pruning. |
 | causa de aviso de capacitación | TrainingNoticeCause | Unique actual third-adverse episode or certificate-expiry cause, distinct from delivery. |
 | intención de aviso | TrainingNoticeIntent, TrainingNoticeRoute, TrainingNoticePublication | Current authorized retained routing and truthful unpublished/unavailable observations. |

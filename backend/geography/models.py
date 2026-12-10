@@ -196,12 +196,21 @@ class ReleasePointVersion(ImmutableMixin, OrgScopedModel):
 class MapExtract(ImmutableMixin, OrgScopedModel):
     """An offline vector-tile region (PMTiles) of one organization; its files are versions.
 
-    The bootstrap picks a version by its bounds, never by `code` (#461; #462 adds centers).
+    The bootstrap picks a version by its bounds, never by `code` (#461). `center` (#462) is set
+    when the extract is registered and never changes: an assigned extract serves only its center's
+    quadrants; null means organization-wide (the fallback of a center with no extract of its own).
     """
 
     code = models.CharField(max_length=50)
     name = models.CharField(max_length=200)
     licence = models.CharField(max_length=200, blank=True)
+    center = models.ForeignKey(
+        "organizations.Center",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="map_extracts",
+    )
 
     class Meta(ImmutableMixin.Meta):
         constraints = [
@@ -212,6 +221,37 @@ class MapExtract(ImmutableMixin, OrgScopedModel):
 
     def __str__(self) -> str:
         return self.code
+
+
+class MapViewVersion(ImmutableMixin, OrgScopedModel):
+    """The initial map view of an organization (`center` null) or of one center (#462).
+
+    Insert-only: the latest row per (organization, center) is current. `bounds` is an optional
+    WGS84 `[west, south, east, north]`; `created_by` is the author.
+    """
+
+    center = models.ForeignKey(
+        "organizations.Center",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="map_views",
+    )
+    longitude = models.FloatField()
+    latitude = models.FloatField()
+    zoom = models.FloatField()
+    bounds = models.JSONField(null=True, blank=True)
+
+    class Meta(ImmutableMixin.Meta):
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(longitude__gte=-180, longitude__lte=180)
+                & models.Q(latitude__gte=-90, latitude__lte=90)
+                & models.Q(zoom__gte=0, zoom__lte=22),
+                name="geography_mapviewversion_ranges",
+            ),
+        ]
+        indexes = [models.Index(fields=["organization", "center", "-created_at"])]
 
 
 class MapExtractVersion(ImmutableMixin, VoidableMixin, OrgScopedModel):

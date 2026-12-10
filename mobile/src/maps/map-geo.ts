@@ -55,16 +55,30 @@ const PAD = 48;
 /** Whole world when nothing is shown and no offline extract is on the phone. */
 const WORLD_VIEW: InitialViewState = { center: [0, 0], zoom: 1 };
 
-/** Fit everything shown; when empty, fit the offline extract's bounds (#461). */
+/** The organization's or center's initial view from the bootstrap (#462). */
+export interface CenterView {
+  readonly longitude: number;
+  readonly latitude: number;
+  readonly zoom: number;
+}
+
+/**
+ * Fit everything shown; when empty, open at the configured map view (#462), else fit the offline
+ * extract's bounds (#461), else the whole world.
+ */
 export function initialViewFor(
   points: readonly MapPoint[],
   zones: readonly MapZone[],
   extra: {
     readonly lines?: readonly (readonly LngLatPair[])[];
     readonly fallback?: Bounds | null;
+    readonly view?: CenterView | null;
   } = {},
 ): InitialViewState {
-  const bounds = boundsOf(points, zones, extra.lines) ?? extra.fallback ?? null;
+  const shown = boundsOf(points, zones, extra.lines);
+  if (shown === null && extra.view)
+    return { center: [extra.view.longitude, extra.view.latitude], zoom: extra.view.zoom };
+  const bounds = shown ?? extra.fallback ?? null;
   if (bounds === null) return WORLD_VIEW;
   return { bounds: [...bounds], padding: { top: PAD, right: PAD, bottom: PAD, left: PAD } };
 }
@@ -73,7 +87,7 @@ export function initialViewFor(
 export function dayInitialViewFor(
   points: readonly MapPoint[],
   zones: readonly MapZone[],
-  fallback: Bounds | null = null,
+  empty: { readonly fallback?: Bounds | null; readonly view?: CenterView | null } = {},
 ): InitialViewState {
   const pending = points.filter(
     (point) =>
@@ -81,7 +95,7 @@ export function dayInitialViewFor(
       (point.status === "pending" || point.status === "inProgress" || point.status === "unknown"),
   );
   const targets = pending.length > 0 ? pending : points;
-  if (targets.length === 0) return initialViewFor([], zones, { fallback });
+  if (targets.length === 0) return initialViewFor([], zones, empty);
   const bounds = boundsOf(targets, []);
   if (bounds !== null && bounds[0] === bounds[2] && bounds[1] === bounds[3])
     return { center: [bounds[0], bounds[1]], zoom: SINGLE_POINT_ZOOM };

@@ -23,6 +23,7 @@ from people.models import (
     EvaluationRubric,
     EvaluationRubricVersion,
     EvaluationVoid,
+    SubjectVisibilityVersion,
     Training,
     TrainingVersion,
 )
@@ -536,6 +537,9 @@ class EligibilityBundleSerializer(TrainingAssessmentSerializer):
     organization_id = serializers.UUIDField()
     id = serializers.UUIDField()
     assessment_receipt = serializers.UUIDField(allow_null=True)
+    # Display labels (#460); optional so rows cached before them stay readable.
+    center_code = serializers.CharField(required=False)
+    quadrant_code = serializers.CharField(allow_null=True, required=False)
     version = serializers.CharField()
 
 
@@ -546,3 +550,110 @@ class EligibilityChangeSerializer(serializers.Serializer[Any]):
     resource_id = serializers.UUIDField()
     resource_version = serializers.CharField()
     data = EligibilityBundleSerializer()  # type: ignore[assignment]  # Declared wire field, not Serializer.data.
+
+
+class OwnPlaceSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name = serializers.CharField(required=False)
+
+
+class OwnCourseSerializer(serializers.Serializer[Any]):
+    code = serializers.CharField()
+    name = serializers.CharField(required=False)
+
+
+class OwnCertificationSerializer(serializers.Serializer[Any]):
+    """Schema of `/me/trainings/`: optional keys appear only when the visibility allows them."""
+
+    id = serializers.UUIDField()
+    course = OwnCourseSerializer()
+    center = OwnPlaceSerializer()
+    quadrant = OwnPlaceSerializer(allow_null=True)
+    state = serializers.ChoiceField(
+        choices=["valid", "expired", "revoked", "future"], required=False
+    )
+    valid_from = serializers.DateTimeField(required=False)
+    valid_to = serializers.DateTimeField(required=False)
+    revoked_from = serializers.DateTimeField(required=False, allow_null=True)
+    evidence_count = serializers.IntegerField(required=False)
+
+
+class OwnRubricSerializer(serializers.Serializer[Any]):
+    code = serializers.CharField()
+    name = serializers.CharField()
+
+
+class OwnAttemptHistorySerializer(serializers.Serializer[Any]):
+    revision = serializers.IntegerField()
+    observed_at = serializers.DateTimeField()
+    recorded_at = serializers.DateTimeField()
+    outcome = serializers.ChoiceField(choices=["incomplete", "pass", "low", "critical_failure"])
+    corrected = serializers.BooleanField()
+    reason_code = serializers.CharField(allow_null=True)
+
+
+class OwnVoidSerializer(serializers.Serializer[Any]):
+    reason_code = serializers.CharField()
+    recorded_at = serializers.DateTimeField()
+
+
+class OwnEvaluationSerializer(serializers.Serializer[Any]):
+    """Schema of `/me/evaluations/`: optional keys appear only when the visibility allows them."""
+
+    id = serializers.UUIDField()
+    rubric = OwnRubricSerializer()
+    center = OwnPlaceSerializer()
+    quadrant = OwnPlaceSerializer(allow_null=True)
+    observed_at = serializers.DateTimeField(allow_null=True)
+    revision = serializers.IntegerField()
+    voided = serializers.BooleanField()
+    outcome = serializers.ChoiceField(
+        choices=["incomplete", "pass", "low", "critical_failure"], required=False
+    )
+    score = serializers.DecimalField(
+        max_digits=11, decimal_places=8, allow_null=True, required=False
+    )
+    section_scores = serializers.DictField(
+        child=serializers.CharField(allow_null=True), required=False
+    )
+    critical_responses = serializers.DictField(
+        child=serializers.BooleanField(allow_null=True), required=False
+    )
+    observations = serializers.CharField(allow_null=True, required=False)
+    evaluator_name = serializers.CharField(allow_null=True, required=False)
+    history = OwnAttemptHistorySerializer(many=True, required=False)
+    void = OwnVoidSerializer(allow_null=True, required=False)
+
+
+class OwnEvaluationQuerySerializer(serializers.Serializer[Any]):
+    include_voided = serializers.ChoiceField(choices=["true", "false"], default="false")
+
+
+class VisibilityWriteSerializer(PeopleWriteSerializer):
+    level = serializers.ChoiceField(choices=["full", "outcome_only", "selected"])
+    parts = serializers.ListField(
+        child=serializers.CharField(max_length=64), max_length=20, required=False, default=list
+    )
+
+
+class VisibilityVersionReadSerializer(OrgScopedModelSerializer):
+    author_name = AuthorNameField("created_by")
+
+    class Meta:
+        model = SubjectVisibilityVersion
+        fields = ["id", "revision", "level", "parts", "effective_from", "created_at", "author_name"]
+
+
+class VisibilityReadSerializer(serializers.Serializer[Any]):
+    """Current setting (the default when `revision` is 0), allowed parts and full history."""
+
+    item_kind = serializers.ChoiceField(choices=["training", "evaluation_rubric"])
+    item_id = serializers.UUIDField()
+    revision = serializers.IntegerField(min_value=0)
+    level = serializers.ChoiceField(choices=["full", "outcome_only", "selected"])
+    parts = serializers.ListField(child=serializers.CharField())
+    is_default = serializers.BooleanField()
+    available_parts = serializers.ListField(child=serializers.CharField())
+    always_visible_parts = serializers.ListField(child=serializers.CharField())
+    history = VisibilityVersionReadSerializer(many=True)

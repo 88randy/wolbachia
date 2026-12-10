@@ -7,7 +7,7 @@ import type { TokenStore } from "../../auth/token-store.ts";
 import { RemoteSessionEnded } from "../../auth/session-requests.ts";
 import type { SessionRequests, ApiAnswer } from "../../auth/session-requests.ts";
 import { SYNC_REQUEST_TIMEOUT_MS } from "../../sync/sync-transport.ts";
-import type { TrainingRecords, TrainingSource } from "./types.ts";
+import type { TrainingRecords } from "./types.ts";
 import { readCertification, readEvaluation } from "./contract.ts";
 
 const FIRST_PAGE = 1;
@@ -35,31 +35,22 @@ async function request<Answer extends ApiAnswer>(
     throw new RemoteSessionEnded();
   return answer;
 }
-async function certificates(deps: Dependencies, subject: string) {
+async function certificates(deps: Dependencies) {
   return unwrap(
     await request(deps, (client, signal) =>
-      client.GET("/api/v1/users/{subject_id}/trainings/", {
-        params: {
-          path: { subject_id: subject },
-          query: {
-            page: FIRST_PAGE,
-            page_size: PAGE_SIZE,
-            proof: "false",
-            ordering: "-created_at",
-          },
-        },
+      client.GET("/api/v1/me/trainings/", {
+        params: { query: { page: FIRST_PAGE, page_size: PAGE_SIZE, ordering: "-created_at" } },
         signal,
       }),
     ),
   );
 }
-async function evaluations(deps: Dependencies, subject: string) {
+async function evaluations(deps: Dependencies) {
   return unwrap(
     await request(deps, (client, signal) =>
-      client.GET("/api/v1/evaluations/", {
+      client.GET("/api/v1/me/evaluations/", {
         params: {
           query: {
-            subject,
             page: FIRST_PAGE,
             page_size: PAGE_SIZE,
             include_voided: "true",
@@ -71,20 +62,16 @@ async function evaluations(deps: Dependencies, subject: string) {
     ),
   );
 }
-/** Current private read permissions remain independent; only the user's own minimized feedback is cached. */
+/** Self routes (#460): the server returns only the caller's rows, projected by item visibility. */
 export function createTrainingRemote(deps: Dependencies) {
-  return async (subject: string, source: TrainingSource): Promise<TrainingRecords> => {
-    const courses = source.canReadTraining ? await certificates(deps, subject) : null;
-    const feedback = source.canReadEvaluations ? await evaluations(deps, subject) : null;
+  return async (): Promise<TrainingRecords> => {
+    const courses = await certificates(deps);
+    const feedback = await evaluations(deps);
     return {
-      certificates: (courses?.results ?? [])
-        .map(readCertification)
-        .filter((row) => row.subject_id === subject),
-      evaluations: (feedback?.results ?? [])
-        .map(readEvaluation)
-        .filter((row) => row.subject_id === subject),
-      hasMoreCertificates: courses?.next != null,
-      hasMoreEvaluations: feedback?.next != null,
+      certificates: courses.results.map(readCertification),
+      evaluations: feedback.results.map(readEvaluation),
+      hasMoreCertificates: courses.next != null,
+      hasMoreEvaluations: feedback.next != null,
       fetchedAt: new Date().toISOString(),
     };
   };

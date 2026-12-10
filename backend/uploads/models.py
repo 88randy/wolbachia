@@ -8,7 +8,12 @@ from django.db import models
 
 from core.exceptions import FieldValidationError
 from core.models import ImmutableMixin, OrgScopedModel
-from uploads.limits import CONTENT_TYPES, MAX_UPLOAD_BYTES, PDF_CONTENT_TYPE
+from uploads.limits import (
+    CONTENT_TYPES,
+    MAX_UPLOAD_BYTES,
+    PDF_CONTENT_TYPE,
+    PUBLIC_EGG_ANNOTATION,
+)
 
 
 class EvidenceRecord(ImmutableMixin, OrgScopedModel):
@@ -21,11 +26,16 @@ class Upload(EvidenceRecord):
         max_length=32,
         default="",
         db_default="",
-        choices=[("", ""), ("egg_annotation", "egg_annotation")],
+        choices=[
+            ("", ""),
+            ("egg_annotation", "egg_annotation"),
+            (PUBLIC_EGG_ANNOTATION, PUBLIC_EGG_ANNOTATION),
+        ],
     )
     public_id = models.UUIDField(default=uuid.uuid4)
+    # Null only for anonymous public counting uploads (#458): no user can own or replay them.
     uploader = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
     )
     device = models.ForeignKey(
         "accounts.Device", on_delete=models.PROTECT, null=True, related_name="+"
@@ -44,6 +54,13 @@ class Upload(EvidenceRecord):
             models.CheckConstraint(
                 condition=models.Q(size_bytes__gte=1, size_bytes__lte=MAX_UPLOAD_BYTES),
                 name="upload_bounded_size",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    purpose=PUBLIC_EGG_ANNOTATION, uploader__isnull=True, device__isnull=True
+                )
+                | (~models.Q(purpose=PUBLIC_EGG_ANNOTATION) & models.Q(uploader__isnull=False)),
+                name="upload_anonymous_only_public",
             ),
         ]
 
@@ -136,7 +153,11 @@ class AttachmentLink(EvidenceRecord):
 
     def save(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401
         # PDFs are official documents (unbound, consumed by permits), never parent evidence.
-        if self._state.adding and self.upload.content_type == PDF_CONTENT_TYPE:
+        # Public counting uploads stay private to their submission and its reviewers (#458).
+        if self._state.adding and (
+            self.upload.content_type == PDF_CONTENT_TYPE
+            or self.upload.purpose == PUBLIC_EGG_ANNOTATION
+        ):
             raise FieldValidationError("file", "upload_type_not_allowed")
         super().save(*args, **kwargs)
 

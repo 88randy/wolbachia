@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "incidents.apps.IncidentsConfig",
     "inventory",
     "lab.apps.LabConfig",
+    "public_counting.apps.PublicCountingConfig",
     "community.apps.CommunityConfig",
     "people.apps.PeopleConfig",
     "notifications",
@@ -102,6 +103,10 @@ MEDIA_ROOT = BASE_DIR / "media"
 UPLOADS_PRIVATE_ROOT = BASE_DIR / "private_uploads"
 # Per-file upload limit; values above the 10 MiB SQL ceiling in uploads.limits are capped.
 UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)
+# Public egg counting (#458) [ASSUMPTION] defaults: uploads per link and UTC day, and the
+# organization-wide ceiling of submissions waiting for review.
+PUBLIC_COUNTING_LINK_DAILY_CAP = env.int("PUBLIC_COUNTING_LINK_DAILY_CAP", default=100)
+PUBLIC_COUNTING_PENDING_CEILING = env.int("PUBLIC_COUNTING_PENDING_CEILING", default=500)
 # Bulk quadrant import (#462 S2): GeoJSON file bytes and feature count limits.
 QUADRANT_IMPORT_MAX_BYTES = env.int("QUADRANT_IMPORT_MAX_BYTES", default=10 * 1024 * 1024)
 QUADRANT_IMPORT_MAX_FEATURES = env.int("QUADRANT_IMPORT_MAX_FEATURES", default=2000)
@@ -289,6 +294,9 @@ REST_FRAMEWORK = {
         "export": env("THROTTLE_EXPORT_RATE", default="10/hour"),
         "export_download": env("THROTTLE_EXPORT_DOWNLOAD_RATE", default="30/hour"),
         "portal": env("THROTTLE_PORTAL_RATE", default="30/min"),
+        # Public egg counting (#458), per client IP: correct only with DRF_NUM_PROXIES set (#18).
+        "contribute_read": env("THROTTLE_CONTRIBUTE_READ_RATE", default="30/min"),
+        "contribute_write": env("THROTTLE_CONTRIBUTE_WRITE_RATE", default="20/hour"),
         "risk_import_upload": env("THROTTLE_RISK_IMPORT_UPLOAD_RATE", default="10/hour"),
         "quadrant_import_upload": env("THROTTLE_QUADRANT_IMPORT_UPLOAD_RATE", default="30/hour"),
         "platform": env("THROTTLE_PLATFORM_RATE", default="120/min"),
@@ -338,6 +346,21 @@ SPECTACULAR_SETTINGS = {
             "voided",
         ],
         "PcrOutcomeEnum": ["positive", "negative", "invalid"],
+        # Public egg counting (#458) and the W72 export source.
+        "PublicSubmissionStatusEnum": ["pending_review", "accepted", "rejected"],
+        "PublicDecisionOutcomeEnum": ["accepted", "rejected"],
+        "PublicDecisionReasonEnum": [
+            "valid_annotation",
+            "not_egg_paddle",
+            "poor_quality",
+            "wrong_marks",
+            "personal_data",
+            "duplicate",
+            "other",
+        ],
+        "AnnotationExportSourceEnum": ["lab", "public", "both"],
+        # Keeps the existing name once the export source adds a second "source" choice set.
+        "SourceEnum": ["official_import", "company_rule"],
         "PcrTargetEnum": ["wolbachia", "dengue"],
         "CodeEnum": ["incident_conflict"],
         "NotificationCodeEnum": "notifications.codes.MESSAGE_CODES",

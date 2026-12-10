@@ -121,3 +121,28 @@ Certification + verified owned attachment + exact command in one transaction.
 Download independently requires current training.manage before and after unlocked
 I/O, without granting field.upload to a history reader. PostgreSQL guards and
 populated reverse refusal are qualified only by actual CI, not local collection.
+
+## Own records and subject visibility (#460)
+
+`GET /me/trainings/` and `GET /me/evaluations/` need only an active membership in the
+session organization (device bearer or web session). The subject is always the caller:
+anything but `page`, `page_size`, `ordering` (and `include_voided` on evaluations) is a
+typed `unsupported_filter`, so no parameter can name another person. Office routes and
+their `training.read` / `evaluation.read` scopes are unchanged.
+
+Rows are projected at read time (`self_reads.py`) by the latest `SubjectVisibilityVersion`
+of the item (Training or EvaluationRubric, not its version): `full`, `outcome_only` or
+`selected` parts (`visibility.py`). Hidden parts are absent keys, never nulls. Every level
+shows the record exists: course code/name and state for trainings, rubric and outcome for
+evaluations. With no version the default is `outcome_only` **[ASSUMPTION]**, the most
+conservative level that still shows the record. Raw evidence files never leave the office
+routes; `evidence_summary` is a count only.
+
+`GET/POST /trainings/{id}/visibility/` and `/evaluation-rubrics/{id}/visibility/` read the
+current setting with its authored history and publish a new version through the normal
+people command (`training.visibility` / `rubric.visibility`, global `training.manage`,
+`expected_revision`, exact replay). Migration 0004 extends the 0002 receipt guards for
+these operations and makes the table insert-only with a same-organization item check.
+
+Eligibility bundle rows (producer v2) add display-only `center_code` / `quadrant_code`;
+the receipt semantic hash still covers the assessment alone.

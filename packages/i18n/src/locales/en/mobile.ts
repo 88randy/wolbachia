@@ -1066,7 +1066,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.fuel.motorcycleFixed":
     "This motorcycle belongs to your open shift and cannot be changed here.",
   "mobile.fuel.litres": "Litres (L)",
-  "mobile.fuel.amount": "Amount (MXN)",
+  "mobile.fuel.amount": "Amount ({currency})",
   "mobile.fuel.odometer": "Current odometer (km)",
   "mobile.fuel.fullRefill": "Did you fill the tank?",
   "mobile.fuel.fullRefillYes": "Yes · full tank",
