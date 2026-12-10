@@ -12,12 +12,13 @@ import { MapAttribution } from "../geography/MapAttribution";
 import { AreaLabels } from "../geography/AreaLabels";
 import type { MapSource } from "../geography/map-source";
 import { useMapTheme } from "../geography/use-map-theme";
+import { useDefaultMapView } from "../geography/default-view";
 import type { EditorData } from "./use-editor-data";
 import type { MapEditor } from "./use-map-editor";
 import { editorFeatures, initialView } from "./editor-features";
 import { centroid } from "./geo-math";
+import { pickRecord } from "./pick-record";
 import { geometryOf } from "./editor-model";
-import type { ShapeKind } from "./editor-draft";
 import { createEditorDraw, dashBlockOutlines } from "./terra-draw";
 import { useMeasurements } from "./use-measurements";
 import { MeasurePanel } from "./MeasurePanel";
@@ -33,7 +34,6 @@ const POINT_RADIUS = 6;
 const HOVER_RADIUS = 10;
 const RELEASE_RADIUS = 7;
 const DASH = [3, 2];
-const POINT_KINDS: readonly ShapeKind[] = ["sampling", "release"];
 const BLOCK_HIT_WIDTH = 12;
 
 interface Props {
@@ -47,20 +47,6 @@ interface Props {
   onFailure: () => void;
 }
 
-function pickRecord(event: MapLayerMouseEvent): { id: string; kind: ShapeKind } | null {
-  const hits = event.features ?? [];
-  // A point wins over a block edge, and a block edge over the quadrant it sits in.
-  const hit =
-    hits.find((item) => POINT_KINDS.includes(item.properties["kind"] as ShapeKind)) ??
-    hits.find((item) => item.properties["kind"] === "block") ??
-    hits[0];
-  const id: unknown = hit?.properties["id"];
-  const kind: unknown = hit?.properties["kind"];
-  return typeof id === "string" && typeof kind === "string"
-    ? { id, kind: kind as ShapeKind }
-    : null;
-}
-
 export default function EditorMap({
   data,
   viewQuadrants,
@@ -71,6 +57,7 @@ export default function EditorMap({
 }: Props) {
   const { t, i18n } = useTranslation();
   const colors = useMapTheme();
+  const empty = useDefaultMapView();
   const { setDraw, tool, load, shapes, mapRef } = editor;
   const measurements = useMeasurements(editor.draw, editor.rulerRevision);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -118,7 +105,7 @@ export default function EditorMap({
   return (
     <div className="relative h-full w-full overflow-hidden rounded-2xl border border-line bg-surface">
       <Map
-        initialViewState={initialView(viewQuadrants)}
+        initialViewState={initialView(viewQuadrants, empty)}
         mapStyle={mapStyle}
         maxZoom={MAX_MAP_ZOOM}
         workerUrl={workerUrl}
