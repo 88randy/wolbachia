@@ -67,8 +67,6 @@ export const orgAdmin = {
   "orgAdmin.organization.iso": "ISO · Monday to Sunday",
   "orgAdmin.organization.mmwr": "MMWR · Sunday to Saturday",
   "orgAdmin.organization.languages": "Languages",
-  "orgAdmin.organization.spanish": "Mexican Spanish",
-  "orgAdmin.organization.english": "English",
   "orgAdmin.organization.languageRequired": "Select at least one language before saving.",
   "orgAdmin.organization.phone": "Phone on ovitrap labels",
   "orgAdmin.organization.support": "Support contact",

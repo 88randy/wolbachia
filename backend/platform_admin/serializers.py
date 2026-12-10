@@ -12,12 +12,12 @@ from accounts.models import User
 from core.void_reason import VOID_REASON_MAX_LENGTH, void_reason_min_length
 from organizations.centers import CENTER_CODE_PATTERN
 from organizations.models import Center, Organization
+from organizations.registries import LocaleField
 from organizations.validators import validate_country_code, validate_timezone
 from platform_admin.models import PlatformAuditEntry
 
 SLUG_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
 MAX_CENTERS = 20
-LANGUAGES = ["es-MX", "en"]
 DELIVERIES = ["password", "invite"]
 
 
@@ -75,9 +75,7 @@ class ProvisionSerializer(AdminInputSerializer):
         max_length=64, validators=[_django_validator(validate_timezone)]
     )
     epi_week = serializers.ChoiceField(choices=["iso", "mmwr"])
-    languages = serializers.ListField(
-        child=serializers.ChoiceField(choices=LANGUAGES), allow_empty=False, max_length=2
-    )
+    languages = serializers.ListField(child=LocaleField(), allow_empty=False)
     centers = CenterInputSerializer(many=True, allow_empty=False)
 
     def validate_centers(self, value: list[dict[str, str]]) -> list[dict[str, str]]:

@@ -215,3 +215,13 @@ the memoized style keeps its layers). Four tools:
 Static layers show every quadrant (center = color + solid/dashed outline), blocks and
 points, with a legend. Without WebGL the screen shows a notice; coordinates stay
 editable from each quadrant record.
+
+## Quadrant import (`/quadrants/import`, W79, #462 S2)
+
+`import/` holds the screen linked from W22 ("Import quadrants", only with quadrant creation
+rights). Form template: center, GeoJSON file and code property, then a preview (map + table)
+and an explicit "Import N quadrants" behind `ConfirmApply`. The map colors each polygon by
+outcome and adds a line pattern (solid valid, dashed problem) with a legend; the table is the
+equivalent data. Apply is disabled with a reason while any feature is invalid. API codes map to
+static `mapEditor.import.*` keys; outcome badges come from `STATUS_REGISTRY.quadrantImportFeature`.
+The preview table renders the single upload response (at most 2,000 rows), not a paged list.

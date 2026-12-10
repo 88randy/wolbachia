@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
-import { Map as MapIcon, Plus } from "lucide-react";
+import { FileUp, Map as MapIcon, Plus } from "lucide-react";
 import { ListPage } from "../../components/kit/ListPage";
 import { Section } from "../../components/kit/Section";
 import { DataTable } from "../../data-table/DataTable";
@@ -23,6 +23,12 @@ function ListActions({ scope }: { scope: GeographyScope }) {
         >
           <Plus aria-hidden="true" className="size-4" />
           {t("geography.page.create")}
+        </Link>
+      )}
+      {scope.canCreateQuadrant && (
+        <Link to="/quadrants/import" className={buttonVariants({ variant: "secondary" })}>
+          <FileUp aria-hidden="true" className="size-4" />
+          {t("mapEditor.import.open")}
         </Link>
       )}
       {(scope.canPublish || scope.canCreatePoint) && (

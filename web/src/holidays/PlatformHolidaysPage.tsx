@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ListPage } from "../components/kit/ListPage";
+import { countryName } from "../format/display-names";
 import { Select } from "../forms/Select";
 import { COUNTRIES } from "../platform/wizard/timezones";
 import { CardSkeleton } from "../ui/CardSkeleton";
@@ -50,14 +51,18 @@ function CountryYears({ country }: { country: string }) {
 }
 
 function CountryPicker(props: { country: string; onChange: (country: string) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const options = COUNTRIES.map((code) => ({
+    value: code,
+    label: countryName(code, i18n.language),
+  })).sort((a, b) => a.label.localeCompare(b.label, i18n.language));
   return (
     <div className="max-w-xs">
       <Select
         id="holiday-country"
         label={t("holidays.platform.country")}
         value={props.country}
-        options={COUNTRIES.map((code) => ({ value: code, label: t(`platform.country.${code}`) }))}
+        options={options}
         onChange={(event) => {
           props.onChange(event.target.value);
         }}

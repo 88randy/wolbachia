@@ -76,6 +76,7 @@ Rules:
 | punto de muestreo | sampling point | `sampling_point` | Immutable identity (code/folio and block); PointVersion appends location and retirement history. |
 | manzana | block | `/blocks/`, `block` | Organization-coded child of a quadrant; BlockVersion appends polygon history. |
 | cuadrante | quadrant | `/quadrants/`, `quadrant` | Organization-coded work area belonging to a Center; QuadrantVersion is append-only. Current geometry is the highest revision; captured_at resolves past geometry. |
+| importación de cuadrantes | quadrant import | `/quadrant-imports/`, `QuadrantImport`, `QuadrantImportApplication` | Insert-only staged GeoJSON upload for one center with a result per feature (`valid`/`invalid` + error code); applying creates every quadrant and its first version, or none (#462 S2). |
 | resoluci?n de punto excluido | excluded point resolution | `ExcludedPointResolution`, `point_resolutions` | Authored keep/move/remove decision with evidence for every point outside a proposed quadrant geometry; remove appends a retired PointVersion. |
 | jornada | shift | `/shifts/`, `shift` | Courier's work day, from start to closing. |
 | recorrido | courier track | `TrackSegment`, `track.segment`, `/shifts/{id}/track/` | Positions recorded only while the shift is open, uploaded in segments. Never `location` (inventory) or `route` (P9). |

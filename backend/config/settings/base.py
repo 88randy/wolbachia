@@ -108,6 +108,9 @@ UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)
 # organization-wide ceiling of submissions waiting for review.
 PUBLIC_COUNTING_LINK_DAILY_CAP = env.int("PUBLIC_COUNTING_LINK_DAILY_CAP", default=100)
 PUBLIC_COUNTING_PENDING_CEILING = env.int("PUBLIC_COUNTING_PENDING_CEILING", default=500)
+# Bulk quadrant import (#462 S2): GeoJSON file bytes and feature count limits.
+QUADRANT_IMPORT_MAX_BYTES = env.int("QUADRANT_IMPORT_MAX_BYTES", default=10 * 1024 * 1024)
+QUADRANT_IMPORT_MAX_FEATURES = env.int("QUADRANT_IMPORT_MAX_FEATURES", default=2000)
 
 # Cookies: the web uses the Django session cookie + CSRF token (decision 9).
 SESSION_COOKIE_HTTPONLY = True
@@ -296,6 +299,7 @@ REST_FRAMEWORK = {
         "contribute_read": env("THROTTLE_CONTRIBUTE_READ_RATE", default="30/min"),
         "contribute_write": env("THROTTLE_CONTRIBUTE_WRITE_RATE", default="20/hour"),
         "risk_import_upload": env("THROTTLE_RISK_IMPORT_UPLOAD_RATE", default="10/hour"),
+        "quadrant_import_upload": env("THROTTLE_QUADRANT_IMPORT_UPLOAD_RATE", default="30/hour"),
         "platform": env("THROTTLE_PLATFORM_RATE", default="120/min"),
         "platform_write": env("THROTTLE_PLATFORM_WRITE_RATE", default="60/hour"),
         "password_change": env("THROTTLE_PASSWORD_CHANGE_RATE", default="10/hour"),

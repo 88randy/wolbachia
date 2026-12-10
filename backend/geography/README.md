@@ -307,3 +307,32 @@ python manage.py publish_map_extract --organization <slug> --extract center-nort
 
 Check the source's tile policy before downloading (OpenStreetMap tiles forbid bulk/offline use;
 see the lessons in `CLAUDE.md`).
+## Bulk quadrant import (#462 S2, ADR 231)
+
+- `imports.py` (services) and `import_views.py` (API). `POST /api/v1/quadrant-imports/` takes
+  multipart `center`, `file` (GeoJSON) and `code_property` (default `code`); it needs
+  `quadrant.publish` over the center with quadrant scope `all` (same as `create_quadrant`) and is
+  throttled (`quadrant_import_upload`, default 30/hour). It stores one insert-only
+  `QuadrantImport` (`validated` when every feature is valid, else `failed`) with
+  `feature_results` `[{index, code, outcome, error_code, params, geometry}]`; no quadrant is created.
+- File errors (`400`, `fields.file`): `import_too_large` (`params.max_bytes`, `max_features`;
+  settings `QUADRANT_IMPORT_MAX_BYTES` 10 MiB, `QUADRANT_IMPORT_MAX_FEATURES` 2,000),
+  `import_format_invalid`, `import_crs_unsupported`, `import_empty`.
+- Feature errors, one per feature in this order: `geometry_invalid`, `geometry_type_unsupported`,
+  `geometry_multipart`, `geometry_3d`, `geometry_antimeridian`, then `quadrant_code_invalid`,
+  `quadrant_code_duplicate` (existing code, or a repeat later in the file), then
+  `quadrant_overlap` (`params.other_code`, plus `other_index` inside the file). Overlap means the
+  interiors intersect; a shared edge is fine. Existing quadrants of every center count.
+- `POST /api/v1/quadrant-imports/{id}/apply/` with `expected_revision` (the `revision` the upload
+  returned) takes the organization geography lock, refuses `409 quadrant_import_not_applicable`
+  for a failed or already applied import and `409 quadrant_revision_conflict` when any
+  QuadrantVersion was added since staging, then calls `create_quadrant` for each feature inside one
+  transaction and appends `QuadrantImportApplication` (`quadrant_version_ids`). Any failure rolls
+  everything back.
+- Both tables have UPDATE/DELETE triggers (migration 0011); the application trigger also checks
+  the import's organization.
+- Shapefile and KML are not accepted: they need a vetted parser dependency. Recommendation:
+  convert in QGIS/ogr2ogr to GeoJSON (WGS84) before upload; revisit if field teams need it.
+- Tests: `../tests/test_quadrant_import_462.py` (pure validation, 3-polygon preview + apply,
+  overlap/bad ring create nothing, stale revision, isolation, two concurrent applies with a
+  barrier: one 201, one 409).

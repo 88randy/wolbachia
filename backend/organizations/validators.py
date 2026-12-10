@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.exceptions import ValidationError
 
+from organizations.registries import country_codes
+
 COUNTRY_CODE_PATTERN = re.compile(r"^[A-Z]{2}$")
 PERMISSION_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 # ITU-T E.164: "+", a nonzero country code digit, at most 15 digits in total.
@@ -13,10 +15,8 @@ E164_PATTERN = re.compile(r"^\+[1-9][0-9]{1,14}$")
 
 
 def validate_country_code(value: str) -> None:
-    """ISO 3166-1 alpha-2 shape (two uppercase letters). [ASSUMPTION] membership in the ISO list
-    is not checked yet: it would need a dependency or a vetted data file.
-    """
-    if not COUNTRY_CODE_PATTERN.fullmatch(value):
+    """An officially assigned ISO 3166-1 alpha-2 code (vetted IANA list, see `registries`)."""
+    if not COUNTRY_CODE_PATTERN.fullmatch(value) or value not in country_codes():
         raise ValidationError("Use a two-letter uppercase ISO 3166-1 code.", code="invalid_country")
 
 

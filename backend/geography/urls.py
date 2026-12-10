@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import SimpleRouter
 
 from geography.decisions.views import InterventionViewSet
+from geography.import_views import QuadrantImportViewSet
 from geography.lookup_views import BlockLookupViewSet, QuadrantLookupViewSet
 from geography.map_extract_views import MapExtractViewSet
 from geography.map_tiles import MapTilesView, VersionedMapTilesView
@@ -13,6 +14,7 @@ router = SimpleRouter()
 router.register("map-extracts", MapExtractViewSet, basename="map-extract")
 router.register("map-views", MapViewViewSet, basename="map-view")
 router.register("quadrants", QuadrantViewSet, basename="quadrant")
+router.register("quadrant-imports", QuadrantImportViewSet, basename="quadrant-import")
 router.register("lookups/quadrants", QuadrantLookupViewSet, basename="quadrant-lookup")
 router.register("lookups/blocks", BlockLookupViewSet, basename="block-lookup")
 router.register("blocks", BlockViewSet, basename="block")
