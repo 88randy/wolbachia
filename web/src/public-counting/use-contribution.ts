@@ -69,7 +69,7 @@ function useChoose(state: State, link: ContributionLink) {
       const { upload_id: uploadId, image_width: width, image_height: height } = answer;
       state.setPhoto({ file, uploadId, width, height });
       state.dispatch({ type: "reset", marks: [] });
-      // One id per photo: a retry after a lost answer returns the stored submission (#458).
+      // One id per photo: a retry after a lost answer returns the stored submission (issue 458).
       state.submissionId.current = crypto.randomUUID();
       state.started.current = Date.now();
       state.setPhase("edit");

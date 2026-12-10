@@ -15,7 +15,7 @@ const AUTHOR_FILTER = {
   lookup: PERSON_LOOKUP,
 } as const;
 const FORMATS = ["coco", "yolo"] as const;
-// Public contributions (#458) join the dataset only when chosen here; lab stays the default.
+// Public contributions (issue 458) join the dataset only when chosen here; lab stays the default.
 const SOURCES = ["lab", "public", "both"] as const;
 
 interface DateInputProps {
