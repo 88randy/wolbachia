@@ -3,6 +3,7 @@ import { FormSection } from "../../components/kit/FormSection";
 import { TextField } from "../../forms/TextField";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { Switch } from "../../ui/Switch";
+import { MODE_LABEL } from "./portal-config";
 import type { SuppressionMode } from "./portal-config";
 import { useProblemText } from "./use-problem-text";
 import type { PortalForm } from "./use-portal-form";
@@ -27,7 +28,7 @@ function ModeChoice({ form }: { form: PortalForm }) {
                 form.patch({ mode });
               }}
             />
-            {t(`regulatory.portal.mode.${mode}`)}
+            {t(MODE_LABEL[mode])}
           </label>
         ))}
       </div>
@@ -89,8 +90,8 @@ export function PortalPrivacySection({ form }: { form: PortalForm }) {
   const { t } = useTranslation();
   return (
     <FormSection
-      title={t("regulatory.portal.privacy.title")}
-      description={t("regulatory.portal.privacy.description")}
+      title={t("regulatory.portal.privacyTitle")}
+      description={t("regulatory.portal.privacyDescription")}
     >
       <div className="flex max-w-xl flex-col gap-4">
         <ModeChoice form={form} />

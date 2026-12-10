@@ -29,8 +29,8 @@ export function PortalPeriodsSection({ form }: { form: PortalForm }) {
   const { t } = useTranslation();
   return (
     <FormSection
-      title={t("regulatory.portal.periods.title")}
-      description={t("regulatory.portal.periods.description")}
+      title={t("regulatory.portal.periodsTitle")}
+      description={t("regulatory.portal.periodsDescription")}
     >
       <div className="flex flex-col gap-5">
         <FigurePeriod form={form} figure="totals" />

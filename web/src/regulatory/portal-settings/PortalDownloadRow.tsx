@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { REPORT_LABEL } from "../../portal/portal-labels";
 import { Switch } from "../../ui/Switch";
 import { PortalAudienceSelect } from "./PortalAudienceSelect";
 import { PortalFormatChoices } from "./PortalFormatChoices";
@@ -38,11 +39,11 @@ function DownloadChoice({ report, form, name }: RowProps & { name: string }) {
 /** One report: offered or not, its formats and who may download it. */
 export function PortalDownloadRow({ report, form }: RowProps) {
   const { t } = useTranslation();
-  const name = t(`portal.downloads.report.${report}`);
+  const name = t(REPORT_LABEL[report]);
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line px-4 py-3">
       <Switch
-        label={t("regulatory.portal.downloads.offer", { report: name })}
+        label={t("regulatory.portal.downloadsOffer", { report: name })}
         isOn={form.draft.downloads[report] !== undefined}
         onChange={(isOn) => {
           form.setDownload(report, isOn ? {} : null);

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Select } from "../../forms/Select";
 import { PortalWindowFields } from "./PortalWindowFields";
-import { PERIOD_KINDS } from "./portal-config";
+import { PERIOD_CHOICE_LABEL, PERIOD_KINDS } from "./portal-config";
 import type { PeriodDraft } from "./portal-config";
 
 interface PortalPeriodFieldsProps {
@@ -23,7 +23,7 @@ function PeriodKindSelect({ id, label, period, onChange }: PortalPeriodFieldsPro
       value={period.kind}
       options={PERIOD_KINDS.map((kind) => ({
         value: kind,
-        label: t(`regulatory.portal.period.${kind}`),
+        label: t(PERIOD_CHOICE_LABEL[kind]),
       }))}
       onChange={(event) => {
         const kind = PERIOD_KINDS.find((item) => item === event.target.value);

@@ -7,6 +7,14 @@ import type { PortalConfiguration } from "../reg-queries";
 type Column = DataTableColumn<PortalConfiguration>;
 type Row = PortalConfiguration;
 
+const HISTORY_COLUMN_LABEL = {
+  revision: "regulatory.portal.historyColRevision",
+  date: "regulatory.portal.historyColDate",
+  author: "regulatory.portal.historyColAuthor",
+  mode: "regulatory.portal.historyColMode",
+  enabled: "regulatory.portal.historyColEnabled",
+} as const;
+
 /** On or off, said with an icon and a word (never color alone). */
 function EnabledCell({ isOn }: { isOn: boolean }) {
   const { t } = useTranslation();
@@ -14,7 +22,7 @@ function EnabledCell({ isOn }: { isOn: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <Icon aria-hidden="true" className="size-4" />
-      {isOn ? t("regulatory.portal.history.on") : t("regulatory.portal.history.off")}
+      {isOn ? t("regulatory.portal.historyOn") : t("regulatory.portal.historyOff")}
     </span>
   );
 }
@@ -23,21 +31,21 @@ function EnabledCell({ isOn }: { isOn: boolean }) {
 function ModeCell({ row }: { row: Row }) {
   const { t } = useTranslation();
   return row.suppression_mode === "none"
-    ? t("regulatory.portal.history.mode.none")
-    : t("regulatory.portal.history.mode.threshold", { k: row.min_cell ?? "" });
+    ? t("regulatory.portal.historyModeNone")
+    : t("regulatory.portal.historyModeThreshold", { k: row.min_cell ?? "" });
 }
 
 /** The author, or the initial migration when there is none. */
 function AuthorCell({ row }: { row: Row }) {
   const { t } = useTranslation();
-  return row.author_name ?? t("regulatory.portal.history.migrated");
+  return row.author_name ?? t("regulatory.portal.historyMigrated");
 }
 
 /** Version, date, author, protection mode (with k) and whether the portal was on. */
 export function usePortalHistoryColumns(): Column[] {
   const formatDateTime = useFormatDateTime();
   const key = (name: "revision" | "date" | "author" | "mode" | "enabled") =>
-    `regulatory.portal.history.col.${name}` as const;
+    HISTORY_COLUMN_LABEL[name];
   return [
     { id: "revision", headerKey: key("revision"), align: "end", cell: (row) => row.revision },
     {
