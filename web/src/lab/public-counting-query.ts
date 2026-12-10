@@ -3,6 +3,7 @@ import type { Schemas } from "@wolbachia/api-client";
 import { toFilterParams } from "../data-table/table-state";
 import type { TableQueryConfig, TableState } from "../data-table/table-types";
 import { orgScopedQueryOptions } from "../session/org-scoped-query";
+import { PUBLIC_STATUS_LABELS } from "./public-counting-labels";
 import type { LabScope } from "./lab-query";
 
 export type PublicSubmissionRow = Schemas["PublicSubmissionSummary"];
@@ -25,7 +26,7 @@ export const PUBLIC_SUBMISSION_TABLE: TableQueryConfig = {
       labelKey: "publicCounting.filter.status",
       options: PUBLIC_STATUSES.map((value) => ({
         value,
-        labelKey: `publicCounting.status.${value}`,
+        labelKey: PUBLIC_STATUS_LABELS[value],
       })),
     },
   ],

@@ -9,6 +9,7 @@ import { useVoidReasonLabel } from "../void";
 import { AnnotationViewerSurface } from "./AnnotationViewerSurface";
 import type { LabScope } from "./lab-query";
 import { PublicDecisionForm } from "./PublicDecisionForm";
+import { PUBLIC_REASON_LABELS, PUBLIC_STATUS_LABELS } from "./public-counting-labels";
 import {
   publicSubmissionImageOptions,
   publicSubmissionOptions,
@@ -36,8 +37,8 @@ function DecisionItem({ decision }: { decision: Decision }) {
   return (
     <li className={voided ? "text-ink-2" : undefined}>
       <span className={voided ? "line-through" : undefined}>
-        {t(`publicCounting.status.${decision.outcome}`)} ·{" "}
-        {t(`publicCounting.reason.${decision.reason_code}`)}
+        {t(PUBLIC_STATUS_LABELS[decision.outcome])} ·{" "}
+        {t(PUBLIC_REASON_LABELS[decision.reason_code])}
         {decision.reason && ` · ${decision.reason}`} · {formatDateTime(decision.created_at)}
       </span>
       {voided && (

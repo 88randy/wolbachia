@@ -290,7 +290,7 @@ export const STATUS_REGISTRY = {
   },
   /** `PublicSubmissionStatusEnum` (#458, W75). */
   publicCounting: {
-    pending_review: { tone: "warning", labelKey: "publicCounting.status.pending_review" },
+    pending_review: { tone: "warning", labelKey: "publicCounting.status.pendingReview" },
     accepted: { tone: "success", labelKey: "publicCounting.status.accepted" },
     rejected: { tone: "critical", labelKey: "publicCounting.status.rejected" },
   },

@@ -9,6 +9,7 @@ import { ExportChoice } from "../regulatory/exports/ExportChoice";
 import { useToast } from "../ui/toast-context";
 import type { LabScope } from "./lab-query";
 import type { PublicSubmissionDetail } from "./public-counting-query";
+import { PUBLIC_REASON_LABELS } from "./public-counting-labels";
 import { PublicWriteForm } from "./PublicWriteForm";
 import { usePublicWrite } from "./use-public-write";
 
@@ -70,7 +71,7 @@ function RejectReason({ form }: { form: DecisionModel }) {
       id={id}
       label={t("publicCounting.review.reason")}
       value={form.reason}
-      options={REJECTIONS.map((value) => ({ value, label: t(`publicCounting.reason.${value}`) }))}
+      options={REJECTIONS.map((value) => ({ value, label: t(PUBLIC_REASON_LABELS[value]) }))}
       onChange={(event) => {
         form.setReason(event.target.value as Reason);
       }}
