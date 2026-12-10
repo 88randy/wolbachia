@@ -103,7 +103,8 @@ export const ACCESS_TABLE = cursorTable([
       { value: "user.update", labelKey: "regulatory.access.action.user.update" },
       { value: "user.deactivate", labelKey: "regulatory.access.action.user.deactivate" },
       { value: "user.reveal_rfc", labelKey: "regulatory.access.action.user.reveal_rfc" },
-      { value: "user.rotate_rfc", labelKey: "regulatory.access.action.user.rotate_rfc" },    ],
+      { value: "user.rotate_rfc", labelKey: "regulatory.access.action.user.rotate_rfc" },
+    ],
   },
   {
     kind: "select",
