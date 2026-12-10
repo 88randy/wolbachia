@@ -618,6 +618,8 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         "discrepancy.close",
         "relocation.decide",
         "quadrant.close",
+        # Offline map extract versions: publish and void (#461).
+        "map_extract.manage",
         "intervention.read",
         "intervention.create",
         "supply_type.read",
