@@ -269,6 +269,8 @@ Ovitrap/client UUID. Stock is a physical quantity, never financial valuation.
 | versión de extracto | extract version | `MapExtractVersion` | One immutable published file of a map extract: version number, SHA-256, size, bounds and zooms read from the PMTiles header. Correcting = voiding with reason; the previous version becomes current again (#461). |
 | vista de mapa | map view | `MapViewVersion`, `map_view` | Where web and phone maps open for an organization or one center: center point and zoom (insert-only; the newest row is current). Unset falls back to the organization view, then quadrant or extract bounds (#462). |
 | centro del extracto | extract center | `MapExtract.center` | The one center a map extract serves, fixed at registration; null = organization-wide extract used by centers without their own (#462). |
+| calendario de días festivos | holiday calendar | `HolidayCalendarVersion`, `holiday-calendars` | Insert-only revisions of the holidays of one year: a country set (platform admins) or an organization overlay of local days (organization admins). The highest revision is in force; a correction is a new revision (#462 S5). |
+| día hábil | business day | `business_days.add`, `business-days` | Not Saturday, Sunday, nor a holiday of the country set or the organization overlay. A year without a country set fails closed with `holiday_calendar_missing` (#462 S5). |
 
 ## Scoped incidents (#104)
 

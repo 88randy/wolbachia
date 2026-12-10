@@ -14,6 +14,7 @@ const RESOURCE_LABELS: Readonly<Record<string, MessageKey>> = {
   "rule-parameters": "rules.page.title",
   "entomology-bands": "rules.bands.title",
   catalogs: "catalogs.page.title",
+  holidays: "holidays.organization.title",
   organization: "orgAdmin.organization.title",
   roles: "orgAdmin.roles.title",
   "incident-types": "incidentTypes.page.title",

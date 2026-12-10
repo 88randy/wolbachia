@@ -766,6 +766,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/business-days/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET /business-days/?from=&add=`: a read-only helper; the server never trusts its answer. */
+        get: operations["business_days_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalogs/": {
         parameters: {
             query?: never;
@@ -2775,6 +2792,24 @@ export interface paths {
         get: operations["health_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holiday-calendars/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `/holiday-calendars/`: the organization's local holidays; its country set is read-only. */
+        get: operations["holiday_calendars_retrieve"];
+        put?: never;
+        /** @description `/holiday-calendars/`: the organization's local holidays; its country set is read-only. */
+        post: operations["holiday_calendars_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6327,6 +6362,24 @@ export interface paths {
         get: operations["platform_availability_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/holiday-calendars/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `/platform/holiday-calendars/`: the per-country sets, kept by platform admins. */
+        get: operations["platform_holiday_calendars_list"];
+        put?: never;
+        /** @description `/platform/holiday-calendars/`: the per-country sets, kept by platform admins. */
+        post: operations["platform_holiday_calendars_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10540,6 +10593,13 @@ export interface components {
             sampling_points: components["schemas"]["SamplingPointBundle"][];
             ovitraps: components["schemas"]["OvitrapBundle"][];
         };
+        BusinessDays: {
+            add: number;
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            from: string;
+        };
         CancellationOutcome: {
             cancellation: components["schemas"]["SupplyCancellation"];
         };
@@ -11416,6 +11476,12 @@ export interface components {
             /** @default 0 */
             expected_revision: number;
             queue_context?: components["schemas"]["LabQueueQueryRequest"];
+        };
+        CountryHolidayCalendarWriteRequest: {
+            year: number;
+            expected_revision: number;
+            dates: components["schemas"]["HolidayEntryRequest"][];
+            country: string;
         };
         /**
          * @description * `upsert` - upsert
@@ -12614,6 +12680,37 @@ export interface components {
             center_id: string | null;
             /** Format: uuid */
             quadrant_id: string | null;
+        };
+        HolidayCalendarVersion: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly country: string;
+            readonly year: number;
+            readonly revision: number;
+            readonly dates: components["schemas"]["HolidayEntry"][];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        HolidayCalendarWriteRequest: {
+            year: number;
+            expected_revision: number;
+            dates: components["schemas"]["HolidayEntryRequest"][];
+        };
+        HolidayEntry: {
+            /** Format: date */
+            date: string;
+            /** @default  */
+            name_key: string;
+            /** @default  */
+            name: string;
+        };
+        HolidayEntryRequest: {
+            /** Format: date */
+            date: string;
+            /** @default  */
+            name_key: string;
+            /** @default  */
+            name: string;
         };
         HomeItem: {
             type: components["schemas"]["TypeEnum"];
@@ -15081,6 +15178,12 @@ export interface components {
          * @enum {string}
          */
         OrderingEnum: "created_at" | "-created_at" | "code" | "-code";
+        /** @description The organization's country sets (read-only here) and its own overlays, current revisions. */
+        OrganizationHolidayCalendars: {
+            country: string;
+            national: components["schemas"]["HolidayCalendarVersion"][];
+            local: components["schemas"]["HolidayCalendarVersion"][];
+        };
         OrganizationSettings: {
             /** Format: uuid */
             id: string;
@@ -24123,6 +24226,40 @@ export interface operations {
             };
         };
     };
+    business_days_retrieve: {
+        parameters: {
+            query: {
+                add: number;
+                from: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDays"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     catalogs_list: {
         parameters: {
             query?: {
@@ -28098,6 +28235,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    holiday_calendars_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationHolidayCalendars"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    holiday_calendars_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayCalendarWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayCalendarVersion"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -34273,6 +34476,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Availability"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    platform_holiday_calendars_list: {
+        parameters: {
+            query?: {
+                country?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayCalendarVersion"][];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    platform_holiday_calendars_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountryHolidayCalendarWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayCalendarVersion"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

@@ -16,6 +16,11 @@ export const SETTINGS_SECTIONS: readonly ShortcutDef[] = [
     ["/settings/organization/centers", "centersAdmin.page.title", "centersAdmin.page.hub"],
   ),
   shortcut(
+    "holidays",
+    ["organization.read"],
+    ["/settings/holidays", "holidays.organization.title", "holidays.organization.hub"],
+  ),
+  shortcut(
     "users",
     ["user.read"],
     ["/settings/users", "users.page.title", "users.hub.description"],

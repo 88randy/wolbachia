@@ -21,7 +21,8 @@ MAX_CENTERS = 20
 DELIVERIES = ["password", "invite"]
 
 
-RESERVED_SLUGS = frozenset({"new-organization"})  # the web wizard's own path segment
+# Path segments of the web platform area (the wizard, the holiday calendars).
+RESERVED_SLUGS = frozenset({"new-organization", "holiday-calendars"})
 
 
 def _validate_slug(value: str) -> None:
