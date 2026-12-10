@@ -31,6 +31,7 @@ export function useRegAction<Input>({ run, successKey }: RegActionOptions<Input>
     },
     isBusy: mutation.isPending,
     hasFailed: mutation.isError,
+    error: mutation.error,
     reset: mutation.reset,
   };
 }

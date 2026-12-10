@@ -274,7 +274,9 @@ class Personnel(OrgScopedModel):
 class AccessLog(ImmutableMixin, OrgScopedModel):
     """Durable, closed-vocabulary receipts: never RFC, contact data, URLs or request bodies.
 
-    `reason` is the only free text: the required void-rule reason of a `user.deactivate`.
+    `reason` is the only free text: the required void-rule reason of a `user.deactivate`, or the
+    closed-format detail of a portal receipt (#459: mode, or report:format:period). Portal
+    receipts have no target, center or quadrant; their `revision` is the portal configuration's.
     """
 
     class Action(models.TextChoices):
@@ -284,6 +286,8 @@ class AccessLog(ImmutableMixin, OrgScopedModel):
         REVEAL_RFC = "user.reveal_rfc"
         ROTATE_RFC = "user.rotate_rfc"
         TEMPORARY_PASSWORD = "user.temporary_password"  # noqa: S105 -- an audit action
+        PORTAL_CONFIGURED = "portal.configured"
+        PORTAL_DOWNLOADED = "portal.downloaded"
 
     class Origin(models.TextChoices):
         WEB = "web"
@@ -297,7 +301,10 @@ class AccessLog(ImmutableMixin, OrgScopedModel):
     target = models.ForeignKey(
         Personnel, on_delete=models.PROTECT, related_name="access_receipts", null=True, blank=True
     )
-    center = models.ForeignKey("organizations.Center", on_delete=models.PROTECT, related_name="+")
+    # Null only for portal receipts (#459); the database guard enforces it.
+    center = models.ForeignKey(
+        "organizations.Center", on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
     quadrant = models.ForeignKey(
         "geography.Quadrant", on_delete=models.PROTECT, related_name="+", null=True, blank=True
     )

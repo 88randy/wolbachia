@@ -10,11 +10,12 @@ from lab.access import LabTarget
 from lab.models import EggCountAttempt
 from ovitraps.models import OvitrapReading
 from privacy import portal
-from privacy.models import PortalSettings
+from privacy.portal_config import PortalPolicy
 from privacy.suppression import Cell, suppressed_cells
 from tests.factories import FieldEventFactory
 from tests.lab_support import AT, capture_bag, command, lab_context
 from tests.ovitrap_support import envelope, ingest
+from tests.portal_support import configure_portal
 from tests.releases_support import (
     GEOMETRY,
     accept_release,
@@ -25,13 +26,15 @@ from tests.releases_support import (
 from tests.test_analytics_entomology_38 import authenticate, count_bag
 from tests.test_core_b_27 import make_center, make_point
 
+K10 = PortalPolicy(revision=1, enabled=True, min_cell=10)
+
 
 def test_suppression_protects_both_matrix_margins_without_hiding_safe_cells():
     cells = [Cell("week-1", "A", 9), Cell("week-1", "B", 12), Cell("week-2", "A", 14)]
 
-    assert suppressed_cells(cells) == {(cell.period, cell.area) for cell in cells}
-    assert suppressed_cells([Cell("week-1", "A", 10)]) == set()
-    assert suppressed_cells([Cell("week-1", "A", 0)]) == set()
+    assert suppressed_cells(cells, 10) == {(cell.period, cell.area) for cell in cells}
+    assert suppressed_cells([Cell("week-1", "A", 10)], 10) == set()
+    assert suppressed_cells([Cell("week-1", "A", 0)], 10) == set()
 
 
 def add_release(context, original, index):
@@ -67,9 +70,7 @@ def test_nine_and_ten_release_tasks_share_one_disclosure_decision_across_routes(
     first = accept_release(context, release_capture(context, quantity="0.1"))
     for index in range(1, 9):
         add_release(context, first, index)
-    PortalSettings.objects.create(
-        organization=org_a, enabled=True, indicators=list(portal.PORTAL_INDICATORS)
-    )
+    configure_portal(org_a, indicators=list(portal.PORTAL_INDICATORS))
     prefix = f"/api/v1/portal/{org_a.slug}/"
 
     home = api_client.get(prefix).json()["indicators"]
@@ -98,15 +99,15 @@ def test_reading_threshold_counts_distinct_ovitraps_and_ignores_unapplied_or_voi
         capture_bag(context, f"PORTAL-NINE-{index}", new_source=index > 0) for index in range(9)
     ]
     organization = context.actor.organization
-    PortalSettings.objects.create(
-        organization=organization, enabled=True, indicators=["readings_total"]
-    )
+    configure_portal(organization, indicators=["readings_total"])
     public_url = f"/api/v1/portal/{organization.slug}/"
     result = api_client.get(public_url).json()["indicators"]
     assert result["values"]["readings_total"] is None
     assert result["suppressed"]["readings_total"] is True
     repeated = legacy_reading(bags[0].reading)
-    assert portal.indicators(organization, ["readings_total"])["values"]["readings_total"] is None
+    assert (
+        portal.indicators(organization, K10, ["readings_total"])["values"]["readings_total"] is None
+    )
     capture_bag(context, "PORTAL-TEN", new_source=True)
     assert api_client.get(public_url).json()["indicators"]["values"]["readings_total"] == 11
     # These legacy rows intentionally have no review effect receipt; a source row is not authority.
@@ -119,7 +120,9 @@ def test_reading_threshold_counts_distinct_ovitraps_and_ignores_unapplied_or_voi
         payload={"reason_code": "other", "reason": "Synthetic portal disclosure correction"},
     )
     assert ingest(context.field, sent).status == "accepted"
-    assert portal.indicators(organization, ["readings_total"])["values"]["readings_total"] == 11
+    assert (
+        portal.indicators(organization, K10, ["readings_total"])["values"]["readings_total"] == 11
+    )
 
 
 @pytest.mark.django_db
@@ -133,7 +136,7 @@ def test_public_positivity_reuses_w53_current_nonexcluded_laboratory_counts(
     authenticate(api_client, context, monkeypatch)
     private = api_client.get("/api/v1/dashboards/entomology/", {"week": "2026-W06"}).json()
 
-    public = portal.indicators(context.actor.organization, ["egg_positivity"])
+    public = portal.indicators(context.actor.organization, K10, ["egg_positivity"])
 
     assert public["values"]["egg_positivity"] == 50
     assert public["suppressed"]["egg_positivity"] is False
@@ -152,7 +155,7 @@ def test_public_positivity_reuses_w53_current_nonexcluded_laboratory_counts(
     )
     assert outcome.status == 200
     assert (
-        portal.indicators(context.actor.organization, ["egg_positivity"])["values"][
+        portal.indicators(context.actor.organization, K10, ["egg_positivity"])["values"][
             "egg_positivity"
         ]
         == 50
@@ -160,7 +163,7 @@ def test_public_positivity_reuses_w53_current_nonexcluded_laboratory_counts(
     # A positive count contrary to the field flag creates an open independent-QA request.
     count_bag(context, "PORTAL-OPEN-QA", 900, has_eggs=False)
     assert (
-        portal.indicators(context.actor.organization, ["egg_positivity"])["values"][
+        portal.indicators(context.actor.organization, K10, ["egg_positivity"])["values"][
             "egg_positivity"
         ]
         == 50
@@ -175,15 +178,13 @@ def test_scoped_portal_never_falls_back_to_organization_data(api_client, monkeyp
         center_id=uuid4(), quadrant_id=context.field.point.block.quadrant_id
     )
 
-    assert portal.coverage(context.actor.organization, scope=foreign)["areas"] == []
-    assert portal.indicators(context.actor.organization, ["readings_total"], foreign)["values"] == {
-        "readings_total": 0
-    }
-    assert portal.indicators(org_b, ["readings_total"])["values"] == {"readings_total": 0}
+    assert portal.coverage(context.actor.organization, K10, scope=foreign)["areas"] == []
+    assert portal.indicators(context.actor.organization, K10, ["readings_total"], foreign)[
+        "values"
+    ] == {"readings_total": 0}
+    assert portal.indicators(org_b, K10, ["readings_total"])["values"] == {"readings_total": 0}
     for organization in (context.actor.organization, org_b):
-        PortalSettings.objects.create(
-            organization=organization, enabled=True, indicators=["readings_total"]
-        )
+        configure_portal(organization, indicators=["readings_total"])
     first = api_client.get(f"/api/v1/portal/{context.actor.organization.slug}/").json()
     other = api_client.get(f"/api/v1/portal/{org_b.slug}/").json()
     assert first["indicators"]["values"]["readings_total"] is None
@@ -215,10 +216,11 @@ def test_cross_route_totals_cannot_reconstruct_hidden_week_or_quadrant(
             }
         )
     # A classified source fixture keeps this test at the aggregate/route layer; source SQL is covered above.
-    monkeypatch.setattr("privacy.portal._release_cells", lambda _organization: source_cells)
-    PortalSettings.objects.create(
-        organization=org_a,
-        enabled=True,
+    monkeypatch.setattr(
+        "privacy.portal._release_cells", lambda _organization, _window: source_cells
+    )
+    configure_portal(
+        org_a,
         indicators=["releases_total", "quadrants_covered", "releases_by_week", "coverage"],
     )
     prefix = f"/api/v1/portal/{org_a.slug}/"
@@ -233,5 +235,5 @@ def test_cross_route_totals_cannot_reconstruct_hidden_week_or_quadrant(
     assert weekly["rows"][4]["releases"] == 20
     assert [area["releases"] for area in areas] == [None, None, 20]
     # Taking just one center/quadrant reuses the canonical complementary mask.
-    narrowed = portal.releases_by_week(org_a, portal.PortalScope(center.pk, quadrants[1].pk))
+    narrowed = portal.releases_by_week(org_a, K10, portal.PortalScope(center.pk, quadrants[1].pk))
     assert all(row["suppressed"] is True for row in narrowed["rows"])

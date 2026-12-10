@@ -11,7 +11,8 @@ from django.db import DatabaseError, transaction
 from geography.models import QuadrantVersion
 from privacy import portal
 from privacy.api_keys import ApiKeyInput, issue_api_key, revoke_api_key
-from privacy.models import ApiKey, ApiKeyEvent, PortalSettings
+from privacy.models import ApiKey, ApiKeyEvent
+from tests.portal_support import configure_portal
 from tests.releases_support import GEOMETRY
 from tests.test_core_b_27 import make_center, make_point
 
@@ -96,7 +97,7 @@ def test_institution_uses_the_public_disclosure_mask_before_narrowing_scope(
             "latest": NOW,
         }
     ]
-    monkeypatch.setattr("privacy.portal._release_cells", lambda _organization: cells)
+    monkeypatch.setattr("privacy.portal._release_cells", lambda _organization, _window: cells)
     key, token = issue(context, quadrant_id=quadrant.pk)
 
     summary = get(api_client, token, "releases_total").json()
@@ -231,7 +232,7 @@ def test_portal_activation_policy_is_configurable_and_refusal_does_not_spend_quo
     if inactive:
         context.organization.is_active = False
         context.organization.save(update_fields=["is_active"])
-    PortalSettings.objects.create(organization=context.organization, enabled=False)
+    configure_portal(context.organization, enabled=False)
     _key, token = issue(context, rate_limit_per_day=2)
     settings.INSTITUTION_ALLOW_DISABLED_PORTAL = True
     assert get(api_client, token).status_code == 200

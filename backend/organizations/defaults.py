@@ -31,6 +31,7 @@ from geography.permissions import (
     GEOGRAPHY_WRITE_CODES,
     INTERVENTION_CREATE,
     INTERVENTION_READ,
+    MAP_EXTRACT_MANAGE,
     QUADRANT_CLOSE,
     QUADRANT_LOOKUP,
     QUADRANT_READ,
@@ -141,6 +142,7 @@ ADMIN_CODES = (
     *TRANSFER_ADMIN_CODES,
     RELOCATION_DECIDE,
     QUADRANT_CLOSE,
+    MAP_EXTRACT_MANAGE,
     INTERVENTION_READ,
     INTERVENTION_CREATE,
     *INVENTORY_ADMIN_CODES,
@@ -464,6 +466,7 @@ def seed_organization_defaults(organization: Organization) -> DefaultsPlan:
     Returns the plan it applied. Also the way to bring an organization created before these
     defaults existed up to date (`manage.py seed_organization_defaults --apply`).
     """
+    from geography.map_extracts import ensure_bundled_extract
     from organizations.services import seed_default_profiles
 
     with transaction.atomic():
@@ -475,4 +478,5 @@ def seed_organization_defaults(organization: Organization) -> DefaultsPlan:
         permissions = seed_default_permission_codes(organization)
         seed_default_catalogs(organization)
         seed_default_rule_parameters(organization)
+        ensure_bundled_extract(organization)
     return DefaultsPlan(permissions, missing_catalogs, missing_parameters, missing_profiles)

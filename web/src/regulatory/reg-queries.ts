@@ -15,7 +15,7 @@ export type TransferRow = Schemas["TransferAuthorization"];
 export type ArcoRow = Schemas["ArcoRequest"];
 export type AccessRow = Schemas["AccessLog"];
 export type ExportReceiptRow = Schemas["ExportLog"];
-export type PortalSettings = Schemas["PortalSettings"];
+export type PortalConfiguration = Schemas["PortalConfiguration"];
 
 const PAGE_SIZE = 25;
 
@@ -227,7 +227,25 @@ export function portalSettingsOptions({ client, identity }: RegScope) {
     key: ["regulatory", "portal-settings"],
     // The endpoint answers ONE object, but the generated schema types a `list` action as an array.
     queryFn: async ({ signal }) =>
-      unwrap(await client.GET("/api/v1/portal-settings/", { signal })) as unknown as PortalSettings,
+      unwrap(
+        await client.GET("/api/v1/portal-settings/", { signal }),
+      ) as unknown as PortalConfiguration,
+  });
+}
+
+/** Versions of the portal configuration, newest first: the server owns the order. */
+export const PORTAL_HISTORY_TABLE = cursorTable([]);
+
+export function portalHistoryOptions({ client, identity }: RegScope, state: TableState) {
+  return orgScopedQueryOptions(identity, {
+    key: ["regulatory", "portal-history", state],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await client.GET("/api/v1/portal-settings/history/", {
+          params: { query: cursorParams(state) },
+          signal,
+        }),
+      ),
   });
 }
 

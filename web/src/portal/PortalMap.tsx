@@ -73,6 +73,7 @@ export function PortalMap() {
     <div className="flex flex-col gap-6">
       <PortalHero
         cutoff={query.data.cutoff}
+        period={query.data.period}
         title={t("portal.map.title")}
         lead={t("portal.map.lead")}
       />

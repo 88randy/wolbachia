@@ -125,7 +125,8 @@ def build_sections(ctx: ProducerContext) -> dict[str, list[dict[str, Any]]]:
 class MapManifestSerializer(serializers.Serializer[Any]):
     """Metadata only; a producer must report missing/failed assets as unlicensed or incomplete."""
 
-    asset_id = serializers.CharField()
+    # Blank only in an unavailable change row (a quadrant no current extract covers, #461).
+    asset_id = serializers.CharField(allow_blank=True)
     version = serializers.CharField(allow_blank=True)
     sha256 = serializers.CharField(allow_blank=True)
     size_bytes = serializers.IntegerField(min_value=0)

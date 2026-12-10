@@ -247,7 +247,7 @@ def test_launch_contract_has_bounded_versioned_defaults_and_closed_items():
         "reminder_minutes_before_end": (60, "min", 5, 180),
         "max_paddle_reuses": (2, "count", 0, 2),
         "revisit_interval_days": (7, "day", 1, 28),
-        "departure_requires_offline_map": (0, "count", 0, 1),
+        "departure_requires_offline_map": (1, "count", 0, 1),  # required since #461
         # 0 either, 1 warehouse, 2 phone: who may sign a delivery.
         "delivery_signature_mode": (0, "count", 0, 2),
         # Courier track capture on the phone (#370).

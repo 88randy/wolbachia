@@ -1,11 +1,16 @@
-"""One organization-wide disclosure mask, followed by optional institutional scope."""
+"""One organization-wide disclosure mask, followed by optional institutional scope.
+
+Every figure follows the organization's `PortalPolicy` (#459): its period window, its small-cell
+threshold (or none) and its open-QA rule. The mask is computed over the cells of the window the
+figure publishes, before any institutional scope.
+"""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from django.conf import settings
 from django.db.models import Count, Exists, F, Max, OuterRef, QuerySet, Sum
 from django.db.models.functions import TruncWeek
 
@@ -16,23 +21,18 @@ from lab.independent_qa.selectors import matching_cause_rows
 from lab.models import EggCountAttempt, RecountRequest, RecountResolution
 from organizations.models import Organization
 from ovitraps.models import OvitrapReading
-from privacy.models import PortalSettings
-from privacy.suppression import Cell, policy_version, suppressed_cells
+from privacy.portal_config import PORTAL_INDICATORS, Period, PortalPolicy, published_policy
+from privacy.suppression import Cell, suppressed_cells
 from releases.models import Release
 from reviews.effect_receipts import effective_effects
 
+__all__ = ["PORTAL_INDICATORS", "SUMMARY_INDICATORS", "PortalScope", "published_policy"]
+
 # [ASSUMPTION] Quadrants are the geographic unit; premises are not modeled.
-PORTAL_INDICATORS = (
-    "releases_total",
-    "quadrants_covered",
-    "readings_total",
-    "egg_positivity",
-    "releases_by_week",
-    "coverage",
-)
 SUMMARY_INDICATORS = ("releases_total", "quadrants_covered", "readings_total", "egg_positivity")
 RELEASE_AREA = "permit_version__permit__quadrant"
 READING_AREA = "ovitrap__sampling_point__block__quadrant"
+Window = tuple[datetime | None, datetime | None]
 
 
 @dataclass(frozen=True)
@@ -46,17 +46,22 @@ class PortalScope:
         )
 
 
-def portal_settings(organization: Organization) -> PortalSettings | None:
-    row = PortalSettings.objects.filter(organization=organization).first()
-    return row if row is not None and row.enabled and organization.is_active else None
+def _within(rows: QuerySet[Any], lookup: str, window: Window) -> QuerySet[Any]:
+    start, end = window
+    if start is not None:
+        rows = rows.filter(**{f"{lookup}__gte": start})
+    if end is not None:
+        rows = rows.filter(**{f"{lookup}__lt": end})
+    return rows
 
 
-def _release_cells(organization: Organization) -> list[dict[str, Any]]:
+def _release_cells(organization: Organization, window: Window) -> list[dict[str, Any]]:
     sources = effective_effects(FieldEvent.objects.filter(organization=organization))
+    releases = Release.objects.filter(
+        organization=organization, declared_event_id__in=sources.values("pk")
+    )
     rows = (
-        Release.objects.filter(
-            organization=organization, declared_event_id__in=sources.values("pk")
-        )
+        _within(releases, "device_time", window)
         .annotate(week=TruncWeek("device_time", tzinfo=ZoneInfo(organization.timezone)))
         .values(
             "week",
@@ -75,9 +80,10 @@ def _release_cells(organization: Organization) -> list[dict[str, Any]]:
     return [{**row, "period": row["week"].date().isoformat()} for row in rows]
 
 
-def _mask(rows: list[dict[str, Any]]) -> set[tuple[str, str]]:
+def _mask(rows: list[dict[str, Any]], policy: PortalPolicy) -> set[tuple[str, str]]:
     return suppressed_cells(
-        [Cell(row["period"], row["area_code"], row["contributors"]) for row in rows]
+        [Cell(row["period"], row["area_code"], row["contributors"]) for row in rows],
+        policy.threshold,
     )
 
 
@@ -96,16 +102,24 @@ def _cutoff(rows: list[dict[str, Any]], hidden: set[tuple[str, str]]) -> str | N
     return latest.isoformat() if latest else None
 
 
+def _released(
+    organization: Organization, policy: PortalPolicy, period: Period
+) -> tuple[list[dict[str, Any]], set[tuple[str, str]]]:
+    """Release cells of the period window and their mask, before any institutional scope."""
+    cells = _release_cells(organization, period.window(organization))
+    return cells, _mask(cells, policy)
+
+
 def releases_by_week(
-    organization: Organization, scope: PortalScope | None = None
+    organization: Organization, policy: PortalPolicy, scope: PortalScope | None = None
 ) -> dict[str, Any]:
-    cells = _release_cells(organization)
-    hidden = _mask(cells)
+    cells, hidden = _released(organization, policy, policy.trends)
     scoped = _scope_rows(cells, scope)
     return {
         "cutoff": _cutoff(scoped, hidden),
         "unit": "quadrant",
-        "suppression_policy_version": policy_version(),
+        "period": policy.trends.payload(organization),
+        "suppression_policy_version": policy.version(),
         "rows": [
             {
                 "week_start": row["period"],
@@ -119,9 +133,10 @@ def releases_by_week(
     }
 
 
-def coverage(organization: Organization, scope: PortalScope | None = None) -> dict[str, Any]:
-    cells = _release_cells(organization)
-    hidden = _mask(cells)
+def coverage(
+    organization: Organization, policy: PortalPolicy, scope: PortalScope | None = None
+) -> dict[str, Any]:
+    cells, hidden = _released(organization, policy, policy.coverage)
     scoped = _scope_rows(cells, scope)
     versions = (
         QuadrantVersion.objects.filter(organization=organization)
@@ -147,14 +162,15 @@ def coverage(organization: Organization, scope: PortalScope | None = None) -> di
         )
     return {
         "cutoff": _cutoff(scoped, hidden),
+        "period": policy.coverage.payload(organization),
         "areas": areas,
-        "suppression_policy_version": policy_version(),
+        "suppression_policy_version": policy.version(),
     }
 
 
-def _public_counts(organization: Organization) -> QuerySet[EggCountAttempt]:
+def _public_counts(organization: Organization, policy: PortalPolicy) -> QuerySet[EggCountAttempt]:
     counts = EggCountAttempt.objects.filter(organization=organization, void_fact__isnull=True)
-    if not settings.PORTAL_EXCLUDE_OPEN_BLIND_COUNTS:
+    if not policy.exclude_open_blind_counts:
         return counts
     resolutions = matching_cause_rows(
         RecountResolution.objects.filter(
@@ -170,13 +186,17 @@ def _public_counts(organization: Organization) -> QuerySet[EggCountAttempt]:
     return counts.exclude(pk__in=pending.values("count_id"))
 
 
-def _reading_cells(organization: Organization, *, positivity: bool) -> list[dict[str, Any]]:
+def _reading_cells(
+    organization: Organization, policy: PortalPolicy, *, positivity: bool
+) -> list[dict[str, Any]]:
     readings = effective_effects(OvitrapReading.objects.filter(organization=organization), "event")
+    readings = _within(readings, "event__device_time", policy.totals.window(organization))
     if positivity:
         readings = with_current_lab_result(
             readings.filter(paddle_present=True), organization
         ).filter(
-            selected_count__in=_public_counts(organization).values("pk"), is_index_excluded=False
+            selected_count__in=_public_counts(organization, policy).values("pk"),
+            is_index_excluded=False,
         )
     rows = readings.values(
         "epi_week",
@@ -189,11 +209,15 @@ def _reading_cells(organization: Organization, *, positivity: bool) -> list[dict
     return [{**row, "period": row["epi_week"]} for row in rows.order_by("epi_week", "area_code")]
 
 
-def _reading_summary(
-    organization: Organization, scope: PortalScope | None, *, positivity: bool
+def _reading_summary(  # noqa: PLR0913 -- policy, scope and figure are independent inputs
+    organization: Organization,
+    policy: PortalPolicy,
+    scope: PortalScope | None,
+    *,
+    positivity: bool,
 ) -> tuple[int | float | None, bool]:
-    cells = _reading_cells(organization, positivity=positivity)
-    hidden = _mask(cells)
+    cells = _reading_cells(organization, policy, positivity=positivity)
+    hidden = _mask(cells, policy)
     scoped = _scope_rows(cells, scope)
     if any(_is_hidden(row, hidden) for row in scoped):
         return None, True
@@ -205,19 +229,22 @@ def _reading_summary(
     ), False
 
 
-def indicators(
-    organization: Organization, enabled: list[str], scope: PortalScope | None = None
+def indicators(  # noqa: PLR0913 -- the institution asks one figure, the home several
+    organization: Organization,
+    policy: PortalPolicy,
+    enabled: list[str],
+    scope: PortalScope | None = None,
 ) -> dict[str, Any]:
-    releases = _release_cells(organization)
-    hidden = _mask(releases)
-    scoped = _scope_rows(releases, scope)
+    """Home totals over the configured totals window (a small cell outside it no longer counts)."""
+    cells, hidden = _released(organization, policy, policy.totals)
+    scoped = _scope_rows(cells, scope)
     is_hidden = any(_is_hidden(row, hidden) for row in scoped)
     values: dict[str, int | float | None] = {}
     suppressed: dict[str, bool] = {}
     for code in enabled:
         if code in {"readings_total", "egg_positivity"}:
             values[code], suppressed[code] = _reading_summary(
-                organization, scope, positivity=code == "egg_positivity"
+                organization, policy, scope, positivity=code == "egg_positivity"
             )
         elif code in {"releases_total", "quadrants_covered"}:
             total = (
@@ -228,7 +255,8 @@ def indicators(
             values[code], suppressed[code] = (None if is_hidden else total), is_hidden
     return {
         "cutoff": _cutoff(scoped, hidden),
+        "period": policy.totals.payload(organization),
         "values": values,
         "suppressed": suppressed,
-        "suppression_policy_version": policy_version(),
+        "suppression_policy_version": policy.version(),
     }

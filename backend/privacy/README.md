@@ -84,6 +84,43 @@ no suppressed cell; an uncounted denominator yields null positivity with
 `suppressed: false`, never an invented zero percent. All routes reuse the same
 mask, including scoped API-key reads; a narrower key cannot undo suppression.
 
+## Per-organization portal configuration (#459)
+
+`PortalConfigurationVersion` is insert-only (model guard plus a database trigger);
+the highest `revision` of an organization is in force. Each version holds the
+switch, the indicators, `suppression_mode` (`threshold` with `min_cell >= 2`, or
+`none` with `show_everything_ack`), the open-QA rule, the totals and coverage
+periods (`all_time`, `last_weeks` 1..520, `date_range` not in the future),
+`trends_weeks` (null = every week) and the W71 `downloads` catalog. Every public
+route, the W71 files and the institution API build one `PortalPolicy` from it
+(`privacy/portal_config.py`); the mask is computed over the cells of the window a
+figure publishes, so a small cell outside the totals window no longer withholds
+them (POR-01-G1). The policy string is
+`<base>:k<k>|none:openqa<0|1>:c<revision>`.
+
+- `GET/PUT /portal-settings/` and `/portal-settings/history/` (`portal.manage`):
+  every field is required (400, never 500); `expected_revision` makes a stale or
+  concurrent save a 409 `portal_configuration_conflict` (the unique
+  organization/revision constraint decides races). Each save writes an
+  `AccessLog` `portal.configured` receipt (no center, target or quadrant).
+- `?preview=1` on the public routes returns the saved configuration while the
+  portal is off, only to a session with `portal.manage`; it writes nothing.
+- `GET /portal/<slug>/downloads/` lists the reports this caller may download;
+  `/portal/<slug>/downloads/<report>.<csv|pdf>` renders the screen payload
+  (same mask, period and policy, head lines with cut-off, period and policy;
+  protected cells read `protected`). `signed_in` entries need `portal.read` in
+  that organization; each such download writes a `portal.downloaded` receipt.
+  Anonymous downloads use the `portal` throttle; signed-in ones add `export_download`.
+- Migration `0011_copy_portal_settings_into_revision_1` copies each
+  `PortalSettings` row (kept read-only) with the environment threshold and
+  open-QA rule and all-time periods, so the public figures do not change.
+  `PORTAL_MIN_CELL` and `PORTAL_EXCLUDE_OPEN_BLIND_COUNTS` are now only the
+  defaults of never-configured organizations. **[ASSUMPTION]**
+  `PORTAL_API_DOCS_URL` (empty by default) is the optional external page of the
+  institution API linked from W71.
+- The institution API applies the organization's mask and periods; the figures
+  it serves remain the key's `endpoints` (ADR 191).
+
 ## Institutional reads (#440)
 
 `GET /api/v1/institution/<indicator>/` consumes W66 keys through its own DRF

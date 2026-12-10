@@ -983,6 +983,11 @@ map_manifest_ready=false. True means server metadata is complete, not that the
 phone has downloaded and verified it; native readiness also requires local
 licensed asset/hash verification. No network/storage/tile downloads run here.
 
+Since #461 the geography `map_manifests` producer emits one row per quadrant (change
+`resource_id` = quadrant id, `resource_version` = content hash, so a void that moves the
+version number back still replaces the phone's row). Phones key `day_map_manifest` by
+quadrant and download `/api/v1/map-tiles/<code>/<version>.pmtiles?sha256=<hash>`.
+
 EVERY CourierChange writer must use this sequence, in one database transaction:
 
 1. Honor existing User -> Device -> DeviceSession -> TokenPair lock ordering.
