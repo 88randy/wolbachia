@@ -237,3 +237,33 @@ logic, called locally for affected points under the same fan-out locks.
 Tests: ../tests/test_bundle_producers_196.py covers all creation/publication
 writers and keep/move/remove resolutions, shared fan-out and current reference
 versions. Full contract, bound assumption and lock paths: ../../docs/sync.md.
+
+## Offline map extracts (#461)
+
+- `MapExtract` (organization, code, name, licence) and insert-only `MapExtractVersion`
+  (version, sha256, size_bytes, bounds, min/max zoom, storage_key). Versions are never
+  deleted; a bad one is voided with a reason (`void_reason_code`) and the previous
+  non-voided version becomes current again. A database trigger allows only the void columns
+  to change, once.
+- `map_extracts.py` reads the PMTiles v3 header (127 bytes) itself: no new dependency.
+  Uploaded files go to `UPLOADS_PRIVATE_ROOT/map/<random>.pmtiles` (written to `.part`, then
+  renamed; at most 1 GiB). The committed `map_data/merida.pmtiles` stays as the dev/CI seed
+  (`bundled/merida.pmtiles`) and is registered as v1 for every organization (migration 0010,
+  and `seed_organization_defaults` for new ones).
+- Producer `map_manifests` (schema 1): one row per quadrant in scope, from its current
+  geometry's bbox, naming the smallest current extract whose bounds contain it (ties by code).
+  A quadrant outside every extract gets no bootstrap row and keeps `map_manifest_ready=false`;
+  in deltas it gets an unavailable row (blank asset, version and hash).
+- Writes take Organization, then the extract row, then the courier fan-out locks (same order
+  as the quadrant writers). Publishing or voiding emits a manifest change for every quadrant
+  inside the old or new bounds; creating or publishing a quadrant emits its own row.
+- Publish: `python manage.py publish_map_extract --organization <slug> --extract <code> --file
+  <path> [--name ... --licence ...]`, or `POST /api/v1/map-extracts/{id}/versions/`
+  (multipart `file`). Void: `POST /api/v1/map-extracts/{id}/versions/{v}/void/` with
+  `reason_code` and `reason`. Both need `map_extract.manage` (admin default).
+- Tiles stay public map data (no session): `GET /api/v1/map-tiles/<code>/<version>.pmtiles`
+  serves the exact bytes with `Cache-Control: public, max-age=31536000, immutable` and
+  `ETag: "<sha256>"`; `?sha256=` selects the organization's file when two organizations use
+  the same code and version (phones always send it). Unknown, voided or ambiguous -> 404.
+  The legacy `/map-tiles/merida.pmtiles` keeps serving the bundled file for old builds (#146).
+- Tests: `../tests/test_offline_map_461.py`.
