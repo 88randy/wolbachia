@@ -288,6 +288,12 @@ export const STATUS_REGISTRY = {
     failed: { tone: "critical", labelKey: "annotationExport.status.failed" },
     expired: { tone: "warning", labelKey: "annotationExport.status.expired" },
   },
+  /** `PublicSubmissionStatusEnum` (#458, W75). */
+  publicCounting: {
+    pending_review: { tone: "warning", labelKey: "publicCounting.status.pending_review" },
+    accepted: { tone: "success", labelKey: "publicCounting.status.accepted" },
+    rejected: { tone: "critical", labelKey: "publicCounting.status.rejected" },
+  },
   /** W53: whether a count is the current one of its bag. */
   countCurrency: {
     current: { tone: "success", labelKey: "analytics.w53.currentCount" },
