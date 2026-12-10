@@ -8,6 +8,7 @@ from core.author_names import AuthorNameField
 from core.serializers import OrgScopedModelSerializer
 from organizations.currency import CURRENCY_REASON_MAX_LENGTH, CURRENCY_REASON_MIN_LENGTH
 from organizations.models import Center, Membership, Organization, Profile
+from organizations.registries import LocaleField
 from organizations.validators import validate_e164, validate_permission_code, validate_timezone
 
 CENTER_REASON_MIN_LENGTH = 5
@@ -235,9 +236,7 @@ class OrganizationUpdateSerializer(serializers.Serializer[Any]):
     expected_revision = serializers.IntegerField(min_value=1)
     name = serializers.CharField(max_length=200, required=False)
     timezone = serializers.CharField(max_length=64, validators=[validate_timezone], required=False)
-    languages = serializers.ListField(
-        child=serializers.ChoiceField(choices=["es-MX", "en"]), allow_empty=False, required=False
-    )
+    languages = serializers.ListField(child=LocaleField(), allow_empty=False, required=False)
     epi_week = serializers.ChoiceField(choices=["iso", "mmwr"], required=False)
     label_phone = serializers.CharField(max_length=40, allow_blank=True, required=False)
     support_contact = serializers.CharField(max_length=200, allow_blank=True, required=False)

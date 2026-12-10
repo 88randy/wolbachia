@@ -60,10 +60,17 @@ const day = (result: ReturnType<typeof buildCalendar>, date: string) => {
 
 void test("P33 day key follows the organization zone, not UTC; an invalid zone uses the default", () => {
   // 23:30 in Merida (UTC-6) on Nov 20 is 05:30 UTC on Nov 21.
-  for (const timeZone of ["America/Merida", "Not/AZone", null]) {
+  const merida = calendar({
+    entries: [entry({ time: "2026-11-21T05:30:00.000Z" })],
+    timeZone: "America/Merida",
+  });
+  assert.equal(day(merida, "2026-11-20").items.length, 1);
+  assert.equal(day(merida, "2026-11-21").items.length, 0);
+  // Without a usable zone the explicit default (UTC, #462 S6) applies, never a city.
+  for (const timeZone of ["Not/AZone", null]) {
     const result = calendar({ entries: [entry({ time: "2026-11-21T05:30:00.000Z" })], timeZone });
-    assert.equal(day(result, "2026-11-20").items.length, 1);
-    assert.equal(day(result, "2026-11-21").items.length, 0);
+    assert.equal(day(result, "2026-11-20").items.length, 0);
+    assert.equal(day(result, "2026-11-21").items.length, 1);
   }
 });
 

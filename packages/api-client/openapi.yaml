@@ -44734,7 +44734,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LanguagesEnum'
-          maxItems: 2
         centers:
           type: array
           items:

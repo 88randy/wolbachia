@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "packages/**"
+      - "backend/organizations/data/**"
       - "design/**"
       - "package.json"
       - "package-lock.json"
@@ -19,6 +20,7 @@ on:
     branches: [master]
     paths:
       - "packages/**"
+      - "backend/organizations/data/**"
       - "design/**"
       - "package.json"
       - "package-lock.json"
