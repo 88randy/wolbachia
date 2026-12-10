@@ -13,12 +13,12 @@ export function PortalDownloadsSection({ form }: { form: PortalForm }) {
   const error = say(form.problems.downloads);
   return (
     <FormSection
-      title={t("regulatory.portal.downloads.title")}
-      description={t("regulatory.portal.downloads.description")}
+      title={t("regulatory.portal.downloadsTitle")}
+      description={t("regulatory.portal.downloadsDescription")}
     >
       <div className="flex max-w-2xl flex-col gap-3">
         {available.length === 0 && (
-          <p className="m-0 text-label text-ink-2">{t("regulatory.portal.downloads.empty")}</p>
+          <p className="m-0 text-label text-ink-2">{t("regulatory.portal.downloadsEmpty")}</p>
         )}
         {available.map((report) => (
           <PortalDownloadRow key={report} report={report} form={form} />

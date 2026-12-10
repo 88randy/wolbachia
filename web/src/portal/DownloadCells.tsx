@@ -2,6 +2,7 @@ import type { Schemas } from "@wolbachia/api-client";
 import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PortalDownloadLink } from "./PortalDownloadLink";
+import { REPORT_LABEL } from "./portal-labels";
 
 type Row = Schemas["PortalDownloadItem"];
 
@@ -10,7 +11,7 @@ export function ReportCell({ row }: { row: Row }) {
   const { t } = useTranslation();
   return (
     <span className="inline-flex items-center gap-2 font-semibold">
-      {t(`portal.downloads.report.${row.report}`)}
+      {t(REPORT_LABEL[row.report])}
       {row.audience === "signed_in" && (
         <span className="inline-flex items-center gap-1 text-caption font-normal text-ink-2">
           <Lock aria-hidden="true" className="size-3.5" />

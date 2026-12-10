@@ -31,12 +31,12 @@ function useFigureColumns(home: PortalHomeData): CardTableColumn<SummaryCode>[] 
   return [
     {
       id: "indicator",
-      header: t("regulatory.portal.preview.col.indicator"),
+      header: t("regulatory.portal.previewColIndicator"),
       cell: (code) => t(`regulatory.portal.indicator.${code}`),
     },
     {
       id: "value",
-      header: t("regulatory.portal.preview.col.value"),
+      header: t("regulatory.portal.previewColValue"),
       align: "end",
       cell: valueOf,
     },
@@ -56,7 +56,7 @@ function PreviewFigures({ home }: { home: PortalHomeData }) {
   return (
     <div className="flex flex-col gap-3">
       <CardTable
-        label={t("regulatory.portal.preview.title")}
+        label={t("regulatory.portal.previewTitle")}
         columns={columns}
         rows={codes}
         rowKey={(code) => code}
@@ -65,7 +65,7 @@ function PreviewFigures({ home }: { home: PortalHomeData }) {
         {cutoffText} · {t("portal.period.label", { period: periodText(home.period) })}
       </p>
       <p className="m-0 px-5 text-label text-ink-2">
-        {t("regulatory.portal.preview.policy", { policy: home.policy })}
+        {t("regulatory.portal.previewPolicy", { policy: home.policy })}
       </p>
     </div>
   );
@@ -78,20 +78,20 @@ export function PortalPreview({ revision }: { revision: number }) {
   const query = usePortalPreview(slug);
   return (
     <Section
-      title={t("regulatory.portal.preview.title")}
-      description={t("regulatory.portal.preview.description")}
+      title={t("regulatory.portal.previewTitle")}
+      description={t("regulatory.portal.previewDescription")}
       inset="flush"
     >
       <div className="pb-4">
         {revision === 0 ? (
           <p className="m-0 px-5 pt-4 text-label text-ink-2">
-            {t("regulatory.portal.preview.pending")}
+            {t("regulatory.portal.previewPending")}
           </p>
         ) : query.data ? (
           <PreviewFigures home={query.data} />
         ) : query.isError ? (
           <div className="px-5 pt-4">
-            <InlineNotice tone="critical">{t("regulatory.portal.preview.error")}</InlineNotice>
+            <InlineNotice tone="critical">{t("regulatory.portal.previewError")}</InlineNotice>
           </div>
         ) : (
           <CardSkeleton />
