@@ -364,6 +364,7 @@ list by code). The transfer-line `piece_code` is the EggPaddle label, a differen
 | requisito de capacitación | ActionTrainingRequirementVersion | Nonempty exact acceptable training/version pins for a real action/context/effective instant. |
 | rúbrica | EvaluationRubric, EvaluationRubricVersion | Stable identity and immutable weights/threshold/critical checks, without retroactive rescoring. |
 | evaluación | Evaluation, EvaluationAttempt, EvaluationCompletion, EvaluationVoid | Retained observation/successor, genuine server completion order and reasoned void fact. |
+| visibilidad para la persona | subject visibility (`SubjectVisibilityVersion`) | Insert-only, per Training or EvaluationRubric setting of what a member reads of their own records: `full`, `outcome_only` or `selected` parts; latest revision wins, default `outcome_only`. API: `/trainings/{id}/visibility/`, `/evaluation-rubrics/{id}/visibility/`; read through `/me/trainings/` and `/me/evaluations/` (#460). |
 | recibo de evaluación de elegibilidad | EligibilityAssessmentReceipt | Genuine self/session semantic publication proof; historical scalar pair UUID permits token pruning. |
 | causa de aviso de capacitación | TrainingNoticeCause | Unique actual third-adverse episode or certificate-expiry cause, distinct from delivery. |
 | intención de aviso | TrainingNoticeIntent, TrainingNoticeRoute, TrainingNoticePublication | Current authorized retained routing and truthful unpublished/unavailable observations. |

@@ -13,7 +13,7 @@ class PeopleConfig(AppConfig):
         prior = PRODUCERS.get("eligibility")
         if prior is None:
             register(
-                BundleProducer("eligibility", 1, build_eligibility, EligibilityBundleSerializer)
+                BundleProducer("eligibility", 2, build_eligibility, EligibilityBundleSerializer)
             )
         elif prior.build is not build_eligibility:
             raise ImproperlyConfigured("Eligibility already has another producer owner.")

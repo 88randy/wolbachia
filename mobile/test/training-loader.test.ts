@@ -14,8 +14,6 @@ void test("P30 invalidation hides private feedback before deferred read and refu
   const source: TrainingSource = {
     eligibility: [],
     records: null,
-    canReadTraining: true,
-    canReadEvaluations: true,
     guard: { sql: "SELECT 1" },
   };
   const first = deferred<TrainingSource>(),

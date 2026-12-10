@@ -5,15 +5,11 @@ import type { TrainingScope } from "./training-query";
 import { CardSkeleton } from "../../ui/CardSkeleton";
 import { ErrorState } from "../../ui/ErrorState";
 import { InlineNotice } from "../../ui/InlineNotice";
-import { Section } from "../../components/kit/Section";
-import { useMe } from "../../session/use-me";
-import { canPublishTraining } from "./training-input";
-import { TrainingPublish } from "./TrainingPublish";
-import { TrainingVersions } from "./TrainingVersions";
+import { VisibilityControl } from "../visibility/VisibilityControl";
+import { TrainingCourseCard } from "./TrainingCourseCard";
 
 export function TrainingCourse({ scope, code }: { scope: TrainingScope; code: string }) {
   const { t } = useTranslation();
-  const me = useMe();
   const query = useQuery(trainingsOptions(scope, { code }));
   if (query.isPending) return <CardSkeleton />;
   if (query.isError)
@@ -28,15 +24,13 @@ export function TrainingCourse({ scope, code }: { scope: TrainingScope; code: st
   if (!course)
     return <InlineNotice tone="warning">{t("trainings.course.unavailable")}</InlineNotice>;
   return (
-    <Section title={course.name}>
-      <TrainingVersions scope={scope} course={course} />
-      {canPublishTraining(me) && (
-        <TrainingPublish
-          scope={scope}
-          course={course}
-          isFresh={!query.isFetching && !query.isPlaceholderData}
-        />
-      )}
-    </Section>
+    <div className="flex min-w-0 flex-col gap-4">
+      <TrainingCourseCard
+        scope={scope}
+        course={course}
+        isFresh={!query.isFetching && !query.isPlaceholderData}
+      />
+      <VisibilityControl key={course.id} scope={scope} kind="training" itemId={course.id} />
+    </div>
   );
 }

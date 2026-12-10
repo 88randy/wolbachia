@@ -5421,15 +5421,8 @@ paths:
   /api/v1/evaluation-rubrics/:
     get:
       operationId: evaluation_rubrics_list
-      description: |-
-        Resolves the active organization of the request and scopes every query to it.
-
-        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-        `resolve_active_membership`. The organization comes from the user's membership, never from
-        the body: `organization_id` in a payload is ignored.
-
-        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-        `APIView`s do not have.
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
       parameters:
       - in: header
         name: X-Organization
@@ -5484,15 +5477,8 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
     post:
       operationId: evaluation_rubrics_create
-      description: |-
-        Resolves the active organization of the request and scopes every query to it.
-
-        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-        `resolve_active_membership`. The organization comes from the user's membership, never from
-        the body: `organization_id` in a payload is ignored.
-
-        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-        `APIView`s do not have.
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
       parameters:
       - in: header
         name: X-Organization
@@ -5527,15 +5513,8 @@ paths:
   /api/v1/evaluation-rubrics/{id}/versions/:
     get:
       operationId: evaluation_rubrics_versions_list
-      description: |-
-        Resolves the active organization of the request and scopes every query to it.
-
-        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-        `resolve_active_membership`. The organization comes from the user's membership, never from
-        the body: `organization_id` in a payload is ignored.
-
-        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-        `APIView`s do not have.
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
       parameters:
       - in: header
         name: X-Organization
@@ -5589,15 +5568,8 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
     post:
       operationId: evaluation_rubrics_versions_create
-      description: |-
-        Resolves the active organization of the request and scopes every query to it.
-
-        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-        `resolve_active_membership`. The organization comes from the user's membership, never from
-        the body: `organization_id` in a payload is ignored.
-
-        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-        `APIView`s do not have.
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
       parameters:
       - in: header
         name: X-Organization
@@ -5618,6 +5590,83 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RubricVersionWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeopleReceipt'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/evaluation-rubrics/{id}/visibility/:
+    get:
+      operationId: evaluation_rubrics_visibility_retrieve
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - evaluation-rubrics
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisibilityRead'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: evaluation_rubrics_visibility_create
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - evaluation-rubrics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisibilityWriteRequest'
         required: true
       security:
       - cookieAuth: []
@@ -12364,6 +12413,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/me/evaluations/:
+    get:
+      operationId: me_evaluations_list
+      description: The caller's own records. The subject is never read from the URL,
+        query or body.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: query
+        name: include_voided
+        schema:
+          enum:
+          - 'true'
+          - 'false'
+          type: string
+          default: 'false'
+          minLength: 1
+        description: |-
+          * `true` - true
+          * `false` - false
+      - name: ordering
+        required: false
+        in: query
+        description: 'Comma-separated fields: created_at, id. Prefix with - for descending.
+          Unsupported or blank terms return 400. Ties use id ascending.'
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOwnEvaluationList'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/me/notification-preferences/:
     get:
       operationId: me_notification_preferences_retrieve
@@ -12435,6 +12545,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotificationPreferences'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/me/trainings/:
+    get:
+      operationId: me_trainings_list
+      description: The caller's own records. The subject is never read from the URL,
+        query or body.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - name: ordering
+        required: false
+        in: query
+        description: 'Comma-separated fields: created_at, valid_to, id. Prefix with
+          - for descending. Unsupported or blank terms return 400. Ties use id ascending.'
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOwnCertificationList'
           description: ''
         default:
           description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
@@ -21942,15 +22101,8 @@ paths:
   /api/v1/trainings/:
     get:
       operationId: trainings_list
-      description: |-
-        Resolves the active organization of the request and scopes every query to it.
-
-        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-        `resolve_active_membership`. The organization comes from the user's membership, never from
-        the body: `organization_id` in a payload is ignored.
-
-        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-        `APIView`s do not have.
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
       parameters:
       - in: header
         name: X-Organization
@@ -22005,15 +22157,8 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
     post:
       operationId: trainings_create
-      description: |-
-        Resolves the active organization of the request and scopes every query to it.
-
-        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-        `resolve_active_membership`. The organization comes from the user's membership, never from
-        the body: `organization_id` in a payload is ignored.
-
-        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-        `APIView`s do not have.
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
       parameters:
       - in: header
         name: X-Organization
@@ -22048,15 +22193,8 @@ paths:
   /api/v1/trainings/{id}/versions/:
     get:
       operationId: trainings_versions_list
-      description: |-
-        Resolves the active organization of the request and scopes every query to it.
-
-        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-        `resolve_active_membership`. The organization comes from the user's membership, never from
-        the body: `organization_id` in a payload is ignored.
-
-        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-        `APIView`s do not have.
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
       parameters:
       - in: header
         name: X-Organization
@@ -22110,15 +22248,8 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
     post:
       operationId: trainings_versions_create
-      description: |-
-        Resolves the active organization of the request and scopes every query to it.
-
-        Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-        `resolve_active_membership`. The organization comes from the user's membership, never from
-        the body: `organization_id` in a payload is ignored.
-
-        ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-        `APIView`s do not have.
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
       parameters:
       - in: header
         name: X-Organization
@@ -22139,6 +22270,83 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TrainingVersionWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeopleReceipt'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/trainings/{id}/visibility/:
+    get:
+      operationId: trainings_visibility_retrieve
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainings
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisibilityRead'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: trainings_visibility_create
+      description: '`GET/POST {item}/visibility/`: current setting with history, and
+        publish (#460).'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trainings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisibilityWriteRequest'
         required: true
       security:
       - cookieAuth: []
@@ -29006,6 +29214,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        center_code:
+          type: string
+        quadrant_code:
+          type: string
+          nullable: true
         version:
           type: string
       required:
@@ -32169,6 +32382,14 @@ components:
           minimum: 0
       required:
       - expected_revision
+    ItemKindEnum:
+      enum:
+      - training
+      - evaluation_rubric
+      type: string
+      description: |-
+        * `training` - training
+        * `evaluation_rubric` - evaluation_rubric
     JustificationOutcome:
       type: object
       properties:
@@ -34049,6 +34270,16 @@ components:
       required:
       - courier
       - issued_at
+    LevelEnum:
+      enum:
+      - full
+      - outcome_only
+      - selected
+      type: string
+      description: |-
+        * `full` - full
+        * `outcome_only` - outcome_only
+        * `selected` - selected
     LifecycleEnum:
       type: string
       enum:
@@ -37130,6 +37361,150 @@ components:
       enum:
       - active
       - voided
+    OwnAttemptHistory:
+      type: object
+      properties:
+        revision:
+          type: integer
+        observed_at:
+          type: string
+          format: date-time
+        recorded_at:
+          type: string
+          format: date-time
+        outcome:
+          $ref: '#/components/schemas/EvaluationOutcomeEnum'
+        corrected:
+          type: boolean
+        reason_code:
+          type: string
+          nullable: true
+      required:
+      - corrected
+      - observed_at
+      - outcome
+      - reason_code
+      - recorded_at
+      - revision
+    OwnCertification:
+      type: object
+      description: 'Schema of `/me/trainings/`: optional keys appear only when the
+        visibility allows them.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        course:
+          $ref: '#/components/schemas/OwnCourse'
+        center:
+          $ref: '#/components/schemas/OwnPlace'
+        quadrant:
+          allOf:
+          - $ref: '#/components/schemas/OwnPlace'
+          nullable: true
+        state:
+          $ref: '#/components/schemas/OwnCertificationStateEnum'
+        valid_from:
+          type: string
+          format: date-time
+        valid_to:
+          type: string
+          format: date-time
+        revoked_from:
+          type: string
+          format: date-time
+          nullable: true
+        evidence_count:
+          type: integer
+      required:
+      - center
+      - course
+      - id
+      - quadrant
+    OwnCertificationStateEnum:
+      enum:
+      - valid
+      - expired
+      - revoked
+      - future
+      type: string
+      description: |-
+        * `valid` - valid
+        * `expired` - expired
+        * `revoked` - revoked
+        * `future` - future
+    OwnCourse:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+    OwnEvaluation:
+      type: object
+      description: 'Schema of `/me/evaluations/`: optional keys appear only when the
+        visibility allows them.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        rubric:
+          $ref: '#/components/schemas/OwnRubric'
+        center:
+          $ref: '#/components/schemas/OwnPlace'
+        quadrant:
+          allOf:
+          - $ref: '#/components/schemas/OwnPlace'
+          nullable: true
+        observed_at:
+          type: string
+          format: date-time
+          nullable: true
+        revision:
+          type: integer
+        voided:
+          type: boolean
+        outcome:
+          $ref: '#/components/schemas/EvaluationOutcomeEnum'
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,8})?$
+          nullable: true
+        section_scores:
+          type: object
+          additionalProperties:
+            type: string
+            nullable: true
+        critical_responses:
+          type: object
+          additionalProperties:
+            type: boolean
+            nullable: true
+        observations:
+          type: string
+          nullable: true
+        evaluator_name:
+          type: string
+          nullable: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnAttemptHistory'
+        void:
+          allOf:
+          - $ref: '#/components/schemas/OwnVoid'
+          nullable: true
+      required:
+      - center
+      - id
+      - observed_at
+      - quadrant
+      - revision
+      - rubric
+      - voided
     OwnIncident:
       type: object
       description: The courier's own incident with its conversation, read cursor and
@@ -37242,6 +37617,40 @@ components:
       - revision
       - source_event_id
       - text
+    OwnPlace:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - id
+    OwnRubric:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
+    OwnVoid:
+      type: object
+      properties:
+        reason_code:
+          type: string
+        recorded_at:
+          type: string
+          format: date-time
+      required:
+      - reason_code
+      - recorded_at
     OwnerOption:
       type: object
       properties:
@@ -38746,6 +39155,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Ovitrap'
+    PaginatedOwnCertificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnCertification'
+    PaginatedOwnEvaluationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnEvaluation'
     PaginatedOwnIncidentList:
       type: object
       required:
@@ -52096,6 +52551,109 @@ components:
       type: string
       description: "* `not_requested` - not_requested\n* `zero_examined` - zero_examined\n*
         `` - "
+    VisibilityRead:
+      type: object
+      description: Current setting (the default when `revision` is 0), allowed parts
+        and full history.
+      properties:
+        item_kind:
+          $ref: '#/components/schemas/ItemKindEnum'
+        item_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 0
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+        parts:
+          type: array
+          items:
+            type: string
+        is_default:
+          type: boolean
+        available_parts:
+          type: array
+          items:
+            type: string
+        always_visible_parts:
+          type: array
+          items:
+            type: string
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisibilityVersionRead'
+      required:
+      - always_visible_parts
+      - available_parts
+      - history
+      - is_default
+      - item_id
+      - item_kind
+      - level
+      - parts
+      - revision
+    VisibilityVersionRead:
+      type: object
+      description: |-
+        Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+
+        Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+        never link a record to another organization's data. Relations to models that are not
+        org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+        build with `ImproperlyConfigured`.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        revision:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+        parts: {}
+        effective_from:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        author_name:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - effective_from
+      - id
+      - level
+      - revision
+    VisibilityWriteRequest:
+      type: object
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        expected_revision:
+          type: integer
+          minimum: 0
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+        parts:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+          maxItems: 20
+      required:
+      - command_id
+      - expected_revision
+      - level
     VoidCommunityActivityRequest:
       type: object
       description: Shared HTTP and sync body. The target-aware resolver validates

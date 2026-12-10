@@ -93,7 +93,7 @@ def test_record_void_is_registered_by_the_app_itself() -> None:
         "quadrants": 2,
         "sampling_points": 1,
         "ovitraps": 1,
-        "eligibility": 1,
+        "eligibility": 2,  # #460 display labels
         "permits": 2,
     }
 
