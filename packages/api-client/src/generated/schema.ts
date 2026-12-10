@@ -1150,6 +1150,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contribute/{org_slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description No session, no cookies; the link token travels only in a header (#458). */
+        get: operations["contribute_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contribute/{org_slug}/submissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description No session, no cookies; the link token travels only in a header (#458). */
+        post: operations["contribute_submissions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contribute/{org_slug}/uploads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description No session, no cookies; the link token travels only in a header (#458). */
+        post: operations["contribute_uploads_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courier-assignments/": {
         parameters: {
             query?: never;
@@ -4536,6 +4587,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/map-extracts/uncovered-quadrants/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Quadrants with no manifest row: no eligible extract contains them (#462). */
+        get: operations["map_extracts_uncovered_quadrants_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/map-views/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Current view of the organization and of each center that has one; writes append a row. */
+        get: operations["map_views_list"];
+        put?: never;
+        /** @description Current view of the organization and of each center that has one; writes append a row. */
+        post: operations["map_views_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/material-requests/": {
         parameters: {
             query?: never;
@@ -5290,6 +5376,32 @@ export interface paths {
          *     `APIView`s do not have.
          */
         patch: operations["organization_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/organization/currency/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["organization_currency_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/organization/logo/": {
@@ -6553,6 +6665,270 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["privacy_notice_acknowledgments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-counting/licences/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["public_counting_licences_list"];
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["public_counting_licences_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-counting/links/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["public_counting_links_list"];
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["public_counting_links_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-counting/links/{id}/revoke/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["public_counting_links_revoke_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-counting/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["public_counting_settings_retrieve"];
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        put: operations["public_counting_settings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-counting/submissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["public_counting_submissions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-counting/submissions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["public_counting_submissions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-counting/submissions/{id}/decision/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["public_counting_submissions_decision_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-counting/submissions/{id}/decision/void/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["public_counting_submissions_decision_void_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-counting/submissions/{id}/image/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        get: operations["public_counting_submissions_image_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9494,6 +9870,13 @@ export interface components {
             /** Format: date-time */
             effective_from: string;
         };
+        /**
+         * @description * `lab` - lab
+         *     * `public` - public
+         *     * `both` - both
+         * @enum {string}
+         */
+        AnnotationExportSourceEnum: "lab" | "public" | "both";
         /** @description What the list and the detail show. The secret and its digest are never a field here. */
         ApiKey: {
             /** Format: uuid */
@@ -10065,6 +10448,7 @@ export interface components {
             /** Format: date-time */
             next_change_at: string | null;
             map_manifest_ready: boolean;
+            map_view: components["schemas"]["MapViewState"] | null;
             assignments: {
                 [key: string]: unknown;
             }[];
@@ -10781,6 +11165,66 @@ export interface components {
             /** Format: decimal */
             humidity_pct: string;
         };
+        ContributionLicence: {
+            version: string;
+            locale: string;
+            body: string;
+            /** Format: date-time */
+            effective_from: string;
+        };
+        ContributionLicencePublishRequest: {
+            version: string;
+            bodies: {
+                [key: string]: string;
+            };
+        };
+        ContributionLink: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            label: string;
+            /** Format: date-time */
+            expires_at: string;
+            max_submissions: number;
+            submission_count: number;
+            /** Format: date-time */
+            revoked_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ContributionLinkCreateRequest: {
+            /** @default  */
+            label: string;
+            /** Format: date-time */
+            expires_at: string;
+            max_submissions?: number;
+        };
+        /** @description Returned once, at creation: the only time the token leaves the server. */
+        ContributionLinkCreated: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            label: string;
+            /** Format: date-time */
+            expires_at: string;
+            max_submissions: number;
+            submission_count: number;
+            /** Format: date-time */
+            revoked_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            token: string;
+        };
+        ContributionLinkRevokeRequest: {
+            reason_code: string;
+            /** @default  */
+            reason: string;
+        };
+        ContributionPage: {
+            organization: components["schemas"]["PublicOrganization"];
+            licence: components["schemas"]["PublicLicence"];
+            limits: components["schemas"]["PublicLimits"];
+        };
         CorrectionOutcome: {
             /** Format: uuid */
             line_id: string;
@@ -11002,6 +11446,12 @@ export interface components {
          * @enum {string}
          */
         CredentialDeliveryEnum: "password" | "invite";
+        /** @description A deliberate change: the code is checked against ISO 4217 by the service. */
+        CurrencyChangeRequest: {
+            expected_revision: number;
+            currency: string;
+            reason: string;
+        };
         Dashboard: {
             /** Format: date-time */
             cutoff: string;
@@ -11192,6 +11642,7 @@ export interface components {
             author: string | null;
             include_voided: boolean;
             format: components["schemas"]["FormatEnum"];
+            source: components["schemas"]["AnnotationExportSourceEnum"];
             status: components["schemas"]["EggAnnotationExportStatusEnum"];
             image_count: number;
             box_count: number;
@@ -11210,6 +11661,8 @@ export interface components {
             /** @default false */
             include_voided: boolean;
             format: components["schemas"]["FormatEnum"];
+            /** @default lab */
+            source: components["schemas"]["AnnotationExportSourceEnum"];
         };
         /**
          * @description * `queued` - queued
@@ -13764,6 +14217,8 @@ export interface components {
             readonly code: string;
             readonly name: string;
             readonly licence: string;
+            /** Format: uuid */
+            readonly center: string | null;
             readonly versions: components["schemas"]["MapExtractVersion"][];
         };
         MapExtractUploadRequest: {
@@ -13795,6 +14250,46 @@ export interface components {
             /** Format: uuid */
             quadrant_id: string;
             licensed: boolean;
+        };
+        /** @description `center` null is the organization's view. Ranges are WGS84 degrees and web zoom levels. */
+        MapView: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            center?: string | null;
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            zoom: number;
+            bounds?: number[] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description `center` null is the organization's view. Ranges are WGS84 degrees and web zoom levels. */
+        MapViewRequest: {
+            /** Format: uuid */
+            center?: string | null;
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            zoom: number;
+            bounds?: number[] | null;
+        };
+        /** @description Initial map view (#462): `source` is `center`, `organization`, `quadrants` or `extract`. */
+        MapViewState: {
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            zoom: number;
+            bounds: number[] | null;
+            /** @description center, organization, quadrants or extract */
+            source: string;
         };
         MaterialMappingRequest: {
             /** Format: uuid */
@@ -13840,7 +14335,12 @@ export interface components {
             /** Format: decimal */
             quantity: string;
         };
-        /** @description `organization` is null when the user has several organizations and sent no header. */
+        /**
+         * @description `organization` is null when the user has several organizations and sent no header.
+         *
+         *     `map_view` is the view of the caller's center (the one center its scope is limited to, else
+         *     the organization), null when nothing can place it.
+         */
         Me: {
             user: components["schemas"]["MeUser"];
             organization: components["schemas"]["MeOrganization"] | null;
@@ -13852,6 +14352,7 @@ export interface components {
             auth_policy: components["schemas"]["MeAuthPolicy"];
             support: components["schemas"]["MeSupport"] | null;
             notice: components["schemas"]["MeNotice"] | null;
+            map_view: components["schemas"]["MapViewState"] | null;
             is_platform_admin: boolean;
             must_change_password: boolean;
         };
@@ -13880,6 +14381,7 @@ export interface components {
             timezone: string;
             languages: string[];
             epi_week: components["schemas"]["EpiWeekEnum"];
+            currency: string;
             label_phone: string;
             support_contact: string;
             readonly logo_url: string | null;
@@ -14510,6 +15012,7 @@ export interface components {
             timezone: string;
             languages: string[];
             epi_week: components["schemas"]["EpiWeekEnum"];
+            currency: string;
             label_phone: string;
             support_contact: string;
             readonly logo_url: string | null;
@@ -15149,6 +15652,36 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Condition"][];
         };
+        PaginatedContributionLicenceList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ContributionLicence"][];
+        };
+        PaginatedContributionLinkList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ContributionLink"][];
+        };
         PaginatedDeviceList: {
             /** @example 123 */
             count: number;
@@ -15605,6 +16138,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["MapExtract"][];
         };
+        PaginatedMapViewList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["MapView"][];
+        };
         PaginatedMaterialRequestProjectionList: {
             /** @example 123 */
             count: number;
@@ -15996,6 +16544,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["ProtocolTypeOption"][];
+        };
+        PaginatedPublicSubmissionSummaryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PublicSubmissionSummary"][];
         };
         PaginatedQuadrantList: {
             /** @example 123 */
@@ -16570,6 +17133,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["TransferPreparationStock"][];
+        };
+        PaginatedUncoveredQuadrantList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["UncoveredQuadrant"][];
         };
         PaginatedUserLookupList: {
             /** @example 123 */
@@ -17733,6 +18311,144 @@ export interface components {
         ProvisionResponse: {
             organization: components["schemas"]["PlatformOrganizationDetail"];
             admin: components["schemas"]["CreatedAdmin"];
+        };
+        PublicCountingSettings: {
+            enabled: boolean;
+            default_link_quota: number;
+            readonly licence_version: string | null;
+            /** Format: date-time */
+            readonly updated_at: string | null;
+        };
+        PublicCountingSettingsRequest: {
+            enabled: boolean;
+            default_link_quota: number;
+        };
+        PublicDecision: {
+            revision: number;
+            outcome: components["schemas"]["PublicDecisionOutcomeEnum"];
+            reason_code: components["schemas"]["PublicDecisionReasonEnum"];
+            reason: string;
+            /** Format: uuid */
+            author: string;
+            /** Format: date-time */
+            created_at: string;
+            void: components["schemas"]["PublicDecisionVoid"] | null;
+        };
+        PublicDecisionInputRequest: {
+            outcome: components["schemas"]["PublicDecisionOutcomeEnum"];
+            reason_code: components["schemas"]["PublicDecisionReasonEnum"];
+            /** @default  */
+            reason: string;
+            expected_revision: number;
+        };
+        /**
+         * @description * `accepted` - accepted
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        PublicDecisionOutcomeEnum: "accepted" | "rejected";
+        /**
+         * @description * `valid_annotation` - valid_annotation
+         *     * `not_egg_paddle` - not_egg_paddle
+         *     * `poor_quality` - poor_quality
+         *     * `wrong_marks` - wrong_marks
+         *     * `personal_data` - personal_data
+         *     * `duplicate` - duplicate
+         *     * `other` - other
+         * @enum {string}
+         */
+        PublicDecisionReasonEnum: "valid_annotation" | "not_egg_paddle" | "poor_quality" | "wrong_marks" | "personal_data" | "duplicate" | "other";
+        PublicDecisionVoid: {
+            revision: number;
+            reason_code: string;
+            reason: string;
+            /** Format: uuid */
+            author: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PublicDecisionVoidInputRequest: {
+            reason_code: string;
+            /** @default  */
+            reason: string;
+            expected_revision: number;
+        };
+        PublicLicence: {
+            version: string;
+            locale: string;
+            body: string;
+        };
+        PublicLimits: {
+            max_bytes: number;
+            max_pixels: number;
+            max_marks: number;
+        };
+        PublicOrganization: {
+            name: string;
+        };
+        PublicSubmission: {
+            /** Format: uuid */
+            public_id: string;
+            status: components["schemas"]["PublicSubmissionStatusEnum"];
+        };
+        PublicSubmissionDetail: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            link_code: string;
+            status: components["schemas"]["PublicSubmissionStatusEnum"];
+            revision: number;
+            box_count: number;
+            point_count: number;
+            licence_version: string;
+            /** Format: date-time */
+            created_at: string;
+            image_url: string;
+            image_width: number;
+            image_height: number;
+            marks: components["schemas"]["EggMark"][];
+            tool_version: string;
+            elapsed_seconds: number | null;
+            decisions: components["schemas"]["PublicDecision"][];
+        };
+        PublicSubmissionInputRequest: {
+            /** Format: uuid */
+            client_submission_id: string;
+            /** Format: uuid */
+            upload_id: string;
+            image_width: number;
+            image_height: number;
+            marks: components["schemas"]["EggMarkRequest"][];
+            tool_version: string;
+            elapsed_seconds?: number;
+            licence_version: string;
+            licence_accepted: boolean;
+        };
+        /**
+         * @description * `pending_review` - pending_review
+         *     * `accepted` - accepted
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        PublicSubmissionStatusEnum: "pending_review" | "accepted" | "rejected";
+        PublicSubmissionSummary: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            link_code: string;
+            status: components["schemas"]["PublicSubmissionStatusEnum"];
+            revision: number;
+            box_count: number;
+            point_count: number;
+            licence_version: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PublicUpload: {
+            /** Format: uuid */
+            upload_id: string;
+            image_width: number;
+            image_height: number;
         };
         /** @enum {string} */
         PublicationStateEnum: "outboxed" | "pending_outbox";
@@ -21340,6 +22056,13 @@ export interface components {
          * @enum {string}
          */
         UnblockedByRoleEnum: "admin" | "supervisor";
+        UncoveredQuadrant: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            /** Format: uuid */
+            readonly center: string;
+        };
         UnidentifiedExtra: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -24091,6 +24814,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommunityZoneOptionsPage"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    contribute_retrieve: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header: {
+                "X-Contribution-Token": string;
+            };
+            path: {
+                org_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionPage"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    contribute_submissions_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Contribution-Token": string;
+            };
+            path: {
+                org_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicSubmissionInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSubmission"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSubmission"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    contribute_uploads_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Contribution-Token": string;
+            };
+            path: {
+                org_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicUpload"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -30364,6 +31203,114 @@ export interface operations {
             };
         };
     };
+    map_extracts_uncovered_quadrants_list: {
+        parameters: {
+            query?: {
+                center?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedUncoveredQuadrantList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    map_views_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMapViewList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    map_views_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapViewRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapView"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     material_requests_list: {
         parameters: {
             query?: {
@@ -31697,6 +32644,43 @@ export interface operations {
                 "application/json": components["schemas"]["PatchedOrganizationUpdateRequest"];
                 "multipart/form-data": components["schemas"]["PatchedOrganizationUpdateRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["PatchedOrganizationUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationSettings"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    organization_currency_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurrencyChangeRequest"];
+                "multipart/form-data": components["schemas"]["CurrencyChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CurrencyChangeRequest"];
             };
         };
         responses: {
@@ -33860,6 +34844,439 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AcknowledgmentResult"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_licences_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedContributionLicenceList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_licences_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContributionLicencePublishRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_links_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedContributionLinkList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_links_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContributionLinkCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionLinkCreated"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_links_revoke_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this contribution link. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContributionLinkRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCountingSettings"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_settings_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicCountingSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCountingSettings"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_submissions_list: {
+        parameters: {
+            query?: {
+                link?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /**
+                 * @description * `pending_review` - pending_review
+                 *     * `accepted` - accepted
+                 *     * `rejected` - rejected
+                 */
+                status?: "pending_review" | "accepted" | "rejected";
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPublicSubmissionSummaryList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_submissions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this public egg submission. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSubmissionDetail"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_submissions_decision_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this public egg submission. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicDecisionInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSubmissionDetail"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_submissions_decision_void_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this public egg submission. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicDecisionVoidInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSubmissionDetail"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    public_counting_submissions_image_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this public egg submission. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

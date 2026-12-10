@@ -27,13 +27,23 @@ class Command(BaseCommand):
         parser.add_argument("--file", required=True, type=Path, help="PMTiles v3 file")
         parser.add_argument("--name", default="", help="Display name for a new extract")
         parser.add_argument("--licence", default="", help="Licence for a new extract")
+        parser.add_argument(
+            "--center",
+            default="",
+            help="Center code that the new extract serves (#462); omit for organization-wide",
+        )
 
     def handle(self, *args: object, **options: Any) -> None:  # noqa: ANN401
         organization = Organization.objects.filter(slug=options["organization"]).first()
         if organization is None:
             raise CommandError(f"Organization '{options['organization']}' does not exist.")
-        label = ExtractLabel(options["extract"], options["name"], options["licence"])
-        extract = register_extract(organization, label)
+        label = ExtractLabel(
+            options["extract"], options["name"], options["licence"], options["center"]
+        )
+        try:
+            extract = register_extract(organization, label)
+        except FieldValidationError as error:
+            raise CommandError(f"Rejected: {error.fields}") from error
         try:
             with options["file"].open("rb") as stream:
                 version = publish_extract_version(

@@ -7,6 +7,7 @@ import tempfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import chain
 from typing import TYPE_CHECKING, Any, BinaryIO, cast
 from uuid import UUID
 
@@ -44,13 +45,15 @@ from lab.models import (
 from lab.permissions import ANNOTATION_EXPORT
 from organizations.models import Membership
 from organizations.services import memoize_effective_scope
+from public_counting.models import PublicEggSubmission, PublicExportItem
+from public_counting.selectors import accepted_public_rows
 from uploads.access import UploadActor, current_scope
 from uploads.exceptions import UploadStorageError
 from uploads.limits import UPLOAD_CHUNK_BYTES
 from uploads.storage import StoredObject
 
 if TYPE_CHECKING:
-    from lab.annotation_export_archive import ExportCounts
+    from lab.annotation_export_archive import ExportCounts, PublicArchiveRow
 
 MAX_EXPORT_IMAGES = 5000
 MAX_EXPORT_BYTES = 2 * 1024**3
@@ -86,6 +89,17 @@ def export_annotation_rows(actor: UploadActor, values: dict[str, Any]) -> QueryS
     return rows.order_by("created_at", "id")
 
 
+def export_public_rows(actor: UploadActor, values: dict[str, Any]) -> QuerySet[PublicEggSubmission]:
+    """Only accepted, non-voided public submissions (#458); they have no lab author."""
+    if values.get("author"):
+        return PublicEggSubmission.objects.none()
+    zone = actor.organization.timezone
+    return accepted_public_rows(actor.organization).filter(
+        created_at__gte=local_day_start(zone, values["date_from"]),
+        created_at__lt=local_day_start(zone, values["date_to"] + timedelta(days=1)),
+    )
+
+
 def export_rows(actor: UploadActor) -> QuerySet[EggAnnotationExport]:
     """An archive is indivisible: losing any selected subject hides the entire export."""
     inaccessible = EggAnnotationExportItem.objects.filter(export_id=OuterRef("pk")).exclude(
@@ -109,6 +123,7 @@ def export_projection(export: EggAnnotationExport) -> dict[str, Any]:
         "author": export.author_id,
         "include_voided": export.include_voided,
         "format": export.format,
+        "source": export.source,
         **{
             name: getattr(state, name)
             for name in (
@@ -149,16 +164,33 @@ def create_annotation_export(actor: UploadActor, values: dict[str, Any]) -> EggA
             ).exists()
         ):
             raise FieldValidationError("author", "does_not_exist")
-        selected = list(
-            export_annotation_rows(actor, values).values_list(
-                "pk", "count_id", "count__void_fact__pk", "image_upload__verification__size_bytes"
-            )[: MAX_EXPORT_IMAGES + 1]
+        source = values.get("source", "lab")
+        selected = (
+            []
+            if source == "public"
+            else list(
+                export_annotation_rows(actor, values).values_list(
+                    "pk",
+                    "count_id",
+                    "count__void_fact__pk",
+                    "image_upload__verification__size_bytes",
+                )[: MAX_EXPORT_IMAGES + 1]
+            )
         )
-        if len(selected) > MAX_EXPORT_IMAGES:
+        public = (
+            []
+            if source == "lab"
+            else list(
+                export_public_rows(actor, values).values_list(
+                    "pk", "upload__verification__size_bytes"
+                )[: MAX_EXPORT_IMAGES + 1]
+            )
+        )
+        if len(selected) + len(public) > MAX_EXPORT_IMAGES:
             raise FieldValidationError(
                 "date_to", "annotation_export_too_many_images", {"max_images": MAX_EXPORT_IMAGES}
             )
-        total_bytes = sum(size for _, _, _, size in selected)
+        total_bytes = sum(size for _, _, _, size in selected) + sum(size for _, size in public)
         if total_bytes > MAX_EXPORT_BYTES:
             raise FieldValidationError(
                 "date_to",
@@ -181,6 +213,17 @@ def create_annotation_export(actor: UploadActor, values: dict[str, Any]) -> EggA
                     voided=void_id is not None,
                 )
                 for annotation_id, _, void_id, _ in selected
+            ]
+        )
+        PublicExportItem.objects.bulk_create(
+            [
+                PublicExportItem(
+                    organization=actor.organization,
+                    created_by=actor.user,
+                    export=export,
+                    submission_id=submission_id,
+                )
+                for submission_id, _ in public
             ]
         )
         LabNumericDisclosure.objects.bulk_create(
@@ -273,6 +316,29 @@ def selected_export_annotations(export: EggAnnotationExport) -> QuerySet[EggAnno
     )
 
 
+def selected_public_rows(export: EggAnnotationExport) -> Iterator["PublicArchiveRow"]:
+    from lab.annotation_export_archive import PublicArchiveRow
+
+    rows = (
+        PublicEggSubmission.objects.filter(
+            organization=export.organization, export_items__export=export
+        )
+        .select_related("upload__verification")
+        .order_by("created_at", "id")
+    )
+    for row in rows.iterator(chunk_size=200):
+        yield PublicArchiveRow(
+            row.public_id,
+            row.upload,
+            row.image_width,
+            row.image_height,
+            row.marks,
+            row.box_count,
+            row.point_count,
+            row.created_at,
+        )
+
+
 def run_annotation_export(identifier: UUID) -> None:
     export = claim_annotation_export(identifier)
     if export is None:
@@ -303,7 +369,12 @@ def build_stored_annotation_export(
     try:
         with tempfile.TemporaryFile(mode="w+b") as archive:
             counts = build_annotation_archive(
-                export, selected_export_annotations(export).iterator(chunk_size=200), archive
+                export,
+                chain(
+                    selected_export_annotations(export).iterator(chunk_size=200),
+                    selected_public_rows(export),
+                ),
+                archive,
             )
             archive.seek(0)
             stored = store_dataset_export(archive)

@@ -3,8 +3,11 @@
  * may sit in another city, and the API speaks UTC instants plus organization calendar dates.
  */
 
-/** Zone used only while `/me/` has no organization (the organization default of the backend). */
-export const DEFAULT_TIME_ZONE = "America/Merida";
+/**
+ * Zone used only while `/me/` has no organization (signed out, or a platform admin outside one).
+ * Deliberately UTC, never a city: every organization has its own zone in `/me/` (#462 S6).
+ */
+export const DEFAULT_TIME_ZONE = "UTC";
 
 const LOCAL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

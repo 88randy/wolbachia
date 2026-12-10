@@ -1,4 +1,4 @@
-import { defaultLocale } from "@wolbachia/i18n";
+import { defaultLocale, LOCALES } from "@wolbachia/i18n";
 import type { Locale } from "@wolbachia/i18n";
 
 import { KV_KEYS } from "../db/kv-store.ts";
@@ -18,8 +18,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   locale: defaultLocale,
   textSize: "system",
 };
-
-const LOCALES: readonly Locale[] = ["es-MX", "en"];
 
 /** Keep explicit choices; an unset/unknown value uses the light theme (owner decision, 2026-11-10). */
 export function parseScheme(value: string | null): ThemePreference {

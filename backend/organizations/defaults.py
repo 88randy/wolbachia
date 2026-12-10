@@ -70,6 +70,8 @@ from people.permissions import ADMIN_CODES as PEOPLE_ADMIN_CODES
 from people.permissions import TRAINING_READ
 from privacy.permissions import ADMIN_CODES as PRIVACY_ADMIN_CODES
 from privacy.permissions import REGULATORY_CODES as PRIVACY_REGULATORY_CODES
+from public_counting.permissions import ADMIN_CODES as PUBLIC_COUNTING_ADMIN_CODES
+from public_counting.permissions import ENTOMOLOGIST_CODES as PUBLIC_COUNTING_ENTOMOLOGIST_CODES
 from releases.permissions import PERMIT_MANAGE, PERMIT_SUSPEND, RELEASE_READ
 from reporting.permissions import ADMIN_CODES as LABEL_ADMIN_CODES
 from reviews.permissions import REVIEW_ITEM_DECIDE, REVIEW_ITEM_READ
@@ -131,6 +133,7 @@ ADMIN_CODES = (
     "community_activity.void",
     *SUPPLY_ADMIN_CODES,
     *LAB_ADMIN_CODES,
+    *PUBLIC_COUNTING_ADMIN_CODES,
     "shipment.read",
     "material_request.read",
     *SHIPMENT_WRITE_CODES,
@@ -246,6 +249,7 @@ DEFAULT_PROFILE_PERMISSIONS: Mapping[str, tuple[str, ...]] = {
         *analytics_permissions.ENTOMOLOGIST_CODES,
         BAG_DISPOSE,
         *LAB_ENTOMOLOGIST_CODES,
+        *PUBLIC_COUNTING_ENTOMOLOGIST_CODES,
         *PCR_CODES,
         FIELD_UPLOAD,
         INTERVENTION_READ,

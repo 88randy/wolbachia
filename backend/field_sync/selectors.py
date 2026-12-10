@@ -400,6 +400,7 @@ def build_changes(batch: BatchContext, cursor: ChangesCursor, ctx: ProducerConte
 
 def build_bootstrap(batch: BatchContext, ctx: ProducerContext | None = None) -> dict[str, Any]:
     """Materialize the entire bundle and cursor while holding the courier transaction lock."""
+    from geography.map_views import home_center_id, resolve_map_view
     from lab.samples.capture import bound_sample_capture
     from lab.samples.capture import capture_content as sample_content
 
@@ -418,6 +419,7 @@ def build_bootstrap(batch: BatchContext, ctx: ProducerContext | None = None) -> 
         "rules_version": rules["version"],
         "next_change_at": _next_change_at(rules["next_change_at"], ctx),
         "map_manifest_ready": map_manifests_ready(sections["map_manifests"]),
+        "map_view": resolve_map_view(batch.organization, home_center_id(ctx.scope)),
         **sections,
     }
     from releases.capture_projections import capture_content

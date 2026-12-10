@@ -441,6 +441,7 @@ def _organization_snapshot(organization: Organization) -> dict[str, Any]:
 
     return {
         **{name: getattr(organization, name) for name in ORGANIZATION_FIELDS},
+        "currency": organization.currency,
         "logo_sha256": hashlib.sha256(bytes(organization.logo_content)).hexdigest()
         if organization.logo_content
         else None,

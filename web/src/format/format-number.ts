@@ -10,3 +10,10 @@ export function formatNumber(value: number, language: Locale): string {
     maximumFractionDigits: MAX_FRACTION_DIGITS,
   }).format(value);
 }
+
+/** An amount in its ISO 4217 currency ("$1,234.50", "US$25.00"); the currency sets the decimals. */
+export function formatMoney(amount: string | number, currency: string, language: Locale): string {
+  return new Intl.NumberFormat(INTL_LOCALE[language], { style: "currency", currency }).format(
+    Number(amount),
+  );
+}

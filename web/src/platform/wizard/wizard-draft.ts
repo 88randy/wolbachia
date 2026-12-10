@@ -1,10 +1,10 @@
-import type { MessageKey } from "@wolbachia/i18n";
+import type { Locale, MessageKey } from "@wolbachia/i18n";
 import { NEW_ORGANIZATION_SEGMENT } from "../platform-queries";
 import type { ProvisionBody } from "../platform-queries";
 import { defaultTimezone } from "./timezones";
 
 export type Delivery = "password" | "invite";
-export type Language = "es-MX" | "en";
+export type Language = Locale;
 
 export interface CenterDraft {
   key: number;

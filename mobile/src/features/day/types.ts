@@ -1,3 +1,4 @@
+import type { CenterView } from "../../maps/map-geo.ts";
 /** Normalized scheduling task; absent legacy completion remains unknown. */
 export interface AssignedTask {
   readonly id: string;
@@ -42,6 +43,8 @@ export interface BundleMeta {
   readonly scope_revision: string;
   readonly next_change_at: string | null;
   readonly map_manifest_ready: boolean;
+  /** Initial map view of the courier's center (#462); absent in bundles of older servers. */
+  readonly map_view?: CenterView | null;
   readonly fetched_at: string;
   readonly unreadable_rows: number;
 }

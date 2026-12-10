@@ -15,7 +15,7 @@ import type { Schemas } from "@wolbachia/api-client";
 import { FleetFaultFacts } from "./FleetFaultFacts";
 import type { FleetRecordScope } from "./use-fleet-scope";
 import type { TableState } from "../data-table/table-types";
-import { useFormatCalendarDate } from "../format/use-formatters";
+import { useFormatCalendarDate, useFormatMoney } from "../format/use-formatters";
 import { useSearch } from "@tanstack/react-router";
 import { HISTORY_PREFIX } from "./fleet-history-table";
 import styles from "./fleet.module.css";
@@ -77,11 +77,12 @@ function letterColumns(
     ),
   ];
 }
-function fuelColumns(code: string, format: (date: string) => string): Column[] {
+function fuelColumns(context: ColumnContext): Column[] {
+  const { code, format, money } = context;
   return [
     scalar("litres", "fleet.fuel.litres", (row) => ("litres" in row ? row.litres : null)),
     scalar("amount", "fleet.fuel.amount", (row) =>
-      "amount" in row ? `${row.amount} ${row.currency}` : null,
+      "amount" in row ? money(row.amount, row.currency) : null,
     ),
     scalar("odometer_km", "fleet.service.odometer", (row) =>
       "odometer_km" in row ? row.odometer_km : null,
@@ -130,6 +131,7 @@ interface ColumnContext {
   calendar: (date: string) => string;
   t: (key: MessageKey) => string;
   courierName: (id: string | null) => string;
+  money: (amount: string, currency: string) => string;
 }
 function identityColumns({ tab, code, format, t }: ColumnContext): Column[] {
   return [
@@ -149,7 +151,7 @@ function identityColumns({ tab, code, format, t }: ColumnContext): Column[] {
   ];
 }
 function contentColumns(context: ColumnContext): Column[] {
-  const { tab, code, calendar, format, t, courierName } = context;
+  const { tab, calendar, format, t, courierName } = context;
   if (tab === "services")
     return [
       {
@@ -160,7 +162,7 @@ function contentColumns(context: ColumnContext): Column[] {
       ...serviceColumns(calendar),
     ];
   if (tab === "responsibility") return letterColumns(format, courierName);
-  if (tab === "fuel") return fuelColumns(code, format);
+  if (tab === "fuel") return fuelColumns(context);
   return [
     scalar("source", "fleet.history.event", (row) =>
       "field_event" in row && row.field_event ? t("fleet.history.fieldReport") : null,
@@ -177,7 +179,8 @@ export function useFleetHistoryColumns(
   const calendar = useFormatCalendarDate();
   const search = useSearch({ strict: false });
   const courierName = useCouriers([]).nameOf;
-  const context = { tab, code, format, calendar, t, courierName };
+  const money = useFormatMoney();
+  const context = { tab, code, format, calendar, t, courierName, money };
   const columns = [...identityColumns(context), ...contentColumns(context)];
   if (tab !== "fuel" && tab !== "incidents")
     columns.push(

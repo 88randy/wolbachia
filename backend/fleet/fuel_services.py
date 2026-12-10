@@ -8,8 +8,9 @@ from uuid import UUID
 
 from field_sync.exceptions import EventNeedsReview, EventRejected
 from field_sync.registry import EventContext
-from fleet.codes import FUEL_EFFICIENCY_REVIEW, FUEL_MOTORCYCLE_MISMATCH
+from fleet.codes import FUEL_CURRENCY_MISMATCH, FUEL_EFFICIENCY_REVIEW, FUEL_MOTORCYCLE_MISMATCH
 from fleet.models import EfficiencyStatus, FuelLoad
+from organizations.currency import currency_at
 from reviews.effect_receipts import effective_effects
 from rules.selectors import list_parameters_with_current, to_number
 from shifts.access import lock_motorcycle
@@ -26,6 +27,10 @@ def apply_fuel_load(ctx: EventContext, values: dict[str, Any]) -> None:
     """Called in sync's savepoint, after account/courier locks; never prevents shift closure."""
     from shifts.services import _has_motorcycle_scope
 
+    # Judged at device_time: a draft captured offline before a currency change keeps its currency.
+    expected = currency_at(ctx.organization, ctx.envelope.device_time)
+    if values["currency"] != expected:
+        raise EventRejected(FUEL_CURRENCY_MISMATCH, {"currency": expected})
     motorcycle = Motorcycle.objects.filter(
         organization=ctx.organization, code=values["motorcycle_id"], voided_at__isnull=True
     ).first()

@@ -118,6 +118,12 @@ its selected annotation UUIDs before dispatch, so later annotations or voids do
 not silently change a queued dataset. `EggAnnotationExportDownload` records the
 authenticated actor and UTC timestamp of every authorized download.
 
+`source` (`lab` default, `public`, `both`; #458) adds accepted, unvoided public
+contributions from `public_counting`, fixed per request in `PublicExportItem`.
+Only `source != lab` archives get a manifest `source` column and README note, so
+lab-only output is unchanged. This is the only lab module that reads
+`public_counting` (guarded by `tests/test_public_counting.py`).
+
 Every endpoint under `/api/v1/lab/egg-annotation-exports/` requires
 `egg_annotation.export`, registered through `lab.permissions.ADMIN_CODES` in
 `organizations/defaults.py`. It is admin-only by default, like Lab method

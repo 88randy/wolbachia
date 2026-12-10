@@ -70,17 +70,6 @@ export const platform = {
   "platform.field.reasonHint": "Mínimo {min} caracteres.",
   "platform.field.logo": "Logotipo (PNG)",
 
-  "platform.language.es-MX": "Español (México)",
-  "platform.language.en": "Inglés",
-  "platform.country.MX": "México",
-  "platform.country.GT": "Guatemala",
-  "platform.country.CO": "Colombia",
-  "platform.country.BR": "Brasil",
-  "platform.country.US": "Estados Unidos",
-  "platform.country.HN": "Honduras",
-  "platform.country.SV": "El Salvador",
-  "platform.country.PE": "Perú",
-
   "platform.centers.add": "Agregar centro",
   "platform.centers.remove": "Quitar centro {index}",
   "platform.centers.duplicate": "Hay dos centros con la misma clave.",

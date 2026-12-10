@@ -9,6 +9,7 @@ import { maxGpsAccuracy } from "./location.ts";
 import type { LocationSource } from "./location.ts";
 import type { TaskOwner } from "./current-task.ts";
 import { verifyMap } from "./map-coverage.ts";
+import { rememberMapView } from "../../maps/map-view-cache.ts";
 import type { MapState, MapFileInspector } from "./map-coverage.ts";
 interface Dependencies {
   readonly subscribeLocal?: (listener: () => void) => () => void;
@@ -82,6 +83,7 @@ export class DayService {
       this.#deps.kv.get("shift_open_rules"),
       this.#deps.hasOpenShift(),
     ]);
+    rememberMapView(cache.meta?.map_view ?? null);
     const isCurrent = JSON.stringify(cache.manifests) === this.#mapVersion;
     return {
       ...cache,

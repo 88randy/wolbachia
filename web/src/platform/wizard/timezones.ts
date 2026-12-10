@@ -1,44 +1,31 @@
-/** Countries offered by the wizard and their usual time zones (IANA names, shown as cities). */
-export const COUNTRIES = ["MX", "GT", "HN", "SV", "CO", "PE", "BR", "US"] as const;
-export type CountryCode = (typeof COUNTRIES)[number];
+import { COUNTRY_ZONES } from "@wolbachia/i18n/regions";
 
-const ZONES: Record<CountryCode, readonly string[]> = {
-  MX: [
-    "America/Mexico_City",
-    "America/Merida",
-    "America/Cancun",
-    "America/Monterrey",
-    "America/Matamoros",
-    "America/Chihuahua",
-    "America/Mazatlan",
-    "America/Hermosillo",
-    "America/Bahia_Banderas",
-    "America/Tijuana",
-  ],
-  GT: ["America/Guatemala"],
-  HN: ["America/Tegucigalpa"],
-  SV: ["America/El_Salvador"],
-  CO: ["America/Bogota"],
-  PE: ["America/Lima"],
-  BR: ["America/Sao_Paulo", "America/Fortaleza", "America/Recife", "America/Manaus"],
-  US: ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles"],
-};
+/** Every ISO 3166-1 alpha-2 code (IANA `iso3166.tab`, see `packages/i18n/data/README.md`). */
+export const COUNTRIES: readonly string[] = Object.keys(COUNTRY_ZONES);
 
 const CITY_NAMES: Readonly<Record<string, string>> = {
   "America/Mexico_City": "Ciudad de México",
   "America/Merida": "Mérida",
   "America/Cancun": "Cancún",
   "America/Bahia_Banderas": "Bahía de Banderas",
+  "America/Ciudad_Juarez": "Ciudad Juárez",
   "America/Sao_Paulo": "São Paulo",
   "America/Bogota": "Bogotá",
 };
 
-function isCountry(country: string): country is CountryCode {
-  return (COUNTRIES as readonly string[]).includes(country);
+/** The runtime can format the zone (`Intl.supportedValuesOf` is not used: Chrome lists legacy aliases). */
+function isSupported(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
+/** The country's IANA zones (`zone1970.tab` order, most populous first); none for BV and HM. */
 export function zonesOf(country: string): readonly string[] {
-  return isCountry(country) ? ZONES[country] : [];
+  return (COUNTRY_ZONES[country] ?? []).filter(isSupported);
 }
 
 export function defaultTimezone(country: string): string {
