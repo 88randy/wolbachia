@@ -28,6 +28,14 @@ Later finalize requests return that same error before reading/decoding bytes;
 renew reports state `failed`. Storage outages remain retryable. The failure is
 checked again before a competing finalizer can install verified bytes.
 
+## Public egg annotation (#458)
+
+Purpose `public_egg_annotation` is the only upload without an uploader
+(constraint `upload_anonymous_only_public`). `public_counting` creates it from one
+raw-body request after the contribution token check, runs the same sniffing,
+size limit and `sanitize_image` (EXIF/GPS stripped), and keeps only the sanitized
+object. It never binds to a lab parent.
+
 ## PDF official documents (#350)
 
 `application/pdf` joins JPEG/PNG. A PDF is verified structurally, with no new

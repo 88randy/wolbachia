@@ -1,5 +1,6 @@
 import { labAnnotation } from "./labAnnotation.ts";
 import { annotationExport } from "./annotationExport.ts";
+import { publicCounting } from "./publicCounting.ts";
 import { regulatory } from "./regulatory.ts";
 import { comparison } from "./comparison.ts";
 import { figures } from "./figures.ts";
@@ -75,6 +76,7 @@ import { stockScan } from "./stockScan.ts";
 import { discrepancies } from "./discrepancies.ts";
 export const en: Record<MessageKey, string> = {
   ...annotationExport,
+  ...publicCounting,
   ...labAnnotation,
   ...conditions,
   ...incidentTypes,

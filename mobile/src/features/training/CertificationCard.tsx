@@ -2,7 +2,7 @@ import type { MessageKey } from "@wolbachia/i18n";
 import { useT, useLocale } from "../../i18n/I18nProvider.tsx";
 import { certificationState } from "./domain.ts";
 import { StatusCard } from "../../ui/StatusCard.tsx";
-import { trainingDate } from "./presentation.ts";
+import { placeLabel, trainingDate } from "./presentation.ts";
 import type { Certification } from "./types.ts";
 import { TrainingFact } from "./TrainingFact.tsx";
 
@@ -31,17 +31,18 @@ export function CertificationCard({ row, now, timeZone }: Props) {
   const state = certificationState(row, now);
   return (
     <StatusCard
-      title={t("courier.flow.training.certificate")}
+      title={row.course.name ?? row.course.code}
       statusLabel={t(STATE_KEYS[state])}
       tone={TONES[state]}
     >
+      <TrainingFact label="trainings.mobile.context" value={placeLabel(row)} />
       <TrainingFact
         label="trainings.mobile.validFrom"
-        value={trainingDate(row.valid_from, locale, timeZone)}
+        value={trainingDate(row.valid_from ?? null, locale, timeZone)}
       />
       <TrainingFact
         label="trainings.mobile.validUntil"
-        value={trainingDate(row.valid_to, locale, timeZone)}
+        value={trainingDate(row.valid_to ?? null, locale, timeZone)}
       />
     </StatusCard>
   );

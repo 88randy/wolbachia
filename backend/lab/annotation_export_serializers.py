@@ -17,6 +17,7 @@ class EggAnnotationExportCreateSerializer(StrictPayloadSerializer):
     author = serializers.UUIDField(required=False, allow_null=True)
     include_voided = serializers.BooleanField(default=False)
     format = serializers.ChoiceField(choices=["coco", "yolo"])
+    source = serializers.ChoiceField(choices=["lab", "public", "both"], default="lab")
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         days = (attrs["date_to"] - attrs["date_from"]).days + 1
@@ -35,6 +36,7 @@ class EggAnnotationExportSerializer(serializers.Serializer[Any]):
     author = serializers.UUIDField(allow_null=True)
     include_voided = serializers.BooleanField()
     format = serializers.ChoiceField(choices=["coco", "yolo"])
+    source = serializers.ChoiceField(choices=["lab", "public", "both"])
     status = serializers.ChoiceField(choices=["queued", "running", "ready", "failed", "expired"])
     image_count = serializers.IntegerField(min_value=0)
     box_count = serializers.IntegerField(min_value=0)

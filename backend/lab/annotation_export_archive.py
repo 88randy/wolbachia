@@ -10,11 +10,13 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from tempfile import TemporaryFile
-from typing import IO
+from typing import IO, Any
+from uuid import UUID
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from lab.models import EggAnnotation, EggAnnotationExport
 from uploads.exceptions import UploadStorageError
+from uploads.models import Upload
 from uploads.storage import read_object
 
 IMAGE_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
@@ -31,6 +33,25 @@ YOLO_CONFIGURATION = (
     "# Unsplit export: create an independent training/validation split before training.\n"
     "train: images\nval: images\nnc: 1\nnames: [aedes_egg]\n"
 )
+
+
+@dataclass(frozen=True)
+class PublicArchiveRow:
+    """An accepted public submission (#458) in the shape the archive writers read."""
+
+    public_id: UUID
+    image_upload: Upload
+    image_width: int
+    image_height: int
+    marks: list[dict[str, Any]]
+    box_count: int
+    point_count: int
+    created_at: datetime
+    count_id: str = ""
+    export_voided: bool = False
+
+
+ArchiveRow = EggAnnotation | PublicArchiveRow
 
 
 @dataclass(frozen=True)
@@ -67,6 +88,8 @@ class _ArchiveEntries:
     points: _JsonArray
     manifest: IO[bytes]
     is_yolo: bool
+    # Only exports that may hold public submissions flag each image's source (#458).
+    with_source: bool = False
 
 
 def _utc(value: datetime) -> str:
@@ -79,14 +102,14 @@ def _write_csv_row(output: IO[bytes], cells: Iterable[object]) -> None:
     output.write(row.getvalue().encode())
 
 
-def _image_file(annotation: EggAnnotation) -> str:
+def _image_file(annotation: ArchiveRow) -> str:
     content_type = annotation.image_upload.verification.content_type
     if content_type not in IMAGE_EXTENSIONS:
         raise UploadStorageError
     return f"images/{annotation.public_id}.{IMAGE_EXTENSIONS[content_type]}"
 
 
-def _write_image(archive: ZipFile, annotation: EggAnnotation) -> str:
+def _write_image(archive: ZipFile, annotation: ArchiveRow) -> str:
     verified = annotation.image_upload.verification
     content = read_object(verified.object_key)
     if (
@@ -99,7 +122,7 @@ def _write_image(archive: ZipFile, annotation: EggAnnotation) -> str:
     return image_file
 
 
-def _append_image(entries: _ArchiveEntries, annotation: EggAnnotation, image_file: str) -> int:
+def _append_image(entries: _ArchiveEntries, annotation: ArchiveRow, image_file: str) -> int:
     image_id = entries.images.count + 1
     entries.images.append(
         {
@@ -128,12 +151,17 @@ def _append_image(entries: _ArchiveEntries, annotation: EggAnnotation, image_fil
             annotation.point_count,
             str(bool(getattr(annotation, "export_voided", False))).lower(),
             _utc(annotation.created_at),
+            *(
+                ["public" if isinstance(annotation, PublicArchiveRow) else "lab"]
+                if entries.with_source
+                else []
+            ),
         ),
     )
     return image_id
 
 
-def _append_boxes(entries: _ArchiveEntries, annotation: EggAnnotation, image_id: int) -> None:
+def _append_boxes(entries: _ArchiveEntries, annotation: ArchiveRow, image_id: int) -> None:
     for mark in annotation.marks:
         if mark["kind"] == "box":
             entries.boxes.append(
@@ -148,7 +176,7 @@ def _append_boxes(entries: _ArchiveEntries, annotation: EggAnnotation, image_id:
             )
 
 
-def _write_labels(archive: ZipFile, annotation: EggAnnotation) -> None:
+def _write_labels(archive: ZipFile, annotation: ArchiveRow) -> None:
     with archive.open(f"labels/{annotation.public_id}.txt", "w") as labels:
         for mark in annotation.marks:
             if mark["kind"] != "box":
@@ -208,11 +236,19 @@ def _readme(export: EggAnnotationExport, counts: ExportCounts) -> str:
         "Images are verified sanitized uploads without EXIF metadata; original uploads are not included.\n"
         "There are no personal data in metadata, file names or manifest. Photos themselves may show "
         "handwritten codes or labels; review the images before sharing or training.\n"
+        + (
+            ""
+            if export.source == "lab"
+            else f"Source filter: {export.source}. manifest.csv adds a source column (lab or "
+            "public). Public images are accepted outside contributions under the organization's "
+            "contribution licence; their count_id is empty and no link, token or contributor "
+            "data is included.\n"
+        )
     )
 
 
 def _write_rows(
-    archive: ZipFile, entries: _ArchiveEntries, rows: Iterable[EggAnnotation]
+    archive: ZipFile, entries: _ArchiveEntries, rows: Iterable[ArchiveRow]
 ) -> ExportCounts:
     box_count = point_count = 0
     for annotation in rows:
@@ -228,7 +264,7 @@ def _write_rows(
 
 
 def build_annotation_archive(
-    export: EggAnnotationExport, rows: Iterable[EggAnnotation], output: IO[bytes]
+    export: EggAnnotationExport, rows: Iterable[ArchiveRow], output: IO[bytes]
 ) -> ExportCounts:
     """Write one ZIP without retaining dataset images or accumulated JSON in memory."""
     with ExitStack() as resources:
@@ -239,8 +275,12 @@ def build_annotation_archive(
             _JsonArray(streams[2]),
             streams[3],
             export.format == "yolo",
+            export.source != "lab",
         )
-        _write_csv_row(entries.manifest, MANIFEST_COLUMNS)
+        _write_csv_row(
+            entries.manifest,
+            (*MANIFEST_COLUMNS, "source") if entries.with_source else MANIFEST_COLUMNS,
+        )
         archive = resources.enter_context(ZipFile(output, "w", ZIP_DEFLATED, allowZip64=True))
         counts = _write_rows(archive, entries, rows)
         _write_common(archive, entries)

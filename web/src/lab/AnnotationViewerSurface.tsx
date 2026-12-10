@@ -7,7 +7,8 @@ export function AnnotationViewerSurface({
   annotation,
   url,
 }: {
-  annotation: Schemas["EggAnnotation"];
+  /** A lab annotation or a public submission (#458): only the marks and the image size. */
+  annotation: Pick<Schemas["EggAnnotation"], "marks" | "image_width" | "image_height">;
   url: string;
 }) {
   const controls = useAnnotationViewerControls();

@@ -20,61 +20,66 @@ export function trainingEligibility(): Schemas["EligibilityBundle"] {
     next_change_at: "2026-11-10T00:00:00Z",
     blockers: [],
     assessment_receipt: CONTRACT_IDS.history,
+    center_code: "C-01",
+    quadrant_code: "Q-07",
     version: "semantic-version",
   };
 }
-export function trainingCertificate(): Schemas["CertificationSummary"] {
+function place() {
+  return {
+    center: { id: CONTRACT_IDS.center, code: "C-01", name: "Synthetic center" },
+    quadrant: { id: CONTRACT_IDS.quadrant, code: "Q-07" },
+  };
+}
+/** `/me/trainings/` row at full visibility. */
+export function trainingCertificate(): Schemas["OwnCertification"] {
   return {
     id: CONTRACT_IDS.history,
-    subject_id: captureHandle().owner.userId,
-    center_id: CONTRACT_IDS.center,
-    quadrant_id: CONTRACT_IDS.quadrant,
-    training_version_id: CONTRACT_IDS.source,
-    revision: 1,
+    course: { code: "VECTOR-101", name: "Synthetic vector course" },
+    ...place(),
+    state: "valid",
     valid_from: "2026-11-01T00:00:00Z",
     valid_to: "2026-11-10T00:00:00Z",
     revoked_from: null,
-    created_at: "2026-11-01T00:00:00Z",
+    evidence_count: 1,
   };
 }
-export function trainingEvaluation(): Schemas["EvaluationRead"] {
+function evaluationHistory(): Schemas["OwnAttemptHistory"][] {
+  return [
+    {
+      revision: 1,
+      observed_at: "2026-11-02T00:00:00Z",
+      recorded_at: "2026-11-02T00:00:00Z",
+      outcome: "pass",
+      corrected: false,
+      reason_code: null,
+    },
+    {
+      revision: 2,
+      observed_at: "2026-11-03T00:00:00Z",
+      recorded_at: "2026-11-03T00:00:00Z",
+      outcome: "low",
+      corrected: true,
+      reason_code: "other",
+    },
+  ];
+}
+/** `/me/evaluations/` row at full visibility, voided after a correction. */
+export function trainingEvaluation(): Schemas["OwnEvaluation"] {
   return {
     id: CONTRACT_IDS.source,
-    subject_id: captureHandle().owner.userId,
-    center_id: CONTRACT_IDS.center,
-    quadrant_id: CONTRACT_IDS.quadrant,
-    rubric_version_id: CONTRACT_IDS.source,
-    rubric_version_number: 1,
-    revision: 2,
-    created_at: "2026-11-01T00:00:00Z",
-    is_voided: true,
-    current: evaluationAttempt(),
-    void: {
-      id: CONTRACT_IDS.actor,
-      evaluation_id: CONTRACT_IDS.source,
-      attempt_id: CONTRACT_IDS.history,
-      revision: 3,
-      reason_code: "other",
-      reason: "Original observation corrected",
-      created_at: "2026-11-04T00:00:00Z",
-      created_by: CONTRACT_IDS.actor,
-    },
-  };
-}
-function evaluationAttempt(): Schemas["EvaluationAttemptRead"] {
-  return {
-    id: CONTRACT_IDS.history,
-    evaluation_id: CONTRACT_IDS.source,
-    predecessor_id: CONTRACT_IDS.actor,
-    revision: 2,
+    rubric: { code: "FIELD-SHEET", name: "Synthetic field sheet" },
+    ...place(),
     observed_at: "2026-11-03T00:00:00Z",
+    revision: 3,
+    voided: true,
+    outcome: "low",
+    score: "80",
     section_scores: { private: "80" },
     critical_responses: { private: false },
-    score: "80",
-    outcome: "low",
-    created_by: CONTRACT_IDS.actor,
-    created_at: "2026-11-03T00:00:00Z",
-    completion_sequence: 1,
-    reason: "Retained improvement feedback",
+    observations: "Retained improvement feedback",
+    evaluator_name: "Synthetic evaluator",
+    history: evaluationHistory(),
+    void: { reason_code: "other", recorded_at: "2026-11-04T00:00:00Z" },
   };
 }

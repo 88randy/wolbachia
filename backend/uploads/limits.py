@@ -9,6 +9,8 @@ JPEG_QUALITY = 90
 PDF_CONTENT_TYPE = "application/pdf"
 CONTENT_TYPES = ("image/jpeg", "image/png", PDF_CONTENT_TYPE)
 FIELD_UPLOAD = "field.upload"
+# Anonymous link-bound uploads of public egg counting (#458); never parent evidence.
+PUBLIC_EGG_ANNOTATION = "public_egg_annotation"
 
 
 def max_upload_bytes() -> int:

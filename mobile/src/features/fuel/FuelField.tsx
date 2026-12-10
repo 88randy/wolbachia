@@ -12,6 +12,7 @@ import { fuelErrorKey } from "./fuel-error-key.ts";
 interface Props {
   readonly field: "litres" | "amount" | "odometer";
   readonly labelKey: MessageKey;
+  readonly labelParams?: Readonly<Record<string, string>>;
   readonly value: string;
   readonly disabled: boolean;
   readonly isSubmitted: boolean;
@@ -25,9 +26,9 @@ export function FuelField(props: Props) {
   const errorKey = code === null ? null : fuelErrorKey(new FuelError(code));
   return (
     <View className="gap-1">
-      <AppText variant="bodyStrong">{t(props.labelKey)}</AppText>
+      <AppText variant="bodyStrong">{t(props.labelKey, props.labelParams)}</AppText>
       <TextField
-        label={t(props.labelKey)}
+        label={t(props.labelKey, props.labelParams)}
         value={props.value}
         onChangeText={props.onChange}
         keyboardType={props.field === "odometer" ? "number-pad" : "decimal-pad"}

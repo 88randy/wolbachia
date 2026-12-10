@@ -2,23 +2,15 @@ import type { Schemas } from "@wolbachia/api-client";
 import type { SqlStatement } from "../../db/sql.ts";
 
 export type Eligibility = Schemas["EligibilityBundle"];
-export type Certification = Schemas["CertificationSummary"];
-export type EvaluationFeedback = Pick<
-  Schemas["EvaluationRead"],
-  | "id"
-  | "subject_id"
-  | "center_id"
-  | "quadrant_id"
-  | "rubric_version_id"
-  | "revision"
-  | "is_voided"
-  | "void"
-> & {
-  readonly current: Pick<
-    Schemas["EvaluationAttemptRead"],
-    "id" | "revision" | "observed_at" | "outcome" | "reason" | "created_by" | "predecessor_id"
-  > | null;
-};
+
+export type OwnPlace = Schemas["OwnPlace"];
+/** The caller's own certificate as projected by the item's visibility (optional keys may be absent). */
+export type Certification = Schemas["OwnCertification"];
+/** The caller's own evaluation; raw section scores and critical responses are never kept. */
+export type EvaluationFeedback = Omit<
+  Schemas["OwnEvaluation"],
+  "section_scores" | "critical_responses"
+>;
 export interface TrainingRecords {
   readonly certificates: readonly Certification[];
   readonly evaluations: readonly EvaluationFeedback[];
@@ -29,8 +21,6 @@ export interface TrainingRecords {
 export interface TrainingSource {
   readonly eligibility: readonly Eligibility[];
   readonly records: TrainingRecords | null;
-  readonly canReadTraining: boolean;
-  readonly canReadEvaluations: boolean;
   readonly guard: SqlStatement;
 }
 export class TrainingUnavailable extends Error {}
