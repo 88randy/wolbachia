@@ -4,6 +4,7 @@ import { regulatory } from "./regulatory.ts";
 import { comparison } from "./comparison.ts";
 import { figures } from "./figures.ts";
 import { apiKeys } from "./apiKeys.ts";
+import { holidays } from "./holidays.ts";
 import { portal } from "./portal.ts";
 import { notifications } from "./notifications.ts";
 import { transfers } from "./transfers.ts";
@@ -96,6 +97,7 @@ export const en: Record<MessageKey, string> = {
   ...comparison,
   ...figures,
   ...apiKeys,
+  ...holidays,
   ...portal,
   ...shift,
   ...kit,

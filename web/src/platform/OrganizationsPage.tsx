@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { FactList } from "../components/kit/FactList";
 import { ListPage } from "../components/kit/ListPage";
@@ -50,6 +50,25 @@ function NewOrganizationLink() {
   );
 }
 
+function HolidayCalendarsLink() {
+  const { t } = useTranslation();
+  return (
+    <Link to="/platform/holiday-calendars" className={buttonVariants({ variant: "secondary" })}>
+      <CalendarDays aria-hidden="true" className="size-4" />
+      {t("holidays.platform.title")}
+    </Link>
+  );
+}
+
+function PageActions() {
+  return (
+    <>
+      <HolidayCalendarsLink />
+      <NewOrganizationLink />
+    </>
+  );
+}
+
 /** Organizations of the platform: search, status tabs, a row opens its quick view. */
 export function OrganizationsPage() {
   const { t } = useTranslation();
@@ -64,7 +83,7 @@ export function OrganizationsPage() {
     <ListPage
       title={t("platform.list.title")}
       description={t("platform.list.description")}
-      actions={<NewOrganizationLink />}
+      actions={<PageActions />}
       quickView={<OrganizationQuickView rows={query.data?.results} isLoading={query.isLoading} />}
     >
       <FilterBar controller={controller} />

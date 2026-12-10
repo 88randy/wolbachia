@@ -19,6 +19,11 @@ const NewOrganizationWizard = lazyRouteComponent(
   "NewOrganizationWizard",
 );
 
+const PlatformHolidaysPage = lazyRouteComponent(
+  () => import("../holidays/PlatformHolidaysPage"),
+  "PlatformHolidaysPage",
+);
+
 const area = areaOf("platform");
 
 const newOrganizationRoute = createRoute({
@@ -29,6 +34,18 @@ const newOrganizationRoute = createRoute({
     requireAreaAccess(area, context.me);
   },
   component: NewOrganizationWizard,
+  errorComponent: AreaErrorState,
+});
+
+// W75; the segment is a reserved organization slug in the backend.
+const holidayCalendarsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/platform/holiday-calendars",
+  staticData: { crumb: "holidays.platform.title" },
+  beforeLoad: ({ context }) => {
+    requireAreaAccess(area, context.me);
+  },
+  component: PlatformHolidaysPage,
   errorComponent: AreaErrorState,
 });
 
@@ -47,9 +64,10 @@ const organizationRoute = createRoute({
   errorComponent: AreaErrorState,
 });
 
-/** Platform area: organizations list, the new-organization wizard and an organization record. */
+/** Platform area: organizations list, the wizard, W75 holiday calendars and an organization record. */
 export const platformRoutes = [
   areaListHomeRoute("platform", OrganizationsPage),
   newOrganizationRoute,
+  holidayCalendarsRoute,
   organizationRoute,
 ];

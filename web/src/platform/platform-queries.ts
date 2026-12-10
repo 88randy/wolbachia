@@ -14,6 +14,8 @@ export const PLATFORM_RESOURCE = "platform";
 export const PLATFORM_PAGE_SIZE = 25;
 /** The wizard's own path: a slug with this value is refused by the wizard. */
 export const NEW_ORGANIZATION_SEGMENT = "new-organization";
+/** Path segments of the platform area that no organization slug may take (backend too). */
+export const RESERVED_SEGMENTS: readonly string[] = [NEW_ORGANIZATION_SEGMENT, "holiday-calendars"];
 
 export interface PlatformScope {
   client: ApiClient;

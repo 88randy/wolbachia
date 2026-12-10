@@ -35,6 +35,10 @@ const RuleParametersPage = lazyRouteComponent(
   "RuleParametersPage",
 );
 const ApiKeysPage = lazyRouteComponent(() => import("./api-keys/ApiKeysPage"), "ApiKeysPage");
+const OrganizationHolidaysPage = lazyRouteComponent(
+  () => import("../holidays/OrganizationHolidaysPage"),
+  "OrganizationHolidaysPage",
+);
 const EntomologyBandsPage = lazyRouteComponent(
   () => import("../rules/EntomologyBandsPage"),
   "EntomologyBandsPage",
@@ -131,7 +135,7 @@ const personRoute = createRoute({
   errorComponent: AreaErrorState,
 });
 
-/** Settings area: home, W62 rules, W63 catalogs, W64 incident types, W65 roles, W67 phones, W68 (+ centers), W48 users, W49 person. */
+/** Settings area: home, W62 rules, W63 catalogs, W64 incident types, W65 roles, W67 phones, W68 (+ centers), W76 holidays, W48 users, W49 person. */
 export const settingsRoutes = [
   areaHomeRoute("settings", SettingsPage),
   settingsListRoute("/settings/phones", PHONES_PERMISSION, PhonesPage),
@@ -147,6 +151,7 @@ export const settingsRoutes = [
   personRoute,
   settingsListRoute("/settings/roles", ROLE_READ, W65Page),
   settingsListRoute("/settings/api-keys", API_KEY_READ, ApiKeysPage),
+  settingsListRoute("/settings/holidays", ORGANIZATION_READ, OrganizationHolidaysPage),
   settingsListRoute("/settings/catalogs", "catalog.read", CatalogsPage),
   settingsListRoute("/settings/catalogs/$slug", "catalog.read", CatalogsPage),
 ];
