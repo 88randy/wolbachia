@@ -34,9 +34,7 @@ def mx_rest_days(year: int) -> list[dict[str, str]]:
     # VII: every six years when the federal executive power is transmitted (Oct 1 since 2024).
     if (year - 2024) % 6 == 0:
         days.append((date(year, 10, 1), "holidays.name.executivePowerTransmission"))
-    return [
-        {"date": day.isoformat(), "name_key": key, "name": ""} for day, key in sorted(days)
-    ]
+    return [{"date": day.isoformat(), "name_key": key, "name": ""} for day, key in sorted(days)]
 
 
 def seed(apps: Apps, schema_editor: BaseDatabaseSchemaEditor) -> None:
