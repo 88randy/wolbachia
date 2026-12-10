@@ -5276,6 +5276,32 @@ export interface paths {
         patch: operations["organization_partial_update"];
         trace?: never;
     };
+    "/api/v1/organization/currency/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["organization_currency_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organization/logo/": {
         parameters: {
             query?: never;
@@ -10987,6 +11013,12 @@ export interface components {
          * @enum {string}
          */
         CredentialDeliveryEnum: "password" | "invite";
+        /** @description A deliberate change: the code is checked against ISO 4217 by the service. */
+        CurrencyChangeRequest: {
+            expected_revision: number;
+            currency: string;
+            reason: string;
+        };
         Dashboard: {
             /** Format: date-time */
             cutoff: string;
@@ -13845,6 +13877,7 @@ export interface components {
             timezone: string;
             languages: string[];
             epi_week: components["schemas"]["EpiWeekEnum"];
+            currency: string;
             label_phone: string;
             support_contact: string;
             readonly logo_url: string | null;
@@ -14470,6 +14503,7 @@ export interface components {
             timezone: string;
             languages: string[];
             epi_week: components["schemas"]["EpiWeekEnum"];
+            currency: string;
             label_phone: string;
             support_contact: string;
             readonly logo_url: string | null;
@@ -31354,6 +31388,43 @@ export interface operations {
                 "application/json": components["schemas"]["PatchedOrganizationUpdateRequest"];
                 "multipart/form-data": components["schemas"]["PatchedOrganizationUpdateRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["PatchedOrganizationUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationSettings"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    organization_currency_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurrencyChangeRequest"];
+                "multipart/form-data": components["schemas"]["CurrencyChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CurrencyChangeRequest"];
             };
         };
         responses: {

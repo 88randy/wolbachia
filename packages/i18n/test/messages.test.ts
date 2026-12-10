@@ -326,6 +326,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["mobile.day.reference", ["reference"]],
   ["mobile.day.unreadable", ["count"]],
   ["mobile.drafts.startedAt", ["at"]],
+  ["mobile.fuel.amount", ["currency"]],
   ["mobile.global.more", ["count"]],
   ["mobile.inbox.evidencePending", ["count"]],
   ["mobile.inbox.evidenceRejected", ["count"]],
