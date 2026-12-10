@@ -84,8 +84,22 @@ class MeNoticeSerializer(serializers.Serializer[Any]):
     acknowledged = serializers.BooleanField()
 
 
+class MapViewStateSerializer(serializers.Serializer[Any]):
+    """Initial map view (#462): `source` is `center`, `organization`, `quadrants` or `extract`."""
+
+    longitude = serializers.FloatField()
+    latitude = serializers.FloatField()
+    zoom = serializers.FloatField()
+    bounds = serializers.ListField(child=serializers.FloatField(), allow_null=True)
+    source = serializers.CharField(help_text="center, organization, quadrants or extract")
+
+
 class MeSerializer(serializers.Serializer[Any]):
-    """`organization` is null when the user has several organizations and sent no header."""
+    """`organization` is null when the user has several organizations and sent no header.
+
+    `map_view` is the view of the caller's center (the one center its scope is limited to, else
+    the organization), null when nothing can place it.
+    """
 
     user = MeUserSerializer()
     organization = MeOrganizationSerializer(allow_null=True)
@@ -97,6 +111,7 @@ class MeSerializer(serializers.Serializer[Any]):
     auth_policy = MeAuthPolicySerializer()
     support = MeSupportSerializer(allow_null=True)
     notice = MeNoticeSerializer(allow_null=True)
+    map_view = MapViewStateSerializer(allow_null=True)
     is_platform_admin = serializers.BooleanField()
     must_change_password = serializers.BooleanField(source="user.must_change_password")
 
