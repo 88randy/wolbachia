@@ -8,6 +8,8 @@ from people.views import (
     EvaluationViewSet,
     NoticeOutcomeViewSet,
     NoticePolicyViewSet,
+    OwnEvaluationViewSet,
+    OwnTrainingViewSet,
     RequirementViewSet,
     RubricViewSet,
     TrainingViewSet,
@@ -24,6 +26,18 @@ urlpatterns = [
         TrainingViewSet.as_view({"get": "versions", "post": "publish_version"}),
         name="training-versions",
     ),
+    path(
+        "trainings/<uuid:pk>/visibility/",
+        TrainingViewSet.as_view({"get": "visibility", "post": "publish_visibility"}),
+        name="training-visibility",
+    ),
+    path(
+        "evaluation-rubrics/<uuid:pk>/visibility/",
+        RubricViewSet.as_view({"get": "visibility", "post": "publish_visibility"}),
+        name="evaluation-rubric-visibility",
+    ),
+    path("me/trainings/", OwnTrainingViewSet.as_view({"get": "list"}), name="own-trainings"),
+    path("me/evaluations/", OwnEvaluationViewSet.as_view({"get": "list"}), name="own-evaluations"),
     path(
         "training-requirements/",
         RequirementViewSet.as_view({"get": "list"}),

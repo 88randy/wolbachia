@@ -21,7 +21,8 @@ from field_sync.selectors import (
     scope_revision,
 )
 from field_sync.services import ChangeInput, append_courier_change, require_courier_lock
-from organizations.models import Organization
+from geography.models import Quadrant
+from organizations.models import Center, Organization
 from organizations.scope import intersect
 from people.eligibility import AssessmentQuery, assess_training_eligibility
 from people.models import ActionTrainingRequirementVersion, EligibilityAssessmentReceipt
@@ -112,6 +113,11 @@ def _payload(
         "organization_id": str(ctx.organization.pk),
         **assessment,
         "assessment_receipt": None if receipt is None else str(receipt.pk),
+        # Display labels only (#460); the receipt's semantic hash covers the assessment alone.
+        "center_code": Center.objects.get(organization=ctx.organization, pk=context.center_id).code,
+        "quadrant_code": None
+        if context.quadrant_id is None
+        else Quadrant.objects.get(organization=ctx.organization, pk=context.quadrant_id).code,
     }
     return {**body, "version": snapshot_hash(body)}
 
