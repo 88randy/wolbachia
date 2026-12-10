@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { VisibilityLevel } from "./visibility-parts";
+import { LEVEL_LABELS, type VisibilityLevel } from "./visibility-parts";
 
 interface Props {
   id: string;
@@ -25,10 +25,10 @@ export function VisibilityLevelOption({ id, name, level, isChecked, onChoose }: 
       />
       <div className="flex min-w-0 flex-col">
         <label htmlFor={id} className="font-medium">
-          {t(`trainings.visibility.level.${level}`)}
+          {t(LEVEL_LABELS[level].label)}
         </label>
         <span id={`${id}-hint`} className="text-ink-2">
-          {t(`trainings.visibility.level.${level}Hint`)}
+          {t(LEVEL_LABELS[level].hint)}
         </span>
       </div>
     </div>

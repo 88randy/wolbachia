@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { PartCode } from "./visibility-parts";
+import { PART_LABELS, type PartCode } from "./visibility-parts";
 
 interface Props {
   id: string;
@@ -28,11 +28,11 @@ export function VisibilityPartOption({ id, part, isChecked, isAlways, onToggle }
       <div className="flex min-w-0 flex-col">
         <label htmlFor={id} className="font-medium">
           {isAlways
-            ? `${t(`trainings.visibility.part.${part}`)} (${t("trainings.visibility.always")})`
-            : t(`trainings.visibility.part.${part}`)}
+            ? `${t(PART_LABELS[part].label)} (${t("trainings.visibility.always")})`
+            : t(PART_LABELS[part].label)}
         </label>
         <span id={`${id}-hint`} className="text-ink-2">
-          {t(`trainings.visibility.part.${part}Hint`)}
+          {t(PART_LABELS[part].hint)}
         </span>
       </div>
     </div>
