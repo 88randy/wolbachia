@@ -15,14 +15,14 @@ export function PortalHistory() {
   );
   return (
     <Section
-      title={t("regulatory.portal.history.title")}
-      description={t("regulatory.portal.history.description")}
+      title={t("regulatory.portal.historyTitle")}
+      description={t("regulatory.portal.historyDescription")}
       inset="flush"
     >
       <DataTable
         embedded
         density="compact"
-        caption={t("regulatory.portal.history.title")}
+        caption={t("regulatory.portal.historyTitle")}
         columns={usePortalHistoryColumns()}
         getRowId={(row) => String(row.revision)}
         controller={controller}

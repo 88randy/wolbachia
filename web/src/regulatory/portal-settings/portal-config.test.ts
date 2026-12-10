@@ -98,15 +98,11 @@ describe("portal configuration payload", () => {
 
 describe("coded errors of a save", () => {
   test.each([
-    ["min_cell", "portal_min_cell_invalid", "regulatory.portal.error.minCell"],
-    ["show_everything_ack", "portal_show_everything_ack_required", "regulatory.portal.error.ack"],
-    ["totals_period", "portal_period_invalid", "regulatory.portal.error.period"],
-    ["coverage_weeks", "portal_period_invalid", "regulatory.portal.error.weeks"],
-    [
-      "downloads",
-      "portal_download_indicator_disabled",
-      "regulatory.portal.error.downloadIndicator",
-    ],
+    ["min_cell", "portal_min_cell_invalid", "regulatory.portal.errorMinCell"],
+    ["show_everything_ack", "portal_show_everything_ack_required", "regulatory.portal.errorAck"],
+    ["totals_period", "portal_period_invalid", "regulatory.portal.errorPeriod"],
+    ["coverage_weeks", "portal_period_invalid", "regulatory.portal.errorWeeks"],
+    ["downloads", "portal_download_indicator_disabled", "regulatory.portal.errorDownloadIndicator"],
   ])("field %s with %s maps to %s", (field, code, key) => {
     const problems = fieldProblems(envelope(400, "validation_error", { [field]: [{ code }] }));
     expect(problems).toEqual({ [field]: { key, params: { min: 2 } } });

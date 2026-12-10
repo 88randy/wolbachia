@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Select } from "../../forms/Select";
-import { PORTAL_AUDIENCES } from "./portal-config";
+import { AUDIENCE_LABEL, PORTAL_AUDIENCES } from "./portal-config";
 import type { Audience, Report } from "./portal-config";
 
 interface PortalAudienceSelectProps {
@@ -17,11 +17,11 @@ export function PortalAudienceSelect({ report, name, value, onChange }: PortalAu
   return (
     <Select
       id={`portal-audience-${report}`}
-      label={t("regulatory.portal.downloads.audience", { report: name })}
+      label={t("regulatory.portal.downloadsAudience", { report: name })}
       value={value}
       options={PORTAL_AUDIENCES.map((audience) => ({
         value: audience,
-        label: t(`regulatory.portal.audience.${audience}`),
+        label: t(AUDIENCE_LABEL[audience]),
       }))}
       onChange={(event) => {
         const audience = PORTAL_AUDIENCES.find((item) => item === event.target.value);
