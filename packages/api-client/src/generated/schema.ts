@@ -6272,8 +6272,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Admin switch of the public portal: enabled or not, and which indicators. */
+        /** @description REG-06: the versioned public-portal configuration (#459). A save is a new revision. */
         get: operations["portal_settings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal-settings/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description REG-06: the versioned public-portal configuration (#459). A save is a new revision. */
+        get: operations["portal_settings_history_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6290,7 +6307,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Admin switch of the public portal: enabled or not, and which indicators. */
+        /** @description REG-06: the versioned public-portal configuration (#459). A save is a new revision. */
         put: operations["portal_settings_update_update"];
         post?: never;
         delete?: never;
@@ -6306,7 +6323,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public, read-only, aggregates only. 404 when the organization has the portal off. */
+        /**
+         * @description Public, read-only, aggregates only. 404 when the organization has the portal off.
+         *
+         *     A session is read only to recognize `portal.read` (W71) and `portal.manage` (`?preview=1`);
+         *     it never widens a figure beyond the organization's configuration.
+         */
         get: operations["portal_retrieve"];
         put?: never;
         post?: never;
@@ -6323,8 +6345,47 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public, read-only, aggregates only. 404 when the organization has the portal off. */
+        /**
+         * @description Public, read-only, aggregates only. 404 when the organization has the portal off.
+         *
+         *     A session is read only to recognize `portal.read` (W71) and `portal.manage` (`?preview=1`);
+         *     it never widens a figure beyond the organization's configuration.
+         */
         get: operations["portal_coverage_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/{org_slug}/downloads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description W71: the configured reports this caller may download, with period and cut-off. */
+        get: operations["portal_downloads_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/{org_slug}/downloads/{file_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One W71 file: same mask, period and policy as the screen; 404 when not configured. */
+        get: operations["portal_download_file"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6357,7 +6418,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public, read-only, aggregates only. 404 when the organization has the portal off. */
+        /**
+         * @description Public, read-only, aggregates only. 404 when the organization has the portal off.
+         *
+         *     A session is read only to recognize `portal.read` (W71) and `portal.manage` (`?preview=1`);
+         *     it never widens a figure beyond the organization's configuration.
+         */
         get: operations["portal_releases_by_week_retrieve"];
         put?: never;
         post?: never;
@@ -9228,9 +9294,11 @@ export interface components {
          *     * `user.reveal_rfc` - Reveal Rfc
          *     * `user.rotate_rfc` - Rotate Rfc
          *     * `user.temporary_password` - Temporary Password
+         *     * `portal.configured` - Portal Configured
+         *     * `portal.downloaded` - Portal Downloaded
          * @enum {string}
          */
-        AccessLogActionEnum: "user.create" | "user.update" | "user.deactivate" | "user.reveal_rfc" | "user.rotate_rfc" | "user.temporary_password";
+        AccessLogActionEnum: "user.create" | "user.update" | "user.deactivate" | "user.reveal_rfc" | "user.rotate_rfc" | "user.temporary_password" | "portal.configured" | "portal.downloaded";
         /**
          * @description * `web` - Web
          *     * `device` - Device
@@ -9621,6 +9689,12 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /**
+         * @description * `public` - public
+         *     * `signed_in` - signed_in
+         * @enum {string}
+         */
+        AudienceEnum: "public" | "signed_in";
         Availability: {
             slug_available: boolean | null;
             username_available: boolean | null;
@@ -11759,6 +11833,12 @@ export interface components {
          * @enum {string}
          */
         FormatEnum: "coco" | "yolo";
+        /**
+         * @description * `csv` - csv
+         *     * `pdf` - pdf
+         * @enum {string}
+         */
+        FormatsEnum: "csv" | "pdf";
         /**
          * @description * `prevalence` - prevalence
          *     * `ipp` - ipp
@@ -15604,6 +15684,19 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["PointVersion"][];
         };
+        PaginatedPortalConfigurationList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["PortalConfiguration"][];
+        };
         PaginatedProfileList: {
             /** @example 123 */
             count: number;
@@ -17012,11 +17105,88 @@ export interface components {
             releases: number | null;
             suppressed: boolean;
         };
+        /** @description The configuration in force; `revision` 0 means never configured (portal off). */
+        PortalConfiguration: {
+            enabled: boolean;
+            indicators: components["schemas"]["IndicatorsEnum"][];
+            suppression_mode: components["schemas"]["SuppressionModeEnum"];
+            min_cell: number | null;
+            exclude_open_blind_counts: boolean;
+            totals_period: components["schemas"]["PortalPeriodKindEnum"];
+            totals_weeks: number | null;
+            /** Format: date */
+            totals_from: string | null;
+            /** Format: date */
+            totals_to: string | null;
+            trends_weeks: number | null;
+            coverage_period: components["schemas"]["PortalPeriodKindEnum"];
+            coverage_weeks: number | null;
+            /** Format: date */
+            coverage_from: string | null;
+            /** Format: date */
+            coverage_to: string | null;
+            downloads: components["schemas"]["PortalDownloadEntry"][];
+            show_everything_ack: boolean;
+            revision: number;
+            author_name?: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /** @description Every field is required (REG-06-G1): a missing one is a 400, never a 500. */
+        PortalConfigurationWriteRequest: {
+            enabled: boolean;
+            indicators: components["schemas"]["IndicatorsEnum"][];
+            suppression_mode: components["schemas"]["SuppressionModeEnum"];
+            min_cell: number | null;
+            exclude_open_blind_counts: boolean;
+            totals_period: components["schemas"]["PortalPeriodKindEnum"];
+            totals_weeks: number | null;
+            /** Format: date */
+            totals_from: string | null;
+            /** Format: date */
+            totals_to: string | null;
+            trends_weeks: number | null;
+            coverage_period: components["schemas"]["PortalPeriodKindEnum"];
+            coverage_weeks: number | null;
+            /** Format: date */
+            coverage_from: string | null;
+            /** Format: date */
+            coverage_to: string | null;
+            downloads: components["schemas"]["PortalDownloadEntryRequest"][];
+            show_everything_ack: boolean;
+            expected_revision: number;
+        };
         PortalCoverage: {
             /** Format: date-time */
             cutoff: string | null;
+            period: components["schemas"]["PortalPeriod"];
             areas: components["schemas"]["PortalArea"][];
             suppression_policy_version: string;
+        };
+        PortalDownloadEntry: {
+            report: components["schemas"]["ReportEnum"];
+            formats: components["schemas"]["FormatsEnum"][];
+            audience: components["schemas"]["AudienceEnum"];
+        };
+        PortalDownloadEntryRequest: {
+            report: components["schemas"]["ReportEnum"];
+            formats: components["schemas"]["FormatsEnum"][];
+            audience: components["schemas"]["AudienceEnum"];
+        };
+        /** @description One W71 report for this caller: its formats, audience, period and cut-off. */
+        PortalDownloadItem: {
+            report: components["schemas"]["ReportEnum"];
+            formats: components["schemas"]["FormatsEnum"][];
+            audience: components["schemas"]["AudienceEnum"];
+            period: components["schemas"]["PortalPeriod"];
+            /** Format: date-time */
+            cutoff: string | null;
+        };
+        PortalDownloads: {
+            suppression_policy_version: string;
+            signed_in: boolean;
+            api_docs_url: string | null;
+            reports: components["schemas"]["PortalDownloadItem"][];
         };
         PortalHome: {
             organization: components["schemas"]["PortalOrganization"];
@@ -17027,6 +17197,7 @@ export interface components {
         PortalIndicators: {
             /** Format: date-time */
             cutoff: string | null;
+            period: components["schemas"]["PortalPeriod"];
             values: {
                 [key: string]: number | null;
             };
@@ -17040,6 +17211,20 @@ export interface components {
             slug: string;
             logo_url: string | null;
         };
+        PortalPeriod: {
+            kind: components["schemas"]["PortalPeriodKindEnum"];
+            /** Format: date */
+            to: string | null;
+            /** Format: date */
+            from: string | null;
+        };
+        /**
+         * @description * `all_time` - All Time
+         *     * `last_weeks` - Last Weeks
+         *     * `date_range` - Date Range
+         * @enum {string}
+         */
+        PortalPeriodKindEnum: "all_time" | "last_weeks" | "date_range";
         PortalReleaseRow: {
             /** Format: date */
             week_start: string;
@@ -17051,19 +17236,10 @@ export interface components {
         PortalReleases: {
             /** Format: date-time */
             cutoff: string | null;
+            period: components["schemas"]["PortalPeriod"];
             unit: string;
             rows: components["schemas"]["PortalReleaseRow"][];
             suppression_policy_version: string;
-        };
-        PortalSettings: {
-            enabled?: boolean;
-            indicators: components["schemas"]["IndicatorsEnum"][];
-            /** Format: date-time */
-            readonly updated_at: string;
-        };
-        PortalSettingsRequest: {
-            enabled?: boolean;
-            indicators: components["schemas"]["IndicatorsEnum"][];
         };
         PrepareInventoryIntentRequest: components["schemas"]["AssignmentReleaseIntentRequest"] | components["schemas"]["ReleaseCancelIntentRequest"] | components["schemas"]["ReturnAcceptIntentRequest"] | components["schemas"]["ReconcileJustifyIntentRequest"] | components["schemas"]["LotWriteOffIntentRequest"] | components["schemas"]["BagDisposalIntentRequest"];
         PrepareLineRequest: {
@@ -18412,6 +18588,12 @@ export interface components {
             expected_revision: number;
             reason: string;
         };
+        /**
+         * @description * `releases_by_week` - releases_by_week
+         *     * `coverage` - coverage
+         * @enum {string}
+         */
+        ReportEnum: "releases_by_week" | "coverage";
         /**
          * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
          *
@@ -20138,6 +20320,12 @@ export interface components {
         Support: {
             contact: string;
         };
+        /**
+         * @description * `threshold` - Threshold
+         *     * `none` - None
+         * @enum {string}
+         */
+        SuppressionModeEnum: "threshold" | "none";
         Survey: {
             /** Format: uuid */
             id: string;
@@ -21271,8 +21459,10 @@ export interface operations {
                  *     * `user.reveal_rfc` - Reveal Rfc
                  *     * `user.rotate_rfc` - Rotate Rfc
                  *     * `user.temporary_password` - Temporary Password
+                 *     * `portal.configured` - Portal Configured
+                 *     * `portal.downloaded` - Portal Downloaded
                  */
-                action?: "user.create" | "user.update" | "user.deactivate" | "user.reveal_rfc" | "user.rotate_rfc" | "user.temporary_password";
+                action?: "user.create" | "user.update" | "user.deactivate" | "user.reveal_rfc" | "user.rotate_rfc" | "user.temporary_password" | "portal.configured" | "portal.downloaded";
                 actor_id?: string;
                 created_after?: string;
                 created_before?: string;
@@ -32751,7 +32941,10 @@ export interface operations {
     };
     portal_settings_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+            };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
                 "X-Organization"?: string;
@@ -32766,7 +32959,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PortalSettings"][];
+                    "application/json": components["schemas"]["PaginatedPortalConfigurationList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    portal_settings_history_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPortalConfigurationList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -32792,7 +33019,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PortalSettingsRequest"];
+                "application/json": components["schemas"]["PortalConfigurationWriteRequest"];
             };
         };
         responses: {
@@ -32801,7 +33028,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PortalSettings"];
+                    "application/json": components["schemas"]["PortalConfiguration"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -32817,7 +33044,10 @@ export interface operations {
     };
     portal_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `1`: the saved configuration even while the portal is off (portal.manage only). */
+                preview?: "1";
+            };
             header?: never;
             path: {
                 org_slug: string;
@@ -32847,7 +33077,10 @@ export interface operations {
     };
     portal_coverage_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `1`: the saved configuration even while the portal is off (portal.manage only). */
+                preview?: "1";
+            };
             header?: never;
             path: {
                 org_slug: string;
@@ -32862,6 +33095,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalCoverage"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    portal_downloads_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalDownloads"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    portal_download_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_name: "coverage.csv" | "coverage.pdf" | "releases_by_week.csv" | "releases_by_week.pdf";
+                org_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -32907,7 +33201,10 @@ export interface operations {
     };
     portal_releases_by_week_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `1`: the saved configuration even while the portal is off (portal.manage only). */
+                preview?: "1";
+            };
             header?: never;
             path: {
                 org_slug: string;

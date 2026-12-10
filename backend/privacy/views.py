@@ -4,6 +4,7 @@ import io
 from datetime import timedelta
 from typing import Any, cast
 
+from django.conf import settings
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.urls import reverse
@@ -17,16 +18,20 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.throttling import BaseThrottle, ScopedRateThrottle
+from rest_framework.throttling import BaseThrottle, ScopedRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
 from accounts.models import User
+from core.authentication import ApiSessionAuthentication
 from core.exceptions import FieldValidationError
 from core.pagination import StreamCursorPagination
 from core.time import localdate, server_now
 from core.views import OrgScopedViewSetMixin
+from organizations.exceptions import NoActiveMembershipError
 from organizations.models import Membership, Organization
-from privacy import portal
+from organizations.selectors import resolve_active_membership
+from organizations.services import effective_scope
+from privacy import portal, portal_downloads
 from privacy.api_keys import ApiKeyInput, issue_api_key, revoke_api_key
 from privacy.export_jobs import (
     create_export_job,
@@ -50,7 +55,7 @@ from privacy.models import (
     DataTransferAuthorization,
     ExportJob,
     ExportLog,
-    PortalSettings,
+    PortalConfigurationVersion,
 )
 from privacy.names import person_name, with_actor_name
 from privacy.permissions import (
@@ -60,8 +65,18 @@ from privacy.permissions import (
     ARCO_READ,
     EXPORT_RUN,
     PORTAL_MANAGE,
+    PORTAL_READ,
     TRANSFER_AUTHORIZATION_MANAGE,
     TRANSFER_AUTHORIZATION_READ,
+)
+from privacy.portal_config import (
+    DOWNLOAD_FORMATS,
+    DOWNLOADABLE_REPORTS,
+    PortalPolicy,
+    current_policy,
+    default_policy,
+    published_policy,
+    save_configuration,
 )
 from privacy.retention import retention_overview
 from privacy.serializers import (
@@ -80,10 +95,12 @@ from privacy.serializers import (
     ExportQuerySerializer,
     ExportRevisionSerializer,
     ExportRevisionWriteSerializer,
+    PortalConfigurationSerializer,
+    PortalConfigurationWriteSerializer,
     PortalCoverageSerializer,
+    PortalDownloadsSerializer,
     PortalHomeSerializer,
     PortalReleasesSerializer,
-    PortalSettingsSerializer,
     RetentionSerializer,
     TransferAuthorizationCreateSerializer,
     TransferAuthorizationSerializer,
@@ -481,50 +498,118 @@ class ExportLogViewSet(OrgScopedViewSetMixin, mixins.ListModelMixin, viewsets.Ge
 
 
 class PortalSettingsViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet):
-    """Admin switch of the public portal: enabled or not, and which indicators."""
+    """REG-06: the versioned public-portal configuration (#459). A save is a new revision."""
 
-    queryset = PortalSettings.objects.all()
-    serializer_class = PortalSettingsSerializer
-    pagination_class = None
+    queryset = PortalConfigurationVersion.objects.all()
+    serializer_class = PortalConfigurationSerializer
+    pagination_class = StreamCursorPagination
     http_method_names = ["get", "head", "put", "options"]
-    required_permissions = {"list": PORTAL_MANAGE, "replace": PORTAL_MANAGE}
+    required_permissions = {
+        "list": PORTAL_MANAGE,
+        "replace": PORTAL_MANAGE,
+        "history": PORTAL_MANAGE,
+    }
 
-    @extend_schema(responses=PortalSettingsSerializer)
+    def get_queryset(self) -> Any:  # noqa: ANN401
+        return super().get_queryset().annotate(author_name=person_name("created_by_id"))
+
+    def _current(self) -> dict[str, Any]:
+        row = self.get_queryset().order_by("-revision").first()
+        if row is not None:
+            return PortalConfigurationSerializer(row).data
+        policy = default_policy()
+        return {
+            **{name: None for name in PortalConfigurationSerializer().fields},
+            "revision": 0,
+            "enabled": False,
+            "indicators": [],
+            "suppression_mode": policy.suppression_mode,
+            "min_cell": policy.min_cell,
+            "exclude_open_blind_counts": policy.exclude_open_blind_counts,
+            "totals_period": policy.totals.kind,
+            "coverage_period": policy.coverage.kind,
+            "downloads": [],
+            "show_everything_ack": False,
+        }
+
+    @extend_schema(responses=PortalConfigurationSerializer)
     def list(self, request: Request, *args: object, **kwargs: object) -> Response:
-        row = self.get_queryset().first()
-        if row is None:
-            return Response({"enabled": False, "indicators": [], "updated_at": None})
-        return Response(PortalSettingsSerializer(row).data)
+        return Response(self._current(), headers={"Cache-Control": "private, no-store"})
 
-    @extend_schema(request=PortalSettingsSerializer, responses=PortalSettingsSerializer)
+    @extend_schema(responses=PortalConfigurationSerializer(many=True))
+    @action(detail=False, methods=["get"])
+    def history(self, request: Request) -> Response:
+        page = self.paginate_queryset(self.get_queryset())
+        return self.get_paginated_response(PortalConfigurationSerializer(page, many=True).data)
+
+    @extend_schema(
+        request=PortalConfigurationWriteSerializer, responses=PortalConfigurationSerializer
+    )
     @action(detail=False, methods=["put"], url_path="update")
     def replace(self, request: Request) -> Response:
-        payload = PortalSettingsSerializer(data=request.data)
+        payload = PortalConfigurationWriteSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
-        row, _created = PortalSettings.objects.update_or_create(
-            organization=request.organization,  # type: ignore[attr-defined]
-            defaults={
-                "enabled": payload.validated_data["enabled"],
-                "indicators": sorted(set(payload.validated_data["indicators"])),
-            },
+        save_configuration(
+            request.organization,  # type: ignore[attr-defined]
+            cast(User, request.user),
+            dict(payload.validated_data),
         )
-        return Response(PortalSettingsSerializer(row).data)
+        return Response(self._current())
+
+
+class SignedInDownloadThrottle(UserRateThrottle):
+    """The `export_download` budget, on top of the portal one, for signed-in W71 downloads."""
+
+    scope = "export_download"
+
+    def allow_request(self, request: Request, view: APIView) -> bool:
+        return not request.user.is_authenticated or super().allow_request(request, view)
+
+
+def holds_permission(request: Request, organization: Organization, code: str) -> bool:
+    """Whether the session user holds `code` in `organization` (a public route has no header)."""
+    if not request.user.is_authenticated:
+        return False
+    try:
+        membership = resolve_active_membership(cast(User, request.user), organization.slug)
+    except NoActiveMembershipError:
+        return False
+    return effective_scope(membership).allows(code)
+
+
+PREVIEW_PARAMETER = OpenApiParameter(
+    "preview",
+    str,
+    enum=["1"],
+    required=False,
+    description="`1`: the saved configuration even while the portal is off (portal.manage only).",
+)
 
 
 class PortalView(APIView):
-    """Public, read-only, aggregates only. 404 when the organization has the portal off."""
+    """Public, read-only, aggregates only. 404 when the organization has the portal off.
 
-    authentication_classes: list[Any] = []
+    A session is read only to recognize `portal.read` (W71) and `portal.manage` (`?preview=1`);
+    it never widens a figure beyond the organization's configuration.
+    """
+
+    authentication_classes = [ApiSessionAuthentication]
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "portal"
 
-    def _context(self, org_slug: str) -> tuple[Organization, list[str]]:
-        organization = Organization.objects.filter(slug=org_slug).first()
-        settings = portal.portal_settings(organization) if organization else None
-        if organization is None or settings is None:
+    def _context(self, request: Request, org_slug: str) -> tuple[Organization, PortalPolicy]:
+        organization = Organization.objects.filter(slug=org_slug, is_active=True).first()
+        if organization is None:
             raise Http404
-        return organization, list(settings.indicators)
+        if request.query_params.get("preview") == "1" and holds_permission(
+            request, organization, PORTAL_MANAGE
+        ):
+            return organization, current_policy(organization)
+        policy = published_policy(organization)
+        if policy is None:
+            raise Http404
+        return organization, policy
 
     def _respond(self, payload: dict[str, Any]) -> Response:
         # A source void or portal withdrawal must be observed on the next server read.
@@ -532,9 +617,10 @@ class PortalView(APIView):
 
 
 class PortalHomeView(PortalView):
-    @extend_schema(responses={200: PortalHomeSerializer})
+    @extend_schema(parameters=[PREVIEW_PARAMETER], responses={200: PortalHomeSerializer})
     def get(self, request: Request, org_slug: str) -> Response:
-        organization, enabled = self._context(org_slug)
+        organization, policy = self._context(request, org_slug)
+        enabled = list(policy.indicators)
         summary = [code for code in enabled if code in portal.SUMMARY_INDICATORS]
         return self._respond(
             {
@@ -548,28 +634,28 @@ class PortalHomeView(PortalView):
                     ),
                 },
                 "enabled_indicators": enabled,
-                "suppression_policy_version": portal.policy_version(),
-                "indicators": portal.indicators(organization, summary),
+                "suppression_policy_version": policy.version(),
+                "indicators": portal.indicators(organization, policy, summary),
             }
         )
 
 
 class PortalReleasesByWeekView(PortalView):
-    @extend_schema(responses={200: PortalReleasesSerializer})
+    @extend_schema(parameters=[PREVIEW_PARAMETER], responses={200: PortalReleasesSerializer})
     def get(self, request: Request, org_slug: str) -> Response:
-        organization, enabled = self._context(org_slug)
-        if "releases_by_week" not in enabled:
+        organization, policy = self._context(request, org_slug)
+        if "releases_by_week" not in policy.indicators:
             raise Http404
-        return self._respond(portal.releases_by_week(organization))
+        return self._respond(portal.releases_by_week(organization, policy))
 
 
 class PortalCoverageView(PortalView):
-    @extend_schema(responses={200: PortalCoverageSerializer})
+    @extend_schema(parameters=[PREVIEW_PARAMETER], responses={200: PortalCoverageSerializer})
     def get(self, request: Request, org_slug: str) -> Response:
-        organization, enabled = self._context(org_slug)
-        if "coverage" not in enabled:
+        organization, policy = self._context(request, org_slug)
+        if "coverage" not in policy.indicators:
             raise Http404
-        return self._respond(portal.coverage(organization))
+        return self._respond(portal.coverage(organization, policy))
 
 
 class PortalLogoView(PortalView):
@@ -577,11 +663,79 @@ class PortalLogoView(PortalView):
 
     @extend_schema(responses={(200, "image/png"): OpenApiTypes.BINARY})
     def get(self, request: Request, org_slug: str) -> HttpResponse:
-        organization, _enabled = self._context(org_slug)
+        organization, _policy = self._context(request, org_slug)
         if not organization.logo_content:
             raise Http404
         response = HttpResponse(bytes(organization.logo_content), content_type="image/png")
         response["Cache-Control"] = "public, max-age=300"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class PortalDownloadsView(PortalView):
+    """W71: the configured reports this caller may download, with period and cut-off."""
+
+    @extend_schema(responses={200: PortalDownloadsSerializer})
+    def get(self, request: Request, org_slug: str) -> Response:
+        organization = Organization.objects.filter(slug=org_slug, is_active=True).first()
+        policy = published_policy(organization) if organization else None
+        if organization is None or policy is None:
+            raise Http404
+        signed_in = holds_permission(request, organization, PORTAL_READ)
+        reports = []
+        for entry in policy.downloads:
+            if entry["report"] not in policy.indicators:
+                continue
+            if entry["audience"] == "signed_in" and not signed_in:
+                continue
+            payload = portal_downloads.report_payload(organization, policy, entry["report"])
+            reports.append({**entry, "period": payload["period"], "cutoff": payload["cutoff"]})
+        return self._respond(
+            {
+                "suppression_policy_version": policy.version(),
+                "signed_in": signed_in,
+                "api_docs_url": (settings.PORTAL_API_DOCS_URL or None) if signed_in else None,
+                "reports": reports,
+            }
+        )
+
+
+class PortalDownloadFileView(PortalView):
+    """One W71 file: same mask, period and policy as the screen; 404 when not configured."""
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        return [*super().get_throttles(), SignedInDownloadThrottle()]
+
+    @extend_schema(
+        operation_id="portal_download_file",
+        parameters=[
+            OpenApiParameter(
+                "file_name",
+                str,
+                "path",
+                enum=[f"{r}.{f}" for r in DOWNLOADABLE_REPORTS for f in DOWNLOAD_FORMATS],
+            ),
+        ],
+        responses={(200, "application/octet-stream"): OpenApiTypes.BINARY},
+    )
+    def get(self, request: Request, org_slug: str, file_name: str) -> HttpResponse:
+        organization = Organization.objects.filter(slug=org_slug, is_active=True).first()
+        policy = published_policy(organization) if organization else None
+        if organization is None or policy is None:
+            raise Http404
+        signed_in = holds_permission(request, organization, PORTAL_READ)
+        report, _dot, file_format = file_name.partition(".")
+        if not policy.download(report, file_format, signed_in=signed_in):
+            raise Http404
+        rendered = portal_downloads.render_report(organization, policy, file_name)
+        if signed_in:
+            portal_downloads.record_portal_download(cast(User, request.user), policy, rendered)
+        name = f"{organization.slug}_{report}_{localdate(organization).isoformat()}.{file_format}"
+        response = HttpResponse(
+            rendered.content, content_type=portal_downloads.CONTENT_TYPES[file_format]
+        )
+        response["Content-Disposition"] = f'attachment; filename="{name}"'
+        response["Cache-Control"] = "no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response
 

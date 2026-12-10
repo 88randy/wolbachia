@@ -14,9 +14,14 @@ from privacy.models import (
     DataTransferAuthorization,
     ExportJob,
     ExportLog,
-    PortalSettings,
+    PortalConfigurationVersion,
 )
-from privacy.portal import PORTAL_INDICATORS
+from privacy.portal_config import (
+    DOWNLOAD_AUDIENCES,
+    DOWNLOAD_FORMATS,
+    DOWNLOADABLE_REPORTS,
+    PORTAL_INDICATORS,
+)
 
 
 class TransferAuthorizationSerializer(serializers.ModelSerializer[DataTransferAuthorization]):
@@ -211,19 +216,65 @@ class ExportAcceptedSerializer(serializers.Serializer[Any]):
     status_url = serializers.CharField()
 
 
-class PortalSettingsSerializer(serializers.ModelSerializer[PortalSettings]):
+class PortalDownloadEntrySerializer(serializers.Serializer[Any]):
+    report = serializers.ChoiceField(choices=list(DOWNLOADABLE_REPORTS))
+    formats = serializers.ListField(
+        child=serializers.ChoiceField(choices=list(DOWNLOAD_FORMATS)), min_length=1, max_length=2
+    )
+    audience = serializers.ChoiceField(choices=list(DOWNLOAD_AUDIENCES))
+
+
+class PortalConfigurationFieldsSerializer(serializers.Serializer[Any]):
+    """Every field is required (REG-06-G1): a missing one is a 400, never a 500."""
+
+    enabled = serializers.BooleanField()
     indicators = serializers.ListField(
         child=serializers.ChoiceField(choices=list(PORTAL_INDICATORS)), max_length=20
     )
+    suppression_mode = serializers.ChoiceField(
+        choices=PortalConfigurationVersion.SuppressionMode.choices
+    )
+    min_cell = serializers.IntegerField(allow_null=True, max_value=1000)
+    exclude_open_blind_counts = serializers.BooleanField()
+    totals_period = serializers.ChoiceField(choices=PortalConfigurationVersion.PeriodKind.choices)
+    totals_weeks = serializers.IntegerField(allow_null=True)
+    totals_from = serializers.DateField(allow_null=True)
+    totals_to = serializers.DateField(allow_null=True)
+    trends_weeks = serializers.IntegerField(allow_null=True)
+    coverage_period = serializers.ChoiceField(choices=PortalConfigurationVersion.PeriodKind.choices)
+    coverage_weeks = serializers.IntegerField(allow_null=True)
+    coverage_from = serializers.DateField(allow_null=True)
+    coverage_to = serializers.DateField(allow_null=True)
+    downloads = PortalDownloadEntrySerializer(many=True, max_length=8)
+    show_everything_ack = serializers.BooleanField()
 
-    class Meta:
-        model = PortalSettings
-        fields = ["enabled", "indicators", "updated_at"]
-        read_only_fields = ["updated_at"]
+
+class PortalConfigurationWriteSerializer(PortalConfigurationFieldsSerializer):
+    expected_revision = serializers.IntegerField(min_value=0)
+
+
+class PortalConfigurationSerializer(PortalConfigurationFieldsSerializer):
+    """The configuration in force; `revision` 0 means never configured (portal off)."""
+
+    revision = serializers.IntegerField()
+    author_name = serializers.CharField(allow_null=True)
+    created_at = serializers.DateTimeField(allow_null=True)
+
+
+class PortalPeriodSerializer(serializers.Serializer[Any]):
+    kind = serializers.ChoiceField(choices=PortalConfigurationVersion.PeriodKind.choices)
+    # `from` is a Python keyword: declared below through `fields`.
+    to = serializers.DateField(allow_null=True)
+
+    def get_fields(self) -> dict[str, serializers.Field[Any, Any, Any, Any]]:
+        fields = super().get_fields()
+        fields["from"] = serializers.DateField(allow_null=True)
+        return fields
 
 
 class PortalIndicatorsSerializer(serializers.Serializer[Any]):
     cutoff = serializers.DateTimeField(allow_null=True)
+    period = PortalPeriodSerializer()
     values = serializers.DictField(child=serializers.FloatField(allow_null=True))
     suppressed = serializers.DictField(child=serializers.BooleanField())
     suppression_policy_version = serializers.CharField()
@@ -252,6 +303,7 @@ class PortalReleaseRowSerializer(serializers.Serializer[Any]):
 
 class PortalReleasesSerializer(serializers.Serializer[Any]):
     cutoff = serializers.DateTimeField(allow_null=True)
+    period = PortalPeriodSerializer()
     unit = serializers.CharField()
     rows = PortalReleaseRowSerializer(many=True)
     suppression_policy_version = serializers.CharField()
@@ -266,8 +318,27 @@ class PortalAreaSerializer(serializers.Serializer[Any]):
 
 class PortalCoverageSerializer(serializers.Serializer[Any]):
     cutoff = serializers.DateTimeField(allow_null=True)
+    period = PortalPeriodSerializer()
     areas = PortalAreaSerializer(many=True)
     suppression_policy_version = serializers.CharField()
+
+
+class PortalDownloadItemSerializer(serializers.Serializer[Any]):
+    """One W71 report for this caller: its formats, audience, period and cut-off."""
+
+    report = serializers.ChoiceField(choices=list(DOWNLOADABLE_REPORTS))
+    formats = serializers.ListField(child=serializers.ChoiceField(choices=list(DOWNLOAD_FORMATS)))
+    audience = serializers.ChoiceField(choices=list(DOWNLOAD_AUDIENCES))
+    period = PortalPeriodSerializer()
+    cutoff = serializers.DateTimeField(allow_null=True)
+
+
+class PortalDownloadsSerializer(serializers.Serializer[Any]):
+    suppression_policy_version = serializers.CharField()
+    # True when the session holds `portal.read` here: signed-in reports and the API page show.
+    signed_in = serializers.BooleanField()
+    api_docs_url = serializers.CharField(allow_null=True)
+    reports = PortalDownloadItemSerializer(many=True)
 
 
 class ExportLogSerializer(serializers.ModelSerializer[ExportLog]):

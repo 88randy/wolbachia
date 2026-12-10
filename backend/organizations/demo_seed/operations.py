@@ -152,20 +152,39 @@ def _backdate_revisit_rule(organization: Organization, admin: User) -> None:
 def ensure_public_portal(organization: Organization, admin: Membership) -> None:
     """Turn the read-only public portal on with every indicator, so `/portal/<slug>` works.
 
-    A row an admin already configured (enabled, or with chosen indicators) is left as it is.
+    A configuration an admin already saved (enabled, or with chosen indicators) is left as it is;
+    otherwise the seed saves the next revision (#459) with the environment default threshold.
     """
-    from privacy.models import PortalSettings
-    from privacy.portal import PORTAL_INDICATORS
+    from django.conf import settings
 
-    row, created = PortalSettings.objects.get_or_create(
-        organization=organization,
-        defaults={
+    from privacy.portal_config import PORTAL_INDICATORS, latest_version, save_configuration
+
+    row = latest_version(organization)
+    if row is not None and (row.enabled or row.indicators):
+        return
+    save_configuration(
+        organization,
+        admin.user,
+        {
+            "expected_revision": row.revision if row else 0,
             "enabled": True,
             "indicators": sorted(PORTAL_INDICATORS),
-            "created_by": admin.user,
+            "suppression_mode": "threshold",
+            "min_cell": settings.PORTAL_MIN_CELL,
+            "exclude_open_blind_counts": settings.PORTAL_EXCLUDE_OPEN_BLIND_COUNTS,
+            "totals_period": "all_time",
+            "totals_weeks": None,
+            "totals_from": None,
+            "totals_to": None,
+            "trends_weeks": None,
+            "coverage_period": "all_time",
+            "coverage_weeks": None,
+            "coverage_from": None,
+            "coverage_to": None,
+            "downloads": [
+                {"report": "releases_by_week", "formats": ["csv", "pdf"], "audience": "public"},
+                {"report": "coverage", "formats": ["csv", "pdf"], "audience": "signed_in"},
+            ],
+            "show_everything_ack": False,
         },
     )
-    if not created and not row.enabled and not row.indicators:
-        row.enabled = True
-        row.indicators = sorted(PORTAL_INDICATORS)
-        row.save(update_fields=["enabled", "indicators", "updated_at"])
