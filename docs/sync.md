@@ -631,6 +631,7 @@ center grant for a later ordinary capture.
 | --- | --- | --- |
 | `motorcycle_unknown` | rejected | No visible current motorcycle at the scope check; no fuel row is written. Matching shift/use refusal can take precedence. |
 | `fuel_motorcycle_mismatch` | rejected | Payload motorcycle is not the courier's open-shift motorcycle. |
+| `fuel_currency_mismatch` | rejected | Payload `currency` is not the organization currency in effect at `device_time` (#462 S4). A draft begun before a currency change keeps its old currency and is accepted; one stamped after the change must carry the new one. `params.currency` is the expected code. Checked before the motorcycle. |
 | `fuel_efficiency_review` | in_review | Comparable efficiency outside event-time configured inclusive bounds. Params preserve threshold_min/max, rule_provenance (version ids/effective dates), baseline_id and efficiency_km_l. |
 | `fuel_event_not_voidable` | rejected | Fuel correction must preserve dependent intervals; supervisor decision workflow is #22. |
 

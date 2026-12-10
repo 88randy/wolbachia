@@ -120,6 +120,7 @@ Rules:
 | alcance efectivo | effective scope | `effective_scope` | The action-granting profile scope intersects membership scope in both applicable dimensions; unrelated grants never combine into a new pair. |
 | contexto de captura | capture context | `capture_context` | Current self effective `field_event.sync` whole paired grants observed in bootstrap/changes; neither immutable original authority nor a permanent offline permission. |
 | revisión de configuración | configuration revision | `ConfigurationRevision`, `revision`, `expected_revision` | Immutable authored snapshot of organization settings, profile permissions or membership assignments. |
+| moneda de la organización | organization currency | `Organization.currency`, `/me/` `organization.currency`, `/organization/currency/` | ISO 4217 alphabetic code of fuel amounts (#462 S4). Changed only with a reason; each change is an insert-only `CurrencyChange`. Recorded amounts keep their own currency (no conversion). |
 | paquete de configuración | snapshot | `/field/catalog/`, `/field/rules/`, `version` | Compact copy of a configuration that the phone keeps offline; `version` is a content hash and the `ETag`. |
 
 
