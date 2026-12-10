@@ -2093,28 +2093,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
         get: operations["evaluation_rubrics_list"];
         put?: never;
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
         post: operations["evaluation_rubrics_create"];
         delete?: never;
         options?: never;
@@ -2129,29 +2111,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
         get: operations["evaluation_rubrics_versions_list"];
         put?: never;
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
         post: operations["evaluation_rubrics_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluation-rubrics/{id}/visibility/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
+        get: operations["evaluation_rubrics_visibility_retrieve"];
+        put?: never;
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
+        post: operations["evaluation_rubrics_visibility_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4767,6 +4749,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/evaluations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The caller's own records. The subject is never read from the URL, query or body. */
+        get: operations["me_evaluations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notification-preferences/": {
         parameters: {
             query?: never;
@@ -4801,6 +4800,23 @@ export interface paths {
          *     `APIView`s do not have.
          */
         patch: operations["me_notification_preferences_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/me/trainings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The caller's own records. The subject is never read from the URL, query or body. */
+        get: operations["me_trainings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/memberships/": {
@@ -5325,6 +5341,32 @@ export interface paths {
          *     `APIView`s do not have.
          */
         patch: operations["organization_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/organization/currency/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resolves the active organization of the request and scopes every query to it.
+         *
+         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
+         *     `resolve_active_membership`. The organization comes from the user's membership, never from
+         *     the body: `organization_id` in a payload is ignored.
+         *
+         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
+         *     `APIView`s do not have.
+         */
+        post: operations["organization_currency_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/organization/logo/": {
@@ -8793,28 +8835,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
         get: operations["trainings_list"];
         put?: never;
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
         post: operations["trainings_create"];
         delete?: never;
         options?: never;
@@ -8829,29 +8853,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
         get: operations["trainings_versions_list"];
         put?: never;
-        /**
-         * @description Resolves the active organization of the request and scopes every query to it.
-         *
-         *     Resolution lives here (not in middleware) so token auth (#4) and Channels (#19) reuse
-         *     `resolve_active_membership`. The organization comes from the user's membership, never from
-         *     the body: `organization_id` in a payload is ignored.
-         *
-         *     ViewSets only: authorization and the 405 check rely on the `action` attribute, which plain
-         *     `APIView`s do not have.
-         */
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
         post: operations["trainings_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trainings/{id}/visibility/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
+        get: operations["trainings_visibility_retrieve"];
+        put?: never;
+        /** @description `GET/POST {item}/visibility/`: current setting with history, and publish (#460). */
+        post: operations["trainings_visibility_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11369,6 +11393,12 @@ export interface components {
          * @enum {string}
          */
         CredentialDeliveryEnum: "password" | "invite";
+        /** @description A deliberate change: the code is checked against ISO 4217 by the service. */
+        CurrencyChangeRequest: {
+            expected_revision: number;
+            currency: string;
+            reason: string;
+        };
         Dashboard: {
             /** Format: date-time */
             cutoff: string;
@@ -11676,6 +11706,8 @@ export interface components {
             id: string;
             /** Format: uuid */
             assessment_receipt: string | null;
+            center_code?: string;
+            quadrant_code?: string | null;
             version: string;
         };
         EligibilityChange: {
@@ -13023,6 +13055,12 @@ export interface components {
         InventoryRevisionRequest: {
             expected_revision: number;
         };
+        /**
+         * @description * `training` - training
+         *     * `evaluation_rubric` - evaluation_rubric
+         * @enum {string}
+         */
+        ItemKindEnum: "training" | "evaluation_rubric";
         JustificationOutcome: {
             justification: components["schemas"]["SupplyJustification"];
         };
@@ -13812,6 +13850,13 @@ export interface components {
             document_reference?: string | null;
             notes?: string;
         };
+        /**
+         * @description * `full` - full
+         *     * `outcome_only` - outcome_only
+         *     * `selected` - selected
+         * @enum {string}
+         */
+        LevelEnum: "full" | "outcome_only" | "selected";
         /** @enum {string} */
         LifecycleEnum: "active" | "voided" | "in_review";
         LinkFilter: {
@@ -14230,6 +14275,7 @@ export interface components {
             timezone: string;
             languages: string[];
             epi_week: components["schemas"]["EpiWeekEnum"];
+            currency: string;
             label_phone: string;
             support_contact: string;
             readonly logo_url: string | null;
@@ -14855,6 +14901,7 @@ export interface components {
             timezone: string;
             languages: string[];
             epi_week: components["schemas"]["EpiWeekEnum"];
+            currency: string;
             label_phone: string;
             support_contact: string;
             readonly logo_url: string | null;
@@ -15051,6 +15098,69 @@ export interface components {
         };
         /** @enum {string} */
         OvitrapLifecycleStatusEnum: "active" | "voided";
+        OwnAttemptHistory: {
+            revision: number;
+            /** Format: date-time */
+            observed_at: string;
+            /** Format: date-time */
+            recorded_at: string;
+            outcome: components["schemas"]["EvaluationOutcomeEnum"];
+            corrected: boolean;
+            reason_code: string | null;
+        };
+        /** @description Schema of `/me/trainings/`: optional keys appear only when the visibility allows them. */
+        OwnCertification: {
+            /** Format: uuid */
+            id: string;
+            course: components["schemas"]["OwnCourse"];
+            center: components["schemas"]["OwnPlace"];
+            quadrant: components["schemas"]["OwnPlace"] | null;
+            state?: components["schemas"]["OwnCertificationStateEnum"];
+            /** Format: date-time */
+            valid_from?: string;
+            /** Format: date-time */
+            valid_to?: string;
+            /** Format: date-time */
+            revoked_from?: string | null;
+            evidence_count?: number;
+        };
+        /**
+         * @description * `valid` - valid
+         *     * `expired` - expired
+         *     * `revoked` - revoked
+         *     * `future` - future
+         * @enum {string}
+         */
+        OwnCertificationStateEnum: "valid" | "expired" | "revoked" | "future";
+        OwnCourse: {
+            code: string;
+            name?: string;
+        };
+        /** @description Schema of `/me/evaluations/`: optional keys appear only when the visibility allows them. */
+        OwnEvaluation: {
+            /** Format: uuid */
+            id: string;
+            rubric: components["schemas"]["OwnRubric"];
+            center: components["schemas"]["OwnPlace"];
+            quadrant: components["schemas"]["OwnPlace"] | null;
+            /** Format: date-time */
+            observed_at: string | null;
+            revision: number;
+            voided: boolean;
+            outcome?: components["schemas"]["EvaluationOutcomeEnum"];
+            /** Format: decimal */
+            score?: string | null;
+            section_scores?: {
+                [key: string]: string | null;
+            };
+            critical_responses?: {
+                [key: string]: boolean | null;
+            };
+            observations?: string | null;
+            evaluator_name?: string | null;
+            history?: components["schemas"]["OwnAttemptHistory"][];
+            void?: components["schemas"]["OwnVoid"] | null;
+        };
         /** @description The courier's own incident with its conversation, read cursor and delivery receipts. */
         OwnIncident: {
             /** Format: uuid */
@@ -15093,6 +15203,21 @@ export interface components {
             source_event_id: string | null;
             author_is_me: boolean;
             author_display: string | null;
+        };
+        OwnPlace: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name?: string;
+        };
+        OwnRubric: {
+            code: string;
+            name: string;
+        };
+        OwnVoid: {
+            reason_code: string;
+            /** Format: date-time */
+            recorded_at: string;
         };
         OwnerOption: {
             /** Format: uuid */
@@ -16035,6 +16160,36 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Ovitrap"][];
+        };
+        PaginatedOwnCertificationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["OwnCertification"][];
+        };
+        PaginatedOwnEvaluationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["OwnEvaluation"][];
         };
         PaginatedOwnIncidentList: {
             /**
@@ -21889,6 +22044,46 @@ export interface components {
          * @enum {string}
          */
         ViabilityReasonEnum: "not_requested" | "zero_examined";
+        /** @description Current setting (the default when `revision` is 0), allowed parts and full history. */
+        VisibilityRead: {
+            item_kind: components["schemas"]["ItemKindEnum"];
+            /** Format: uuid */
+            item_id: string;
+            revision: number;
+            level: components["schemas"]["LevelEnum"];
+            parts: string[];
+            is_default: boolean;
+            available_parts: string[];
+            always_visible_parts: string[];
+            history: components["schemas"]["VisibilityVersionRead"][];
+        };
+        /**
+         * @description Base for the serializers of org-scoped models (mandatory, see docs/engineering-rules.md).
+         *
+         *     Every relational field it builds is an `OrgScopedPrimaryKeyRelatedField`, so a payload can
+         *     never link a record to another organization's data. Relations to models that are not
+         *     org-scoped (`created_by`, `organization`...) must be read-only, or the serializer fails to
+         *     build with `ImproperlyConfigured`.
+         */
+        VisibilityVersionRead: {
+            /** Format: uuid */
+            readonly id: string;
+            revision: number;
+            level: components["schemas"]["LevelEnum"];
+            parts?: unknown;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly author_name?: string | null;
+        };
+        VisibilityWriteRequest: {
+            /** Format: uuid */
+            command_id: string;
+            expected_revision: number;
+            level: components["schemas"]["LevelEnum"];
+            parts?: string[];
+        };
         /** @description Shared HTTP and sync body. The target-aware resolver validates the choice and text. */
         VoidCommunityActivityRequest: {
             reason_code: string;
@@ -26303,6 +26498,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RubricVersionWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleReceipt"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    evaluation_rubrics_visibility_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisibilityRead"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    evaluation_rubrics_visibility_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisibilityWriteRequest"];
             };
         };
         responses: {
@@ -31047,6 +31312,49 @@ export interface operations {
             };
         };
     };
+    me_evaluations_list: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `true` - true
+                 *     * `false` - false
+                 */
+                include_voided?: "true" | "false";
+                /** @description Comma-separated fields: created_at, id. Prefix with - for descending. Unsupported or blank terms return 400. Ties use id ascending. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedOwnEvaluationList"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     me_notification_preferences_retrieve: {
         parameters: {
             query?: never;
@@ -31100,6 +31408,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationPreferences"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    me_trainings_list: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated fields: created_at, valid_to, id. Prefix with - for descending. Unsupported or blank terms return 400. Ties use id ascending. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedOwnCertificationList"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
@@ -32038,6 +32384,43 @@ export interface operations {
                 "application/json": components["schemas"]["PatchedOrganizationUpdateRequest"];
                 "multipart/form-data": components["schemas"]["PatchedOrganizationUpdateRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["PatchedOrganizationUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationSettings"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    organization_currency_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurrencyChangeRequest"];
+                "multipart/form-data": components["schemas"]["CurrencyChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CurrencyChangeRequest"];
             };
         };
         responses: {
@@ -38525,6 +38908,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TrainingVersionWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleReceipt"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    trainings_visibility_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisibilityRead"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    trainings_visibility_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisibilityWriteRequest"];
             };
         };
         responses: {

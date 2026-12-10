@@ -1,7 +1,12 @@
 from field_sync.exceptions import EventRejected
 from field_sync.models import FieldEvent
 from field_sync.registry import EventContext, EventHandler, register
-from fleet.codes import FUEL_EFFICIENCY_REVIEW, FUEL_EVENT_NOT_VOIDABLE, FUEL_MOTORCYCLE_MISMATCH
+from fleet.codes import (
+    FUEL_CURRENCY_MISMATCH,
+    FUEL_EFFICIENCY_REVIEW,
+    FUEL_EVENT_NOT_VOIDABLE,
+    FUEL_MOTORCYCLE_MISMATCH,
+)
 from fleet.fuel_services import apply_fuel_load
 from fleet.payloads import FuelLoadPayloadSerializer
 from fleet.review import FuelReviewAdapter
@@ -25,6 +30,7 @@ def register_fleet_handlers() -> None:
             apply_fuel_load,
             on_void=refuse_fuel_void,
             codes=(
+                FUEL_CURRENCY_MISMATCH,
                 FUEL_EFFICIENCY_REVIEW,
                 FUEL_MOTORCYCLE_MISMATCH,
                 FUEL_EVENT_NOT_VOIDABLE,

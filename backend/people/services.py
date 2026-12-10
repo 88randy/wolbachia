@@ -26,6 +26,7 @@ from people.models import (
     EvaluationRubricVersion,
     EvaluationVoid,
     PeopleCommand,
+    SubjectVisibilityVersion,
     Training,
     TrainingNoticeCause,
     TrainingVersion,
@@ -51,6 +52,8 @@ from people.selectors import (
     current_attempt,
 )
 from people.transactions import people_transaction
+from people.visibility import EVALUATION_RUBRIC, TRAINING
+from people.visibility import PARTS as VISIBILITY_PARTS
 from uploads.access import UploadActor
 
 
@@ -140,6 +143,8 @@ def _authority(command: PeopleWrite) -> list[dict[str, Any]]:
         "training.version",
         "rubric.create",
         "rubric.version",
+        "training.visibility",
+        "rubric.visibility",
     }:
         require_global(command.actor)
         return [{"permission": TRAINING_MANAGE, "global": True}]
@@ -635,7 +640,45 @@ def _notice_policy_version(command: PeopleWrite) -> dict[str, Any]:
     return {**_receipt(row, row.revision), "rerouted_cause_ids": [str(value) for value in causes]}
 
 
+def _visibility_version(command: PeopleWrite) -> dict[str, Any]:
+    kind, model = (
+        (TRAINING, Training)
+        if command.operation == "training.visibility"
+        else (EVALUATION_RUBRIC, EvaluationRubric)
+    )
+    item = _target(command, model)
+    level = command.values["level"]
+    parts = sorted(set(command.values.get("parts", []))) if level == "selected" else []
+    if level == "selected" and not parts:
+        raise FieldValidationError("parts", "visibility_parts_required")
+    for part in parts:
+        if part not in VISIBILITY_PARTS[kind]:
+            raise FieldValidationError("parts", "visibility_part_unknown", {"part": part})
+    previous = (
+        SubjectVisibilityVersion.objects.filter(
+            organization=command.actor.organization, item_kind=kind, item_id=item.pk
+        )
+        .order_by("-revision")
+        .first()
+    )
+    revision = 0 if previous is None else previous.revision
+    _revision(command.values["expected_revision"], revision)
+    row = SubjectVisibilityVersion.objects.create(
+        organization=command.actor.organization,
+        created_by=command.actor.user,
+        item_kind=kind,
+        item_id=item.pk,
+        revision=revision + 1,
+        level=level,
+        parts=parts,
+        effective_from=server_now(),
+    )
+    return _receipt(row, row.revision)
+
+
 _WRITERS = {
+    "training.visibility": _visibility_version,
+    "rubric.visibility": _visibility_version,
     "training.create": _training_create,
     "training.version": _training_version,
     "requirement.version": _requirement_version,

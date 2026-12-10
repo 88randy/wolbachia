@@ -20,7 +20,7 @@ interface Dependencies {
   readonly tokens: TokenStore & Pick<CredentialStore, "getSnapshot">;
   readonly bundle: DayBundleService;
   readonly deviceId: string;
-  readonly remote: (subject: string, source: TrainingSource) => Promise<TrainingRecords>;
+  readonly remote: () => Promise<TrainingRecords>;
 }
 export class TrainingService {
   readonly #deps: Dependencies;
@@ -71,7 +71,7 @@ export class TrainingService {
       write = this.#deps.bundle.captureProjectionWriter();
     const source = await write(() => readTrainingSource(this.#deps.db, identity));
     try {
-      const records = await this.#deps.remote(identity.owner.userId, source);
+      const records = await this.#deps.remote();
       await write(() => {
         this.#assertIdentity(identity);
         return saveTrainingRecords(this.#deps.db, source, records);

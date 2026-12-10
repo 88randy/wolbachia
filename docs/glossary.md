@@ -123,6 +123,7 @@ Rules:
 | alcance efectivo | effective scope | `effective_scope` | The action-granting profile scope intersects membership scope in both applicable dimensions; unrelated grants never combine into a new pair. |
 | contexto de captura | capture context | `capture_context` | Current self effective `field_event.sync` whole paired grants observed in bootstrap/changes; neither immutable original authority nor a permanent offline permission. |
 | revisión de configuración | configuration revision | `ConfigurationRevision`, `revision`, `expected_revision` | Immutable authored snapshot of organization settings, profile permissions or membership assignments. |
+| moneda de la organización | organization currency | `Organization.currency`, `/me/` `organization.currency`, `/organization/currency/` | ISO 4217 alphabetic code of fuel amounts (#462 S4). Changed only with a reason; each change is an insert-only `CurrencyChange`. Recorded amounts keep their own currency (no conversion). |
 | paquete de configuración | snapshot | `/field/catalog/`, `/field/rules/`, `version` | Compact copy of a configuration that the phone keeps offline; `version` is a content hash and the `ETag`. |
 
 
@@ -367,6 +368,7 @@ list by code). The transfer-line `piece_code` is the EggPaddle label, a differen
 | requisito de capacitación | ActionTrainingRequirementVersion | Nonempty exact acceptable training/version pins for a real action/context/effective instant. |
 | rúbrica | EvaluationRubric, EvaluationRubricVersion | Stable identity and immutable weights/threshold/critical checks, without retroactive rescoring. |
 | evaluación | Evaluation, EvaluationAttempt, EvaluationCompletion, EvaluationVoid | Retained observation/successor, genuine server completion order and reasoned void fact. |
+| visibilidad para la persona | subject visibility (`SubjectVisibilityVersion`) | Insert-only, per Training or EvaluationRubric setting of what a member reads of their own records: `full`, `outcome_only` or `selected` parts; latest revision wins, default `outcome_only`. API: `/trainings/{id}/visibility/`, `/evaluation-rubrics/{id}/visibility/`; read through `/me/trainings/` and `/me/evaluations/` (#460). |
 | recibo de evaluación de elegibilidad | EligibilityAssessmentReceipt | Genuine self/session semantic publication proof; historical scalar pair UUID permits token pruning. |
 | causa de aviso de capacitación | TrainingNoticeCause | Unique actual third-adverse episode or certificate-expiry cause, distinct from delivery. |
 | intención de aviso | TrainingNoticeIntent, TrainingNoticeRoute, TrainingNoticePublication | Current authorized retained routing and truthful unpublished/unavailable observations. |

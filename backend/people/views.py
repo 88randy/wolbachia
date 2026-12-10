@@ -1,7 +1,7 @@
 """Scoped reads and closed command adapters; no definition implies personal authority."""
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from django.db.models import QuerySet
@@ -9,9 +9,10 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, viewsets
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from core.exceptions import FieldValidationError
 from core.filters import CodeLookupFilter
@@ -20,7 +21,7 @@ from core.table_filters import TableOrderingFilter
 from core.time import server_now
 from core.views import OrgScopedViewSetMixin
 from organizations.services import effective_scope
-from people import models, selectors
+from people import models, selectors, self_reads
 from people import serializers as wire
 from people.eligibility import AssessmentQuery, assess_training_eligibility
 from people.notice_outcomes import authorized_notice_outcomes
@@ -35,6 +36,9 @@ from people.permissions import (
     require_contexts,
 )
 from people.services import PeopleWrite, write_people
+from people.visibility import DEFAULT as DEFAULT_VISIBILITY
+from people.visibility import EVALUATION_RUBRIC, OUTCOME_PARTS, TRAINING
+from people.visibility import PARTS as VISIBILITY_PARTS
 from uploads.access import actor_from_request, current_scope
 
 
@@ -128,13 +132,60 @@ class PeopleViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
         return rows
 
 
-class TrainingViewSet(PeopleViewSet):
+class VisibilityMixin(PeopleViewSet):
+    """`GET/POST {item}/visibility/`: current setting with history, and publish (#460)."""
+
+    visibility_kind: str
+    visibility_operation: str
+
+    @extend_schema(responses=wire.VisibilityReadSerializer)
+    def visibility(self, request: Request, pk: UUID) -> Response:
+        item = self.get_object()
+        # shortcut: full history in one answer; page it if an item ever has hundreds of versions.
+        rows = list(
+            models.SubjectVisibilityVersion.objects.filter(
+                organization_id=item.organization_id, item_kind=self.visibility_kind, item_id=pk
+            ).order_by("-revision")
+        )
+        current = rows[0] if rows else None
+        level = DEFAULT_VISIBILITY.level if current is None else current.level
+        return Response(
+            wire.VisibilityReadSerializer(
+                {
+                    "item_kind": self.visibility_kind,
+                    "item_id": item.pk,
+                    "revision": 0 if current is None else current.revision,
+                    "level": level,
+                    "parts": [] if current is None else current.parts,
+                    "is_default": current is None,
+                    "available_parts": VISIBILITY_PARTS[self.visibility_kind],
+                    "always_visible_parts": sorted(OUTCOME_PARTS[self.visibility_kind]),
+                    "history": rows,
+                },
+                context=self.get_serializer_context(),
+            ).data
+        )
+
+    @extend_schema(
+        request=wire.VisibilityWriteSerializer, responses={201: wire.PeopleReceiptSerializer}
+    )
+    def publish_visibility(self, request: Request, pk: UUID) -> Response:
+        return self.command(
+            request, CommandRoute(self.visibility_operation, wire.VisibilityWriteSerializer, pk)
+        )
+
+
+class TrainingViewSet(VisibilityMixin):
     serializer_class: type[serializers.Serializer[Any]] = wire.TrainingReadSerializer
+    visibility_kind = TRAINING
+    visibility_operation = "training.visibility"
     permission_options = {
         "list": (TRAINING_READ, TRAINING_MANAGE),
         "create": (TRAINING_MANAGE,),
         "versions": (TRAINING_READ, TRAINING_MANAGE),
         "publish_version": (TRAINING_MANAGE,),
+        "visibility": (TRAINING_MANAGE,),
+        "publish_visibility": (TRAINING_MANAGE,),
     }
     code_lookup_field = "code"
     ordering = ["code", "id"]
@@ -170,8 +221,10 @@ class TrainingViewSet(PeopleViewSet):
         )
 
 
-class RubricViewSet(PeopleViewSet):
+class RubricViewSet(VisibilityMixin):
     serializer_class: type[serializers.Serializer[Any]] = wire.RubricReadSerializer
+    visibility_kind = EVALUATION_RUBRIC
+    visibility_operation = "rubric.visibility"
     code_lookup_field = "code"
     ordering = ["code", "id"]
     ordering_fields = ["code", "name", "created_at", "id"]
@@ -180,6 +233,8 @@ class RubricViewSet(PeopleViewSet):
         "create": (TRAINING_MANAGE,),
         "versions": (EVALUATION_CREATE, EVALUATION_READ, TRAINING_MANAGE),
         "publish_version": (TRAINING_MANAGE,),
+        "visibility": (TRAINING_MANAGE,),
+        "publish_visibility": (TRAINING_MANAGE,),
     }
 
     def get_queryset(self) -> QuerySet[models.EvaluationRubric]:
@@ -450,6 +505,80 @@ class EvaluationViewSet(PeopleViewSet):
 
 
 PAGING_PARAMS = frozenset({"page", "page_size"})
+
+
+class IsActiveMember(BasePermission):
+    """Only an active membership in the session organization; no permission code (#460)."""
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        return getattr(request, "membership", None) is not None
+
+
+class OwnRecordsViewSet(OrgScopedViewSetMixin, viewsets.GenericViewSet[Any]):
+    """The caller's own records. The subject is never read from the URL, query or body."""
+
+    permission_classes = [IsAuthenticated, IsActiveMember]
+    filter_backends = [TableOrderingFilter]
+    ordering = ["-created_at", "id"]
+    ordering_fields = ["created_at", "id"]
+    accepted_params: frozenset[str] = PAGING_PARAMS | {"ordering"}
+
+    def owner(self) -> tuple[UUID, UUID]:
+        extra = set(self.request.query_params) - self.accepted_params
+        if extra:
+            raise FieldValidationError(sorted(extra)[0], "unsupported_filter")
+        membership = self.request.membership  # type: ignore[attr-defined]
+        return membership.organization_id, cast(UUID, self.request.user.pk)
+
+
+class OwnTrainingViewSet(OwnRecordsViewSet):
+    serializer_class = wire.OwnCertificationSerializer
+    ordering_fields = ["created_at", "valid_to", "id"]
+
+    def get_queryset(self) -> QuerySet[models.Certification]:
+        if getattr(self, "swagger_fake_view", False):
+            return models.Certification.objects.none()
+        return self_reads.own_certifications(*self.owner())
+
+    @extend_schema(responses=wire.OwnCertificationSerializer(many=True))
+    def list(self, request: Request) -> Response:
+        page = list(self.paginate_queryset(self.filter_queryset(self.get_queryset())) or [])
+        organization_id, _ = self.owner()
+        return self.get_paginated_response(
+            self_reads.project_certifications(organization_id, page, server_now())
+        )
+
+
+class OwnEvaluationViewSet(OwnRecordsViewSet):
+    serializer_class = wire.OwnEvaluationSerializer
+    accepted_params = OwnRecordsViewSet.accepted_params | {"include_voided"}
+
+    def get_queryset(self) -> QuerySet[models.Evaluation]:
+        if getattr(self, "swagger_fake_view", False):
+            return models.Evaluation.objects.none()
+        query = wire.OwnEvaluationQuerySerializer(
+            data={
+                key: value
+                for key, value in self.request.query_params.items()
+                if key == "include_voided"
+            }
+        )
+        query.is_valid(raise_exception=True)
+        rows: QuerySet[Any] = self_reads.own_evaluations(*self.owner())
+        return (
+            rows
+            if query.validated_data["include_voided"] == "true"
+            else rows.filter(_is_voided=False)
+        )
+
+    @extend_schema(
+        parameters=[wire.OwnEvaluationQuerySerializer],
+        responses=wire.OwnEvaluationSerializer(many=True),
+    )
+    def list(self, request: Request) -> Response:
+        page = list(self.paginate_queryset(self.filter_queryset(self.get_queryset())) or [])
+        organization_id, _ = self.owner()
+        return self.get_paginated_response(self_reads.project_evaluations(organization_id, page))
 
 
 class NoticeOutcomeViewSet(PeopleViewSet):

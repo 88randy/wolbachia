@@ -93,7 +93,16 @@ def test_eligibility_publication_is_genuine_private_and_refreshes_expiry_in_boot
     assert EligibilityAssessmentReceipt.objects.get(pk=receipt).assessment == {
         key: value
         for key, value in row.items()
-        if key not in {"id", "organization_id", "assessment_receipt", "version"}
+        # Display labels (#460) are published outside the assessed facts.
+        if key
+        not in {
+            "id",
+            "organization_id",
+            "assessment_receipt",
+            "version",
+            "center_code",
+            "quadrant_code",
+        }
     }
     assert row["training_eligible"]
     assert (

@@ -23,10 +23,12 @@ export function qualificationState(row: Eligibility, now: Date): QualificationSt
   if (!row.assessment_receipt || !row.requirement_version_id) return "unavailable";
   return "eligible";
 }
+/** With dates hidden by the item's visibility, the server's state at download time stands. */
 export function certificationState(row: Certification, now: Date) {
   const instant = now.getTime();
   if (!Number.isFinite(instant)) return "unavailable";
-  if (row.revoked_from !== null && instant >= Date.parse(row.revoked_from)) return "revoked";
+  if (row.valid_from === undefined || row.valid_to === undefined) return row.state ?? "unavailable";
+  if (row.revoked_from != null && instant >= Date.parse(row.revoked_from)) return "revoked";
   if (instant >= Date.parse(row.valid_to)) return "expired";
   return instant < Date.parse(row.valid_from) ? "future" : "valid";
 }

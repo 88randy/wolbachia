@@ -57,9 +57,12 @@ def subject_certifications(
         QuerySet[Certification],
         Certification.objects.filter(organization=actor.organization, subject_id=subject_id),
     )
+    return certification_reads(scoped_facts(rows, current_scope(actor), permission))
+
+
+def certification_reads(rows: QuerySet[Certification]) -> QuerySet[Certification]:
     return (
-        scoped_facts(rows, current_scope(actor), permission)
-        .annotate(
+        rows.annotate(
             _read_revision=Coalesce(
                 Subquery(
                     CertificationRevocation.objects.filter(certification_id=OuterRef("pk"))
@@ -82,11 +85,14 @@ def subject_certifications(
 
 def scoped_evaluations(actor: UploadActor, permission: str) -> QuerySet[Evaluation]:
     rows = cast(QuerySet[Evaluation], Evaluation.objects.filter(organization=actor.organization))
+    return evaluation_reads(scoped_facts(rows, current_scope(actor), permission))
+
+
+def evaluation_reads(rows: QuerySet[Evaluation]) -> QuerySet[Evaluation]:
     attempts = EvaluationAttempt.objects.filter(evaluation_id=OuterRef("pk")).order_by("-revision")
     voids = EvaluationVoid.objects.filter(evaluation_id=OuterRef("pk"))
     return (
-        scoped_facts(rows, current_scope(actor), permission)
-        .select_related("void_record", "rubric_version")
+        rows.select_related("void_record", "rubric_version")
         .annotate(
             **{
                 "_current_attempt_id": Subquery(attempts.values("id")[:1]),

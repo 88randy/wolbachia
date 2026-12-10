@@ -32,6 +32,13 @@ async function fuelShift(shiftOpen: ShiftOpenService) {
     guard,
   };
 }
+/** shortcut: profiles stored before #462 carry no currency and MXN was the only one then; the
+ * server still refuses a mismatch. Drop the fallback once every phone has signed in again. */
+function organizationCurrency(auth: AuthController): string {
+  const organization: { readonly currency?: string } | null =
+    auth.getSnapshot().profile?.organization ?? null;
+  return organization?.currency ?? "MXN";
+}
 export function createFuel(input: Input): FuelService {
   return new FuelService({
     ...input,
@@ -41,6 +48,7 @@ export function createFuel(input: Input): FuelService {
     shift: () => fuelShift(input.shiftOpen),
     photo: input.evidence,
     uuid: randomUUID,
+    currency: () => organizationCurrency(input.auth),
     now: () => new Date(),
   });
 }

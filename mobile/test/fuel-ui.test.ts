@@ -20,7 +20,7 @@ const DRAFT: FuelDraft = {
   rulesVersion: "rules-fuel",
   litres: "4.500",
   amount: "108.00",
-  currency: "MXN",
+  currency: "USD",
   odometer: "12512",
   isFullRefill: false,
   receipt: { id: "10000000-0000-4000-8000-000000000142", fileRef: "file:///private/receipt.png" },
@@ -152,7 +152,7 @@ function checkForm(locale: Locale, nodes: readonly RenderNode[]) {
     inputs.map((node) => node.props.accessibilityLabel),
     [
       messages[locale]["mobile.fuel.litres"],
-      messages[locale]["mobile.fuel.amount"],
+      messages[locale]["mobile.fuel.amount"].replace("{currency}", DRAFT.currency),
       messages[locale]["mobile.fuel.odometer"],
     ],
   );
@@ -166,7 +166,7 @@ function checkForm(locale: Locale, nodes: readonly RenderNode[]) {
   );
   assert.ok(inputs.every((node) => node.props.editable === true && minTarget(node) >= 48));
   assert.ok(texts(nodes).includes(DRAFT.motorcycleCode));
-  // The currency is part of the amount label ("Amount (MXN)"), not a separate text.
+  // The draft currency (from /me) is part of the amount label ("Amount (USD)").
   assert.ok(String(inputs[1]?.props.accessibilityLabel).includes(DRAFT.currency));
 }
 

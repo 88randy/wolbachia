@@ -42,7 +42,11 @@ function assertTrainingCards(render: Render, locale: Locale, theme: Theme) {
       ...common,
       row: trainingEligibility(),
     }),
-    [messages[locale]["trainings.mobile.expired"], messages[locale]["trainings.mobile.boundary"]],
+    [
+      messages[locale]["trainings.mobile.expired"],
+      messages[locale]["trainings.mobile.boundary"],
+      `${messages[locale]["trainings.mobile.context"]}: C-01 · Q-07`,
+    ],
     theme,
   );
   const certificate = trainingCertificate();
@@ -54,8 +58,10 @@ function assertTrainingCards(render: Render, locale: Locale, theme: Theme) {
     // Dates in the organization's time zone; the courier sees no internal training-version id.
     [
       messages[locale]["trainings.mobile.expired"],
-      `${messages[locale]["trainings.mobile.validFrom"]}: ${trainingDate(certificate.valid_from, locale, common.timeZone)}`,
-      `${messages[locale]["trainings.mobile.validUntil"]}: ${trainingDate(certificate.valid_to, locale, common.timeZone)}`,
+      "Synthetic vector course",
+      `${messages[locale]["trainings.mobile.context"]}: C-01 · Q-07`,
+      `${messages[locale]["trainings.mobile.validFrom"]}: ${trainingDate(certificate.valid_from ?? null, locale, common.timeZone)}`,
+      `${messages[locale]["trainings.mobile.validUntil"]}: ${trainingDate(certificate.valid_to ?? null, locale, common.timeZone)}`,
     ],
     theme,
   );
@@ -68,7 +74,9 @@ function assertTrainingCards(render: Render, locale: Locale, theme: Theme) {
     [
       messages[locale]["trainings.mobile.voided"],
       `${messages[locale]["trainings.mobile.reason"]}: Retained improvement feedback`,
-      `${messages[locale]["trainings.mobile.reason"]}: Original observation corrected`,
+      "Synthetic field sheet",
+      `${messages[locale]["trainings.mobile.score"]}: 80`,
+      `${messages[locale]["trainings.mobile.evaluator"]}: Synthetic evaluator`,
     ],
     theme,
   );

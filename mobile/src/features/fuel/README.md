@@ -1,7 +1,7 @@
 # M11 fuel capture and receipt retake (#140)
 
 P22 is reachable from the operational-shift home. It pins the original shift and
-motorcycle **code** (the B05 `motorcycle_id` wire value), litres, MXN amount and km.
+motorcycle **code** (the B05 `motorcycle_id` wire value), litres, amount (organization currency) and km.
 Raw input persists independently of validation. Full refill is explicit; the
 initial partial state cannot manufacture a comparable interval.
 
@@ -44,8 +44,10 @@ review outcomes remain separate. Reviews never rewrite the original event or
 captured values. Current downloaded scope/profile authority is required for new
 writes; unavailable authority retains local history without granting capture.
 
-[ASSUMPTION] Currency is fixed to MXN: there is no organization-currency capture
-configuration in the current mobile contract. No new dependency or API is added.
+The draft currency is the organization currency of the stored `/me` profile when the draft
+begins (#462 S4) and is shown in the amount label; a draft keeps it after a currency change and
+the server accepts it by `device_time`. Profiles stored before #462 have no currency and fall back
+to MXN (the only currency then). No Intl API is used.
 The issue supersedes the static design's automatic time/location subtitle: time
 is retained locally; no unmeasured GPS is fabricated. Receipt legibility is a
 user check with a real private preview and Retake, not an automatic detector.

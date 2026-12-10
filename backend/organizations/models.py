@@ -9,12 +9,14 @@ from django.db.models.functions import Now
 from core.models import ImmutableMixin, OrgScopedModel
 from organizations.validators import (
     validate_country_code,
+    validate_currency_code,
     validate_e164,
     validate_permission_code,
     validate_timezone,
 )
 
 DEFAULT_LANGUAGE = "es-MX"
+DEFAULT_CURRENCY = "MXN"
 LANGUAGE_MAX_LENGTH = 10
 PERMISSION_CODE_MAX_LENGTH = 100
 
@@ -54,6 +56,13 @@ class Organization(models.Model):
     work_phone = models.CharField(max_length=16, blank=True, validators=[validate_e164])
     emergency_phone = models.CharField(max_length=16, blank=True, validators=[validate_e164])
     logo_content = models.BinaryField(default=bytes, blank=True)
+    # ISO 4217 alphabetic code of fuel amounts (#462 S4); changed only with a logged reason.
+    currency = models.CharField(
+        max_length=3,
+        default=DEFAULT_CURRENCY,
+        db_default=DEFAULT_CURRENCY,
+        validators=[validate_currency_code],
+    )
     revision = models.PositiveIntegerField(default=1)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -174,6 +183,21 @@ class ConfigurationRevision(ImmutableMixin, OrgScopedModel):
                 name="configuration_revision_unique",
             )
         ]
+
+
+class CurrencyChange(ImmutableMixin, OrgScopedModel):
+    """Insert-only log of organization currency changes (#462 S4).
+
+    `created_at` is the server instant the new currency took effect; the currency in effect at an
+    earlier instant is the `previous_currency` of the first change after it.
+    """
+
+    previous_currency = models.CharField(max_length=3)
+    currency = models.CharField(max_length=3)
+    reason = models.CharField(max_length=500)
+
+    class Meta(ImmutableMixin.Meta):
+        indexes = [models.Index(fields=["organization", "created_at"])]
 
 
 class CodeCounter(OrgScopedModel):
