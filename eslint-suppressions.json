@@ -376,14 +376,6 @@
       "count": 1
     }
   },
-  "web/src/inventory/allocation/AssignmentActions.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "web/src/inventory/allocation/AssignmentDelivery.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -413,11 +405,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/inventory/allocation/LotAdder.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
