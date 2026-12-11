@@ -19,14 +19,10 @@ interface Props {
   onCancel: () => void;
 }
 
-/** The new-activity form: its pickers come from the catalog and the zones the user may record. */
-export function ActivityForm({ onSaved, onCancel }: Props) {
-  const { t } = useTranslation();
+function useActivityChoices() {
   const { language } = useLanguage();
-  const idBase = useId();
   const choices = useQuery(activityChoicesOptions(useApiClient(), useSessionIdentity())).data;
   const others = new Set(choices?.types.filter((item) => item.is_other).map((item) => item.id));
-  const form = useActivityForm((id) => others.has(id), onSaved);
   const types: PickerOption[] = (choices?.types ?? []).map((item) => ({
     value: item.id,
     label: typeLabel(item, language),
@@ -36,6 +32,31 @@ export function ActivityForm({ onSaved, onCancel }: Props) {
     label: zone.code,
     hint: zone.quadrant_code,
   }));
+  return { others, types, zones };
+}
+
+function ActivityFormFooter(props: { isSaving: boolean; onCancel: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <DialogFooter>
+      <Button variant="secondary" onClick={props.onCancel}>
+        {t("community.form.cancel")}
+      </Button>
+      <SubmitButton
+        label={t("community.form.save")}
+        busyLabel={t("community.form.saving")}
+        isBusy={props.isSaving}
+      />
+    </DialogFooter>
+  );
+}
+
+/** The new-activity form: its pickers come from the catalog and the zones the user may record. */
+export function ActivityForm({ onSaved, onCancel }: Props) {
+  const { t } = useTranslation();
+  const idBase = useId();
+  const { others, types, zones } = useActivityChoices();
+  const form = useActivityForm((id) => others.has(id), onSaved);
   return (
     <form className="flex flex-col gap-4" onSubmit={form.submit} noValidate>
       <ActivityFields
@@ -53,16 +74,7 @@ export function ActivityForm({ onSaved, onCancel }: Props) {
           text={t(form.failure)}
         />
       )}
-      <DialogFooter>
-        <Button variant="secondary" onClick={onCancel}>
-          {t("community.form.cancel")}
-        </Button>
-        <SubmitButton
-          label={t("community.form.save")}
-          busyLabel={t("community.form.saving")}
-          isBusy={form.isSaving}
-        />
-      </DialogFooter>
+      <ActivityFormFooter isSaving={form.isSaving} onCancel={onCancel} />
     </form>
   );
 }

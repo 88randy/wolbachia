@@ -6,16 +6,18 @@ import type { DataTableColumn } from "../../data-table/table-types";
 import { PEEK_PARAM } from "../../data-table/table-state";
 import type { Relocation } from "./relocations-query";
 import { relocationReasonLabel } from "./relocation-snapshot";
+const POINT_COLUMN: DataTableColumn<Relocation> = {
+  id: "ovitrap__sampling_point__code",
+  headerKey: "relocations.workspace.point",
+  cell: (row) => row.point_code,
+  link: (row) => ({ to: ".", search: (previous) => ({ ...previous, [PEEK_PARAM]: row.code }) }),
+};
+
 export function useRelocationColumns(): DataTableColumn<Relocation>[] {
   const format = useFormatDateTime();
   const { i18n } = useTranslation();
   return [
-    {
-      id: "ovitrap__sampling_point__code",
-      headerKey: "relocations.workspace.point",
-      cell: (row) => row.point_code,
-      link: (row) => ({ to: ".", search: (previous) => ({ ...previous, [PEEK_PARAM]: row.code }) }),
-    },
+    POINT_COLUMN,
     {
       id: "reason",
       headerKey: "relocations.workspace.reason",

@@ -28,53 +28,69 @@ async function rows<Row>(
   }
 }
 
+type Client = TrainingScope["client"];
+
+async function fetchLists(client: Client, signal: AbortSignal) {
+  const page = { page_size: LOOKUP_PAGE_SIZE };
+  const [people, centers, quadrants, courses] = await Promise.all([
+    rows(
+      client.GET("/api/v1/users/operational/", {
+        params: { query: { ...page, is_active: true } },
+        signal,
+      }),
+    ),
+    rows(client.GET("/api/v1/centers/", { params: { query: page }, signal })),
+    rows(client.GET("/api/v1/quadrants/", { params: { query: page }, signal })),
+    rows(client.GET("/api/v1/trainings/", { params: { query: page }, signal })),
+  ]);
+  return { people, centers, quadrants, courses };
+}
+
+type Lists = Awaited<ReturnType<typeof fetchLists>>;
+
+async function fetchVersionNames(client: Client, courses: Lists["courses"], signal: AbortSignal) {
+  const versions = await Promise.all(
+    courses.map(async (course) => {
+      const list = await rows(
+        client.GET("/api/v1/trainings/{id}/versions/", {
+          params: { path: { id: course.id }, query: { page_size: LOOKUP_PAGE_SIZE } },
+          signal,
+        }),
+      );
+      return list.map((item) => [item.id, `${course.name} · v${String(item.version)}`] as const);
+    }),
+  );
+  return Object.fromEntries(versions.flat());
+}
+
+function toLookups(lists: Lists, versionNames: Record<string, string>): TrainingLookups {
+  const { people, centers, quadrants, courses } = lists;
+  return {
+    versionNames,
+    people: people.map((row) => ({
+      value: row.id,
+      label: row.display_name,
+      hint: row.profiles.join(", "),
+    })),
+    centers: centers.map((row) => ({ value: row.id, label: row.name, hint: row.code })),
+    quadrants: quadrants.map((row) => ({ value: row.id, label: row.code })),
+    courses: courses.map((row) => ({ value: row.id, label: row.name, hint: row.code })),
+    courseVersions: courses.flatMap((row) =>
+      row.current_version_id === null
+        ? []
+        : [{ value: row.current_version_id, label: row.name, hint: row.code }],
+    ),
+  };
+}
+
 /** Names for the pickers of W50: people, centers, quadrants and courses. */
 export function trainingLookupsOptions(scope: TrainingScope) {
   const { client } = scope;
   return orgScopedQueryOptions(scope.identity, {
     key: [TRAINING_RESOURCE, "lookups"],
     queryFn: async ({ signal }): Promise<TrainingLookups> => {
-      const page = { page_size: LOOKUP_PAGE_SIZE };
-      const [people, centers, quadrants, courses] = await Promise.all([
-        rows(
-          client.GET("/api/v1/users/operational/", {
-            params: { query: { ...page, is_active: true } },
-            signal,
-          }),
-        ),
-        rows(client.GET("/api/v1/centers/", { params: { query: page }, signal })),
-        rows(client.GET("/api/v1/quadrants/", { params: { query: page }, signal })),
-        rows(client.GET("/api/v1/trainings/", { params: { query: page }, signal })),
-      ]);
-      const versions = await Promise.all(
-        courses.map(async (course) => {
-          const list = await rows(
-            client.GET("/api/v1/trainings/{id}/versions/", {
-              params: { path: { id: course.id }, query: { page_size: LOOKUP_PAGE_SIZE } },
-              signal,
-            }),
-          );
-          return list.map(
-            (item) => [item.id, `${course.name} · v${String(item.version)}`] as const,
-          );
-        }),
-      );
-      return {
-        versionNames: Object.fromEntries(versions.flat()),
-        people: people.map((row) => ({
-          value: row.id,
-          label: row.display_name,
-          hint: row.profiles.join(", "),
-        })),
-        centers: centers.map((row) => ({ value: row.id, label: row.name, hint: row.code })),
-        quadrants: quadrants.map((row) => ({ value: row.id, label: row.code })),
-        courses: courses.map((row) => ({ value: row.id, label: row.name, hint: row.code })),
-        courseVersions: courses.flatMap((row) =>
-          row.current_version_id === null
-            ? []
-            : [{ value: row.current_version_id, label: row.name, hint: row.code }],
-        ),
-      };
+      const lists = await fetchLists(client, signal);
+      return toLookups(lists, await fetchVersionNames(client, lists.courses, signal));
     },
   });
 }

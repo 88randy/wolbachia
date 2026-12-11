@@ -6,20 +6,22 @@ function cross(o: Point, a: Point, b: Point): number {
   return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 }
 
+function pushHullPoint(chain: Point[], point: Point): void {
+  while (chain.length >= 2) {
+    const last = chain[chain.length - 1];
+    const before = chain[chain.length - 2];
+    if (last === undefined || before === undefined || cross(before, last, point) > 0) break;
+    chain.pop();
+  }
+  chain.push(point);
+}
+
 /** Convex hull (monotone chain) of the points, counter-clockwise, without the closing repeat. */
 function hull(points: readonly Point[]): Point[] {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const build = (list: readonly Point[]) => {
     const chain: Point[] = [];
-    for (const point of list) {
-      while (chain.length >= 2) {
-        const last = chain[chain.length - 1];
-        const before = chain[chain.length - 2];
-        if (last === undefined || before === undefined || cross(before, last, point) > 0) break;
-        chain.pop();
-      }
-      chain.push(point);
-    }
+    for (const point of list) pushHullPoint(chain, point);
     chain.pop();
     return chain;
   };

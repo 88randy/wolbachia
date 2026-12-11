@@ -22,6 +22,53 @@ interface CameraScanDialogProps {
   onClose: () => void;
 }
 
+function CameraVideo(props: { camera: ReturnType<typeof useCameraScanner>; isHidden: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <video
+      ref={props.camera.videoRef}
+      muted
+      playsInline
+      aria-label={t("scan.camera.videoLabel")}
+      hidden={props.isHidden}
+      className="aspect-[4/3] max-h-[60vh] w-full rounded-xl bg-ink object-cover"
+    />
+  );
+}
+
+interface ActionsProps {
+  camera: ReturnType<typeof useCameraScanner>;
+  isFailure: boolean;
+  onRetry: () => void;
+  onClose: () => void;
+}
+
+function CameraActions({ camera, isFailure, onRetry, onClose }: ActionsProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {camera.canTorch && (
+        <Button
+          variant="secondary"
+          aria-pressed={camera.isTorchOn}
+          leadingIcon={
+            camera.isTorchOn ? <FlashlightOff aria-hidden /> : <Flashlight aria-hidden />
+          }
+          onClick={() => void camera.toggleTorch()}
+        >
+          {t(camera.isTorchOn ? "scan.camera.torchOff" : "scan.camera.torchOn")}
+        </Button>
+      )}
+      {isFailure && camera.status !== "unavailable" && (
+        <Button onClick={onRetry}>{t("scan.camera.retry")}</Button>
+      )}
+      <Button variant="secondary" onClick={onClose}>
+        {t("scan.camera.close")}
+      </Button>
+    </>
+  );
+}
+
 /**
  * A modal with the device camera. The page behind is inert and Tab stays inside (native modal
  * dialog); Escape closes it. The result is announced by the field that opened it.
@@ -34,42 +81,19 @@ export function CameraScanDialog({ onCode, onClose }: CameraScanDialogProps) {
   return (
     <ModalDialog title={t("scan.camera.title")} onClose={onClose} isWide>
       <p className="m-0 mb-3 text-sm text-ink-2">{t("scan.camera.hint")}</p>
-      <video
-        ref={camera.videoRef}
-        muted
-        playsInline
-        aria-label={t("scan.camera.videoLabel")}
-        hidden={isFailure}
-        className="aspect-[4/3] max-h-[60vh] w-full rounded-xl bg-ink object-cover"
-      />
+      <CameraVideo camera={camera} isHidden={isFailure} />
       <div aria-live="polite" className="mt-3 min-h-6 text-sm text-ink">
         {t(STATUS_KEYS[camera.status])}
       </div>
       <DialogFooter>
-        {camera.canTorch && (
-          <Button
-            variant="secondary"
-            aria-pressed={camera.isTorchOn}
-            leadingIcon={
-              camera.isTorchOn ? <FlashlightOff aria-hidden /> : <Flashlight aria-hidden />
-            }
-            onClick={() => void camera.toggleTorch()}
-          >
-            {t(camera.isTorchOn ? "scan.camera.torchOff" : "scan.camera.torchOn")}
-          </Button>
-        )}
-        {isFailure && camera.status !== "unavailable" && (
-          <Button
-            onClick={() => {
-              setAttempt((current) => current + 1);
-            }}
-          >
-            {t("scan.camera.retry")}
-          </Button>
-        )}
-        <Button variant="secondary" onClick={onClose}>
-          {t("scan.camera.close")}
-        </Button>
+        <CameraActions
+          camera={camera}
+          isFailure={isFailure}
+          onRetry={() => {
+            setAttempt((current) => current + 1);
+          }}
+          onClose={onClose}
+        />
       </DialogFooter>
     </ModalDialog>
   );

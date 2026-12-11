@@ -24,8 +24,7 @@ function toIsoDay(date: Date): string {
   return `${String(date.getFullYear())}-${month}-${day}`;
 }
 
-/** One calendar day picked from a calendar; the person never sees or types an ISO date. */
-export function DateField(props: {
+export interface DateFieldProps {
   id: string;
   label: string;
   /** `YYYY-MM-DD`, or empty. */
@@ -40,58 +39,90 @@ export function DateField(props: {
   error?: string | undefined;
   /** For an optional date: a button under the calendar that empties it. */
   onClear?: () => void;
-}) {
+}
+
+function ClearDayButton(props: { onClear: () => void; onDone: () => void }) {
   const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className="mt-1 w-full rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-label font-semibold text-action-strong hover:bg-surface-muted"
+      onClick={() => {
+        props.onClear();
+        props.onDone();
+      }}
+    >
+      {t("ui.dateField.clear")}
+    </button>
+  );
+}
+
+function DatePanel(props: DateFieldProps & { onDone: () => void }) {
   const { language } = useLanguage();
-  const format = useFormatCalendarDate();
-  const [isOpen, setIsOpen] = useState(false);
-  const [container, triggerRef] = useDialogContainer();
   const selected = parseDay(props.value);
   const last = props.max === undefined ? undefined : parseDay(props.max);
+  return (
+    <>
+      <Calendar
+        mode="single"
+        locale={language === "en" ? enUS : es}
+        selected={selected}
+        defaultMonth={selected}
+        disabled={last ? { after: last } : undefined}
+        onSelect={(date) => {
+          if (!date) return;
+          props.onChange(toIsoDay(date));
+          props.onDone();
+        }}
+      />
+      {props.onClear !== undefined && selected !== undefined && (
+        <ClearDayButton onClear={props.onClear} onDone={props.onDone} />
+      )}
+    </>
+  );
+}
+
+function DateTrigger(
+  props: DateFieldProps & { triggerRef: (element: HTMLElement | null) => void },
+) {
+  const format = useFormatCalendarDate();
+  return (
+    <PopoverTrigger asChild>
+      <button
+        ref={props.triggerRef}
+        id={props.id}
+        type="button"
+        disabled={props.disabled}
+        aria-describedby={props.error === undefined ? undefined : `${props.id}-error`}
+        className={cn(CONTROL_TRIGGER, props.error !== undefined && "border-critical-fg")}
+      >
+        <CalendarDays aria-hidden="true" className="size-4 flex-none text-ink-2" />
+        <span className="min-w-0 flex-1 truncate">
+          {parseDay(props.value) ? format(props.value) : "—"}
+        </span>
+      </button>
+    </PopoverTrigger>
+  );
+}
+
+/** One calendar day picked from a calendar; the person never sees or types an ISO date. */
+export function DateField(props: DateFieldProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [container, triggerRef] = useDialogContainer();
   return (
     <div className={FIELD_STACK_CLASS}>
       <label htmlFor={props.id} className={FIELD_LABEL_CLASS}>
         {props.label}
       </label>
       <Popover open={isOpen} onOpenChange={setIsOpen}>
-        <PopoverTrigger asChild>
-          <button
-            ref={triggerRef}
-            id={props.id}
-            type="button"
-            disabled={props.disabled}
-            aria-describedby={props.error === undefined ? undefined : `${props.id}-error`}
-            className={cn(CONTROL_TRIGGER, props.error !== undefined && "border-critical-fg")}
-          >
-            <CalendarDays aria-hidden="true" className="size-4 flex-none text-ink-2" />
-            <span className="min-w-0 flex-1 truncate">{selected ? format(props.value) : "—"}</span>
-          </button>
-        </PopoverTrigger>
+        <DateTrigger {...props} triggerRef={triggerRef} />
         <PopoverContent container={container} align="start" className="w-auto p-2">
-          <Calendar
-            mode="single"
-            locale={language === "en" ? enUS : es}
-            selected={selected}
-            defaultMonth={selected}
-            disabled={last ? { after: last } : undefined}
-            onSelect={(date) => {
-              if (!date) return;
-              props.onChange(toIsoDay(date));
+          <DatePanel
+            {...props}
+            onDone={() => {
               setIsOpen(false);
             }}
           />
-          {props.onClear !== undefined && selected !== undefined && (
-            <button
-              type="button"
-              className="mt-1 w-full rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-[13px] font-semibold text-action-strong hover:bg-surface-muted"
-              onClick={() => {
-                props.onClear?.();
-                setIsOpen(false);
-              }}
-            >
-              {t("ui.dateField.clear")}
-            </button>
-          )}
         </PopoverContent>
       </Popover>
       {props.error !== undefined && (

@@ -34,10 +34,10 @@ export function CenterSelector() {
         <SelectTrigger
           id="active-center"
           aria-label={t("orgAdmin.center.filter")}
-          className="h-10 max-w-64 min-w-0 shrink-0 gap-2 rounded-full border-line bg-surface px-3 text-[13px] font-medium text-ink shadow-xs data-[size=default]:h-10"
+          className="h-10 max-w-64 min-w-0 shrink-0 gap-2 rounded-full border-line bg-surface px-3 text-label font-medium text-ink shadow-xs data-[size=default]:h-10"
         >
           <MapPin aria-hidden="true" strokeWidth={1.75} className="size-4 text-action" />
-          <span className="text-ink-2 max-[1180px]:hidden">{t("orgAdmin.center.filter")}:</span>
+          <span className="text-ink-2 max-[73.75rem]:hidden">{t("orgAdmin.center.filter")}:</span>
           <SelectValue placeholder={t("orgAdmin.center.choose")} />
         </SelectTrigger>
       </Tooltip>
@@ -47,12 +47,12 @@ export function CenterSelector() {
         className="max-h-80 rounded-xl border border-line"
       >
         {selector.isAll && (
-          <SelectItem value={ALL} className="min-h-9 rounded-lg text-[13px]">
+          <SelectItem value={ALL} className="min-h-9 rounded-lg text-label">
             {t("orgAdmin.center.all")}
           </SelectItem>
         )}
         {selector.centers.map((center) => (
-          <SelectItem key={center.id} value={center.id} className="min-h-9 rounded-lg text-[13px]">
+          <SelectItem key={center.id} value={center.id} className="min-h-9 rounded-lg text-label">
             {center.name}
           </SelectItem>
         ))}

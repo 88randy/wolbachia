@@ -19,7 +19,7 @@ export function InlineNotice({
     <div
       role={role}
       className={cn(
-        "flex flex-wrap items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] leading-5 [&>svg]:mt-0.5",
+        "flex flex-wrap items-start gap-2.5 rounded-xl border px-4 py-3 text-label leading-5 [&>svg]:mt-0.5",
         TONE_CLASSES[tone],
         TONE_BORDER[tone],
       )}

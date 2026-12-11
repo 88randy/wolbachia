@@ -45,7 +45,7 @@ export function AssignmentBoardContent({ board }: { board: AssignmentBoard }) {
   };
   return (
     <>
-      <p className="m-0 text-[13px] text-ink-2">{t("scheduling.assign.pendingNote")}</p>
+      <p className="m-0 text-label text-ink-2">{t("scheduling.assign.pendingNote")}</p>
       <div className="grid min-w-0 items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
         {board.unassigned.length > 0 && <CourierColumn column={unassigned} board={board} />}
         {board.columns.map((column) => (

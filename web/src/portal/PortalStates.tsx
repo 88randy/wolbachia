@@ -29,7 +29,7 @@ export function PortalMissing({ title }: { title?: string }) {
   const { t } = useTranslation();
   return (
     <StateFrame icon={Lock} message={title ?? t("portal.state.notFound.title")}>
-      <p className="m-0 max-w-md text-[13px] text-ink-2">{t("portal.state.notFound.body")}</p>
+      <p className="m-0 max-w-md text-label text-ink-2">{t("portal.state.notFound.body")}</p>
     </StateFrame>
   );
 }

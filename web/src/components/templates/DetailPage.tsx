@@ -57,7 +57,7 @@ export function DetailPage(props: DetailPageProps) {
       {back && (
         <Link
           {...back.link}
-          className="-mb-2 inline-flex w-max items-center gap-1.5 text-[13px] font-semibold text-action-strong hover:underline"
+          className="-mb-2 inline-flex w-max items-center gap-1.5 text-label font-semibold text-action-strong hover:underline"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           {back.label}
@@ -71,7 +71,11 @@ export function DetailPage(props: DetailPageProps) {
         actions={headerActions}
       />
       {notices}
-      <div className={aside ? "grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" : "contents"}>
+      <div
+        className={
+          aside ? "grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_--spacing(80)]" : "contents"
+        }
+      >
         <div className="flex min-w-0 flex-col gap-5">{children}</div>
         {aside && <aside className="flex min-w-0 flex-col gap-5">{aside}</aside>}
       </div>

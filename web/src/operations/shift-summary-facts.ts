@@ -10,10 +10,9 @@ function motorcycleChain(shift: ShiftDetail): string {
 /** Format only the shift facts exposed by the current API, retaining unavailable values. */
 export function buildShiftSummaryFacts(
   shift: ShiftDetail,
-  language: Locale,
-  unavailable: string,
-  courierName: string,
+  text: { language: Locale; unavailable: string; courierName: string },
 ) {
+  const { language, unavailable, courierName } = text;
   return [
     ["shift.field.courierShort", courierName],
     ["shift.field.motorcycle", motorcycleChain(shift)],

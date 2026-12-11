@@ -42,9 +42,9 @@ describe("organization time zone at the Mérida evening boundary", () => {
     const filter = { key: "created_before", dateFormat: "datetime" } as Parameters<
       typeof filterValueOfDate
     >[1];
-    expect(filterValueOfDate(new Date(2026, 10, 10), filter, "end", MERIDA)).toBe(
-      "2026-11-11T00:00:00-06:00",
-    );
+    expect(
+      filterValueOfDate(new Date(2026, 10, 10), filter, { edge: "end", timeZone: MERIDA }),
+    ).toBe("2026-11-11T00:00:00-06:00");
   });
 
   it("reads a typed wall clock in the organization's zone", () => {

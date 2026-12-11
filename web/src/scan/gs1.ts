@@ -76,6 +76,16 @@ function readParenthesized(text: string): Pairs | null {
   return consumed === text.length && pairs.size > 0 ? pairs : null;
 }
 
+function valueEnd(text: string, found: { ai: string; fixed: number | null }, start: number) {
+  if (found.fixed !== null) {
+    const end = start + found.fixed;
+    return end > text.length ? null : end;
+  }
+  const separator = text.slice(start).search(GROUP_SEPARATOR);
+  const end = separator === -1 ? text.length : start + separator;
+  return end - start > (VARIABLE[found.ai] ?? 0) ? null : end;
+}
+
 function readPlain(text: string): Pairs | null {
   const pairs: Pairs = new Map();
   let at = 0;
@@ -87,16 +97,8 @@ function readPlain(text: string): Pairs | null {
     const found = aiAt(text, at);
     if (found === null) return null;
     const start = at + found.ai.length;
-    let end: number;
-    if (found.fixed !== null) {
-      end = start + found.fixed;
-      if (end > text.length) return null;
-    } else {
-      const rest = text.slice(start);
-      const separator = rest.search(GROUP_SEPARATOR);
-      end = separator === -1 ? text.length : start + separator;
-      if (end - start > (VARIABLE[found.ai] ?? 0)) return null;
-    }
+    const end = valueEnd(text, found, start);
+    if (end === null) return null;
     const data = text.slice(start, end);
     if (data === "") return null;
     pairs.set(found.ai, data);

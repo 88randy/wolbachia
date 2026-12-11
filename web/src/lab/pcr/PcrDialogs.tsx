@@ -227,7 +227,7 @@ export function ReasonDialog({ batch, open, onOpenChange, mode }: ReasonDialogPr
           else command.run({ kind: "void_result", result_id: mode.resultId, reason: text });
         }}
       >
-        <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink">
+        <label className="flex flex-col gap-1.5 text-label font-semibold text-ink">
           {t("pcr.reason.label")}
           <textarea
             value={reason}
@@ -288,7 +288,7 @@ export function FilePicker({
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-semibold text-ink">
+      <label htmlFor={id} className="text-label font-semibold text-ink">
         {label}
       </label>
       <div className="flex flex-wrap items-center gap-3">
@@ -296,7 +296,7 @@ export function FilePicker({
           id={id}
           type="file"
           accept={accept.join(",")}
-          className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-tint file:px-3 file:py-2 file:text-[13px] file:font-semibold file:text-action-strong"
+          className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-tint file:px-3 file:py-2 file:text-label file:font-semibold file:text-action-strong"
           onChange={(event) => {
             const picked = event.currentTarget.files?.[0];
             const problem = !picked

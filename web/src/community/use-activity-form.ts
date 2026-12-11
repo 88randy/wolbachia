@@ -38,34 +38,48 @@ export function draftErrors(draft: ActivityDraft, isOther: boolean): ActivityFie
   return errors;
 }
 
-/** One explicit save: the draft stays on screen when the server refuses. */
-export function useActivityForm(isOther: (typeId: string) => boolean, onSaved: () => void) {
+function newActivityBody(draft: ActivityDraft, isOther: boolean) {
+  return {
+    command_id: crypto.randomUUID(),
+    type_id: draft.typeId,
+    zone_id: draft.zoneId,
+    attendance: Number(draft.attendance.trim()),
+    agreements: draft.agreements.trim(),
+    other_text: isOther ? draft.otherText.trim() : "",
+  };
+}
+
+function useSaveActivity(
+  draft: ActivityDraft,
+  isOther: (typeId: string) => boolean,
+  afterSave: () => void,
+) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(EMPTY);
-  const [errors, setErrors] = useState<ActivityField[]>([]);
-  const save = useMutation({
+  return useMutation({
     mutationFn: async () =>
       unwrap(
         await client.POST("/api/v1/community-activities/", {
-          body: {
-            command_id: crypto.randomUUID(),
-            type_id: draft.typeId,
-            zone_id: draft.zoneId,
-            attendance: Number(draft.attendance.trim()),
-            agreements: draft.agreements.trim(),
-            other_text: isOther(draft.typeId) ? draft.otherText.trim() : "",
-          },
+          body: newActivityBody(draft, isOther(draft.typeId)),
         }),
       ),
     onSuccess: async () => {
       await invalidateCommunity(queryClient);
       showToast({ message: t("community.form.saved"), tone: "success" });
-      setDraft(EMPTY);
-      onSaved();
+      afterSave();
     },
+  });
+}
+
+/** One explicit save: the draft stays on screen when the server refuses. */
+export function useActivityForm(isOther: (typeId: string) => boolean, onSaved: () => void) {
+  const [draft, setDraft] = useState(EMPTY);
+  const [errors, setErrors] = useState<ActivityField[]>([]);
+  const save = useSaveActivity(draft, isOther, () => {
+    setDraft(EMPTY);
+    onSaved();
   });
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();

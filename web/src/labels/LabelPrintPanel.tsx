@@ -24,7 +24,7 @@ function FormatField({ model }: { model: Model }) {
   }));
   return (
     <FormField>
-      <label htmlFor="label-format" className="mb-1 block text-[13px] font-semibold text-ink">
+      <label htmlFor="label-format" className="mb-1 block text-label font-semibold text-ink">
         {t("labels.format.field")}
       </label>
       <SelectMenu
@@ -65,7 +65,7 @@ function Summary({ count, model }: { count: number; model: Model }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-2">
-      <p className="m-0 text-[13px] text-ink-2" role="status">
+      <p className="m-0 text-label text-ink-2" role="status">
         {t("labels.dialog.count", { count })}
         {" · "}
         {t("labels.dialog.total", { count: model.plan.labels.length })}

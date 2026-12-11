@@ -1,7 +1,9 @@
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { AppText } from "./AppText.tsx";
 import { KitButton } from "./KitButton.tsx";
 import type { KitButtonProps } from "./KitButton.tsx";
+
+const styles = StyleSheet.create({ center: { textAlign: "center" } });
 
 export type PrimaryButtonProps = KitButtonProps & {
   /** `danger` is only for irreversible or safety actions (for example "Retirar ovitrampa"). */
@@ -17,7 +19,7 @@ export function PrimaryButton({ tone = "default", disabledReason, ...props }: Pr
   return (
     <View className="gap-2">
       {button}
-      <AppText variant="caption" tone="secondary" style={{ textAlign: "center" }}>
+      <AppText variant="caption" tone="secondary" style={styles.center}>
         {disabledReason}
       </AppText>
     </View>

@@ -22,20 +22,24 @@ export interface DataTableRowProps<TRow extends RowData> {
   rowActions?: (row: TRow) => ReactNode;
   rowLink?: (row: TRow) => LinkProps | undefined;
 }
+function useToggle() {
+  const [on, setOn] = useState(false);
+  return [
+    on,
+    () => {
+      setOn((previous) => !previous);
+    },
+  ] as const;
+}
+
 export function DataTableRow<TRow extends RowData>(props: DataTableRowProps<TRow>) {
   const { row, columns, voidInfo, selection, renderDetail, rowActions, rowLink } = props;
   const onRowClick = useRowClick(rowLink?.(row.original));
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, toggle] = useToggle();
   const detailId = useId();
   const className = classNames(row.getIsSelected() && styles.selected, voidInfo && styles.voided);
   const leading = renderDetail && (
-    <RowExpandButton
-      expanded={expanded}
-      controls={detailId}
-      onToggle={() => {
-        setExpanded((previous) => !previous);
-      }}
-    />
+    <RowExpandButton expanded={expanded} controls={detailId} onToggle={toggle} />
   );
   const count = columns.length + Number(selection !== undefined) + Number(rowActions !== undefined);
   return (
