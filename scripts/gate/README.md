@@ -10,7 +10,9 @@ Backend pytest, e2e and the APK are not part of it: they stay in milestone CI.
 | --- | --- |
 | `gate.sh` | Checks the working tree it lives in, stage by stage, and stops at the first failing stage. |
 | `integrate.sh` | Brings `develop` into an agent branch, merges the branch into the integration worktree, runs `gate.sh` there and pushes `develop` only when green. |
-| `gate.ps1`, `integrate.ps1` | Same, from PowerShell (they call Git Bash). |
+| `queue.sh` | Local merge queue: up to 3 branches, conflict check first, one gate run for the batch, split on failure (#467). |
+| `gate.ps1`, `integrate.ps1`, `queue.ps1` | Same, from PowerShell (they call Git Bash). |
+| `lib.sh` | Shared helpers of `integrate.sh` and `queue.sh` (docs conflict resolution). |
 | `check-migrations.mjs` | Static migration graph check (no database). |
 | `resolve-docs-conflicts.mjs` | Keeps both sides of conflicted append-only doc tables during `integrate.sh`. |
 
@@ -104,6 +106,73 @@ Tunables (environment): `GATE_RUFF` (default `uvx ruff@0.17.3`), `GATE_VITEST_WO
    if it moved: `NOT_PUSHED develop moved`, exit 1, rerun. `--no-push` pushes nothing (neither the
    branch in step 1 nor develop): a local dry run of the whole flow.
    Any failure resets the integration worktree to `origin/develop`, so it is always left clean.
+
+## queue.sh (local merge queue, #467)
+
+GitHub's hosted merge queue is not available for this user-owned repository, so the orchestrator
+batches ready branches locally:
+
+```powershell
+powershell -File scripts/gate/queue.ps1 develop-101-a develop-102-b develop-103-c            # land them
+powershell -File scripts/gate/queue.ps1 develop-101-a develop-102-b develop-103-c --no-push  # dry run
+```
+
+Branches are local refs (else `origin/<branch>`), pinned at the start; 1 to 3 per run (RAM, and
+the cost of a split). Each agent branch must already contain `origin/develop` (its pre-gate).
+
+1. **Conflict check, before any gate run.** `git fetch`, then every branch against
+   `origin/develop` and every pair of branches. With git >= 2.38.0 this is
+   `git merge-tree --write-tree --name-only --no-messages` (exit 1 = conflict; no worktree or index
+   is touched). Older git prints `the fast conflict check needs git >= 2.38.0` and merges each pair
+   with `--no-commit` in a throwaway sparse worktree (root files only) under the temp directory,
+   removed at the end. A conflict prints `CONFLICTS <a> <b> <paths>` (`a` may be `origin/develop`)
+   and the queue stops with exit 2: the owning agent merges the other branch (or develop) in its
+   worktree and resolves it. Conflicts only in `docs/*.md` are not reported: the candidate
+   resolves them as `integrate.sh` does.
+2. **Candidate.** In the integration worktree (same default and `GATE_INT_WORKTREE` as
+   `integrate.sh`): detach at `origin/develop`, merge each branch `--no-ff` in order (docs conflicts
+   resolved by `lib.sh`, then `npm run docs:index` and a commit if the indexes changed), and keep it
+   as the local branch `queue-candidate-<pid>`. A conflict between three branches that no pair
+   showed prints `CONFLICTS candidate <branch> <paths>`.
+3. **One gate run** on the candidate (`gate.sh --base <develop sha>`, `--all` forwarded).
+   Green: fast-forward push `HEAD:develop` only if `origin/develop` still is the sha the queue
+   started from (`NOT_PUSHED develop moved …; rerun the queue`, exit 1, otherwise), then
+   `QUEUE_GREEN <sha>`. develop shows one `Merge <branch> into develop (merge queue)` per branch.
+4. **Split on red.** Each branch is gated again, in order, on top of the branches already green
+   (so a breakage caused only by a combination is pinned on the branch that adds it); every green
+   step is pushed the same way (`LANDED <branch> <sha>`), and the queue ends with
+   `QUEUE_SPLIT <failing branches>`, exit 1. Cost: 1 + N gate runs. If every branch passes on its
+   own turn the first run was flaky: `QUEUE_GREEN`.
+
+Never force-pushes, never touches `master`. The candidate branch and the probe worktree are
+deleted on every exit, and the integration worktree is left detached at what was pushed (or at
+the starting develop).
+
+### rerere
+
+The queue's merges run with `git -c rerere.enabled=true -c rerere.autoUpdate=true`; no git config
+is changed. A conflict resolution recorded once (`git -c rerere.enabled=true merge …`, resolve,
+`git -c rerere.enabled=true commit`, in any worktree: `.git/rr-cache` is shared) is replayed by the
+candidate merges, and the conflict check then confirms such pairs with a real merge (merge-tree
+does not use rerere). Probe merges forget what they record (`git rerere clear`) before aborting.
+If a replayed resolution is wrong the gate catches it; drop it with
+`git rerere forget <path>` during a conflicted merge of that path (or delete its
+`.git/rr-cache/<id>` directory).
+
+### Exit codes and timings
+
+0 landed (or ready with `--no-push`), 1 gate failure, split or develop moved, 2 conflicts, 64 bad
+usage. Measured 2026-12-10 with git 2.33.0 (fallback probe, machine under load from other agents),
+three throwaway branches touching `spikes/`:
+
+| Case | Result |
+| --- | --- |
+| a, b, c with a/c editing the same line | `CONFLICTS tmp-467-a tmp-467-c spikes/q467/shared.md`, 6 pairs in 5-10 s, 12-20 s wall clock with fetch; no gate run |
+| a, b (compatible) | `QUEUE_GREEN`, 1 gate run, 17 s |
+| a, b, d (d leaves a conflict marker) | candidate `GATE_FAILED stage0 conflict-markers`, then a and b green one by one, `QUEUE_SPLIT tmp-467-d`, 4 gate runs, 42 s |
+| a, c with a recorded rerere resolution | no conflict reported, `QUEUE_GREEN`, 18 s |
+
+The merge-tree path was not measurable here (git 2.33.0); it needs git >= 2.38.0 on the machine.
 
 ## Windows notes
 
