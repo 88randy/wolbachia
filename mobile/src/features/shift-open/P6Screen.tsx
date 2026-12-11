@@ -12,38 +12,20 @@ import type { M04Model } from "./use-m-04.ts";
 
 const WHOLE_NUMBER = /^\d+$/;
 
-/** Step 3 of 4: photo of the odometer and the kilometers it shows. */
-export function P6Screen({ model }: { readonly model: M04Model }) {
-  const t = useT();
-  const draft = model.state?.draft;
-  if (!draft) return null;
-  const needsPhoto =
+type Draft = NonNullable<NonNullable<M04Model["state"]>["draft"]>;
+
+function requiresPhoto(model: M04Model, draft: Draft): boolean {
+  return (
     Boolean(model.state?.catalog?.items.some((item) => item.requires_photo)) ||
-    draft.checks.some((check) => check.result === "minor");
-  const isReady =
-    WHOLE_NUMBER.test(draft.odometer_km) && (!needsPhoto || photoIds(draft).length > 0);
+    draft.checks.some((check) => check.result === "minor")
+  );
+}
+
+function OdometerFields({ model, draft }: { readonly model: M04Model; readonly draft: Draft }) {
+  const t = useT();
   const last = model.state?.lastOdometer ?? null;
   return (
-    <OpenFrame
-      model={model}
-      step="odometer"
-      footer={
-        <PrimaryButton
-          icon={ArrowRight}
-          label={t("field.action.next")}
-          disabled={model.isBusy || !isReady}
-          disabledReason={t("field.hint.odometer")}
-          onPress={() => {
-            void model.run(() => model.service.update({ step: "maps" }));
-          }}
-        />
-      }
-    >
-      <StepQuestion title={t("field.open.odometerQuestion")} hint={t("field.open.odometerHint")} />
-      <OdometerPhotoButton model={model} />
-      {needsPhoto && photoIds(draft).length === 0 ? (
-        <InfoNotice tone="warning" message={t("field.open.photoRequired")} />
-      ) : null}
+    <>
       <ShiftField
         label={t("field.open.odometerKm")}
         value={draft.odometer_km}
@@ -65,6 +47,45 @@ export function P6Screen({ model }: { readonly model: M04Model }) {
           model.edit({ note });
         }}
       />
+    </>
+  );
+}
+
+function OdometerNext({ model, isReady }: { readonly model: M04Model; readonly isReady: boolean }) {
+  const t = useT();
+  return (
+    <PrimaryButton
+      icon={ArrowRight}
+      label={t("field.action.next")}
+      disabled={model.isBusy || !isReady}
+      disabledReason={t("field.hint.odometer")}
+      onPress={() => {
+        void model.run(() => model.service.update({ step: "maps" }));
+      }}
+    />
+  );
+}
+
+/** Step 3 of 4: photo of the odometer and the kilometers it shows. */
+export function P6Screen({ model }: { readonly model: M04Model }) {
+  const t = useT();
+  const draft = model.state?.draft;
+  if (!draft) return null;
+  const needsPhoto = requiresPhoto(model, draft);
+  const isReady =
+    WHOLE_NUMBER.test(draft.odometer_km) && (!needsPhoto || photoIds(draft).length > 0);
+  return (
+    <OpenFrame
+      model={model}
+      step="odometer"
+      footer={<OdometerNext model={model} isReady={isReady} />}
+    >
+      <StepQuestion title={t("field.open.odometerQuestion")} hint={t("field.open.odometerHint")} />
+      <OdometerPhotoButton model={model} />
+      {needsPhoto && photoIds(draft).length === 0 ? (
+        <InfoNotice tone="warning" message={t("field.open.photoRequired")} />
+      ) : null}
+      <OdometerFields model={model} draft={draft} />
     </OpenFrame>
   );
 }

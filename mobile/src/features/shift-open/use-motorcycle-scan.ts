@@ -9,6 +9,20 @@ const SCAN_FEEDBACK_MS = 30;
 
 export type ScanProblem = "denied" | "blocked" | "unknown" | null;
 
+type Access = ReturnType<typeof useCameraPermissions>;
+
+/** "granted" when the camera can open; otherwise the problem to show. */
+async function scanAccess(
+  permission: Access[0],
+  requestPermission: Access[1],
+): Promise<"granted" | NonNullable<ScanProblem>> {
+  try {
+    return await ensureCameraAccess(permission, requestPermission);
+  } catch {
+    return "blocked";
+  }
+}
+
 /** Opens the camera on demand and resolves a QR to a motorcycle of the downloaded list. */
 export function useMotorcycleScan(
   options: readonly MotorcycleOption[],
@@ -19,13 +33,9 @@ export function useMotorcycleScan(
   const [problem, setProblem] = useState<ScanProblem>(null);
   const start = async () => {
     setProblem(null);
-    try {
-      const access = await ensureCameraAccess(permission, requestPermission);
-      if (access === "granted") setScanning(true);
-      else setProblem(access);
-    } catch {
-      setProblem("blocked");
-    }
+    const access = await scanAccess(permission, requestPermission);
+    if (access === "granted") setScanning(true);
+    else setProblem(access);
   };
   const stop = () => {
     setScanning(false);

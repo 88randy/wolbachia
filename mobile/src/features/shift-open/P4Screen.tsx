@@ -12,14 +12,50 @@ import type { M04Model } from "./use-m-04.ts";
 
 const NO_OPTIONS: readonly never[] = [];
 
+function NoMotorcycles({ model }: { readonly model: M04Model }) {
+  const t = useT();
+  const download = useCatalogDownload(model);
+  if (download.isLoading) return <Skeleton />;
+  return (
+    <EmptyState
+      icon={Bike}
+      title={t("field.open.noMotorcycles")}
+      message={t("field.open.noMotorcyclesHint")}
+      actionLabel={t("field.action.retry")}
+      actionIcon={RotateCw}
+      onAction={download.retry}
+    />
+  );
+}
+
+function MotorcycleChoices({ model }: { readonly model: M04Model }) {
+  const options = model.state?.catalog?.motorcycles ?? NO_OPTIONS;
+  if (options.length > 0)
+    return (
+      <>
+        <MotorcycleScanner
+          options={options}
+          onFound={(option) => {
+            if (!option.isBlocked) model.edit({ motorcycle_code: option.code });
+          }}
+        />
+        <MotorcycleList
+          options={options}
+          selectedCode={model.state?.draft?.motorcycle_code ?? ""}
+          onSelect={(option) => {
+            model.edit({ motorcycle_code: option.code });
+          }}
+        />
+      </>
+    );
+  return <NoMotorcycles model={model} />;
+}
+
 /** Step 1 of 4: pick the motorcycle from the list or scan its QR. Nobody types a code. */
 export function P4Screen({ model }: { readonly model: M04Model }) {
   const t = useT();
-  const download = useCatalogDownload(model);
   const draft = model.state?.draft;
-  const options = model.state?.catalog?.motorcycles ?? NO_OPTIONS;
   if (!draft) return null;
-  const hasList = options.length > 0;
   return (
     <OpenFrame
       model={model}
@@ -40,34 +76,7 @@ export function P4Screen({ model }: { readonly model: M04Model }) {
         title={t("field.open.motorcycleQuestion")}
         hint={t("field.open.motorcycleHint")}
       />
-      {hasList ? (
-        <>
-          <MotorcycleScanner
-            options={options}
-            onFound={(option) => {
-              if (!option.isBlocked) model.edit({ motorcycle_code: option.code });
-            }}
-          />
-          <MotorcycleList
-            options={options}
-            selectedCode={draft.motorcycle_code}
-            onSelect={(option) => {
-              model.edit({ motorcycle_code: option.code });
-            }}
-          />
-        </>
-      ) : download.isLoading ? (
-        <Skeleton />
-      ) : (
-        <EmptyState
-          icon={Bike}
-          title={t("field.open.noMotorcycles")}
-          message={t("field.open.noMotorcyclesHint")}
-          actionLabel={t("field.action.retry")}
-          actionIcon={RotateCw}
-          onAction={download.retry}
-        />
-      )}
+      <MotorcycleChoices model={model} />
     </OpenFrame>
   );
 }

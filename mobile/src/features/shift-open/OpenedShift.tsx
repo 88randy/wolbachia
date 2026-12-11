@@ -12,6 +12,37 @@ import type { ShiftSnapshot } from "./service.ts";
 import type { M04Model } from "./use-m-04.ts";
 import { openedNoticeKey } from "./domain.ts";
 
+type Opening = NonNullable<ShiftSnapshot["opening"]>;
+
+function OpenedFooter({ model, opening }: { readonly model: M04Model; readonly opening: Opening }) {
+  const t = useT();
+  const { replace } = useNavigation();
+  if (opening.status !== "rejected")
+    return (
+      <PrimaryButton
+        icon={Route}
+        label={t("field.open.seeRoute")}
+        onPress={() => {
+          replace({ name: "day" });
+        }}
+      />
+    );
+  return (
+    <PrimaryButton
+      icon={PencilLine}
+      label={t(
+        opening.result?.code === "shift_already_open"
+          ? "field.open.recoveryTitle"
+          : "field.open.fix",
+      )}
+      disabled={model.isBusy}
+      onPress={() => {
+        void model.run(() => model.service.restartRejected());
+      }}
+    />
+  );
+}
+
 /** After "Salir": the shift is open on the phone. One button leads to the route. */
 export function OpenedShift({
   model,
@@ -21,37 +52,13 @@ export function OpenedShift({
   readonly state: ShiftSnapshot;
 }) {
   const t = useT();
-  const { replace } = useNavigation();
   const opening = state.opening;
   if (!opening) return null;
   const isRejected = opening.status === "rejected";
   return (
     <ScreenScaffold
       header={<AppHeader title={t("field.open.title")} />}
-      footer={
-        isRejected ? (
-          <PrimaryButton
-            icon={PencilLine}
-            label={t(
-              opening.result?.code === "shift_already_open"
-                ? "field.open.recoveryTitle"
-                : "field.open.fix",
-            )}
-            disabled={model.isBusy}
-            onPress={() => {
-              void model.run(() => model.service.restartRejected());
-            }}
-          />
-        ) : (
-          <PrimaryButton
-            icon={Route}
-            label={t("field.open.seeRoute")}
-            onPress={() => {
-              replace({ name: "day" });
-            }}
-          />
-        )
-      }
+      footer={<OpenedFooter model={model} opening={opening} />}
     >
       <SaveFeedback model={model} />
       <BigActionCard
