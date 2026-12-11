@@ -13,28 +13,32 @@ export interface OutsidePoint {
   movedTo: number[] | null;
 }
 
+function isReshaped(shape: DraftShape): boolean {
+  return shape.kind === "quadrant" && !!shape.saved && isChanged(shape);
+}
+
+function pointsOutside(data: EditorData, shapes: readonly DraftShape[], quadrant: DraftShape) {
+  const polygon = polygonOf(quadrant);
+  const blockIds = new Set(
+    data.blocks.filter((item) => item.quadrant === quadrant.saved?.recordId).map((i) => i.id),
+  );
+  const isOutside = (point: EditorData["points"][number]) => {
+    const version = point.current_version;
+    return blockIds.has(point.block) && !!version && !containsLocation(polygon, version.location);
+  };
+  return data.points.filter(isOutside).map((point): OutsidePoint => {
+    const moved = shapes.find(
+      (item) => item.kind === "sampling" && item.saved?.recordId === point.id,
+    );
+    const movedTo =
+      moved && containsLocation(polygon, locationOf(moved)) ? locationOf(moved) : null;
+    return { quadrantKey: quadrant.key, point, movedTo };
+  });
+}
+
 /** Points of a reshaped quadrant whose saved place falls outside the new shape. */
 export function outsidePoints(data: EditorData, shapes: readonly DraftShape[]): OutsidePoint[] {
-  const result: OutsidePoint[] = [];
-  for (const quadrant of shapes) {
-    if (quadrant.kind !== "quadrant" || !quadrant.saved || !isChanged(quadrant)) continue;
-    const polygon = polygonOf(quadrant);
-    const blockIds = new Set(
-      data.blocks.filter((item) => item.quadrant === quadrant.saved?.recordId).map((i) => i.id),
-    );
-    for (const point of data.points) {
-      const version = point.current_version;
-      if (!blockIds.has(point.block) || !version || containsLocation(polygon, version.location))
-        continue;
-      const moved = shapes.find(
-        (item) => item.kind === "sampling" && item.saved?.recordId === point.id,
-      );
-      const movedTo =
-        moved && containsLocation(polygon, locationOf(moved)) ? locationOf(moved) : null;
-      result.push({ quadrantKey: quadrant.key, point, movedTo });
-    }
-  }
-  return result;
+  return shapes.filter(isReshaped).flatMap((quadrant) => pointsOutside(data, shapes, quadrant));
 }
 
 /**
