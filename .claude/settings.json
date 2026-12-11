@@ -6,8 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/scripts/hooks/format-file.mjs"],
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/format-file.mjs\"",
             "timeout": 120
           }
         ]
