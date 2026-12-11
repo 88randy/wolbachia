@@ -1179,3 +1179,8 @@ Aggregate outreach capture, offline first (ADR 210). Code: `src/features/communi
 - **Outcome:** saved on the phone, received, in review, rejected and send error are separate messages.
 - **Tests:** `test/m-13.test.ts` (payload, link, failed write, restart and replay once, status messages).
   Accessibility (TalkBack, 130 % text, light/dark) needs the S24 run.
+
+
+### Privacy notice gate (#120, ACC-06-G1)
+
+`src/features/privacy-notice/`: the bootstrap section `privacy_notice` is stored in `kv` (`privacy_notice:<locale>`); after unlock an opaque layer (`PrivacyNoticeGate` in `AuthGate`) blocks until the current version is acknowledged and asks again on a new version. The acknowledgment is one outbox event `privacy.notice_acknowledge` plus the local marker (`privacy_notice_ack:<owner>`) in the same atomic write, so it works offline. Optional purposes are separate yes/no choices recorded as given or refused and never block.

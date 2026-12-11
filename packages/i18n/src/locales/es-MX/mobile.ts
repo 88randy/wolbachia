@@ -851,6 +851,7 @@ export const mobile = {
   "mobile.eventType.incidentReport": "Incidentes",
   "mobile.eventType.emergencyAccident": "Emergencias",
   "mobile.eventType.communityActivity": "Actividades con la comunidad",
+  "mobile.eventType.privacyNoticeAcknowledge": "Avisos de privacidad aceptados",
   "mobile.eventType.unknown": "Otros registros",
 
   // Settings
@@ -1547,4 +1548,11 @@ export const mobile = {
   "mobile.community.statusRejected": "La oficina no la aceptó. Avisa a tu supervisor.",
   "mobile.community.statusError": "No se pudo enviar. Revisa Pendientes por enviar.",
   "mobile.community.staleCopy": "Sin señal: usas la última lista descargada.",
+  "mobile.privacyNotice.title": "Aviso de privacidad",
+  "mobile.privacyNotice.intro":
+    "Antes de seguir, lee el aviso de privacidad (versión {version}) y confirma que lo leíste.",
+  "mobile.privacyNotice.failed": "No se pudo guardar tu confirmación. Inténtalo de nuevo.",
+  "mobile.privacyNotice.accept": "Leí el aviso de privacidad",
+  "mobile.privacyNotice.optionalTitle": "Usos opcionales",
+  "mobile.privacyNotice.optionalHint": "No son obligatorios. Puedes continuar sin aceptarlos.",
 } as const satisfies AreaCatalog<"mobile">;

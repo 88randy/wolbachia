@@ -47,6 +47,8 @@ import { createFuel } from "../features/fuel/create-fuel.ts";
 import type { FuelService } from "../features/fuel/service.ts";
 import { createCommunity } from "../features/community/create-community.ts";
 import type { CommunityService } from "../features/community/service.ts";
+import { createPrivacyNotice } from "../features/privacy-notice/create-privacy-notice.ts";
+import type { PrivacyNoticeService } from "../features/privacy-notice/service.ts";
 import { createIncidents } from "../features/incidents/create-incidents.ts";
 import { createMotorcycleChange } from "../features/motorcycle-change/create-motorcycle-change.ts";
 import type { MotorcycleChangeService } from "../features/motorcycle-change/service.ts";
@@ -86,6 +88,7 @@ export interface AppServices {
   readonly fuel: FuelService;
   readonly incidents: IncidentService;
   readonly community: CommunityService;
+  readonly privacyNotice: PrivacyNoticeService;
   readonly motorcycleChange: MotorcycleChangeService;
   readonly day: DayService;
   readonly auth: AuthController;
@@ -252,6 +255,7 @@ function createLocalForms(
     fuel: createFuel(input),
     incidents,
     community: createCommunity(input),
+    privacyNotice: createPrivacyNotice(input),
     motorcycleChange: createMotorcycleChange({ ...input, incidents }),
     releases: createReleases(input),
     samples: createSamples(input),

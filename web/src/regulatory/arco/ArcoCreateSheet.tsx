@@ -14,6 +14,7 @@ import { Switch } from "../../ui/Switch";
 import { FIELD_LABEL_CLASS, FIELD_STACK_CLASS } from "../../ui/control-classes";
 import { useRegAction } from "../use-reg-action";
 import { useRegScope } from "../use-reg-list";
+import { arcoFailure } from "./arco-failure";
 import { ARCO_TYPES } from "./arco-types";
 import type { ArcoType } from "./arco-types";
 
@@ -106,12 +107,20 @@ function RequestSection({ form }: { form: ArcoForm }) {
   );
 }
 
+function useFailureText(action: ArcoForm["action"]): string | undefined {
+  const { t } = useTranslation();
+  const specific = arcoFailure(action.error);
+  if (specific) return t(specific.key, specific.params);
+  return action.hasFailed ? t("regulatory.common.failed") : undefined;
+}
+
 /** W58 "Registrar solicitud" in the list's side panel: type, reference and, optionally, owner. */
 export function ArcoCreateSheet() {
   const { t } = useTranslation();
   const form = useArcoForm();
   const { draft } = form;
   const isDirty = useChangedFrom(draft);
+  const failure = useFailureText(form.action);
   return (
     <SheetForm
       trigger={
@@ -123,7 +132,7 @@ export function ArcoCreateSheet() {
       canSubmit={draft.type !== "" && draft.requester.trim() !== ""}
       blockedReason={t("regulatory.arco.formIncomplete")}
       isBusy={form.action.isBusy}
-      failure={form.action.hasFailed ? t("regulatory.common.failed") : undefined}
+      failure={failure}
       isDirty={isDirty}
       onReset={form.reset}
       onSubmit={(close) => {

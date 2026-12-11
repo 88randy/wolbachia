@@ -829,6 +829,7 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.eventType.incidentReport": "Incidents",
   "mobile.eventType.emergencyAccident": "Emergencies",
   "mobile.eventType.communityActivity": "Community activities",
+  "mobile.eventType.privacyNoticeAcknowledge": "Privacy notices accepted",
   "mobile.eventType.unknown": "Other records",
 
   // Settings
@@ -1510,4 +1511,12 @@ export const mobile: Record<keyof typeof source, string> = {
   "mobile.community.statusRejected": "The office did not accept it. Tell your supervisor.",
   "mobile.community.statusError": "It could not be sent. Check Pending to send.",
   "mobile.community.staleCopy": "No signal: you are using the last downloaded list.",
+  "mobile.privacyNotice.title": "Privacy notice",
+  "mobile.privacyNotice.intro":
+    "Before you continue, read the privacy notice (version {version}) and confirm you read it.",
+  "mobile.privacyNotice.failed": "Your confirmation could not be saved. Try again.",
+  "mobile.privacyNotice.accept": "I read the privacy notice",
+  "mobile.privacyNotice.optionalTitle": "Optional uses",
+  "mobile.privacyNotice.optionalHint":
+    "They are not required. You can continue without accepting them.",
 };

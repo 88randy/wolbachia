@@ -24,6 +24,7 @@ import { labReception } from "./labReception.ts";
 import { larval } from "./larval.ts";
 import { labTrace } from "./labTrace.ts";
 import { pointPage } from "./pointPage.ts";
+import { privacyNotice } from "./privacyNotice.ts";
 import { scan } from "./scan.ts";
 import { lab } from "./lab.ts";
 import { conditions } from "./conditions.ts";
@@ -114,6 +115,7 @@ export const en: Record<MessageKey, string> = {
   ...larval,
   ...labTrace,
   ...pointPage,
+  ...privacyNotice,
   ...scan,
   ...incidents,
   ...inventory,

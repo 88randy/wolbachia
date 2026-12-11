@@ -424,6 +424,7 @@ function profileOf(me: Schemas["Me"]): AuthProfile {
     firstName: me.user.first_name,
     organization: me.organization,
     permissions: me.permissions,
+    notice: me.notice,
   };
 }
 function isCurrentSession(current: Credentials, sessionId: string | null): boolean {

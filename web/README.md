@@ -1,5 +1,7 @@
 # web — Wolbachia back-office and public portal
 
+Issue #120 (clients): W58 reads the ARCO deadline (`due_on`, `remaining_business_days`, fulfilment clock) from the API and never counts days itself; extend/respond need a written reason and the history comes from `/events/`. The shell blocks every route until `me.notice.acknowledged` is true (`src/privacy-notice/`, a non-dismissable modal; optional purposes never block), and W68 has the "Privacy notice" section (publish a version, insert-only history) under `privacy_notice.manage`.
+
 W69/W70 (#439) preserve the public API's protected figures as null, with
 localized text and a distinct map pattern. Weekly aggregation and CSV never
 replace a protected quadrant with zero or a partial sum. See

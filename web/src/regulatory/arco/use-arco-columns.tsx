@@ -20,13 +20,25 @@ function Requester({ row }: { row: ArcoRow }) {
   );
 }
 
-/** The due date and how many days remain, on one line. */
+/** The active clock: its date, which stage it is, and the business days left, from the server. */
 function Due({ row }: { row: ArcoRow }) {
+  const { t } = useTranslation();
   const formatDay = useFormatCalendarDate();
+  const isFulfilment = row.active_stage === "fulfilment";
+  const date = isFulfilment ? row.fulfilment_due_on : row.due_on;
+  const isExtended = isFulfilment ? row.fulfilment_extended : row.response_extended;
   return (
-    <span className="flex flex-wrap items-center gap-2 whitespace-nowrap">
-      <span>{formatDay(row.due_on)}</span>
-      <ArcoDeadline remainingDays={row.remaining_days} />
+    <span className="flex flex-col items-start gap-1">
+      <span className="flex flex-wrap items-center gap-2 whitespace-nowrap">
+        <span>{date ? formatDay(date) : ""}</span>
+        <ArcoDeadline remainingDays={row.remaining_business_days} />
+      </span>
+      {row.active_stage && (
+        <span className="text-caption text-ink-2">
+          {t(isFulfilment ? "regulatory.arco.stageFulfilment" : "regulatory.arco.stageResponse")}
+          {isExtended ? ` · ${t("regulatory.arco.extendedBadge")}` : ""}
+        </span>
+      )}
     </span>
   );
 }

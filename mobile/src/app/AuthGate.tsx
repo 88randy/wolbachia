@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useAuthLifecycle } from "../auth/use-auth-lifecycle.ts";
 import { useT } from "../i18n/I18nProvider.tsx";
 import { Notice } from "../ui/Notice.tsx";
+import { PrivacyNoticeGate } from "../features/privacy-notice/PrivacyNoticeGate.tsx";
 import { IdleWarning } from "./IdleWarning.tsx";
 import { AuthOverlay } from "./AuthOverlay.tsx";
 
@@ -28,6 +29,7 @@ export function AuthGate({ children }: { readonly children: ReactNode }) {
         <Notice tone="warning" icon="alert" message={t("mobile.login.clockSkew")} />
       ) : null}
       {!isLocked && isWarning ? <IdleWarning keepWorking={touch} /> : null}
+      <PrivacyNoticeGate isUnlocked={!isLocked} />
       {isLocked ? (
         <AuthOverlay snapshot={snapshot} isWarning={isWarning} keepWorking={touch} />
       ) : null}

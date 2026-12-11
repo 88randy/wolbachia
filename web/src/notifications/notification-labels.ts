@@ -30,6 +30,8 @@ const CODES: Readonly<Record<string, MessageKey>> = {
   "training.third_adverse": "notifications.message.thirdAdverse",
   "export.ready": "notifications.message.exportReady",
   "export.failed": "notifications.message.exportFailed",
+  "arco.response_due": "notifications.message.arcoResponseDue",
+  "arco.fulfilment_due": "notifications.message.arcoFulfilmentDue",
   "notification.system": "notifications.message.system",
 };
 export function notificationKindKey(kind: Notification["kind"]): MessageKey {

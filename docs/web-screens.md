@@ -92,7 +92,7 @@ These apply to every screen. Designed once on the global-states board; they are 
 | W55 | Operations dashboard | SUP, COO | coverage, productivity vs target, closed houses, readings without count, fleet, supplies, sync | — |
 | W56 | Comparison | COO | bars + table across centers or quadrants for one indicator | built (`/dashboards/comparison`, `GET /dashboards/compare/`): every figure links to its source list (#453). Laboratory indicators (`/dashboards/comparison/laboratory`, `GET /analytics/comparison/`) stay unlinked: no record list matches their cohort |
 | W57 | Official exports (E-Ov2 preview) | REG, ENT | 3-step wizard; RFC empty without authorization; export history | — |
-| W58 | ARCO requests | REG | type, received date, remaining legal time (bar changes color), owner, status | — |
+| W58 | ARCO requests | REG | type, received date, active deadline and business days left (both come from the server; pill color + words), stage (response or fulfilment), owner, status; actions: communicate response, extend deadline (justification), resolve, history (insert-only events) | — |
 | W59 | Data transfers | REG | authorizations for personal data leaving the platform; exports check this list | R4 |
 | W60 | Access log | REG, ADM | who viewed/exported personal data, when, from where, what; read-only; filters + export | — |
 | W61 | Retention | REG, ADM | per data type: period, action at expiry, last nightly run + receipt | read-only (`/regulatory/retention`, `GET /retention/`) over the two existing jobs (#54); no policy model or run receipt exists yet |
@@ -102,7 +102,7 @@ These apply to every screen. Designed once on the global-states board; they are 
 | W65 | Roles and permissions matrix | ADM | profiles × actions, one scope per profile; external profiles read-only | — |
 | W66 | API keys | ADM | one key per institution with geo scope, endpoints, limit, validity; shown once | built (`/settings/api-keys`, `/api-keys/`); bearer keys serve scoped, audited `/institution/<indicator>/` aggregates (#440) |
 | W67 | Mobile app versions and phones | ADM | published and minimum version; signed APK upload with notes; phones with version | phones list built in #29 (`/settings/phones`); the rest — |
-| W68 | Organization | ADM | name, country, time zone, epi week, languages, logo, label phone | — |
+| W68 | Organization | ADM | name, country, time zone, epi week, languages, logo, label phone; currency; privacy notice section (publish a version, insert-only history; needs `privacy_notice.manage`) | — |
 | W69 | Portal home | GOB | 3-section top nav; plain-language sentence; data cut-off date per figure; access-log notice | R10 |
 | W70 | Portal map and trends | GOB | aggregated layers only; simplified charts with tables | R10 |
 | W71 | Portal downloads | GOB | reports with cut-off date in PDF/CSV; "API access" docs; key handed out by admin | R10; route `/portal/<slug>/downloads` (#459): only the reports the organization configures (REG-06, `/regulatory/portal-settings`) as CSV/PDF links with period and cut-off; "API access" section only for a signed-in `portal.read` holder: [API access](institution-api.md) (#440) |
