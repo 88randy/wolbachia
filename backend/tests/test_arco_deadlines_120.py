@@ -9,6 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
+from catalogs.seeds import seed_default_catalogs
 from core.exceptions import ImmutableRecordError
 from holidays import business_days
 from holidays.services import save_version
@@ -610,3 +611,130 @@ def test_contention_on_notice_publication_is_a_retryable_429(
         ).status_code
         == 201
     )
+
+
+# --- Clients agent gaps ---------------------------------------------------------------------
+
+
+def test_event_author_name_needs_user_lookup(
+    org_a: Organization, make_member: MemberFactory, manager: APIClient
+) -> None:
+    from accounts.models import Personnel
+    from accounts.permissions import USER_LOOKUP
+    from organizations.models import Center
+
+    reader, membership = make_member(org_a, (ARCO_READ, ARCO_MANAGE, USER_LOOKUP))
+    membership.scope = all_scope()
+    membership.save()
+    for profile in membership.profiles.all():
+        profile.scope = all_scope()
+        profile.save()
+    Personnel.objects.create(
+        organization=org_a,
+        created_by=reader,
+        membership=membership,
+        center=Center.objects.create(organization=org_a, code="C1", name="C1"),
+        display_name="Ana Revisora",
+        work_email="ana@example.test",
+        work_phone="5550000000",
+    )
+    allowed = APIClient()
+    allowed.force_authenticate(reader)
+    item = _create(allowed)
+    _act(allowed, item, "extend", {"stage": "response", "justification": "Complex"})
+    assert allowed.get(f"{ARCO}{item['id']}/events/").json()[0]["created_by_name"] == "Ana Revisora"
+    # The manager fixture holds no `user.lookup`: the author is not named.
+    assert manager.get(f"{ARCO}{item['id']}/events/").json()[0]["created_by_name"] is None
+
+
+def _ack_event(version: str = "v1", **overrides: Any) -> dict[str, Any]:  # noqa: ANN401
+    from tests.sync_support import event
+
+    base = {
+        "type": "privacy.notice_acknowledge",
+        "payload": {"version": version, "locale": "es-MX", "optional_purpose_consents": {}},
+        "rules_version": "none",
+        "catalog_version": "none",
+    }
+    return event(**{**base, **overrides})
+
+
+def _result(response: Any) -> dict[str, Any]:  # noqa: ANN401
+    assert response.status_code == 200, response.content
+    (result,) = response.json()["results"]
+    return result
+
+
+def test_the_phone_acknowledges_the_notice_idempotently(
+    org_a: Organization, make_member: MemberFactory, notice_admin: APIClient
+) -> None:
+    from tests.sync_support import make_phone
+
+    notice_admin.post(
+        NOTICES, {"version": "v1", "body_es_mx": "Aviso", "purposes": ["research"]}, format="json"
+    )
+    phone = make_phone(make_member, org_a)
+    first = _ack_event(
+        payload={
+            "version": "v1",
+            "locale": "es-MX",
+            "optional_purpose_consents": {"research": False},
+        }
+    )
+    assert _result(phone.sync([first]))["status"] == "accepted"
+    receipt = NoticeReceipt.objects.get(user=phone.user)
+    assert (receipt.channel, receipt.version, receipt.consents) == (
+        "mobile",
+        "v1",
+        {"research": False},
+    )
+    # Same event id again, and a new event id for the same person and version: still one receipt.
+    assert _result(phone.sync([first]))["status"] == "accepted"
+    assert _result(phone.sync([_ack_event()]))["status"] == "accepted"
+    assert NoticeReceipt.objects.filter(user=phone.user).count() == 1
+    assert NoticeReceipt.objects.get(user=phone.user).consents == {"research": False}
+
+
+def test_a_version_that_is_no_longer_current_is_a_final_rejection(
+    org_a: Organization, make_member: MemberFactory, notice_admin: APIClient
+) -> None:
+    from tests.sync_support import make_phone
+
+    notice_admin.post(NOTICES, {"version": "v1", "body_es_mx": "Uno"}, format="json")
+    phone = make_phone(make_member, org_a)
+    notice_admin.post(NOTICES, {"version": "v2", "body_es_mx": "Dos"}, format="json")
+    result = _result(phone.sync([_ack_event("v1")]))
+    assert (result["status"], result["code"]) == ("rejected", "privacy_notice_outdated")
+    unknown = _ack_event(
+        "v2",
+        payload={"version": "v2", "locale": "es-MX", "optional_purpose_consents": {"nope": True}},
+    )
+    assert _result(phone.sync([unknown]))["code"] == "privacy_notice_purpose_unknown"
+    assert not NoticeReceipt.objects.exists()
+
+
+def test_a_phone_acknowledgment_stays_in_its_organization_and_cannot_be_voided(
+    org_a: Organization, org_b: Organization, make_member: MemberFactory, notice_admin: APIClient
+) -> None:
+    from tests.sync_support import make_phone
+
+    notice_admin.post(NOTICES, {"version": "v1", "body_es_mx": "Aviso"}, format="json")
+    foreign = make_phone(make_member, org_b)  # org_b published nothing
+    result = _result(foreign.sync([_ack_event("v1")]))
+    assert (result["status"], result["code"]) == ("rejected", "privacy_notice_not_configured")
+    assert not NoticeReceipt.objects.exists()
+
+    phone = make_phone(make_member, org_a)
+    event = _ack_event("v1")
+    assert _result(phone.sync([event]))["status"] == "accepted"
+    from tests.sync_support import event as envelope
+
+    seed_default_catalogs(org_a)
+
+    void = envelope(
+        type="record.void",
+        voids_event_id=event["id"],
+        payload={"reason_code": "other", "reason": "x"},
+    )
+    assert _result(phone.sync([void]))["status"] == "rejected"
+    assert NoticeReceipt.objects.get(organization=org_a, user=phone.user)

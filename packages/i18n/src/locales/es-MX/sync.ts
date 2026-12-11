@@ -61,6 +61,13 @@ export const sync = {
     "Esta jornada no está abierta en el servidor. Avisa a tu supervisor si aún necesitas trabajar.",
   "sync.result.shiftEventNotVoidable":
     "Una jornada no se puede anular desde el teléfono. Pide a tu supervisor que la corrija.",
+  "sync.result.privacyNoticeOutdated":
+    "Hay un aviso de privacidad más reciente. Léelo y acéptalo de nuevo.",
+  "sync.result.privacyNoticeNotConfigured": "Por ahora no hay un aviso de privacidad que aceptar.",
+  "sync.result.privacyNoticePurposeUnknown":
+    "Uno de los propósitos opcionales ya no está en el aviso. Vuelve a leerlo.",
+  "sync.result.privacyNoticeEventNotVoidable":
+    "La aceptación de un aviso de privacidad no se puede deshacer.",
   "sync.result.shiftNotObserved": "Este turno no tiene una observación abierta que responder.",
   "sync.result.observationSuperseded":
     "El supervisor tomó una decisión más reciente sobre este turno. Revisa la observación actual.",

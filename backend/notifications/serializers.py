@@ -58,6 +58,7 @@ class NotificationObjectReferenceSerializer(serializers.Serializer[Any]):
             "permit",
             "device",
             "export_job",
+            "arco_request",
         ]
     )
     available = serializers.BooleanField()
