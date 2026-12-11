@@ -1,7 +1,7 @@
 /* eslint-disable max-lines-per-function -- presentational JSX of a screen; splitting it into one-use fragments would hurt readability. */
 import { unwrap } from "@wolbachia/api-client";
 import type { MessageKey } from "@wolbachia/i18n";
-import { CalendarPlus, Send } from "lucide-react";
+import { CalendarPlus, Play, Send } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +12,7 @@ import { useRegAction } from "../use-reg-action";
 import { useRegScope } from "../use-reg-list";
 import { arcoFailure } from "./arco-failure";
 
-export type ReasonKind = "respond" | "extend";
+export type ReasonKind = "start" | "respond" | "extend";
 
 interface Copy {
   trigger: MessageKey;
@@ -24,6 +24,14 @@ interface Copy {
 }
 
 const COPY: Readonly<Record<ReasonKind, Copy>> = {
+  start: {
+    trigger: "regulatory.arco.start",
+    title: "regulatory.arco.startTitle",
+    description: "regulatory.arco.startDescription",
+    label: "regulatory.arco.startReason",
+    submit: "regulatory.arco.startSubmit",
+    done: "regulatory.arco.started",
+  },
   respond: {
     trigger: "regulatory.arco.respond",
     title: "regulatory.arco.respondTitle",
@@ -42,7 +50,12 @@ const COPY: Readonly<Record<ReasonKind, Copy>> = {
   },
 };
 
-/** The two ARCO commands that need a written reason: communicate the response, extend a deadline. */
+function Icon({ kind }: { kind: ReasonKind }) {
+  if (kind === "start") return <Play aria-hidden="true" />;
+  return kind === "respond" ? <Send aria-hidden="true" /> : <CalendarPlus aria-hidden="true" />;
+}
+
+/** The ARCO commands that need a written reason: communicate the response, extend a deadline. */
 export function ArcoReasonDialog({ row, kind }: { row: ArcoRow; kind: ReasonKind }) {
   const { t } = useTranslation();
   const { client } = useRegScope();
@@ -52,11 +65,11 @@ export function ArcoReasonDialog({ row, kind }: { row: ArcoRow; kind: ReasonKind
     successKey: copy.done,
     run: async (reason: string, signal) => {
       const params = { path: { id: row.id } };
-      if (kind === "respond")
+      if (kind !== "extend")
         return unwrap(
           await client.POST("/api/v1/arco-requests/{id}/transition/", {
             params,
-            body: { status: "responded", reason },
+            body: { status: kind === "start" ? "in_progress" : "responded", reason },
             signal,
           }),
         );
@@ -77,13 +90,7 @@ export function ArcoReasonDialog({ row, kind }: { row: ArcoRow; kind: ReasonKind
   return (
     <FormDialog
       trigger={
-        <Button
-          size="sm"
-          variant="ghost"
-          leadingIcon={
-            kind === "respond" ? <Send aria-hidden="true" /> : <CalendarPlus aria-hidden="true" />
-          }
-        >
+        <Button size="sm" variant="ghost" leadingIcon={<Icon kind={kind} />}>
           {t(copy.trigger)}
         </Button>
       }

@@ -369,6 +369,10 @@ export const regulatory: Record<keyof typeof esRegulatory, string> = {
   "regulatory.arco.stageResponse": "Response deadline",
   "regulatory.arco.stageFulfilment": "Fulfilment deadline",
   "regulatory.arco.extendedBadge": "Extended",
+  "regulatory.arco.startTitle": "Start the request",
+  "regulatory.arco.startDescription": "Note how it will be handled. It stays in the request history.",
+  "regulatory.arco.startReason": "Starting note",
+  "regulatory.arco.startSubmit": "Start",
   "regulatory.arco.respond": "Communicate response",
   "regulatory.arco.respondTitle": "Communicate the response to the data subject",
   "regulatory.arco.respondDescription":

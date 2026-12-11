@@ -195,4 +195,35 @@ describe("W58 extend, respond and history", () => {
     const dialog = within(await screen.findByRole("dialog"));
     expect(await dialog.findByText("Motivo: Falta el expediente")).toBeDefined();
   });
+
+  test("starting a received request is a transition with a required note", async () => {
+    const received = { ...BASE, status: "received" };
+    const { api, run } = open({
+      "GET /api/v1/arco-requests/": Response.json({
+        next: null,
+        previous: null,
+        results: [received],
+      }),
+      [`POST /api/v1/arco-requests/${ID}/transition/`]: Response.json({
+        ...BASE,
+        status: "in_progress",
+      }),
+    });
+    await run();
+    const user = userEvent.setup();
+    const row = within((await screen.findByText("ARCO-0001")).closest("tr") as HTMLElement);
+    await user.click(row.getByRole("button", { name: "Empezar" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(
+      dialog.getByRole("textbox", { name: "Nota de inicio" }),
+      "Se pidió el expediente",
+    );
+    await user.click(dialog.getByRole("button", { name: "Empezar" }));
+    await waitFor(() => {
+      expect(lastPost(api, "/transition/")?.body).toEqual({
+        status: "in_progress",
+        reason: "Se pidió el expediente",
+      });
+    });
+  });
 });

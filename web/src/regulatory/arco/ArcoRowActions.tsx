@@ -1,6 +1,6 @@
 /* eslint-disable max-lines-per-function -- presentational JSX of a screen; splitting it into one-use fragments would hurt readability. */
 import { unwrap } from "@wolbachia/api-client";
-import { Ellipsis, Play, UserCheck } from "lucide-react";
+import { Ellipsis, UserCheck } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,31 +17,18 @@ import { ArcoHistoryDialog } from "./ArcoHistoryDialog";
 import { ArcoReasonDialog } from "./ArcoReasonDialog";
 import { ArcoResolveDialog } from "./ArcoResolveDialog";
 
-type Patch = { status: "in_progress" } | { owner_id: string };
-
 /** What can be done with an open request: start it, take it, or close it with an answer. */
 export function ArcoRowActions({ row }: { row: ArcoRow }) {
   const { t } = useTranslation();
   const { client } = useRegScope();
   const me = useMe();
-  const start = useRegAction({
-    successKey: "regulatory.arco.started",
-    run: async (patch: Patch, signal) =>
-      unwrap(
-        await client.PATCH("/api/v1/arco-requests/{id}/", {
-          params: { path: { id: row.id } },
-          body: patch,
-          signal,
-        }),
-      ),
-  });
   const take = useRegAction({
     successKey: "regulatory.arco.assigned",
-    run: async (patch: Patch, signal) =>
+    run: async (ownerId: string, signal) =>
       unwrap(
         await client.PATCH("/api/v1/arco-requests/{id}/", {
           params: { path: { id: row.id } },
-          body: patch,
+          body: { owner_id: ownerId },
           signal,
         }),
       ),
@@ -50,9 +37,10 @@ export function ArcoRowActions({ row }: { row: ArcoRow }) {
     return <ArcoHistoryDialog row={row} />;
   const canExtend =
     row.active_stage === "fulfilment" ? !row.fulfilment_extended : !row.response_extended;
-  const hasMenu = row.status === "received" || row.owner_id !== me.user.id;
+  const hasMenu = row.owner_id !== me.user.id;
   return (
     <span className="flex flex-wrap items-center justify-end gap-1">
+      {row.status === "received" && <ArcoReasonDialog row={row} kind="start" />}
       {row.status !== "responded" && <ArcoReasonDialog row={row} kind="respond" />}
       {canExtend && <ArcoReasonDialog row={row} kind="extend" />}
       <ArcoResolveDialog row={row} />
@@ -68,20 +56,10 @@ export function ArcoRowActions({ row }: { row: ArcoRow }) {
             />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {row.status === "received" && (
-              <DropdownMenuItem
-                onSelect={() => {
-                  start.submit({ status: "in_progress" });
-                }}
-              >
-                <Play aria-hidden="true" />
-                {t("regulatory.arco.start")}
-              </DropdownMenuItem>
-            )}
             {row.owner_id !== me.user.id && (
               <DropdownMenuItem
                 onSelect={() => {
-                  take.submit({ owner_id: me.user.id });
+                  take.submit(me.user.id);
                 }}
               >
                 <UserCheck aria-hidden="true" />

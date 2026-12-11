@@ -375,6 +375,10 @@ export const regulatory = {
   "regulatory.arco.stageResponse": "Plazo de respuesta",
   "regulatory.arco.stageFulfilment": "Plazo de cumplimiento",
   "regulatory.arco.extendedBadge": "Ampliado",
+  "regulatory.arco.startTitle": "Empezar solicitud",
+  "regulatory.arco.startDescription": "Anota cómo se va a atender. Queda en el historial de la solicitud.",
+  "regulatory.arco.startReason": "Nota de inicio",
+  "regulatory.arco.startSubmit": "Empezar",
   "regulatory.arco.respond": "Comunicar respuesta",
   "regulatory.arco.respondTitle": "Comunicar respuesta al titular",
   "regulatory.arco.respondDescription":
