@@ -9,34 +9,26 @@ import { useCurrentUse } from "../shift-open/use-current-use.ts";
 import type { StepProps } from "./close-steps.ts";
 import { isBelowUseStart } from "./close-odometer.ts";
 
-/** Last step: the kilometers at the end, then "Cerrar jornada". */
-export function CloseOdometerStep({ model, draft, step, onBack }: StepProps) {
+function OdometerQuestion() {
+  const t = useT();
+  const use = useCurrentUse();
+  return (
+    <StepQuestion
+      title={t("field.close.odometerQuestion")}
+      hint={
+        use?.code ? t("motoChange.close.hint", { code: use.code }) : t("field.close.odometerHint")
+      }
+    />
+  );
+}
+
+function OdometerFields({ model, draft }: Pick<StepProps, "model" | "draft">) {
   const t = useT();
   const use = useCurrentUse();
   const isLow = isBelowUseStart(draft.odometer, use?.startKm ?? Number.NaN);
   return (
-    <CloseFrame
-      step={step}
-      onBack={onBack}
-      hasError={model.hasError}
-      footer={
-        <PrimaryButton
-          icon={Flag}
-          label={t("field.close.finish")}
-          isLoading={model.isBusy}
-          disabled={model.isBusy || !/^\d+$/.test(draft.odometer)}
-          onPress={() => {
-            void model.run(() => model.service.close());
-          }}
-        />
-      }
-    >
-      <StepQuestion
-        title={t("field.close.odometerQuestion")}
-        hint={
-          use?.code ? t("motoChange.close.hint", { code: use.code }) : t("field.close.odometerHint")
-        }
-      />
+    <>
+      <OdometerQuestion />
       <ShiftField
         label={
           use?.code ? t("motoChange.field.fromKm", { code: use.code }) : t("field.open.odometerKm")
@@ -57,6 +49,31 @@ export function CloseOdometerStep({ model, draft, step, onBack }: StepProps) {
           model.edit({ note });
         }}
       />
+    </>
+  );
+}
+
+/** Last step: the kilometers at the end, then "Cerrar jornada". */
+export function CloseOdometerStep({ model, draft, step, onBack }: StepProps) {
+  const t = useT();
+  return (
+    <CloseFrame
+      step={step}
+      onBack={onBack}
+      hasError={model.hasError}
+      footer={
+        <PrimaryButton
+          icon={Flag}
+          label={t("field.close.finish")}
+          isLoading={model.isBusy}
+          disabled={model.isBusy || !/^\d+$/.test(draft.odometer)}
+          onPress={() => {
+            void model.run(() => model.service.close());
+          }}
+        />
+      }
+    >
+      <OdometerFields model={model} draft={draft} />
     </CloseFrame>
   );
 }

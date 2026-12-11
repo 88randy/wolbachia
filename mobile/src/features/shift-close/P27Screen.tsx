@@ -11,12 +11,31 @@ import { kitShadow } from "../../ui/kit-styles.ts";
 import { closeDeliveryKey } from "./domain.ts";
 import type { CloseSnapshot } from "./service.ts";
 
+function DaySummary({ draft }: { readonly draft: NonNullable<CloseSnapshot["draft"]> }) {
+  const t = useT();
+  const returned = draft.supplies.flatMap((supply) => supply.returns);
+  return (
+    <View className="gap-3 rounded-card border border-line bg-surface p-4" style={kitShadow.card}>
+      <View className="flex-row items-center gap-2">
+        <Route size={22} />
+        <AppText>{t("field.close.summaryOdometer", { km: draft.odometer })}</AppText>
+      </View>
+      <AppText>{t("field.close.summaryLeft", { count: draft.pending.length })}</AppText>
+      {returned.length > 0 ? (
+        <View className="flex-row items-center gap-2">
+          <Package size={22} />
+          <AppText>{t("field.close.summaryReturn", { count: returned.length })}</AppText>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Shift closed on the phone: summary of the day, what was left, what to return. */
 export function P27Screen({ state }: { readonly state: CloseSnapshot }) {
   const t = useT();
   const { popToRoot } = useNavigation();
   const draft = state.draft;
-  const returned = draft?.supplies.flatMap((supply) => supply.returns) ?? [];
   const isSent = closeDeliveryKey(state.events) === "mobile.shiftClose.serverReceived";
   return (
     <ScreenScaffold
@@ -29,24 +48,7 @@ export function P27Screen({ state }: { readonly state: CloseSnapshot }) {
         title={t("field.close.doneHeadline")}
         body={t(isSent ? "field.close.doneSent" : "field.close.doneSaved")}
       />
-      {draft ? (
-        <View
-          className="gap-3 rounded-card border border-line bg-surface p-4"
-          style={kitShadow.card}
-        >
-          <View className="flex-row items-center gap-2">
-            <Route size={22} />
-            <AppText>{t("field.close.summaryOdometer", { km: draft.odometer })}</AppText>
-          </View>
-          <AppText>{t("field.close.summaryLeft", { count: draft.pending.length })}</AppText>
-          {returned.length > 0 ? (
-            <View className="flex-row items-center gap-2">
-              <Package size={22} />
-              <AppText>{t("field.close.summaryReturn", { count: returned.length })}</AppText>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+      {draft ? <DaySummary draft={draft} /> : null}
     </ScreenScaffold>
   );
 }
