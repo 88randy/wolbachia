@@ -37,25 +37,20 @@ function useRecheck(): readonly [number, () => void] {
   return [count, recheck];
 }
 
-/** One local fix stream feeds the lock; it is independent from the upload ping cadence. */
-export function useM16(): M16Model {
-  const { auth, day } = useServices();
-  const sync = useSyncSnapshot();
-  const session = useSyncExternalStore(auth.subscribe, auth.getSnapshot);
-  const rules = useSafetyRules(sync.lastSyncAt);
-  const isShiftOpen = useShiftOpen(sync.lastSyncAt);
-  const [recheck, recheckLocation] = useRecheck();
-  // No location on the PIN or login screen: nothing there needs it.
-  const location = useDayLocation(
-    day.location,
-    isShiftOpen && session.phase === "unlocked",
-    recheck,
-  );
-  const safety = useSafetyState(location, rules);
+interface GlobalsInput {
+  readonly safety: SafetyState;
+  readonly location: LocationState;
+  readonly session: { readonly phase: string; readonly hasClockSkew: boolean };
+  readonly isShiftOpen: boolean;
+  readonly isSyncOnline: boolean;
+}
+
+function useGlobalStates(input: GlobalsInput): readonly GlobalState[] {
+  const { safety, location, session, isShiftOpen } = input;
   const storage = useStorageLevel();
   const gps = useCalmGps(gpsLevel(location, safety));
-  const isOnline = useCalmOnline(sync.isOnline);
-  const globals = useMemo(
+  const isOnline = useCalmOnline(input.isSyncOnline);
+  return useMemo(
     () =>
       deriveGlobalStates({
         isSpeedLocked: safety.lockCause !== null,
@@ -71,14 +66,32 @@ export function useM16(): M16Model {
       }),
     [safety, session.phase, session.hasClockSkew, storage, gps, isOnline, isShiftOpen],
   );
-  return {
+}
+
+/** One local fix stream feeds the lock; it is independent from the upload ping cadence. */
+export function useM16(): M16Model {
+  const { auth, day } = useServices();
+  const sync = useSyncSnapshot();
+  const session = useSyncExternalStore(auth.subscribe, auth.getSnapshot);
+  const rules = useSafetyRules(sync.lastSyncAt);
+  const isShiftOpen = useShiftOpen(sync.lastSyncAt);
+  const [recheck, recheckLocation] = useRecheck();
+  // No location on the PIN or login screen: nothing there needs it.
+  const location = useDayLocation(
+    day.location,
+    isShiftOpen && session.phase === "unlocked",
+    recheck,
+  );
+  const safety = useSafetyState(location, rules);
+  const globals = useGlobalStates({
     safety,
-    rules,
-    globals,
-    isSpeedLocked: safety.lockCause !== null,
     location,
-    recheckLocation,
-  };
+    session,
+    isShiftOpen,
+    isSyncOnline: sync.isOnline,
+  });
+  const isSpeedLocked = safety.lockCause !== null;
+  return { safety, rules, globals, isSpeedLocked, location, recheckLocation };
 }
 
 /** "Searching" and "approximate" only show, and clear, after holding a few seconds (CalmGps). */
