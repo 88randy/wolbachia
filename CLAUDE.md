@@ -76,6 +76,14 @@ El orquestador (sesión principal) planea, delega, revisa, integra y decide; no 
 
 **Git y reportes:** sin push forzado, sin borrar ramas ajenas, sin mezclar PRs, sin merge a `master` sin aprobación del dueño (o su autorización vigente para PRs que cumplen la definición de terminado). Al cerrar cada issue: 3–4 líneas (qué quedó y quién lo hizo, link del PR, pendientes, siguiente issue). Al cerrar cada fase: actualizar "Lecciones aprendidas", las ADR y el glosario (fragmentos en `docs/decisions/` y `docs/glossary/` + `npm run docs:index`), y proponer ajustes al equipo o al proceso.
 
+**Limpieza al integrar (desde 2026-12-11):** cuando una rama queda integrada en `develop`, se borra todo lo que se usó para ella:
+- el worktree (`git worktree remove`), solo si está limpio y su rama ya está en `origin/develop`;
+- la rama local (`git branch -d`) y la rama remota del agente;
+- el proyecto de compose del agente (`docker compose -p <proyecto> down -v`), nunca `wolbachia`;
+- las carpetas temporales y los restos del gate o de la cola.
+
+Al final se corre `git worktree prune`. Lo que esté sucio o sin integrar no se borra: se reporta con el motivo. Cada brief de agente pide esta limpieza y cada resumen lista lo que se limpió.
+
 **[PENDING] del cliente:** no se deciden; se dejan configurables o con un default documentado y se avisa al dueño.
 
 ### Web
