@@ -48,37 +48,26 @@ function textColumns({ lots, couriers }: Directories): Column[] {
   ];
 }
 
+const assignment = (row: ReconciliationRow) => row.reconciliation.assignment;
+const assignmentLink = (row: ReconciliationRow) => ({
+  to: "/inventory/assignments/new" as const,
+  search: { date: assignment(row).date },
+  state: courierState(assignment(row).courier_id),
+});
+const writeOffLink = (row: ReconciliationRow) => ({
+  to: "/inventory/write-offs" as const,
+  search: { created_at_from: undefined, date: assignment(row).date },
+});
+
 /** Assigned links to the assignment of that courier and day; shrinkage to that day's write-offs. */
 function numberColumns(quantity: Quantity, can: (permission: string) => boolean): Column[] {
   const assigned = numberColumn("credited", "allocation.reconciliation.assigned", quantity);
   const shrinkage = numberColumn("shrinkage", "allocation.reconciliation.shrinkage", quantity);
-  const assignment = (row: ReconciliationRow) => row.reconciliation.assignment;
   return [
-    {
-      ...assigned,
-      ...(can("inventory.allocate")
-        ? {
-            link: (row: ReconciliationRow) => ({
-              to: "/inventory/assignments/new" as const,
-              search: { date: assignment(row).date },
-              state: courierState(assignment(row).courier_id),
-            }),
-          }
-        : {}),
-    },
+    { ...assigned, ...(can("inventory.allocate") ? { link: assignmentLink } : {}) },
     numberColumn("used", "allocation.reconciliation.used", quantity),
     numberColumn("returned", "allocation.reconciliation.returned", quantity),
-    {
-      ...shrinkage,
-      ...(can("inventory.write_off")
-        ? {
-            link: (row: ReconciliationRow) => ({
-              to: "/inventory/write-offs" as const,
-              search: { created_at_from: undefined, date: assignment(row).date },
-            }),
-          }
-        : {}),
-    },
+    { ...shrinkage, ...(can("inventory.write_off") ? { link: writeOffLink } : {}) },
   ];
 }
 

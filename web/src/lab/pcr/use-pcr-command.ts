@@ -7,21 +7,11 @@ import { uploadPermitDocument } from "../../releases/permit-document-upload";
 import { useToast } from "../../ui/toast-context";
 import { useLabScope } from "../use-lab-scope";
 import { pcrErrorKey, saveBlob } from "./pcr-api";
-import type { PcrDetail, PcrResultRow } from "./pcr-api";
+import type { PcrDetail } from "./pcr-api";
+import { runPcrCommand } from "./pcr-commands";
+import type { PcrCommand } from "./pcr-commands";
 
-export type PcrCommand =
-  | { kind: "ready" | "receive" | "close"; occurred_at?: string | null }
-  | {
-      kind: "ship";
-      occurred_at?: string | null;
-      tracking_number: string;
-      carrier: string;
-      evidence_id?: string | null;
-    }
-  | { kind: "undo" | "void"; reason: string }
-  | { kind: "void_result"; result_id: string; reason: string }
-  | { kind: "report"; upload_id: string }
-  | { kind: "results"; rows: PcrResultRow[] };
+export type { PcrCommand } from "./pcr-commands";
 
 /** One mutation for every step of a batch; the answer is the fresh detail. */
 export function usePcrCommand(batch: PcrDetail, onDone?: () => void) {
@@ -31,71 +21,8 @@ export function usePcrCommand(batch: PcrDetail, onDone?: () => void) {
   const { showToast } = useToast();
   const [error, setError] = useState<string>();
   const mutation = useMutation({
-    mutationFn: async (command: PcrCommand): Promise<PcrDetail> => {
-      const path = { params: { path: { id: batch.id } } };
-      const client = scope.client;
-      switch (command.kind) {
-        case "ready":
-          return unwrap(
-            await client.POST("/api/v1/pcr-batches/{id}/ready/", { ...path, body: {} }),
-          );
-        case "receive":
-          return unwrap(
-            await client.POST("/api/v1/pcr-batches/{id}/receive/", {
-              ...path,
-              body: { occurred_at: command.occurred_at ?? null },
-            }),
-          );
-        case "close":
-          return unwrap(
-            await client.POST("/api/v1/pcr-batches/{id}/close/", { ...path, body: {} }),
-          );
-        case "ship": {
-          const body = {
-            occurred_at: command.occurred_at ?? null,
-            tracking_number: command.tracking_number,
-            carrier: command.carrier,
-            evidence_id: command.evidence_id ?? null,
-          };
-          return unwrap(await client.POST("/api/v1/pcr-batches/{id}/ship/", { ...path, body }));
-        }
-        case "undo":
-          return unwrap(
-            await client.POST("/api/v1/pcr-batches/{id}/undo/", {
-              ...path,
-              body: { reason: command.reason },
-            }),
-          );
-        case "void":
-          return unwrap(
-            await client.POST("/api/v1/pcr-batches/{id}/void/", {
-              ...path,
-              body: { reason: command.reason },
-            }),
-          );
-        case "void_result":
-          return unwrap(
-            await client.POST("/api/v1/pcr-batches/{id}/results/{result_id}/void/", {
-              params: { path: { id: batch.id, result_id: command.result_id } },
-              body: { reason: command.reason },
-            }),
-          );
-        case "report":
-          return unwrap(
-            await client.POST("/api/v1/pcr-batches/{id}/reports/", {
-              ...path,
-              body: { upload_id: command.upload_id },
-            }),
-          );
-        case "results":
-          return unwrap(
-            await client.POST("/api/v1/pcr-batches/{id}/results/", {
-              ...path,
-              body: { rows: command.rows },
-            }),
-          );
-      }
-    },
+    mutationFn: (command: PcrCommand) =>
+      runPcrCommand({ client: scope.client, batchId: batch.id }, command),
     onSuccess: () => {
       setError(undefined);
       void queryClient.invalidateQueries();

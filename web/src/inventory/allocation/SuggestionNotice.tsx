@@ -5,6 +5,22 @@ import { Button } from "../../ui/Button";
 import { InlineNotice } from "../../ui/InlineNotice";
 import type { AssignmentPanelState } from "./use-assignment-panel";
 
+function SuggestionError({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <InlineNotice
+      tone="critical"
+      action={
+        <Button variant="secondary" size="sm" onClick={onRetry}>
+          {t("allocation.command.retry")}
+        </Button>
+      }
+    >
+      {t("allocation.assignment.suggestionError")}
+    </InlineNotice>
+  );
+}
+
 /** A missing schedule shows no suggestion and no invented quantities. */
 export function SuggestionNotice({
   suggestion,
@@ -15,16 +31,11 @@ export function SuggestionNotice({
   const canConfigure = useCan()("supply_type.update");
   if (suggestion.isError)
     return (
-      <InlineNotice
-        tone="critical"
-        action={
-          <Button variant="secondary" size="sm" onClick={() => void suggestion.refetch()}>
-            {t("allocation.command.retry")}
-          </Button>
-        }
-      >
-        {t("allocation.assignment.suggestionError")}
-      </InlineNotice>
+      <SuggestionError
+        onRetry={() => {
+          void suggestion.refetch();
+        }}
+      />
     );
   if (!suggestion.data || suggestion.data.status === "assessed") return null;
   if (suggestion.data.status === "unavailable")

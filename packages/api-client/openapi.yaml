@@ -17246,6 +17246,12 @@ paths:
           type: string
         description: Slug of the active organization. Required only for users with
           more than one active membership; when sent it is always validated.
+      - in: query
+        name: locale
+        schema:
+          type: string
+        description: Notice locale (`es-MX` or `en`); falls back to `es-MX` when the
+          organization has no body in that locale.
       tags:
       - privacy-notice
       security:
@@ -26523,6 +26529,10 @@ components:
         created_by_id:
           type: string
           format: uuid
+          readOnly: true
+          nullable: true
+        created_by_name:
+          type: string
           readOnly: true
           nullable: true
         created_at:
@@ -38637,6 +38647,7 @@ components:
       - permit
       - device
       - export_job
+      - arco_request
       type: string
       description: |-
         * `incident` - incident
@@ -38647,6 +38658,7 @@ components:
         * `permit` - permit
         * `device` - device
         * `export_job` - export_job
+        * `arco_request` - arco_request
     NotificationPage:
       type: object
       properties:

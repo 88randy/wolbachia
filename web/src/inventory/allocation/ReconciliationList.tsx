@@ -10,6 +10,22 @@ import { useReconciliationView } from "./use-reconciliation-view";
 import type { AllocationScope } from "./allocation-query";
 import type { ReconciliationRow } from "./reconciliation-equation";
 
+type View = ReturnType<typeof useReconciliationView>;
+
+function DayField({ controller }: { controller: View["controller"] }) {
+  const { t } = useTranslation();
+  return (
+    <DateField
+      id="reconciliation-day"
+      label={t("allocation.reconciliation.day")}
+      value={controller.state.filters["date"] ?? ""}
+      onChange={(day) => {
+        controller.setFilter("date", day);
+      }}
+    />
+  );
+}
+
 /** W16 on the list template: one row per delivered line, the courier's day in the quick view. */
 export function ReconciliationList({ scope }: { scope: AllocationScope }) {
   const { t } = useTranslation();
@@ -19,16 +35,7 @@ export function ReconciliationList({ scope }: { scope: AllocationScope }) {
     <ListPage
       title={t("allocation.reconciliation.title")}
       description={t("allocation.reconciliation.equation")}
-      actions={
-        <DateField
-          id="reconciliation-day"
-          label={t("allocation.reconciliation.day")}
-          value={view.controller.state.filters["date"] ?? ""}
-          onChange={(day) => {
-            view.controller.setFilter("date", day);
-          }}
-        />
-      }
+      actions={<DayField controller={view.controller} />}
       quickView={<ReconciliationQuickView scope={scope} {...view} />}
     >
       <FilterBar controller={view.controller} />

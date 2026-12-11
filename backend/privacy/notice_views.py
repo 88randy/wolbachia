@@ -4,7 +4,7 @@ from typing import Any, cast
 
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers, status, viewsets
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -59,7 +59,18 @@ class PrivacyNoticeView(APIView):
     uses_organization_header = True
     allows_pending_password_change = True
 
-    @extend_schema(responses=NoticeSerializer)
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "locale",
+                str,
+                required=False,
+                description="Notice locale (`es-MX` or `en`); falls back to `es-MX` when the "
+                "organization has no body in that locale.",
+            )
+        ],
+        responses=NoticeSerializer,
+    )
     def get(self, request: Request) -> Response:
         user = cast(User, request.user)
         membership = resolve_active_membership(user, requested_organization_slug(request))  # type: ignore[arg-type]

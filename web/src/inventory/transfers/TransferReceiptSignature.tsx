@@ -1,11 +1,9 @@
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { MessageKey } from "@wolbachia/i18n";
-import { Cluster } from "../../components/kit/Cluster";
 import { useMe } from "../../session/use-me";
 import { displayNameOf } from "../../shell/user-display";
-import { Button } from "../../ui/Button";
 import { TransferSignature } from "./TransferSignature";
+import { TransferSubmitRow } from "./TransferSubmitRow";
 import type { TransferScope } from "./transfer-query";
 import type { useTransferReception } from "./use-transfer-reception";
 
@@ -28,7 +26,6 @@ export function TransferReceiptSignature({
 }: SignatureProps) {
   const { t } = useTranslation();
   const me = useMe();
-  const reasonId = useId();
   return (
     <>
       <TransferSignature
@@ -37,23 +34,13 @@ export function TransferReceiptSignature({
         isBlocked={isBlocked}
         onVerified={model.verifySignature}
       />
-      <Cluster justify="end">
-        {reason && !canSubmit && (
-          <p id={reasonId} className="m-0 mr-auto text-label text-ink-2">
-            {t(reason)}
-          </p>
-        )}
-        <Button
-          loading={model.write.isBusy}
-          aria-disabled={!canSubmit || undefined}
-          aria-describedby={reason && !canSubmit ? reasonId : undefined}
-          onClick={() => {
-            if (canSubmit) model.send();
-          }}
-        >
-          {t("transfers.action.receive")}
-        </Button>
-      </Cluster>
+      <TransferSubmitRow
+        reason={reason && t(reason)}
+        canSubmit={canSubmit}
+        isBusy={model.write.isBusy}
+        label={t("transfers.action.receive")}
+        onSubmit={model.send}
+      />
     </>
   );
 }

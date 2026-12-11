@@ -1,4 +1,6 @@
-import { ReasonDialog, ReceiveDialog, ShipDialog } from "./PcrDialogs";
+import { ReasonDialog } from "./ReasonDialog";
+import { ReceiveDialog } from "./ReceiveDialog";
+import { ShipDialog } from "./ShipDialog";
 import type { PcrDetail } from "./pcr-api";
 import type { PcrDialog } from "./PcrRecordActions";
 

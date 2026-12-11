@@ -21,6 +21,7 @@ from rest_framework.throttling import BaseThrottle, ScopedRateThrottle, UserRate
 from rest_framework.views import APIView
 
 from accounts.models import User
+from accounts.permissions import USER_LOOKUP
 from core.authentication import ApiSessionAuthentication
 from core.exceptions import FieldValidationError
 from core.pagination import StreamCursorPagination
@@ -506,7 +507,10 @@ class ArcoRequestViewSet(
     @action(detail=True, methods=["get"], pagination_class=None)
     def events(self, request: Request, pk: str | None = None) -> Response:
         """The insert-only history: transitions and extensions, oldest first."""
-        return Response(ArcoEventSerializer(self.get_object().events.all(), many=True).data)
+        events = self.get_object().events.all()
+        if effective_scope(request.membership).allows(USER_LOOKUP):  # type: ignore[attr-defined]
+            events = events.annotate(created_by_name=person_name("created_by_id"))
+        return Response(ArcoEventSerializer(events, many=True).data)
 
 
 class ExportLogViewSet(OrgScopedViewSetMixin, mixins.ListModelMixin, viewsets.GenericViewSet):

@@ -1,10 +1,8 @@
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { Cluster } from "../../components/kit/Cluster";
 import { useMe } from "../../session/use-me";
 import { displayNameOf } from "../../shell/user-display";
-import { Button } from "../../ui/Button";
 import { TransferSignature } from "./TransferSignature";
+import { TransferSubmitRow } from "./TransferSubmitRow";
 import { TransferWriteFeedback } from "./TransferWriteFeedback";
 import { useTransferDispatch } from "./use-transfer-dispatch";
 import type { TransferRecordProps } from "./TransferRecord";
@@ -13,7 +11,6 @@ import type { TransferRecordProps } from "./TransferRecord";
 export function TransferDispatch(props: TransferRecordProps) {
   const { t } = useTranslation();
   const me = useMe();
-  const reasonId = useId();
   const { write, verifySignature, send, canSubmit } = useTransferDispatch(props);
   return (
     <section className="flex min-w-0 flex-col gap-4">
@@ -23,23 +20,13 @@ export function TransferDispatch(props: TransferRecordProps) {
         isBlocked={write.isBusy || write.isFrozen}
         onVerified={verifySignature}
       />
-      <Cluster justify="end">
-        {!canSubmit && (
-          <p id={reasonId} className="m-0 mr-auto text-label text-ink-2">
-            {t("transfers.write.dispatchNeedsSignature")}
-          </p>
-        )}
-        <Button
-          loading={write.isBusy}
-          aria-disabled={!canSubmit || undefined}
-          aria-describedby={canSubmit ? undefined : reasonId}
-          onClick={() => {
-            if (canSubmit) send();
-          }}
-        >
-          {t("transfers.action.dispatch")}
-        </Button>
-      </Cluster>
+      <TransferSubmitRow
+        reason={canSubmit ? null : t("transfers.write.dispatchNeedsSignature")}
+        canSubmit={canSubmit}
+        isBusy={write.isBusy}
+        label={t("transfers.action.dispatch")}
+        onSubmit={send}
+      />
       <TransferWriteFeedback write={write} onRetry={send} />
     </section>
   );

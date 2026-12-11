@@ -199,6 +199,8 @@ class ArcoEventSerializer(serializers.ModelSerializer[ArcoEvent]):
     created_by_id = serializers.UUIDField(read_only=True, allow_null=True)
     # `response`, `fulfilment` or empty for a transition.
     stage = serializers.CharField(read_only=True)
+    # Null unless the reader holds `user.lookup` (people are named only to those who may look them up).
+    created_by_name = serializers.CharField(read_only=True, allow_null=True, default=None)
 
     class Meta:
         model = ArcoEvent
@@ -212,6 +214,7 @@ class ArcoEventSerializer(serializers.ModelSerializer[ArcoEvent]):
             "previous_due_on",
             "new_due_on",
             "created_by_id",
+            "created_by_name",
             "created_at",
         ]
         read_only_fields = fields

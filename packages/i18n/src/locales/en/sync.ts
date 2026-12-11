@@ -60,6 +60,12 @@ export const sync: Record<keyof typeof source, string> = {
     "This shift is not open on the server. Tell your supervisor if you still need to work.",
   "sync.result.shiftEventNotVoidable":
     "A shift can't be voided from the phone. Ask your supervisor to correct it.",
+  "sync.result.privacyNoticeOutdated":
+    "A newer privacy notice is in force. Read the current notice and accept it again.",
+  "sync.result.privacyNoticeNotConfigured": "There is no privacy notice to accept right now.",
+  "sync.result.privacyNoticePurposeUnknown":
+    "One of the optional purposes is no longer in the notice. Read the current notice again.",
+  "sync.result.privacyNoticeEventNotVoidable": "A privacy notice acceptance can't be undone.",
   "sync.result.shiftNotObserved": "This shift has no open observation to answer.",
   "sync.result.observationSuperseded":
     "The supervisor has made a newer decision on this shift. Review the current observation.",

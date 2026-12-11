@@ -10180,6 +10180,7 @@ export interface components {
             readonly new_due_on: string | null;
             /** Format: uuid */
             readonly created_by_id: string | null;
+            readonly created_by_name?: string | null;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -15211,9 +15212,10 @@ export interface components {
          *     * `permit` - permit
          *     * `device` - device
          *     * `export_job` - export_job
+         *     * `arco_request` - arco_request
          * @enum {string}
          */
-        NotificationObjectReferenceKindEnum: "incident" | "motorcycle" | "review_item" | "shift" | "relocation" | "permit" | "device" | "export_job";
+        NotificationObjectReferenceKindEnum: "incident" | "motorcycle" | "review_item" | "shift" | "relocation" | "permit" | "device" | "export_job" | "arco_request";
         NotificationPage: {
             results: components["schemas"]["Notification"][];
             /** Format: uri */
@@ -35458,7 +35460,10 @@ export interface operations {
     };
     privacy_notice_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Notice locale (`es-MX` or `en`); falls back to `es-MX` when the organization has no body in that locale. */
+                locale?: string;
+            };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
                 "X-Organization"?: string;

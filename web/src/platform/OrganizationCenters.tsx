@@ -3,7 +3,7 @@ import { CardTable } from "../components/kit/CardTable";
 import type { CardTableColumn } from "../components/kit/CardTable";
 import { Section } from "../components/kit/Section";
 import { StatusBadge } from "../components/kit/StatusBadge";
-import { AddCenterDialog } from "./OrganizationDialogs";
+import { AddCenterDialog } from "./AddCenterDialog";
 import type { PlatformOrganizationDetail } from "./platform-queries";
 
 type Center = PlatformOrganizationDetail["centers"][number];

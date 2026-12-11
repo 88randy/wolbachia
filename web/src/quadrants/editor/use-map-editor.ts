@@ -1,95 +1,30 @@
-/* eslint-disable max-lines-per-function, complexity, max-depth, max-params -- fast mode (demo 2026-11-20): Terra Draw editor, split after the demo. */
+/* eslint-disable max-lines-per-function -- fast mode (demo 2026-11-20): Terra Draw editor, split after the demo. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import type { GeoJSONStoreFeatures, TerraDraw } from "terra-draw";
+import type { TerraDraw } from "terra-draw";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { useToast } from "../../ui/toast-context";
 import type { EditorData } from "./use-editor-data";
-import type { EditorTool, PointKind } from "./editor-model";
-import { geometryOf, nextCode } from "./editor-model";
-import { holdingBlock, holdingQuadrant, vertices } from "./editor-places";
-import { autoBlockOwner } from "./editor-outside";
+import type { EditorTool } from "./editor-model";
+import { geometryOf } from "./editor-model";
 import type { Draft, DraftShape, History, HistoryAction, ShapeKind } from "./editor-draft";
 import {
   changedShapes,
   historyReducer,
   INITIAL_HISTORY,
-  patchShape,
   removeShapes,
   upsertShape,
-  EMPTY_DRAFT,
 } from "./editor-draft";
-import { DRAFT_FLAG, featureOf, roundedGeometry, syncDraw } from "./draw-sync";
-import { roundPolygon, roundPosition } from "./geo-math";
+import { featureOf, syncDraw } from "./draw-sync";
+import { bindDrawEvents } from "./draw-events";
+import { savedShape } from "./editor-load";
 import { shapeBounds } from "./editor-features";
 import { DRAW_MODES } from "./terra-draw";
+import { modeFor, removeRulerLines } from "./editor-draw-modes";
+import { useDraftCommands } from "./use-draft-commands";
 
-const MIN_CORNERS_OPEN_RING = 2;
 const FIT_PADDING = 56;
-
-function modeFor(tool: EditorTool): string {
-  if (tool === "quadrant") return DRAW_MODES.polygon;
-  if (tool === "block") return DRAW_MODES.block;
-  if (tool === "sampling" || tool === "release") return DRAW_MODES.point;
-  if (tool === "measure") return DRAW_MODES.ruler;
-  return DRAW_MODES.select;
-}
-
-/** Drop every ruler line; they live only in Terra Draw, never in the draft. Returns how many. */
-function removeRulerLines(draw: TerraDraw): number {
-  const ids = draw
-    .getSnapshot()
-    // Only the lines: their corner markers go with them (deleting both throws).
-    .filter(
-      (item) => item.properties["mode"] === DRAW_MODES.ruler && item.geometry.type === "LineString",
-    )
-    .map((item) => item.id)
-    .filter((id): id is string | number => id !== undefined);
-  if (ids.length) draw.removeFeatures(ids);
-  return ids.length;
-}
-
-/** Suggested name of a new shape, counting the names already used in the draft. */
-function suggestCode(
-  kind: ShapeKind,
-  geometry: DraftShape["geometry"],
-  data: EditorData,
-  shapes: readonly DraftShape[],
-): string {
-  const drafted = (of: ShapeKind, prefix = "") =>
-    shapes
-      .filter((item) => item.kind === of && !item.saved && item.code.startsWith(prefix))
-      .map((item) => item.code);
-  if (kind === "quadrant")
-    return nextCode([...data.quadrants.map((item) => item.code), ...drafted("quadrant")], "C-");
-  if (geometry.type === "Polygon") {
-    const parent = holdingQuadrant(data, shapes, vertices(geometry));
-    const prefix = `${parent?.code ?? "M"}-M`;
-    const codes = data.blocks.map((item) => item.code).filter((code) => code.startsWith(prefix));
-    return nextCode([...codes, ...drafted("block", prefix)], prefix);
-  }
-  const location = geometry.coordinates;
-  if (kind === "release") {
-    const quadrant = holdingQuadrant(data, shapes, [location]);
-    const prefix = `${quadrant?.code ?? "PL"}-REL-P`;
-    const codes = data.releasePoints
-      .filter((item) => quadrant && "id" in quadrant.ref && item.quadrant === quadrant.ref.id)
-      .map((item) => item.code);
-    return nextCode([...codes, ...drafted("release", prefix)], prefix);
-  }
-  const block = holdingBlock(data, shapes, location);
-  const owner = block ? undefined : autoBlockOwner(data, shapes, location);
-  const prefix = `${block?.code ?? (owner ? `${owner.code}-M1` : "P")}-P`;
-  const codes = data.points
-    .filter((item) => block && "id" in block.ref && item.block === block.ref.id)
-    .map((item) => item.code);
-  return nextCode([...codes, ...drafted("sampling", prefix)], prefix);
-}
 
 /** Tool state, the single draft session with its undo history, and the Terra Draw events. */
 export function useMapEditor(data: EditorData) {
-  const { t } = useTranslation();
-  const { showToast } = useToast();
   const [draw, setDraw] = useState<TerraDraw | null>(null);
   const [tool, setToolState] = useState<EditorTool>("select");
   const [history, setHistory] = useState<History>(INITIAL_HISTORY);
@@ -161,59 +96,11 @@ export function useMapEditor(data: EditorData) {
       const existing = presentNow().shapes.find((item) => item.saved?.recordId === recordId);
       let key = existing?.key;
       if (!existing) {
-        const source = dataRef.current;
-        let shape: DraftShape | null = null;
-        if (kind === "quadrant") {
-          const record = source.quadrants.find((item) => item.id === recordId);
-          const geometry = record ? geometryOf(record) : null;
-          if (record && geometry)
-            shape = {
-              key: String(draw.getFeatureId()),
-              kind,
-              geometry: roundPolygon(geometry),
-              code: record.code,
-              centerId: record.center,
-              saved: {
-                recordId,
-                revision: record.current_version?.revision ?? 0,
-                code: record.code,
-                original: roundPolygon(geometry),
-              },
-            };
-        } else if (kind === "block") {
-          const record = source.blocks.find((item) => item.id === recordId);
-          const geometry = record ? geometryOf(record) : null;
-          if (record && geometry)
-            shape = {
-              key: String(draw.getFeatureId()),
-              kind,
-              geometry: roundPolygon(geometry),
-              code: record.code,
-              centerId: "",
-              saved: {
-                recordId,
-                revision: record.current_version?.revision ?? 0,
-                code: record.code,
-                original: roundPolygon(geometry),
-              },
-            };
-        } else {
-          const record = (kind === "sampling" ? source.points : source.releasePoints).find(
-            (item) => item.id === recordId,
-          );
-          const version = record?.current_version;
-          if (record && version) {
-            const point = { type: "Point" as const, coordinates: roundPosition(version.location) };
-            shape = {
-              key: String(draw.getFeatureId()),
-              kind,
-              geometry: point,
-              code: record.code,
-              centerId: "",
-              saved: { recordId, revision: version.version, code: record.code, original: point },
-            };
-          }
-        }
+        const shape = savedShape(kind, {
+          key: String(draw.getFeatureId()),
+          recordId,
+          data: dataRef.current,
+        });
         if (!shape) return;
         key = shape.key;
         draw.addFeatures([featureOf(shape)]);
@@ -229,94 +116,23 @@ export function useMapEditor(data: EditorData) {
 
   useEffect(() => {
     if (!draw) return;
-    const onFinish = (id: string | number, context: { mode: string }) => {
-      // The ruler only measures: its lines never enter the draft, the undo steps or a save.
-      if (context.mode === DRAW_MODES.ruler) return;
-      const key = String(id);
-      const feature = draw.getSnapshotFeature(id);
-      const geometry = feature ? roundedGeometry(feature.geometry) : null;
-      if (!feature || !geometry) return;
-      const shapes = presentNow().shapes;
-      const known = shapes.find((item) => item.key === key);
-      if (known) {
-        if (JSON.stringify(known.geometry) === JSON.stringify(geometry)) return;
-        record(upsertShape(presentNow(), { ...known, geometry }), "commit");
-        return;
-      }
-      if (
-        (context.mode === DRAW_MODES.polygon || context.mode === DRAW_MODES.block) &&
-        geometry.type === "Polygon"
-      ) {
-        const polygonKind: ShapeKind = context.mode === DRAW_MODES.block ? "block" : "quadrant";
-        const shape: DraftShape = {
-          key,
-          kind: polygonKind,
-          geometry,
-          code: suggestCode(polygonKind, geometry, dataRef.current, shapes),
-          centerId: polygonKind === "quadrant" ? (dataRef.current.centers[0]?.id ?? "") : "",
-          saved: null,
-        };
-        draw.updateFeatureProperties(id, { kind: polygonKind, [DRAFT_FLAG]: true });
-        record(upsertShape(presentNow(), shape), "commit");
-        // The new quadrant stays selected so its corners can be adjusted right away.
+    return bindDrawEvents({
+      draw,
+      present: presentNow,
+      record,
+      data: () => dataRef.current,
+      tool: () => toolRef.current,
+      backToSelect: () => {
         toolRef.current = "select";
         setToolState("select");
         vertexRef.current = 0;
         setVertexCount(0);
-        draw.setMode(DRAW_MODES.select);
-        draw.selectFeature(id);
-        return;
-      }
-      if (context.mode === DRAW_MODES.point && geometry.type === "Point") {
-        const kind: PointKind = toolRef.current === "release" ? "release" : "sampling";
-        const shape: DraftShape = {
-          key,
-          kind,
-          geometry,
-          code: suggestCode(kind, geometry, dataRef.current, shapes),
-          centerId: "",
-          saved: null,
-        };
-        draw.updateFeatureProperties(id, { kind, [DRAFT_FLAG]: true });
-        record(upsertShape(presentNow(), shape), "commit");
-      }
-    };
-    const onChange = () => {
-      const mode = draw.getMode();
-      if (mode !== DRAW_MODES.polygon && mode !== DRAW_MODES.block) return;
-      const drawing = draw
-        .getSnapshot()
-        .find(
-          (item: GeoJSONStoreFeatures) =>
-            item.properties["mode"] === mode && !item.properties[DRAFT_FLAG],
-        );
-      const ring = drawing?.geometry.type === "Polygon" ? drawing.geometry.coordinates[0] : [];
-      // An open ring repeats the cursor and closing positions.
-      const count = Math.max((ring?.length ?? 0) - MIN_CORNERS_OPEN_RING, 0);
-      if (count === vertexRef.current) return;
-      vertexRef.current = count;
-      setVertexCount(count);
-    };
-    const onSelect = (id: string | number) => {
-      const key = String(id);
-      if (!presentNow().shapes.some((item) => item.key === key)) return;
-      selectedRef.current = key;
-      setSelectedKey(key);
-    };
-    const onDeselect = () => {
-      selectedRef.current = null;
-      setSelectedKey(null);
-    };
-    draw.on("finish", onFinish);
-    draw.on("change", onChange);
-    draw.on("select", onSelect);
-    draw.on("deselect", onDeselect);
-    return () => {
-      draw.off("finish", onFinish);
-      draw.off("change", onChange);
-      draw.off("select", onSelect);
-      draw.off("deselect", onDeselect);
-    };
+      },
+      vertices: vertexRef,
+      setVertexCount,
+      selected: selectedRef,
+      setSelectedKey,
+    });
   }, [draw, record]);
 
   const undo = useCallback(() => {
@@ -366,64 +182,11 @@ export function useMapEditor(data: EditorData) {
       canvas.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
   }, []);
 
-  const removeShape = useCallback(
-    (key: string, withUndo = true) => {
-      const shape = presentNow().shapes.find((item) => item.key === key);
-      if (!shape) return;
-      if (shape.saved) {
-        // Nothing saved is ever deleted: it is retired from its record with a reason.
-        showToast({ message: t("mapEditor.delete.saved"), tone: "warning" });
-        return;
-      }
-      apply({ type: "commit", next: removeShapes(presentNow(), new Set([key])) });
-      if (withUndo)
-        showToast({
-          message: t("mapEditor.delete.done"),
-          tone: "info",
-          action: {
-            label: t("mapEditor.action.undoStep"),
-            onAction: () => {
-              apply({ type: "undo" });
-            },
-          },
-        });
-    },
-    [apply, showToast, t],
-  );
-
-  const revertShape = useCallback(
-    (key: string) => {
-      const shape = presentNow().shapes.find((item) => item.key === key);
-      if (!shape?.saved) return;
-      apply({
-        type: "commit",
-        next: patchShape(presentNow(), key, { geometry: shape.saved.original }),
-      });
-    },
-    [apply],
-  );
-
-  const discardAll = useCallback(() => {
-    if (!presentNow().shapes.length) return;
-    apply({ type: "commit", next: EMPTY_DRAFT });
-    showToast({
-      message: t("mapEditor.discard.done"),
-      tone: "info",
-      action: {
-        label: t("mapEditor.action.undoStep"),
-        onAction: () => {
-          apply({ type: "undo" });
-        },
-      },
-    });
-  }, [apply, showToast, t]);
-
-  const updateShape = useCallback(
-    (key: string, patch: Partial<Pick<DraftShape, "code" | "centerId">>) => {
-      record(patchShape(presentNow(), key, patch), "replace");
-    },
-    [record],
-  );
+  const { removeShape, revertShape, discardAll, updateShape } = useDraftCommands({
+    present: presentNow,
+    apply,
+    record,
+  });
 
   /** After a save: the saved shapes leave the draft and the undo steps start over. */
   const settle = useCallback((keys: ReadonlySet<string>) => {

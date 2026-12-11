@@ -1,4 +1,5 @@
 import type { Schemas } from "@wolbachia/api-client";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../i18n/use-language";
 import { formatInventoryQuantity } from "./format-inventory-quantity";
@@ -61,24 +62,27 @@ export function ProtocolFacts({ protocol }: { protocol: Protocol | null }) {
     </dl>
   );
 }
-function ScalarProtocolFact({
-  field,
-  protocol,
-}: {
-  field: (typeof scalarFields)[number];
-  protocol: Protocol;
-}) {
+type ScalarField = (typeof scalarFields)[number];
+
+function scalarValue(
+  field: ScalarField,
+  protocol: Protocol,
+  format: { t: TFunction; language: ReturnType<typeof useLanguage>["language"] },
+) {
+  const { t, language } = format;
+  const raw = String(protocol[field] ?? "");
+  if (field === "expiry_basis" && protocol.expiry_basis === "laid_on")
+    return t("inventory.field.laidOn");
+  if (field === "shelf_life_seconds" && raw)
+    return t("inventory.unit.days", { count: Math.round(Number(raw) / 86400) });
+  if (field !== "name" && field !== "expiry_basis" && raw)
+    return formatInventoryQuantity(raw, language);
+  return raw || t("inventory.state.unconfigured");
+}
+function ScalarProtocolFact({ field, protocol }: { field: ScalarField; protocol: Protocol }) {
   const { t } = useTranslation();
   const { language } = useLanguage();
-  const raw = String(protocol[field] ?? "");
-  const value =
-    field === "expiry_basis" && protocol.expiry_basis === "laid_on"
-      ? t("inventory.field.laidOn")
-      : field === "shelf_life_seconds" && raw
-        ? t("inventory.unit.days", { count: Math.round(Number(raw) / 86400) })
-        : field !== "name" && field !== "expiry_basis" && raw
-          ? formatInventoryQuantity(raw, language)
-          : raw || t("inventory.state.unconfigured");
+  const value = scalarValue(field, protocol, { t, language });
   return (
     <div>
       <dt>{t(fieldKeys[field === "name" ? "protocol_name" : field] ?? "inventory.field.name")}</dt>
