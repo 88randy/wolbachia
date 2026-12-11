@@ -548,6 +548,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["shift.uses.openIncident", ["code"]],
   ["shift.uses.openMotorcycle", ["code"]],
   ["shift.uses.openShift", ["code"]],
+  ["snapshots.form.saved", ["revision"]],
   ["stockScan.count.closed", ["count"]],
   ["stockScan.count.removeUnit", ["code"]],
   ["stockScan.count.scanned", ["count"]],
