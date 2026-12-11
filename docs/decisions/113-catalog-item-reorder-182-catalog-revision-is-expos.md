@@ -1,0 +1,6 @@
+---
+id: 113
+status: "Accepted (#182)"
+owner: "PYROBYTE"
+---
+Catalog item reorder (#182). `Catalog.revision` is exposed as `version` and bumped under the catalog row lock by every item write (create, update, activate, deactivate, reorder). `POST /catalogs/{slug}/items/reorder/ {version, ordered_ids}` rewrites the active non-Other items as 10, 20, 30... in one transaction; a stale version is `409 catalog_version_conflict` (checked first), a list that is not exactly the active non-Other items is `400 reorder_ids_mismatch` (the same answer for foreign, inactive, duplicate or missing ids, so nothing leaks). **Global lock order for item writes: Catalog row first, then item rows (by id).** Update, activate and deactivate used to lock the item first and the catalog second, which could deadlock against reorder; they now follow the rule. The void path still reads the void-reason item without a lock (decision 91). `usage_count` is a correlated count over `MotorcycleCheck.item` and, for `void-reason`, every model with `void_reason_code`; `in_use` stays as `usage_count > 0`. Authorship: `created_by`, `deactivated_at`, `deactivated_by` plus usernames (null for seed data). Automatic `sort` ignores inactive items. Number 113: the numbers up to 112 were taken on master by #111, #133 and #110

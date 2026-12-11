@@ -60,6 +60,7 @@ The clean-code reference for everyone who writes code in this repo, human or age
 - Services, hooks and non-obvious public functions have a docstring or TSDoc.
 - No commented-out code. **(tool: ruff `ERA`)**
 - Layered docs: `CLAUDE.md` (common and per repo), a `README.md` per folder, ADRs in `docs/decisions.md`.
+- `docs/decisions.md`, `docs/glossary.md` and `docs/web-screens.md` are generated; never edit them. Add one file per entry: `docs/decisions/<id>-<slug>.md` (front matter `id`, `status`, `owner`, optional `title`, `issues`; body = the decision), `docs/glossary/<slug>.md` (`table`, `order`, `term`, `code_name`, optional `api`; body = notes) or `docs/web-screens/<code>.md` (`code`, `title`, `profiles`, `journey`; body = designed states). Text around the tables lives in each folder's `_layout.md`. Then run `npm run docs:index` and commit the result. New ADR ids are the issue number (`463`, `462-s3` for a slice), never the next free number; screen codes are reserved in the issue. **(tool: `npm run docs:index:check` in the gate and CI: stale output, duplicate id, missing field)**
 
 ## 9. Tests
 

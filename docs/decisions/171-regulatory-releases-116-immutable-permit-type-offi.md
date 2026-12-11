@@ -1,0 +1,6 @@
+---
+id: 171
+status: "Implemented preparation for #116; current PostgreSQL/contract CI and risk-based review required before merge"
+owner: "Delegated backend implementer / Codex"
+---
+Regulatory releases (#116): immutable permit type/official document review/geometry/validity versions and permanent suspension own authority; risk and courier polygons do not. Explicit permit-bound release tasks reuse canonical scheduling, advancing assignments3 to4; permits1 adds scoped current snapshots, preserving root2/history7/supplies1. Capture and current permit/training/zone/GPS/lot checks are mandatory critical gates with no override. Existing manual transit evidence review is source-bound, pins the genuine receipt/policy and applies once through the canonical review receipt and inventory debit; new in_review sources have no effects. Retain authentic sorted Users, existing Device/Session/Pair, known sources, Organization NOWAIT, courier TRY, Permit/domain and sorted Uploads through commit; no late identity lock or external I/O. Suspension shares the permit arbiter, publishes scoped feed changes and durable recipient facts with delivery_unavailable, never fictional delivery. Official JPEG/PNG review attestation is an explicit assumption, not cryptographic signature verification; no scientific threshold, quantity, stock or training proof is invented.

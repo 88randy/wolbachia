@@ -1,0 +1,6 @@
+---
+id: 226
+status: "Accepted"
+owner: "Owner"
+---
+Offline map extracts (#461): `geography.MapExtract` + insert-only `MapExtractVersion` per organization; the `map_manifests` producer (schema 1) gives one row per quadrant, choosing the smallest current extract whose bounds contain the quadrant's bbox (ties by code), so #462 can add `MapExtract.center` and many extracts without rework. Publishing (`publish_map_extract` or `POST /map-extracts/{id}/versions/`, `map_extract.manage`, admin default) and voiding fan out manifest changes to the affected quadrants; change `resource_version` is a content hash because a void moves the number back. Tiles stay public map data (no session, as before) at `/map-tiles/<code>/<version>.pmtiles`, immutable for a year with ETag = SHA-256; the phone always sends `?sha256=` so the same code and version in two organizations never serve the wrong bytes. The legacy `/map-tiles/merida.pmtiles` keeps serving the bundled file until no installed build uses it (#146). Phones download to `.part`, verify size and hash, rename, and only then drop older versions; `departure_requires_offline_map` defaults to 1 (owner 2026-12-08) and existing organizations get a version 1 by migration.

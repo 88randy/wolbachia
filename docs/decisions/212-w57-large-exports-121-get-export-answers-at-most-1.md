@@ -1,0 +1,6 @@
+---
+id: 212
+status: "Accepted (#121, lead-delegated)"
+owner: "Claude"
+---
+W57 large exports (#121): `GET /export/` answers at most 10,000 rows (WE14) in one response; one more row returns `202 {job_id, status_url}` and a Celery `ExportJob` (privacy app) builds the file with the same `build_export` (so effective-source, blind-QA, scope and RFC-omission rules are not duplicated). Absolute ceiling of a job is 50,000 rows [ASSUMPTION], above it the coded `400 too_many_rows`. Existing pattern reused: the private `dataset/` storage of the W72 archives (extended to csv/xlsx), a status row owning the outcome (not broker state), a stale-job recovery beat and an hourly expiry beat. The artifact lives 24 h, then is discarded and the job becomes `expired`; a new request regenerates it. The request is idempotent: an identical live job of the same requester is returned, never duplicated. Only the requester sees or downloads a job (others and other organizations: 404); every run and every download re-checks current `export.run` scope (403), so losing the permission, the membership or the account denies the artifact. Failures keep a machine `error_code` (`export_failed`, `export_requester_unauthorized`, `export_timed_out`, `too_many_rows`) and a retry is a new request.

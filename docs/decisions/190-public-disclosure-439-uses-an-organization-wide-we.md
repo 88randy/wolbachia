@@ -1,0 +1,6 @@
+---
+id: 190
+status: "Owner-delegated configurable defaults; Phase 1 implementation"
+owner: "Owner / backend-dev / web-dev"
+---
+Public disclosure (#439) uses an organization-wide week/quadrant mask before institution scope. [ASSUMPTION] Contributors are distinct release tasks and distinct ovitraps (premises are not modeled); `PORTAL_MIN_CELL` defaults to 10, validated >=2, and `PORTAL_SUPPRESSION_POLICY_VERSION` defaults to `portal.suppression.v1`. Complementary suppression hides a deterministic second nonempty child where a margin has exactly one hidden cell; coverage/home margins and source cutoffs are withheld whenever a child is hidden. Positivity shares W53's latest first-pass lab-result selection and counted-positive/count denominator, excluding ineffective sources, index exclusions and voided counts. [ASSUMPTION] `PORTAL_EXCLUDE_OPEN_BLIND_COUNTS` defaults to true; unresolved independent requests are excluded without an actor-based blind predicate or disclosure write. The response version includes the configured threshold and open-QA setting. Empty denominators mean no data; suppressed figures stay null with explicit text in both languages, including browser CSV. Engineering safeguards are not a legal anonymization determination.
