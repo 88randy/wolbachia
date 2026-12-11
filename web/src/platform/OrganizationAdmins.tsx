@@ -3,7 +3,7 @@ import { CardTable } from "../components/kit/CardTable";
 import type { CardTableColumn } from "../components/kit/CardTable";
 import { Section } from "../components/kit/Section";
 import { StatusBadge } from "../components/kit/StatusBadge";
-import { AddAdminDialog } from "./OrganizationDialogs";
+import { AddAdminDialog } from "./AddAdminDialog";
 import type { PlatformOrganizationDetail } from "./platform-queries";
 
 type Admin = PlatformOrganizationDetail["admins"][number];

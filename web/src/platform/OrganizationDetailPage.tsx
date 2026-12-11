@@ -14,7 +14,7 @@ import { ErrorState } from "../ui/ErrorState";
 import { LogoCard } from "./LogoCard";
 import { OrganizationAdmins } from "./OrganizationAdmins";
 import { OrganizationCenters } from "./OrganizationCenters";
-import { SuspendDialog } from "./OrganizationDialogs";
+import { SuspendDialog } from "./SuspendDialog";
 import { OrganizationHistory } from "./OrganizationHistory";
 import { platformDetailOptions } from "./platform-queries";
 import type { PlatformOrganizationDetail } from "./platform-queries";
