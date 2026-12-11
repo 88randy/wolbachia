@@ -11,7 +11,7 @@ export function LabPeek({ detail, isLoading }: { detail?: LabDetail; isLoading: 
   const { t } = useTranslation();
   if (detail)
     return (
-      <QuickViewPanel status={detail.status} description={detail.description}>
+      <QuickViewPanel title={detail.title} status={detail.status} description={detail.description}>
         <div className="flex flex-col gap-5">{detail.content}</div>
       </QuickViewPanel>
     );

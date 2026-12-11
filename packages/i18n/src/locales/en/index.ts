@@ -65,6 +65,7 @@ import { mapPicker } from "./mapPicker.ts";
 import { labels } from "./labels.ts";
 import { users } from "./users.ts";
 import { rules } from "./rules.ts";
+import { snapshots } from "./snapshots.ts";
 import { states } from "./states.ts";
 import { sync } from "./sync.ts";
 import { table } from "./table.ts";
@@ -133,6 +134,7 @@ export const en: Record<MessageKey, string> = {
   ...courier,
   ...field,
   ...shell,
+  ...snapshots,
   ...states,
   ...auth,
   ...sync,

@@ -5,7 +5,7 @@ import { StatusBadge } from "../../components/kit/StatusBadge";
 import { usePeek } from "../../components/kit/use-peek";
 import { useCenterColumns } from "../../data-table/center-column";
 import type { DataTableColumn } from "../../data-table/table-types";
-import { useFormatCalendarDate, useFormatNumber } from "../../format/use-formatters";
+import { useFormatCalendarDate } from "../../format/use-formatters";
 import { useLabScope } from "../use-lab-scope";
 import { LarvalMetricValue } from "./LarvalMetricValue";
 import {
@@ -57,17 +57,6 @@ const metricColumns = (adopted: readonly string[]): Column[] =>
     cell: (survey) => <MetricCell survey={survey} metric={metric} />,
   }));
 
-/** Raw counts beyond the houses inspected live in the quick view, so the list fits 1024 px. */
-function useHousesColumn(): Column {
-  const formatNumber = useFormatNumber();
-  return {
-    id: "houses_inspected",
-    headerKey: "larval.column.housesInspected",
-    align: "end",
-    cell: (r) => formatNumber(r.houses_inspected),
-  };
-}
-
 function useWhatColumns(): Column[] {
   const formatDate = useFormatCalendarDate();
   return [
@@ -92,11 +81,11 @@ const STATUS: Column = {
 };
 
 /**
- * Columns of W42: what, the houses inspected, only the indices the organization adopted (none
+ * Columns of W42: what (raw counts, houses included, live in the quick view so the list fits 1024 px), only the indices the organization adopted (none
  * until the module setting is known, so an unadopted index never shows a number), state.
  */
 export function useLarvalColumns(): readonly Column[] {
   const adopted = useQuery(larvalModuleOptions(useLabScope())).data?.adopted_metrics ?? [];
-  const columns = [...useWhatColumns(), useHousesColumn(), ...metricColumns(adopted), STATUS];
+  const columns = [...useWhatColumns(), ...metricColumns(adopted), STATUS];
   return useCenterColumns(columns, (r) => r.center_id, { after: "code" });
 }
