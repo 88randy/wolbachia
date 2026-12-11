@@ -8,12 +8,8 @@ import { useInventoryForm } from "./use-inventory-form";
 import type { InventoryKind, InventoryRecord } from "./inventory-links";
 import type { InventoryFieldsProps } from "./inventory-form-types";
 import styles from "./inventory.module.css";
-import { LotIdentityFields } from "./lots/LotIdentityFields";
-import { LotBiologicalFields } from "./lots/LotBiologicalFields";
-import { LotScanFill } from "./lots/LotScanFill";
-import { LotPlacementFields } from "./lots/LotPlacementFields";
+import { LotFields } from "./lots/LotFields";
 import { LocationFields } from "./locations/LocationFields";
-import { LotProtocolSummary } from "./lots/LotProtocolSummary";
 import { Section } from "../components/kit/Section";
 import { FormSection } from "../components/kit/FormSection";
 import { FormLayout } from "../components/kit/FormLayout";
@@ -38,24 +34,7 @@ function Fields({ kind, fields }: { kind: InventoryKind; fields: InventoryFields
       </>
     );
   if (kind === "locations") return <LocationFields {...fields} />;
-  return (
-    <>
-      {!fields.previous && <LotScanFill {...fields} />}
-      <FormSection title={t("inventory.section.lotWhat")}>
-        <LotIdentityFields {...fields} />
-      </FormSection>
-      <FormSection title={t("inventory.section.lotWhere")}>
-        <LotPlacementFields {...fields} />
-      </FormSection>
-      <FormSection
-        title={t("inventory.section.lotBiological")}
-        description={t("inventory.section.lotBiologicalHint")}
-      >
-        <LotBiologicalFields {...fields} />
-      </FormSection>
-      <LotProtocolSummary {...fields} />
-    </>
-  );
+  return <LotFields {...fields} />;
 }
 export function InventoryForm(props: Props) {
   const form = useInventoryForm(props);

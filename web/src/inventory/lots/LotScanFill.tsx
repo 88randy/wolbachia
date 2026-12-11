@@ -17,16 +17,9 @@ const FIELD_KEYS: Record<FilledField | "supply", MessageKey> = {
   supply: "scan.lot.field.supply",
 };
 
-function Outcome({ result }: { result: FillResult }) {
+function FilledOutcome({ result }: { result: Extract<FillResult, { kind: "filled" }> }) {
   const { t } = useTranslation();
   const { language } = useLanguage();
-  if (result.kind === "loading")
-    return <p className="m-0 text-sm text-ink-2">{t("scan.lot.loading")}</p>;
-  if (result.kind === "unknown")
-    return <InlineNotice tone="warning">{t("scan.lot.unknown")}</InlineNotice>;
-  if (result.kind === "failed")
-    return <InlineNotice tone="critical">{t("scan.lot.failed")}</InlineNotice>;
-  if (result.kind !== "filled") return null;
   const names = [
     ...result.fields,
     ...(result.supplyLabel === null ? [] : (["supply"] as const)),
@@ -48,6 +41,17 @@ function Outcome({ result }: { result: FillResult }) {
       )}
     </div>
   );
+}
+
+function Outcome({ result }: { result: FillResult }) {
+  const { t } = useTranslation();
+  if (result.kind === "loading")
+    return <p className="m-0 text-sm text-ink-2">{t("scan.lot.loading")}</p>;
+  if (result.kind === "unknown")
+    return <InlineNotice tone="warning">{t("scan.lot.unknown")}</InlineNotice>;
+  if (result.kind === "failed")
+    return <InlineNotice tone="critical">{t("scan.lot.failed")}</InlineNotice>;
+  return result.kind === "filled" ? <FilledOutcome result={result} /> : null;
 }
 
 /**

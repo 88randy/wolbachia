@@ -16,51 +16,62 @@ function Entry(props: { title: string; detail?: string | undefined; tone?: "warn
   );
 }
 
+type Life = NonNullable<Schemas["SupplyAssignmentRead"]["lifecycle"]>;
+
+function ReleasedEntry({ life }: { life: Life }) {
+  const { t } = useTranslation();
+  const format = useFormatDateTime();
+  return (
+    <Entry
+      title={t("allocation.delivery.timeline.released")}
+      detail={t("allocation.delivery.timeline.by", {
+        name: life.released_by_name ?? "—",
+        when: life.released_at ? format(life.released_at) : "—",
+      })}
+    />
+  );
+}
+
+function SignatureEntry({ signature }: { signature: NonNullable<Life["signature"]> }) {
+  const { t } = useTranslation();
+  const detail = signature.channel
+    ? t(`allocation.delivery.channel.${signature.channel}`, { name: signature.captured_by ?? "—" })
+    : t("allocation.delivery.channel.waiting");
+  return <Entry title={t(`allocation.delivery.signature.${signature.state}`)} detail={detail} />;
+}
+
+function CancelledEntry({ life, cancelledAt }: { life: Life; cancelledAt: string }) {
+  const { t } = useTranslation();
+  const format = useFormatDateTime();
+  return (
+    <Entry
+      tone="warning"
+      title={t("allocation.delivery.timeline.cancelled")}
+      detail={t("allocation.delivery.timeline.cancelDetail", {
+        name: life.cancelled_by_name ?? "—",
+        when: format(cancelledAt),
+        reason: life.cancel_reason ?? "—",
+      })}
+    />
+  );
+}
+
 /** What happened, in order: planned, handed out (with signature), received, or voided with reason. */
 export function DeliveryTimeline({ assignment }: { assignment: Schemas["SupplyAssignmentRead"] }) {
   const { t } = useTranslation();
-  const format = useFormatDateTime();
   const life = assignment.lifecycle;
-  const status = statusOf(assignment);
   return (
     <ol className="m-0 flex list-none flex-col gap-4 p-0">
       <Entry
         title={t("allocation.delivery.timeline.planned")}
         detail={t("allocation.delivery.timeline.revision", { number: assignment.revision })}
       />
-      {life?.release_id && (
-        <Entry
-          title={t("allocation.delivery.timeline.released")}
-          detail={t("allocation.delivery.timeline.by", {
-            name: life.released_by_name ?? "—",
-            when: life.released_at ? format(life.released_at) : "—",
-          })}
-        />
+      {life?.release_id && <ReleasedEntry life={life} />}
+      {life?.signature && <SignatureEntry signature={life.signature} />}
+      {statusOf(assignment) === "received" && (
+        <Entry title={t("allocation.delivery.timeline.received")} />
       )}
-      {life?.signature && (
-        <Entry
-          title={t(`allocation.delivery.signature.${life.signature.state}`)}
-          detail={
-            life.signature.channel
-              ? t(`allocation.delivery.channel.${life.signature.channel}`, {
-                  name: life.signature.captured_by ?? "—",
-                })
-              : t("allocation.delivery.channel.waiting")
-          }
-        />
-      )}
-      {status === "received" && <Entry title={t("allocation.delivery.timeline.received")} />}
-      {life?.cancelled_at && (
-        <Entry
-          tone="warning"
-          title={t("allocation.delivery.timeline.cancelled")}
-          detail={t("allocation.delivery.timeline.cancelDetail", {
-            name: life.cancelled_by_name ?? "—",
-            when: format(life.cancelled_at),
-            reason: life.cancel_reason ?? "—",
-          })}
-        />
-      )}
+      {life?.cancelled_at && <CancelledEntry life={life} cancelledAt={life.cancelled_at} />}
     </ol>
   );
 }
