@@ -1,0 +1,112 @@
+# scripts/gate — staged fail-fast integration gate
+
+Issue #464. The local gate the orchestrator runs before pushing to `develop`, and the pre-gate
+agents run before reporting. It replaces the serial gate script that lived outside the repo.
+Backend pytest, e2e and the APK are not part of it: they stay in milestone CI.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `gate.sh` | Checks the working tree it lives in, stage by stage, and stops at the first failing stage. |
+| `integrate.sh` | Brings `develop` into an agent branch, merges the branch into the integration worktree, runs `gate.sh` there and pushes `develop` only when green. |
+| `gate.ps1`, `integrate.ps1` | Same, from PowerShell (they call Git Bash). |
+| `check-migrations.mjs` | Static migration graph check (no database). |
+| `resolve-docs-conflicts.mjs` | Keeps both sides of conflicted append-only doc tables during `integrate.sh`. |
+
+## How to run
+
+From PowerShell on Windows (the scripts call `C:\Program Files\Git\bin\bash.exe`; set
+`$env:GATE_BASH` for another one):
+
+```powershell
+# Pre-gate in your own worktree (after `git fetch origin; git merge origin/develop`)
+powershell -File scripts/gate/gate.ps1            # only what the branch touches
+powershell -File scripts/gate/gate.ps1 --all      # everything
+
+# Orchestrator: integrate one branch into develop
+powershell -File scripts/gate/integrate.ps1 C:/path/to/agent-worktree develop-123-slug "Merge develop-123-slug: #123 title"
+```
+
+From Git Bash or Linux CI:
+
+```bash
+bash scripts/gate/gate.sh [--all] [--base <ref>]
+bash scripts/gate/integrate.sh <agent-worktree> <branch> "<merge message>" [--no-push] [--all]
+```
+
+Needs `npm ci` at the root and `uv` on the PATH (ruff via `uvx ruff@0.17.3`, api-client export via
+`uv run`). No database and no Docker.
+
+## Stages
+
+Each check writes its own log; a failing check prints its last 40 lines (Vitest: the `FAIL` and
+assertion lines first) and the gate ends with `GATE_FAILED <stage> <check>`, exit 1. A green run
+ends with `GATE_GREEN (<seconds>s)`, exit 0. Every check and stage prints its time.
+
+| Stage | Checks | Runs when |
+| --- | --- | --- |
+| stage0 | conflict markers (`<<<<<<<`/`>>>>>>>` at line start) | always (changed files; `--all`: every tracked file) |
+| | `ruff format --check`, then `ruff check` (0.17.3, `--force-exclude`) | changed `backend/**/*.py` (`--all`: all of backend) |
+| | migration graph: one leaf per app, no duplicate number, no missing same-app dependency | `backend/` changed |
+| | `packages/i18n` tests (key shape, placeholders) | web, mobile or packages in scope |
+| | `npm run docs:index:check` | only if that script exists in the root `package.json` (#463) |
+| | ESLint on the folders in scope, with bulk suppressions; stale suppressions print the exact `--prune-suppressions` command | web, mobile or packages in scope |
+| | api-client drift: `npm run api:generate`, fails if `openapi.yaml` or `schema.ts` changed | `backend/` or `packages/api-client/` changed |
+| stage1 | `tsc --noEmit` for web, mobile and packages, in parallel | per folder in scope |
+| stage2 | web Vitest (`--bail=1 --maxWorkers=50%`) and mobile `node --test` (concurrency = half the CPUs) in parallel; the first failure stops the other suite | per folder in scope |
+
+ESLint and the api-client export run in parallel at the end of stage 0; the fast checks before
+them run one by one so a formatting error stops in seconds.
+
+A suite that exits 0 without its summary line (`# fail 0`, `Test Files … passed`) counts as
+failed.
+
+### Scope (path filter)
+
+Files changed against the merge base with `--base` (default `origin/develop`), plus uncommitted
+and untracked files:
+
+| Changed path | Scope |
+| --- | --- |
+| `web/**` | web (ESLint, tsc, Vitest) and i18n tests |
+| `mobile/**` | mobile (ESLint, tsc, node tests) and i18n tests |
+| `packages/**` | everything JS: web, mobile and packages |
+| `backend/**` | ruff, migrations, api-client drift |
+| `backend/**` with `schema`, `openapi` or `spectacular` in the path | backend and everything JS |
+| `docs/`, `design/`, `issues/`, `spikes/`, `.claude/`, `.github/`, `*.md` | stage 0 conflict markers (and docs index) only |
+| anything else (root config, lockfiles, `scripts/`) | everything |
+
+`--all` forces everything. A backend change whose regenerated client is unchanged does not run
+the JS suites; if the client changes, the drift check fails until the regenerated files are
+committed, and then `packages/` is in scope.
+
+Tunables (environment): `GATE_RUFF` (default `uvx ruff@0.17.3`), `GATE_VITEST_WORKERS` (default
+`50%`), `GATE_MOBILE_CONCURRENCY` (default half the CPUs).
+
+## integrate.sh
+
+1. In the agent worktree (must have `<branch>` checked out): `git fetch`, `git merge origin/develop`.
+   Conflicts only in `docs/*.md` are resolved: if the root `package.json` has `docs:index` (#463),
+   the generated docs are rebuilt with `npm run docs:index`; otherwise both sides are kept
+   (`docs/decisions.md`: every `| N |` row, sorted, unique; other docs: incoming lines, then ours).
+   Any other conflict: `MERGE_CONFLICT <paths>`, merge aborted, exit 2. Then the branch is pushed.
+2. In the integration worktree (`$GATE_INT_WORKTREE`, default `<main checkout>/.claude/worktrees/develop-int`):
+   hard reset, detach at `origin/develop`, `git merge --no-ff -m "<message>" origin/<branch>`
+   (conflict: exit 2), then `gate.sh --base <that develop sha>`.
+3. Green: push `HEAD:develop` if `origin/develop` did not move during the gate (`PUSHED …`, exit 0);
+   if it moved: `NOT_PUSHED develop moved`, exit 1, rerun. `--no-push` stops before pushing.
+   Any failure resets the integration worktree to `origin/develop`, so it is always left clean.
+
+## Windows notes
+
+- Git Bash rewrites values that look like POSIX paths (`/api/v1`); both scripts export
+  `MSYS_NO_PATHCONV=1` and `MSYS2_ARG_CONV_EXCL=*`.
+- Stopping a parallel suite uses `taskkill /T` on the Windows process tree (Git Bash) or the job's
+  process group (Linux).
+- Windows PowerShell 5.1 drops embedded double quotes from native arguments: keep them out of the
+  merge message.
+
+## Timings
+
+MEASUREMENTS_PLACEHOLDER
