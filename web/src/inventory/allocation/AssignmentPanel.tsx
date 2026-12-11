@@ -11,6 +11,27 @@ import { useAssignmentPanel } from "./use-assignment-panel";
 import type { AssignmentPanelState } from "./use-assignment-panel";
 import type { AllocationScope, CourierEntry } from "./allocation-query";
 
+function SignatureSection({
+  panel,
+  courierName,
+}: {
+  panel: AssignmentPanelState;
+  courierName: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <FormSection title={t("allocation.delivery.signatureSection")}>
+      <SignaturePad
+        id="signature-pad"
+        label={t("ui.signaturePad.signer", { name: courierName })}
+        disabled={panel.command.isBusy}
+        isReady={panel.signatureBlob !== null}
+        onChange={panel.setSignatureBlob}
+      />
+    </FormSection>
+  );
+}
+
 /** The editable delivery: origin and lots, then the courier's signature once it is saved. */
 function DeliverySections({
   panel,
@@ -19,7 +40,6 @@ function DeliverySections({
   panel: AssignmentPanelState;
   courierName: string;
 }) {
-  const { t } = useTranslation();
   if (!panel.isEditable) return null;
   return (
     <>
@@ -31,18 +51,21 @@ function DeliverySections({
         stockFailure={panel.command.stockFailure}
       />
       {panel.saved && panel.mode !== "phone" && (
-        <FormSection title={t("allocation.delivery.signatureSection")}>
-          <SignaturePad
-            id="signature-pad"
-            label={t("ui.signaturePad.signer", { name: courierName })}
-            disabled={panel.command.isBusy}
-            isReady={panel.signatureBlob !== null}
-            onChange={panel.setSignatureBlob}
-          />
-        </FormSection>
+        <SignatureSection panel={panel} courierName={courierName} />
       )}
     </>
   );
+}
+
+function PanelFooter(props: {
+  panel: AssignmentPanelState;
+  courierName: string;
+  canAllocate: boolean;
+}) {
+  const { t } = useTranslation();
+  if (props.canAllocate)
+    return <AssignmentActions panel={props.panel} courierName={props.courierName} />;
+  return <FormFooter status={t("allocation.assignment.noPermission")}>{null}</FormFooter>;
 }
 
 /**
@@ -67,13 +90,7 @@ export function AssignmentPanel(props: {
           event.preventDefault();
         }}
         notices={<AssignmentNotices panel={panel} title={title} />}
-        footer={
-          props.canAllocate ? (
-            <AssignmentActions panel={panel} courierName={name} />
-          ) : (
-            <FormFooter status={t("allocation.assignment.noPermission")}>{null}</FormFooter>
-          )
-        }
+        footer={<PanelFooter panel={panel} courierName={name} canAllocate={props.canAllocate} />}
       >
         {props.canAllocate && <DeliverySections panel={panel} courierName={name} />}
       </FormLayout>

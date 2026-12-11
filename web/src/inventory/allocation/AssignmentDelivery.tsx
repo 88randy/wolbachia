@@ -51,6 +51,92 @@ function useChoices(lots: readonly Schemas["Lot"][]): LineChoice[] {
   }));
 }
 
+function OriginSection(props: {
+  draft: AssignmentDraft;
+  origins: readonly Schemas["Location"][];
+  isFixed: boolean | undefined;
+}) {
+  const { t } = useTranslation();
+  const { draft, origins } = props;
+  const originName = origins.find((origin) => origin.id === draft.originId)?.name ?? "—";
+  return (
+    <FormSection title={t("allocation.assignment.sectionOrigin")}>
+      {props.isFixed ? (
+        <p className="m-0 text-label text-ink-2">
+          {t("allocation.delivery.originFixed", { name: originName })}
+        </p>
+      ) : (
+        <OriginPicker draft={draft} origins={origins} />
+      )}
+    </FormSection>
+  );
+}
+
+function CountedLines(props: {
+  draft: AssignmentDraft;
+  choices: LineChoice[];
+  stockFailure: AssignmentStockFailure | undefined;
+}) {
+  const { draft, stockFailure } = props;
+  return (
+    <LineItemEditor
+      idPrefix="delivery-line"
+      items={draft.lines.filter((line) => !line.isPieceTracked)}
+      choices={props.choices}
+      showAvailable={false}
+      isLotFixed
+      rowNote={(item) => {
+        const line = draft.lines.find((line) => line.key === item.key);
+        return line ? <AssignmentStockNotice line={line} failure={stockFailure} /> : null;
+      }}
+      onChange={(key, patch) => {
+        if (patch.quantity !== undefined) draft.setQuantity(key, patch.quantity);
+      }}
+      onRemove={draft.removeLine}
+    />
+  );
+}
+
+function PieceLines(props: {
+  draft: AssignmentDraft;
+  stockFailure: AssignmentStockFailure | undefined;
+}) {
+  return props.draft.lines
+    .filter((line) => line.isPieceTracked)
+    .map((line) => (
+      <AssignmentPieceLine
+        key={line.key}
+        line={line}
+        draft={props.draft}
+        stockFailure={props.stockFailure}
+      />
+    ));
+}
+
+function LotsSection(props: {
+  draft: AssignmentDraft;
+  lots: readonly Schemas["Lot"][];
+  stockFailure: AssignmentStockFailure | undefined;
+}) {
+  const { t } = useTranslation();
+  const { draft, lots, stockFailure } = props;
+  const choices = useChoices(lots);
+  return (
+    <FormSection
+      title={t("allocation.assignment.sectionLots")}
+      description={t("allocation.assignment.sectionLotsHint")}
+    >
+      <div className="flex min-w-0 flex-col gap-4">
+        <LotAdder lots={lots} draft={draft} />
+        <PieceLines draft={draft} stockFailure={stockFailure} />
+        {draft.lines.some((line) => !line.isPieceTracked) && (
+          <CountedLines draft={draft} choices={choices} stockFailure={stockFailure} />
+        )}
+      </div>
+    </FormSection>
+  );
+}
+
 /** The form of one delivery: where it leaves from, and which lots with how much of each. */
 export function AssignmentDelivery(props: {
   draft: AssignmentDraft;
@@ -60,59 +146,10 @@ export function AssignmentDelivery(props: {
   isOriginFixed?: boolean;
   stockFailure?: AssignmentStockFailure | undefined;
 }) {
-  const { t } = useTranslation();
-  const { draft, origins } = props;
-  const originName = origins.find((origin) => origin.id === draft.originId)?.name ?? "—";
-  const lots = props.lots ?? [];
-  const choices = useChoices(lots);
   return (
     <>
-      <FormSection title={t("allocation.assignment.sectionOrigin")}>
-        {props.isOriginFixed ? (
-          <p className="m-0 text-label text-ink-2">
-            {t("allocation.delivery.originFixed", { name: originName })}
-          </p>
-        ) : (
-          <OriginPicker draft={draft} origins={origins} />
-        )}
-      </FormSection>
-      <FormSection
-        title={t("allocation.assignment.sectionLots")}
-        description={t("allocation.assignment.sectionLotsHint")}
-      >
-        <div className="flex min-w-0 flex-col gap-4">
-          <LotAdder lots={lots} draft={draft} />
-          {draft.lines
-            .filter((line) => line.isPieceTracked)
-            .map((line) => (
-              <AssignmentPieceLine
-                key={line.key}
-                line={line}
-                draft={draft}
-                stockFailure={props.stockFailure}
-              />
-            ))}
-          {draft.lines.some((line) => !line.isPieceTracked) && (
-            <LineItemEditor
-              idPrefix="delivery-line"
-              items={draft.lines.filter((line) => !line.isPieceTracked)}
-              choices={choices}
-              showAvailable={false}
-              isLotFixed
-              rowNote={(item) => {
-                const line = draft.lines.find((line) => line.key === item.key);
-                return line ? (
-                  <AssignmentStockNotice line={line} failure={props.stockFailure} />
-                ) : null;
-              }}
-              onChange={(key, patch) => {
-                if (patch.quantity !== undefined) draft.setQuantity(key, patch.quantity);
-              }}
-              onRemove={draft.removeLine}
-            />
-          )}
-        </div>
-      </FormSection>
+      <OriginSection draft={props.draft} origins={props.origins} isFixed={props.isOriginFixed} />
+      <LotsSection draft={props.draft} lots={props.lots ?? []} stockFailure={props.stockFailure} />
     </>
   );
 }

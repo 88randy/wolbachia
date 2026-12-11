@@ -63,13 +63,25 @@ function NewDelivery() {
   );
 }
 
+function VoidDelivery({ menu }: { menu: ReturnType<typeof useDeliveryMenu> }) {
+  const { t } = useTranslation();
+  const formatDay = useFormatCalendarDate();
+  if (!menu.voiding) return null;
+  return (
+    <CancelDeliveryDialog
+      assignment={menu.voiding}
+      label={t("allocation.delivery.cancelOf", { date: formatDay(menu.voiding.date) })}
+      onClose={menu.close}
+    />
+  );
+}
+
 /** W15 deliveries by day and courier on the list template, with status tabs and a quick view. */
 export function DeliveryList() {
   const { t } = useTranslation();
   const scope = useInventoryContext();
   const controller = useTableUrlState(DELIVERY_TABLE);
   const query = useQuery(deliveryListOptions(scope, controller.state));
-  const formatDay = useFormatCalendarDate();
   const menu = useDeliveryMenu();
   return (
     <InventoryListScreen
@@ -86,13 +98,7 @@ export function DeliveryList() {
         data: pageTableData(query, controller.state.page, ALLOCATION_PAGE_SIZE),
       }}
     >
-      {menu.voiding && (
-        <CancelDeliveryDialog
-          assignment={menu.voiding}
-          label={t("allocation.delivery.cancelOf", { date: formatDay(menu.voiding.date) })}
-          onClose={menu.close}
-        />
-      )}
+      <VoidDelivery menu={menu} />
     </InventoryListScreen>
   );
 }

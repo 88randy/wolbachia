@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -37,11 +37,8 @@ interface Props {
   onChoice?: (choice: { value: string; label: string }) => void;
 }
 type Names = (id: string) => string | undefined;
-function optionOf(row: Row, empty: string, names: Names) {
-  if ("membership_id" in row) return { value: row.membership_id, label: row.label };
-  if ("incident_type_version_id" in row)
-    return { value: row.incident_type_version_id, label: row.label };
-  if ("id" in row) return { value: row.id, label: "label" in row ? row.label : row.name };
+type Option = { value: string; label: string; detail?: string };
+function placementOption(row: Schemas["PlacementOption"], empty: string, names: Names): Option {
   if ("location_id" in row && row.location_id)
     return {
       value: row.location_id,
@@ -50,10 +47,15 @@ function optionOf(row: Row, empty: string, names: Names) {
     };
   return { value: row.quadrant_id ?? "none", label: row.code ?? empty };
 }
-function useChoice(props: Props) {
+function optionOf(row: Row, empty: string, names: Names): Option {
+  if ("membership_id" in row) return { value: row.membership_id, label: row.label };
+  if ("incident_type_version_id" in row)
+    return { value: row.incident_type_version_id, label: row.label };
+  if ("id" in row) return { value: row.id, label: "label" in row ? row.label : row.name };
+  return placementOption(row, empty, names);
+}
+function useOptionList(props: Props, search: string, selectedLabel: string) {
   const { t } = useTranslation();
-  const [search, find] = useState("");
-  const [selectedLabel, setSelectedLabel] = useState("");
   const scope = useInventoryContext();
   const names = useLocationNames();
   const query = useQuery({
@@ -66,14 +68,18 @@ function useChoice(props: Props) {
       ? "inventory.option.centerOnly"
       : "inventory.option.centerDraft",
   );
-  const options: { value: string; label: string; detail?: string }[] = rows.map((row) =>
-    optionOf(row, empty, names),
-  );
+  const options = rows.map((row) => optionOf(row, empty, names));
   if (props.value && !options.some((option) => option.value === props.value))
     options.unshift({
       value: props.value,
       label: selectedLabel || props.currentLabel || t("inventory.option.selected"),
     });
+  return { query, options };
+}
+function useChoice(props: Props) {
+  const [search, find] = useState("");
+  const [selectedLabel, setSelectedLabel] = useState("");
+  const { query, options } = useOptionList(props, search, selectedLabel);
   const change = (value: string) => {
     const choice = options.find((option) => option.value === value);
     setSelectedLabel(choice?.label ?? "");
@@ -82,10 +88,13 @@ function useChoice(props: Props) {
   };
   const only = options.length === 1 ? options[0] : undefined;
   const pickOnly = props.autoPickOnly && search === "" && !props.value && !props.disabled;
+  const pickValue = useEffectEvent((value: string) => {
+    change(value);
+  });
+  const onlyValue = only?.value;
   useEffect(() => {
-    if (pickOnly && only) change(only.value);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run only when the single choice appears
-  }, [pickOnly, only?.value]);
+    if (pickOnly && onlyValue !== undefined) pickValue(onlyValue);
+  }, [pickOnly, onlyValue]);
   return { query, options, find, change };
 }
 type Model = ReturnType<typeof useChoice>;
