@@ -8,7 +8,7 @@ interface Props {
 /** Native checkbox keyboard behavior with announced switch state and a visible label. */
 export function Switch({ label, isOn, disabled, onChange }: Props) {
   return (
-    <label className="relative inline-flex min-h-[var(--web-control-md)] cursor-pointer items-center gap-2.5 text-[13px] font-medium has-disabled:cursor-default has-disabled:text-ink-2">
+    <label className="relative inline-flex min-h-[var(--web-control-md)] cursor-pointer items-center gap-2.5 text-label font-medium has-disabled:cursor-default has-disabled:text-ink-2">
       <input
         type="checkbox"
         role="switch"

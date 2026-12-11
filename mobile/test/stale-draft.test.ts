@@ -44,8 +44,8 @@ void test("finishing it keeps the original time and the closed shift, and no lon
   const snapshot = await later.read();
   assert.equal(snapshot.staleDraft, null);
   assert.equal(snapshot.draft?.isLate, true);
-  assert.equal(snapshot.draft?.deviceTime, started.deviceTime);
-  assert.equal(snapshot.draft?.shiftId, started.shiftId);
+  assert.equal(snapshot.draft.deviceTime, started.deviceTime);
+  assert.equal(snapshot.draft.shiftId, started.shiftId);
   assert.equal(snapshot.isShiftBlocked, false);
 });
 

@@ -32,8 +32,8 @@ void test("a scanned label becomes the ovitrap identity of the placement", async
   assert.equal(await h.service.bindLabel(LABEL, false, eventId), "read");
   const draft = (await h.store.read()).draft;
   assert.equal(draft?.ovitrapId, FREE_ID);
-  assert.equal(draft?.labelScanned, true);
-  assert.equal(draft && isPageDone(draft, "label"), true);
+  assert.equal(draft.labelScanned, true);
+  assert.equal(isPageDone(draft, "label"), true);
 });
 
 void test("a label that is not an ovitrap QR is refused and changes nothing", async () => {
@@ -56,7 +56,7 @@ void test("a manual UUID works as the label when the sticker is damaged", async 
   assert.equal(await h.service.bindLabel(id, true, await currentEventId(h.store)), "read");
   const draft = (await h.store.read()).draft;
   assert.equal(draft?.ovitrapId, id);
-  assert.equal(draft?.manualCapture, true);
+  assert.equal(draft.manualCapture, true);
 });
 
 void test("the location line: searching, ready with accuracy, and missing after the wait", () => {

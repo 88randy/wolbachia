@@ -28,24 +28,15 @@ function matches(lot: Schemas["Lot"], search: string) {
   return `${lot.code} ${lot.supply_version.label}`.toLowerCase().includes(text);
 }
 
-/**
- * ONE way to add a lot: pick it by name, or scan or type its code and press Enter (the exact code
- * comes first, so Enter adds it). Lots that expire first are listed first.
- */
-export function LotAdder({
-  lots,
-  draft,
-}: {
-  lots: readonly Schemas["Lot"][];
-  draft: AssignmentDraft;
-}) {
+type Lot = Schemas["Lot"];
+
+function useLotOptions(lots: readonly Lot[], draft: AssignmentDraft, search: string) {
   const { t } = useTranslation();
   const formatDay = useFormatCalendarDate();
-  const [search, setSearch] = useState("");
-  const [code, setCode] = useState("");
   const added = new Set(draft.lines.map((line) => line.lotId));
   const exact = search.trim().toLowerCase();
-  const available = [...lots]
+  const isExact = (lot: Lot) => Number(lot.code.toLowerCase() === exact);
+  const available = lots
     .filter(
       (lot) =>
         lot.status === "available" &&
@@ -53,10 +44,8 @@ export function LotAdder({
         matches(lot, search),
     )
     .sort(byExpiry)
-    .sort(
-      (a, b) => Number(b.code.toLowerCase() === exact) - Number(a.code.toLowerCase() === exact),
-    );
-  const options = available.map((lot, index) => ({
+    .sort((a, b) => isExact(b) - isExact(a));
+  return available.map((lot, index) => ({
     value: lot.code,
     label: `${lot.supply_version.label} · ${lot.code}`,
     detail: [
@@ -68,43 +57,74 @@ export function LotAdder({
       .filter(Boolean)
       .join(" · "),
   }));
-  const scan = draft.scan;
+}
+
+function LotScan({ draft }: { draft: AssignmentDraft }) {
+  const { t } = useTranslation();
+  const [code, setCode] = useState("");
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <ScanField
-        id="allocation-lot-scan"
-        expects="lot"
-        label={t("allocation.assignment.scan")}
-        value={code}
-        onChange={setCode}
-        onScan={(scanned) => {
-          if (scanned === "") return;
-          setCode("");
-          void draft.addLot(scanned);
+    <ScanField
+      id="allocation-lot-scan"
+      expects="lot"
+      label={t("allocation.assignment.scan")}
+      value={code}
+      onChange={setCode}
+      onScan={(scanned) => {
+        if (scanned === "") return;
+        setCode("");
+        void draft.addLot(scanned);
+      }}
+    />
+  );
+}
+
+function ScanNotice({ scan }: { scan: ScanState }) {
+  const { t } = useTranslation();
+  return (
+    <div aria-live="polite">
+      {scan !== "idle" && scan !== "loading" && (
+        <InlineNotice tone="warning">{t(SCAN_KEYS[scan])}</InlineNotice>
+      )}
+    </div>
+  );
+}
+
+function LotPicker(props: { lots: readonly Lot[]; draft: AssignmentDraft }) {
+  const { t } = useTranslation();
+  const { draft } = props;
+  const [search, setSearch] = useState("");
+  const options = useLotOptions(props.lots, draft, search);
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor="allocation-lot" className="text-xs font-bold text-ink">
+        {t("allocation.assignment.lotAdder")}
+      </label>
+      <Combobox
+        id="allocation-lot"
+        value=""
+        options={options}
+        placeholder={t("allocation.assignment.lotAdderPlaceholder")}
+        emptyMessage={t("allocation.assignment.noLots")}
+        onSearch={setSearch}
+        onValueChange={(code) => {
+          setSearch("");
+          void draft.addLot(code);
         }}
       />
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <label htmlFor="allocation-lot" className="text-xs font-bold text-ink">
-          {t("allocation.assignment.lotAdder")}
-        </label>
-        <Combobox
-          id="allocation-lot"
-          value=""
-          options={options}
-          placeholder={t("allocation.assignment.lotAdderPlaceholder")}
-          emptyMessage={t("allocation.assignment.noLots")}
-          onSearch={setSearch}
-          onValueChange={(code) => {
-            setSearch("");
-            void draft.addLot(code);
-          }}
-        />
-        <div aria-live="polite">
-          {scan !== "idle" && scan !== "loading" && (
-            <InlineNotice tone="warning">{t(SCAN_KEYS[scan])}</InlineNotice>
-          )}
-        </div>
-      </div>
+      <ScanNotice scan={draft.scan} />
+    </div>
+  );
+}
+
+/**
+ * ONE way to add a lot: pick it by name, or scan or type its code and press Enter (the exact code
+ * comes first, so Enter adds it). Lots that expire first are listed first.
+ */
+export function LotAdder(props: { lots: readonly Lot[]; draft: AssignmentDraft }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <LotScan draft={props.draft} />
+      <LotPicker {...props} />
     </div>
   );
 }

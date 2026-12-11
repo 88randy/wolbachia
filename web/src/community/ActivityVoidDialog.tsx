@@ -11,13 +11,11 @@ interface Props {
   onClose: () => void;
 }
 
-/** Void with a reason: the original activity stays, and the reason, author and time are kept. */
-export function ActivityVoidDialog({ activity, onClose }: Props) {
+function useVoidActivity(activity: CommunityActivity) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const begin = useSessionGuard();
-  const limits = useVoidLimits();
-  const submit = async (choice: VoidChoice) => {
+  return async (choice: VoidChoice) => {
     const guard = begin();
     const result = await submitVoid(
       queryClient,
@@ -37,6 +35,12 @@ export function ActivityVoidDialog({ activity, onClose }: Props) {
     if (result.ok) await invalidateCommunity(queryClient);
     return result;
   };
+}
+
+/** Void with a reason: the original activity stays, and the reason, author and time are kept. */
+export function ActivityVoidDialog({ activity, onClose }: Props) {
+  const limits = useVoidLimits();
+  const submit = useVoidActivity(activity);
   return (
     <VoidDialog
       record={activity.code}

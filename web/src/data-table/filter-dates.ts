@@ -19,8 +19,7 @@ function isoDay(date: Date): string {
 export function filterValueOfDate(
   day: Date,
   filter: TextFilter,
-  edge: "start" | "end",
-  timeZone: string,
+  { edge, timeZone }: { edge: "start" | "end"; timeZone: string },
 ): string {
   if (filter.dateFormat !== "datetime") return isoDay(day);
   const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);

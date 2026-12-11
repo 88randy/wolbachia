@@ -26,7 +26,7 @@ export function MapPointPicker({ value, onChange, areas = [], label }: Props) {
   const display = useMapDisplay();
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold text-ink">{label}</span>
+      <span className="text-label font-semibold text-ink">{label}</span>
       <p className="m-0 text-xs text-ink-2">{t("mapPicker.hint")}</p>
       {display.hasFailed || !display.source ? (
         <InlineNotice tone="warning">{t("mapPicker.unavailable")}</InlineNotice>

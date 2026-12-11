@@ -65,7 +65,7 @@ void test("a late capture saves when today's assignment no longer lists its poin
   await later.continueStale(eventId);
   const saved = await later.save(eventId);
   assert.equal(saved.event?.envelope.device_time, started.deviceTime);
-  assert.equal(saved.event?.envelope.shift_id, started.shiftId);
+  assert.equal(saved.event.envelope.shift_id, started.shiftId);
 });
 
 void test("a normal capture is still refused by the trigger when its point left the scope", async () => {

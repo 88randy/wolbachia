@@ -15,12 +15,35 @@ interface Props {
   onChange: (field: ActivityField, value: string) => void;
 }
 
-/** Type and zone are chosen by name; attendance is a number; no field takes a neighbor's data. */
-export function ActivityFields(props: Props) {
-  const { idBase, draft, errors, isOther, isSaving, types, zones, onChange } = props;
+type FieldsProps = Pick<Props, "idBase" | "draft" | "errors" | "onChange">;
+
+function useRequiredError(errors: readonly ActivityField[]) {
   const { t } = useTranslation();
-  const error = (field: ActivityField) =>
+  return (field: ActivityField) =>
     errors.includes(field) ? t("community.form.required") : undefined;
+}
+
+function OtherTextField({ idBase, draft, errors, onChange }: FieldsProps) {
+  const { t } = useTranslation();
+  const error = useRequiredError(errors);
+  return (
+    <TextField
+      id={`${idBase}-other`}
+      label={t("community.form.other")}
+      value={draft.otherText}
+      maxLength={200}
+      error={error("otherText")}
+      onChange={(event) => {
+        onChange("otherText", event.currentTarget.value);
+      }}
+    />
+  );
+}
+
+function TypeFields(props: FieldsProps & Pick<Props, "isOther" | "isSaving" | "types">) {
+  const { idBase, draft, errors, isOther, isSaving, types, onChange } = props;
+  const { t } = useTranslation();
+  const error = useRequiredError(errors);
   return (
     <>
       <OptionPicker
@@ -36,31 +59,37 @@ export function ActivityFields(props: Props) {
           onChange("typeId", value);
         }}
       />
-      {isOther && (
-        <TextField
-          id={`${idBase}-other`}
-          label={t("community.form.other")}
-          value={draft.otherText}
-          maxLength={200}
-          error={error("otherText")}
-          onChange={(event) => {
-            onChange("otherText", event.currentTarget.value);
-          }}
-        />
-      )}
-      <OptionPicker
-        id={`${idBase}-zone`}
-        label={t("community.form.zone")}
-        placeholder={t("community.form.zonePlaceholder")}
-        value={draft.zoneId}
-        options={zones}
-        disabled={isSaving}
-        invalid={errors.includes("zoneId")}
-        error={error("zoneId")}
-        onChange={(value) => {
-          onChange("zoneId", value);
-        }}
-      />
+      {isOther && <OtherTextField {...props} />}
+    </>
+  );
+}
+
+function ZoneField(props: FieldsProps & Pick<Props, "isSaving" | "zones">) {
+  const { idBase, draft, errors, isSaving, zones, onChange } = props;
+  const { t } = useTranslation();
+  const error = useRequiredError(errors);
+  return (
+    <OptionPicker
+      id={`${idBase}-zone`}
+      label={t("community.form.zone")}
+      placeholder={t("community.form.zonePlaceholder")}
+      value={draft.zoneId}
+      options={zones}
+      disabled={isSaving}
+      invalid={errors.includes("zoneId")}
+      error={error("zoneId")}
+      onChange={(value) => {
+        onChange("zoneId", value);
+      }}
+    />
+  );
+}
+
+function CountFields({ idBase, draft, errors, onChange }: FieldsProps) {
+  const { t } = useTranslation();
+  const error = useRequiredError(errors);
+  return (
+    <>
       <TextField
         id={`${idBase}-attendance`}
         label={t("community.form.attendance")}
@@ -82,6 +111,17 @@ export function ActivityFields(props: Props) {
           onChange("agreements", event.currentTarget.value);
         }}
       />
+    </>
+  );
+}
+
+/** Type and zone are chosen by name; attendance is a number; no field takes a neighbor's data. */
+export function ActivityFields(props: Props) {
+  return (
+    <>
+      <TypeFields {...props} />
+      <ZoneField {...props} />
+      <CountFields {...props} />
     </>
   );
 }

@@ -11,7 +11,7 @@ function Entry(props: { title: string; detail?: string | undefined; tone?: "warn
       >
         {props.title}
       </span>
-      {props.detail && <span className="text-[13px] text-ink-2">{props.detail}</span>}
+      {props.detail && <span className="text-label text-ink-2">{props.detail}</span>}
     </li>
   );
 }

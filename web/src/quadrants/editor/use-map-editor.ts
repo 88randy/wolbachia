@@ -8,7 +8,7 @@ import type { EditorData } from "./use-editor-data";
 import type { EditorTool, PointKind } from "./editor-model";
 import { geometryOf, nextCode } from "./editor-model";
 import { holdingBlock, holdingQuadrant, vertices } from "./editor-places";
-import { autoBlockOwner } from "./editor-plan";
+import { autoBlockOwner } from "./editor-outside";
 import type { Draft, DraftShape, History, HistoryAction, ShapeKind } from "./editor-draft";
 import {
   changedShapes,

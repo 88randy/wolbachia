@@ -79,7 +79,7 @@ const VARIANTS: Readonly<Record<TextVariant, VariantSpec>> = {
  */
 export function textStyleFor(
   variant: TextVariant,
-  _isMonospace = false,
+  _isMonospace?: boolean,
   textScale = 1,
 ): TextStyleSpec {
   const spec = VARIANTS[variant];

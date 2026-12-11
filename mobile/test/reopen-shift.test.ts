@@ -100,5 +100,5 @@ void test("a stale unfinished placement can be finished and saved with no shift 
   await noShift.continueStale(eventId);
   const saved = await noShift.save(eventId);
   assert.equal(saved.event?.envelope.device_time, started.deviceTime);
-  assert.equal(saved.event?.envelope.shift_id, started.shiftId);
+  assert.equal(saved.event.envelope.shift_id, started.shiftId);
 });

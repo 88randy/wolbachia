@@ -129,7 +129,7 @@ export function EditorToolbar({ editor, allowed, isBusy, isHelpOpen, onHelpChang
         }}
       />
       {isBusy && (
-        <span role="status" className="px-2 text-[13px] font-semibold text-action-strong">
+        <span role="status" className="px-2 text-label font-semibold text-action-strong">
           {t("mapEditor.saving")}
         </span>
       )}

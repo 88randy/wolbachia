@@ -55,31 +55,40 @@ function ShiftStatus({ shift }: { shift: ShiftDetail }) {
   );
 }
 
+function ShiftRecordActions(props: RecordProps) {
+  const { shift, readSequence, isReady, canValidate, refresh } = props;
+  const { t } = useTranslation();
+  return (
+    <>
+      <Button variant="ghost" leadingIcon={<RefreshCw aria-hidden="true" />} onClick={refresh}>
+        {t("shift.action.refresh")}
+      </Button>
+      {canValidate && <ShiftActions shift={shift} isReady={isReady} readSequence={readSequence} />}
+    </>
+  );
+}
+
+function ShiftRecordNotices(props: RecordProps) {
+  const { shift, isReady, canValidate, isFetching, isError, refresh } = props;
+  return (
+    <>
+      {isFetching && <Refreshing />}
+      {isError && <ErrorState onRetry={refresh} />}
+      {canValidate && <ShiftBlockerNotices shift={shift} isReady={isReady} />}
+    </>
+  );
+}
+
 function ShiftRecordView(props: RecordProps) {
-  const { shift, readSequence, isReady, canValidate, isFetching, isError, refresh } = props;
+  const { shift } = props;
   const { t } = useTranslation();
   return (
     <RecordPage
       code={shift.code}
       kind={t("shift.page.detail")}
       status={<ShiftStatus shift={shift} />}
-      actions={
-        <>
-          <Button variant="ghost" leadingIcon={<RefreshCw aria-hidden="true" />} onClick={refresh}>
-            {t("shift.action.refresh")}
-          </Button>
-          {canValidate && (
-            <ShiftActions shift={shift} isReady={isReady} readSequence={readSequence} />
-          )}
-        </>
-      }
-      notices={
-        <>
-          {isFetching && <Refreshing />}
-          {isError && <ErrorState onRetry={refresh} />}
-          {canValidate && <ShiftBlockerNotices shift={shift} isReady={isReady} />}
-        </>
-      }
+      actions={<ShiftRecordActions {...props} />}
+      notices={<ShiftRecordNotices {...props} />}
       rail={<ShiftFacts shift={shift} />}
       history={<ShiftTimeline shift={shift} />}
       related={<ShiftMotorcycleUses uses={shift.motorcycle_uses} />}

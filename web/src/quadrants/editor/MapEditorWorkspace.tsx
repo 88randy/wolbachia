@@ -75,7 +75,7 @@ export function MapEditorWorkspace({ scope, focusCode, startTool }: Props) {
   const viewQuadrants = focus ? [focus] : data.quadrants;
   const pickedQuadrant = editor.selected?.kind === "quadrant" ? editor.selected.saved : null;
   return (
-    <div className="grid flex-1 grid-cols-1 items-start gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+    <div className="grid flex-1 grid-cols-1 items-start gap-4 lg:grid-cols-[--spacing(90)_minmax(0,1fr)]">
       <LeaveGuard pendingCount={editor.pendingCount} />
       <aside
         aria-label={t("mapEditor.panel")}
@@ -83,7 +83,7 @@ export function MapEditorWorkspace({ scope, focusCode, startTool }: Props) {
       >
         {scope.canPublish && !focusCode && (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="map-editor-quadrant" className="text-[13px] font-semibold text-ink">
+            <label htmlFor="map-editor-quadrant" className="text-label font-semibold text-ink">
               {t("mapEditor.fixed.label")}
             </label>
             <SelectMenu
@@ -103,7 +103,7 @@ export function MapEditorWorkspace({ scope, focusCode, startTool }: Props) {
         {editor.selected?.saved && <SelectedRecord shape={editor.selected} data={data} />}
         <EditorLegend quadrants={data.quadrants} centers={data.centers} />
       </aside>
-      <div className="flex h-[min(80vh,900px)] min-h-[560px] flex-col gap-3 lg:sticky lg:top-4">
+      <div className="flex h-[min(80vh,--spacing(225))] min-h-140 flex-col gap-3 lg:sticky lg:top-4">
         <EditorToolbar
           editor={editor}
           allowed={allowed}

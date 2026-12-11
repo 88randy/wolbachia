@@ -166,7 +166,7 @@ Browser/contrast/manual qualification is separate from local Node evidence.
 
 | Criterion                                                                                                         | Cheapest owning proof                            |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Null/exact pins, unknown arrays, URL facets/order/page/record links, decimal precision                             | `inventory-query.test.ts`                        |
+| Null/exact pins, unknown arrays, URL facets/order/page/record links, decimal precision                            | `inventory-query.test.ts`                        |
 | Named catalog configuration, no invented nullable defaults, read-only action gate                                 | `supplies/supplies.test.tsx`                     |
 | Draft completion, actual blockers, 409 preservation, explicit adoption, Retry-After                               | `lots/lots.test.tsx`                             |
 | Closed placement/owner payload, whitespace rejection, exact ledger links, lost-response coordinate reconciliation | `locations/locations.test.tsx`                   |

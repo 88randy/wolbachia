@@ -39,7 +39,7 @@ export function TransferReceiptSignature({
       />
       <Cluster justify="end">
         {reason && !canSubmit && (
-          <p id={reasonId} className="m-0 mr-auto text-[13px] text-ink-2">
+          <p id={reasonId} className="m-0 mr-auto text-label text-ink-2">
             {t(reason)}
           </p>
         )}

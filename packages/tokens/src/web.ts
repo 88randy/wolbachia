@@ -259,6 +259,8 @@ export const web = {
     /** Labels, table headers and chips range from 12 to 13. */
     labelFontSize: 13,
     labelSmallFontSize: 12,
+    /** Card and section titles inside panels (h2 and card headers). */
+    sectionTitleFontSize: 15,
     /** No text is smaller than this. */
     minimumFontSize: 12,
     kpiValueFontSize: 28,

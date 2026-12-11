@@ -18,7 +18,7 @@ export function CardHeader({ title, id, headingLevel, actions, period }: CardHea
       <Heading
         id={id}
         className={cn(
-          "m-0 min-w-0 flex-[0_1_auto] text-[15px] leading-6 font-semibold tracking-tight [overflow-wrap:anywhere]",
+          "m-0 min-w-0 flex-[0_1_auto] text-section-title leading-6 font-semibold tracking-tight [overflow-wrap:anywhere]",
           headingLevel === 1 && "text-2xl leading-8 font-bold",
         )}
       >

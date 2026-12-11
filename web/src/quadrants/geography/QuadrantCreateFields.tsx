@@ -28,7 +28,7 @@ export function QuadrantCreateFields({ form }: { form: CreateQuadrant }) {
         }}
       />
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={id + "-center"} className="text-[13px] font-semibold text-ink">
+        <label htmlFor={id + "-center"} className="text-label font-semibold text-ink">
           {t("mapEditor.field.center")}
         </label>
         <SelectMenu

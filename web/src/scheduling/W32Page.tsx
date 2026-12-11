@@ -71,16 +71,46 @@ function InterventionEmpty({ canCreate }: { canCreate: boolean }) {
   );
 }
 
+function useInterventionQuery(controller: ReturnType<typeof useTableUrlState>) {
+  const scope = { client: useApiClient(), identity: useSessionIdentity() };
+  return useQuery(
+    interventionsOptions(scope, { state: controller.state, pageSize: INTERVENTION_PAGE_SIZE }),
+  );
+}
+
+interface ListProps {
+  controller: ReturnType<typeof useTableUrlState>;
+  query: ReturnType<typeof useInterventionQuery>;
+  columns: ReturnType<typeof useInterventionColumns>;
+  peek: ReturnType<typeof usePeek>;
+  canCreate: boolean;
+}
+
+function InterventionList({ controller, query, columns, peek, canCreate }: ListProps) {
+  const { t } = useTranslation();
+  const isEmpty = query.data?.count === 0 && Object.keys(controller.state.filters).length === 0;
+  if (isEmpty) return <InterventionEmpty canCreate={canCreate} />;
+  return (
+    <DataTable
+      density="compact"
+      caption={t("scheduling.intervention.title")}
+      columns={columns}
+      controller={controller}
+      getRowId={(row) => row.id}
+      data={pageTableData(query, controller.state.page, INTERVENTION_PAGE_SIZE)}
+      rowLink={(row) => peek.linkFor(row.id)}
+    />
+  );
+}
+
 /** W32: spraying, fogging or larvicide done by other institutions, so nobody repeats or contradicts it. */
 export function W32Page() {
   const { t } = useTranslation();
   const peek = usePeek();
   const canCreate = useCan()("intervention.create");
   const controller = useTableUrlState(INTERVENTION_TABLE);
-  const scope = [useApiClient(), useSessionIdentity()] as const;
-  const query = useQuery(interventionsOptions(...scope, controller.state, INTERVENTION_PAGE_SIZE));
+  const query = useInterventionQuery(controller);
   const columns = useInterventionColumns();
-  const isEmpty = query.data?.count === 0 && Object.keys(controller.state.filters).length === 0;
   const rows = query.data?.results ?? [];
   return (
     <ListPage
@@ -95,19 +125,7 @@ export function W32Page() {
       quickView={<InterventionQuickView rows={rows} isLoading={query.isLoading} />}
     >
       <FilterBar controller={controller} />
-      {isEmpty ? (
-        <InterventionEmpty canCreate={canCreate} />
-      ) : (
-        <DataTable
-          density="compact"
-          caption={t("scheduling.intervention.title")}
-          columns={columns}
-          controller={controller}
-          getRowId={(row) => row.id}
-          data={pageTableData(query, controller.state.page, INTERVENTION_PAGE_SIZE)}
-          rowLink={(row) => peek.linkFor(row.id)}
-        />
-      )}
+      <InterventionList {...{ controller, query, columns, peek, canCreate }} />
     </ListPage>
   );
 }

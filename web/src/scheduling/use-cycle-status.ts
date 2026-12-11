@@ -20,14 +20,15 @@ const FIRST_ROW = { page: 1, filters: {} };
 function useWeekReads(week: string, days: readonly string[]) {
   const client = useApiClient();
   const identity = useSessionIdentity();
+  const scope = { client, identity };
   const can = useCan();
   const enabled = can("schedule.read");
   return {
-    risk: useQuery({ ...risksOptions(client, identity, week, FIRST_ROW, 1), enabled }),
+    risk: useQuery({ ...risksOptions(scope, week, { state: FIRST_ROW, pageSize: 1 }), enabled }),
     assignments: useQuery({ ...assignmentsOptions(client, identity), enabled }),
-    loads: useQuery({ ...weekLoadsOptions(client, identity, week, days), enabled }),
+    loads: useQuery({ ...weekLoadsOptions(scope, week, { days }), enabled }),
     interventions: useQuery({
-      ...interventionsOptions(client, identity, FIRST_ROW, 1),
+      ...interventionsOptions(scope, { state: FIRST_ROW, pageSize: 1 }),
       enabled: can("intervention.read"),
     }),
   };
