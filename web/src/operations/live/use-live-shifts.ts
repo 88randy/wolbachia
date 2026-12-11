@@ -11,11 +11,10 @@ import {
 
 const REFRESH_MS = 30_000;
 
-/** Open shifts, refreshed every 30 seconds, with the quadrants each courier works today. */
-export function useLiveShifts(selectedCourier: string | undefined) {
+function useOpenShifts() {
   const client = useApiClient();
   const identity = useSessionIdentity();
-  const shiftOptions = orgScopedQueryOptions(identity, {
+  const options = orgScopedQueryOptions(identity, {
     key: ["shifts", "live"],
     queryFn: async ({ signal }) =>
       unwrap(
@@ -25,7 +24,14 @@ export function useLiveShifts(selectedCourier: string | undefined) {
         }),
       ).results,
   });
-  const shifts = useQuery({ ...shiftOptions, refetchInterval: REFRESH_MS });
+  return useQuery({ ...options, refetchInterval: REFRESH_MS });
+}
+
+/** Open shifts, refreshed every 30 seconds, with the quadrants each courier works today. */
+export function useLiveShifts(selectedCourier: string | undefined) {
+  const client = useApiClient();
+  const identity = useSessionIdentity();
+  const shifts = useOpenShifts();
   const assignments = useQuery(assignmentsOptions(client, identity));
   const quadrants = useQuery(quadrantsOptions(client, identity));
   const open = shifts.data ?? [];

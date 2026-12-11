@@ -11,6 +11,24 @@ import { TrainingWorkspace } from "./TrainingWorkspace";
 import { canPublishTraining, hasTrainingScope } from "./training-input";
 import { useTrainingScope } from "./use-training-scope";
 
+function W50Actions({ scope }: { scope: ReturnType<typeof useTrainingScope> }) {
+  const { t } = useTranslation();
+  const me = useMe();
+  const canEvaluate = me.permissions.some((code) =>
+    ["evaluation.read", "evaluation.create"].includes(code),
+  );
+  return (
+    <>
+      {canEvaluate && (
+        <Link to="/people/evaluations" className={buttonVariants({ variant: "tertiary" })}>
+          {t("trainings.workspace.evaluations")}
+        </Link>
+      )}
+      {canPublishTraining(me) && <TrainingCreate scope={scope} />}
+    </>
+  );
+}
+
 /** W50: courses, requirements by action and context, and the certifications of one person. */
 export function W50Page() {
   const { t } = useTranslation();
@@ -23,24 +41,9 @@ export function W50Page() {
   if (!canRead || !hasTrainingScope(me))
     return <InlineNotice tone="warning">{t("trainings.workspace.denied")}</InlineNotice>;
   const owner = [scope.identity.userId, scope.identity.organizationSlug].join(":");
-  const canEvaluate = me.permissions.some((code) =>
-    ["evaluation.read", "evaluation.create"].includes(code),
-  );
   return (
     <PageShell>
-      <PageHeader
-        title={t("trainings.workspace.title")}
-        actions={
-          <>
-            {canEvaluate && (
-              <Link to="/people/evaluations" className={buttonVariants({ variant: "tertiary" })}>
-                {t("trainings.workspace.evaluations")}
-              </Link>
-            )}
-            {canPublishTraining(me) && <TrainingCreate scope={scope} />}
-          </>
-        }
-      />
+      <PageHeader title={t("trainings.workspace.title")} actions={<W50Actions scope={scope} />} />
       <TrainingWorkspace key={owner} scope={scope} />
     </PageShell>
   );

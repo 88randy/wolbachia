@@ -10,6 +10,14 @@ interface Props {
   scope: GeographyScope;
   quadrant: Schemas["Quadrant"];
 }
+function OpenButton(props: { label: string; onOpen: () => void }) {
+  return (
+    <Button variant="secondary" onClick={props.onOpen}>
+      {props.label}
+    </Button>
+  );
+}
+
 /** Block actions: a compact button row, the forms open below it. */
 export function BlockTools({ scope, quadrant }: Props) {
   const { t } = useTranslation();
@@ -18,23 +26,19 @@ export function BlockTools({ scope, quadrant }: Props) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          onClick={() => {
+        <OpenButton
+          label={t("geography.blocks.suggest")}
+          onOpen={() => {
             setSuggesting(true);
           }}
-        >
-          {t("geography.blocks.suggest")}
-        </Button>
+        />
         {scope.canPublish && (
-          <Button
-            variant="secondary"
-            onClick={() => {
+          <OpenButton
+            label={t("geography.blocks.create")}
+            onOpen={() => {
               setCreating(true);
             }}
-          >
-            {t("geography.blocks.create")}
-          </Button>
+          />
         )}
       </div>
       {isSuggesting && <BlockSuggestions scope={scope} quadrant={quadrant.id} />}

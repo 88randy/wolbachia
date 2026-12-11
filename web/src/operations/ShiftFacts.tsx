@@ -11,7 +11,11 @@ export function ShiftFacts({ shift }: { shift: ShiftDetail }) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const courierName = useCouriers([]).nameOf(shift.courier);
-  const rows = buildShiftSummaryFacts(shift, language, t("shift.field.unavailable"), courierName);
+  const rows = buildShiftSummaryFacts(shift, {
+    language,
+    unavailable: t("shift.field.unavailable"),
+    courierName,
+  });
   return (
     <Section title={t("shift.page.summary")}>
       <FactList facts={rows.map(([key, value]) => ({ id: key, label: t(key), value }))} />

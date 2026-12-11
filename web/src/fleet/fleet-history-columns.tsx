@@ -169,6 +169,17 @@ function contentColumns(context: ColumnContext): Column[] {
     ),
   ];
 }
+function withTrailingColumns(context: ColumnContext, actions: HistoryActions): Column[] {
+  const { tab, t } = context;
+  const columns = [...identityColumns(context), ...contentColumns(context)];
+  if (tab !== "fuel" && tab !== "incidents")
+    columns.push(
+      scalar("notes", "fleet.history.notes", (row) => ("notes" in row ? row.notes : null)),
+    );
+  if (tab !== "fuel") columns.push(actionColumn(actions, t));
+  return columns;
+}
+
 export function useFleetHistoryColumns(
   tab: HistoryTab,
   code: string,
@@ -181,12 +192,7 @@ export function useFleetHistoryColumns(
   const courierName = useCouriers([]).nameOf;
   const money = useFormatMoney();
   const context = { tab, code, format, calendar, t, courierName, money };
-  const columns = [...identityColumns(context), ...contentColumns(context)];
-  if (tab !== "fuel" && tab !== "incidents")
-    columns.push(
-      scalar("notes", "fleet.history.notes", (row) => ("notes" in row ? row.notes : null)),
-    );
-  if (tab !== "fuel") columns.push(actionColumn(actions, t));
+  const columns = withTrailingColumns(context, actions);
   return columns.map((column) => ({
     ...column,
     cell: (row) => <div className={styles.historyCell}>{column.cell(row)}</div>,

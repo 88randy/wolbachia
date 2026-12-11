@@ -8,15 +8,24 @@ import type { TrainingFieldProps } from "./use-training-field-control";
 
 const FIRST_PAGE = 1;
 
+function useCourseVersions(course: string) {
+  return useQuery({
+    ...trainingVersionsOptions(useTrainingScope(), { id: course, page: FIRST_PAGE }),
+    enabled: course !== "",
+  });
+}
+
+function toggleId(selected: string[], id: string, checked: boolean): string[] {
+  const rest = selected.filter((item) => item !== id);
+  return checked ? [...rest, id] : rest;
+}
+
 /** The versions of the chosen course the requirement accepts, ticked instead of pasted. */
 export function TrainingVersionsField(props: TrainingFieldProps) {
   const { t } = useTranslation();
   const { field, draft, setField, isLocked } = props;
   const course = draft["training"] ?? "";
-  const query = useQuery({
-    ...trainingVersionsOptions(useTrainingScope(), { id: course, page: FIRST_PAGE }),
-    enabled: course !== "",
-  });
+  const query = useCourseVersions(course);
   const selected = splitValues(draft[field.key] ?? "");
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
@@ -30,8 +39,7 @@ export function TrainingVersionsField(props: TrainingFieldProps) {
             checked={selected.includes(version.id)}
             disabled={isLocked ?? false}
             onCheckedChange={(checked) => {
-              const rest = selected.filter((id) => id !== version.id);
-              setField(field.key, (checked === true ? [...rest, version.id] : rest).join(", "));
+              setField(field.key, toggleId(selected, version.id, checked === true).join(", "));
             }}
           />
           {t("trainings.field.versionOption", { version: version.version })}
