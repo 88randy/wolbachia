@@ -25,11 +25,8 @@ const SHARED_MODULES: Readonly<Record<string, unknown>> = {
     useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   },
 };
-function nativeRequire(name: string, options: Options): unknown {
+function providerModule(name: string, options: Options): unknown {
   const theme = options.scheme === "dark" ? tokens.darkTheme : tokens.lightTheme;
-  if (Object.hasOwn(SHARED_MODULES, name)) return SHARED_MODULES[name];
-  const stub = Object.entries(options.stubs ?? {}).find(([suffix]) => name.endsWith(suffix));
-  if (stub) return stub[1];
   if (name.endsWith("I18nProvider.tsx"))
     return { useT: () => createTranslate(options.locale), useLocale: () => options.locale };
   // Header chrome that reads the sync service; none of the screens under test assert on it.
@@ -47,6 +44,10 @@ function nativeRequire(name: string, options: Options): unknown {
       useTheme: () => ({ theme, scheme: options.scheme }),
       useStyles: (factory: (theme: tokens.Theme) => unknown) => factory(theme),
     };
+  return undefined;
+}
+
+function hostModule(name: string, options: Options): unknown {
   if (name === "lucide-react-native")
     // Every icon is a decorative SVG host; the tests assert on labels and targets, not glyphs.
     return new Proxy({}, { get: () => (props: Record<string, unknown>) => node("Svg", props) });
@@ -71,6 +72,13 @@ function nativeRequire(name: string, options: Options): unknown {
       PixelRatio: { getFontScale: () => options.fontScale },
     };
   return undefined;
+}
+
+function nativeRequire(name: string, options: Options): unknown {
+  if (Object.hasOwn(SHARED_MODULES, name)) return SHARED_MODULES[name];
+  const stub = Object.entries(options.stubs ?? {}).find(([suffix]) => name.endsWith(suffix));
+  if (stub) return stub[1];
+  return providerModule(name, options) ?? hostModule(name, options);
 }
 function node(type: RenderNode["type"], props: RenderNode["props"]): RenderNode {
   return { type, props };

@@ -23,6 +23,26 @@ interface PasswordFieldProps {
   readonly isPasswordVisible?: boolean;
   readonly togglePassword?: () => void;
 }
+function PasswordToggle({
+  isVisible,
+  onPress,
+}: {
+  readonly isVisible: boolean | undefined;
+  readonly onPress: () => void;
+}) {
+  const t = useT();
+  const styles = useStyles(createAuthStyles);
+  return (
+    <View style={styles.passwordToggle}>
+      <Button
+        variant="text"
+        label={t(isVisible ? "mobile.login.hidePassword" : "mobile.login.showPassword")}
+        onPress={onPress}
+      />
+    </View>
+  );
+}
+
 export function PasswordField(props: PasswordFieldProps) {
   const t = useT();
   const styles = useStyles(createAuthStyles);
@@ -42,15 +62,7 @@ export function PasswordField(props: PasswordFieldProps) {
           <TextField label={t("mobile.login.password")} {...inputProps} />
         </View>
         {props.togglePassword !== undefined ? (
-          <View style={styles.passwordToggle}>
-            <Button
-              variant="text"
-              label={t(
-                props.isPasswordVisible ? "mobile.login.hidePassword" : "mobile.login.showPassword",
-              )}
-              onPress={props.togglePassword}
-            />
-          </View>
+          <PasswordToggle isVisible={props.isPasswordVisible} onPress={props.togglePassword} />
         ) : null}
       </View>
     </View>

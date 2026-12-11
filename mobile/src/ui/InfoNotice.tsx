@@ -36,6 +36,26 @@ const FRAME: Readonly<Record<InfoNoticeTone, string>> = {
   danger: "bg-danger-bg",
 };
 
+function NoticeAction({
+  action,
+  color,
+}: {
+  readonly action: InfoNoticeAction;
+  readonly color: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={action.onPress}
+      className="min-h-12 min-w-12 items-center justify-center rounded-xl px-3 active:opacity-80"
+    >
+      <AppText variant="bodyStrong" style={{ color }}>
+        {action.label}
+      </AppText>
+    </Pressable>
+  );
+}
+
 /** Calm inline message: tinted box, icon and words (never color alone). Announced politely. */
 export function InfoNotice({ message, title, tone = "info", icon, action }: InfoNoticeProps) {
   const { theme } = useTheme();
@@ -61,17 +81,7 @@ export function InfoNotice({ message, title, tone = "info", icon, action }: Info
         ) : null}
         <AppText variant="body">{message}</AppText>
       </View>
-      {action ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={action.onPress}
-          className="min-h-12 min-w-12 items-center justify-center rounded-xl px-3 active:opacity-80"
-        >
-          <AppText variant="bodyStrong" style={{ color }}>
-            {action.label}
-          </AppText>
-        </Pressable>
-      ) : null}
+      {action ? <NoticeAction action={action} color={color} /> : null}
     </View>
   );
 }

@@ -45,10 +45,7 @@ const SCREENS = {
   stylePreview: DEV_TOOLS_ENABLED ? StylePreviewScreen : HomeScreen,
 };
 
-function screenFor(route: Route): ReactNode {
-  const Registered = registeredScreen(route.name);
-  if (Registered) return <Registered key={JSON.stringify(route)} route={route as never} />;
-  if ("ovitrapId" in route) return <LifecycleRoute route={route} />;
+function routedScreen(route: Route): ReactNode {
   if (route.name === "supplyDetail") return <P12Screen lotId={route.lotId} />;
   if (route.name === "releaseCapture")
     return (
@@ -66,6 +63,15 @@ function screenFor(route: Route): ReactNode {
     );
   if (route.name === "ovitrapCapture")
     return <OvitrapScreen key={route.pointId ?? "none"} pointId={route.pointId} />;
+  return null;
+}
+
+function screenFor(route: Route): ReactNode {
+  const Registered = registeredScreen(route.name);
+  if (Registered) return <Registered key={JSON.stringify(route)} route={route as never} />;
+  if ("ovitrapId" in route) return <LifecycleRoute route={route} />;
+  const routed = routedScreen(route);
+  if (routed !== null) return routed;
   const Screen = SCREENS[route.name as keyof typeof SCREENS];
   return <Screen />;
 }
