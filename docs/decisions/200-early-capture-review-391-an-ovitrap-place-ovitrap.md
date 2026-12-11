@@ -1,0 +1,6 @@
+---
+id: 200
+status: "Owner decisions (2026-12-03)"
+owner: "Orchestrator / backend-dev"
+---
+Early capture review (#391): an `ovitrap.place`/`ovitrap.check` whose organization-local date is before every same point/action task due in its organization epi week lands `in_review` with `capture_before_due`, `params {due_date, reason_code}` (earliest such due date; null reason shows "Sin motivo"). The server derives it from the schedule; no task that week means no review, and a task due on or before the date (ADR 180 completion window) makes it on time, so a later B33 or replanned task never turns an on-time capture early. Optional `early_reason_code` (catalog `early-capture-reason`: damaged, not_found, flooded, other) and `early_reason_note` (required for Other, forbidden otherwise) are additive to schema 1, like `bag_label_id`; old phones omit them. The gate runs after the existing safety gates, so an event already in review for another code that is accepted can surface this code as a further review. Acceptance applies the capture once and ADR 180 is unchanged: an early capture never completes its task. A data migration seeds the catalog for existing organizations without overwriting edits.

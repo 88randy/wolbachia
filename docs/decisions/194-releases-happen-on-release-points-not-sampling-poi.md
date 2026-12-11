@@ -1,0 +1,6 @@
+---
+id: 194
+status: "Accepted (#441, owner decision 1)"
+owner: "Orchestrator / backend-dev"
+---
+Releases happen on release points, not sampling points (owner decision 1, 2026-12-01; #441, #442). `geography.ReleasePoint` (drawn in the quadrant editor) is the place of a release task. `ScheduledTask` keeps one table (option (a) of #441): `point` becomes nullable, `release_point` and the pinned `release_point_version` are added, and a CHECK requires a sampling point for place/check and exactly one place for release; a partial unique index makes `(organization, release_point, due_date)` the release identity. Scope filters OR a release-point branch (`scope_alternative_lookups`). Legacy release tasks on sampling points stay readable to planners, are immutable, and are never published to phones. Planning takes `release_point_id` (404 for anything that is not a release point of the permit quadrant; 409 `release_schedule_blocked` outside the permit geometry/validity). The version in force through the end of the due day is pinned (a release point has no retirement; [ASSUMPTION]). The assignments producer goes 5 to 6 and the capture task carries `release_point_id`, `release_point_code` and `location`, so phones bootstrap again. Additive safe migration (NOT VALID plus VALIDATE, CONCURRENTLY indexes, 2 s lock timeout).

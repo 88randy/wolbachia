@@ -1,0 +1,6 @@
+---
+id: 89
+status: "Accepted (#56, SA09)"
+owner: "Owner delegated to PYROBYTE"
+---
+Rejection quota (#56, owner-delegated SA09): default 1000 new stored rejections per device and organization-local receipt day, env-configurable within 100..10000 (fail fast); alert percentages default 80,100, nonempty env list of ints in 1..100 (normalized). Mutable organization-scoped RejectionQuotaCounter, unique device/day, conditional increment inside the rejection savepoint before FieldEvent insertion; a duplicate id or whole-batch rollback gives the slot and scheduled alerts back. Alerts are structured warnings on commit at ceil(limit * percent / 100), with no personal data. Deliberately replace the issue's proposed blanket 429 with 200 plus per-event rejected/rejection_quota_exceeded and params.retry_after_seconds; no event/review row is stored for that code, and the phone must retain the evidence and retry after next local midnight. Retry-After is present on 200 only when an event was blocked. Accepted and in_review events and stored replays remain unaffected. One receipt-local quota row per batch, locked after courier try-lock and event handler locks; no later user/device/session locks. Existing timeout/deadlock mapping remains 429 sync_in_progress with full rollback. No notifications (#49) or review decisions (#22)

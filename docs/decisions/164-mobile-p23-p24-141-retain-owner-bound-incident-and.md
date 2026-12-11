@@ -1,0 +1,6 @@
+---
+id: 164
+status: "Implemented for #141; backend feed/configuration gaps closed by 201 (#327); native qualification moved to #431."
+owner: "Delegated mobile implementer / Codex"
+---
+Mobile P23/P24 (#141): retain owner-bound incident and accident drafts in additive schema19 after unchanged1-18; original profile/scope/shift/raw-draft and attachment-session SQL predicates arbitrate local writes and private photo enrollment in the existing outbox/journal. Optional GPS is preloaded outside capture and cannot delay Save or rewrite a saved observation. Absent operational shift is null, never empty text. Incident JSON waits for its actual opening receipt. Label phone save, verified files, server receipt and review separately; outboxed is no delivery proof. Pull only existing REST types and the first authorized page, filter genuine author/source ownership and disclose incomplete coverage; no invented incident/comment/notification producer or offline reply queue. Free-form support_contact can open a validated work telephone only, including a call-only local-lock fallback with no capture unlock. Missing emergency/speed policy and native/API/accessibility qualification stay explicit. No new dependency, API or handler.

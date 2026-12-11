@@ -1,0 +1,6 @@
+---
+id: 137
+status: "Accepted (#266, lead-approved structural guard)"
+owner: "Lead / Codex"
+---
+Database lineage (#266): Canonical user_version numbers collide with retained unmerged M09 schemas. Keep released migrations1–11 unchanged and derive their complete prefix signatures from the actual statement arrays, with only bounded known-DDL folding. Compare all relevant objects, constraints and metadata read-only; do not infer ownership, lineage or availability from a points table or hydration flag. Run that preflight before OUR WAL/FULL/configuration/migrations, and in public migrate for direct callers. Refuse unknown/partial/future schemas while retaining the original file/state; support may authorize a separately proven bridge later. No reset, guessed version, source rewrite, new stamp, dependency or M09 runtime. The preflight occurs after existing encrypted-open/key validation; native open/ SQLCipher physical effects remain UNRUN. Ordinary SQLite fixture/reopen/hash and orchestration tests prove only the scoped application-call boundary. Strict unsupported metadata can require explicit support after a future SDK/schema change; never turn that condition into automatic data repair.
