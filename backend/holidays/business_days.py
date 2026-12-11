@@ -43,6 +43,17 @@ def _latest_dates(year: int, **scope: object) -> list[dict[str, Any]] | None:
     )
 
 
+def _starts_empty(organization: Organization, local: list[dict[str, Any]] | None) -> bool:
+    """A country with no national set at all (outside Mexico) starts empty: the organization's own
+    revision of a year is then enough. A country that has sets but not this year stays missing."""
+    return (
+        local is not None
+        and not HolidayCalendarVersion.objects.filter(
+            organization__isnull=True, country=organization.country
+        ).exists()
+    )
+
+
 def holidays_of(organization: Organization, year: int) -> frozenset[date]:
     """The holidays of `year` in force for the organization.
 
@@ -54,7 +65,7 @@ def holidays_of(organization: Organization, year: int) -> frozenset[date]:
     """
     national = _latest_dates(year, organization__isnull=True, country=organization.country)
     local = _latest_dates(year, organization=organization)
-    if national is None and local is None:
+    if national is None and not _starts_empty(organization, local):
         raise HolidayCalendarMissingError(year)
     days = {date.fromisoformat(entry["date"]) for entry in national or []}
     for entry in local or []:

@@ -141,31 +141,31 @@ def publish_notice_version(
     A version is never edited: the next change is a new `version`. It cannot take effect before
     the newest published one (that would silently reorder what the users already saw).
     """
+    from organizations.services import lock_organization_configuration
+
     effective_from = data.effective_from or server_now()
     bodies = {DEFAULT_LOCALE: data.body_es_mx, **({"en": data.body_en} if data.body_en else {})}
-    try:
-        with transaction.atomic():
-            newest = (
-                NoticeVersion.objects.filter(organization=organization)
-                .order_by("-effective_from")
-                .first()
+    # The organization try-lock serializes publishers (429 `administration_in_progress`), so the
+    # newest-version and duplicate checks below cannot race.
+    with lock_organization_configuration(organization.pk):
+        versions = NoticeVersion.objects.filter(organization=organization)
+        newest = versions.order_by("-effective_from").first()
+        if newest is not None and effective_from < newest.effective_from:
+            raise FieldValidationError("effective_from", "before_current_version")
+        if versions.filter(version=data.version).exists():
+            raise NoticeVersionExistsError
+        return [
+            NoticeVersion.objects.create(
+                organization=organization,
+                created_by=author,
+                version=data.version,
+                locale=locale,
+                effective_from=effective_from,
+                body=body,
+                purposes=list(data.purposes),
             )
-            if newest is not None and effective_from < newest.effective_from:
-                raise FieldValidationError("effective_from", "before_current_version")
-            return [
-                NoticeVersion.objects.create(
-                    organization=organization,
-                    created_by=author,
-                    version=data.version,
-                    locale=locale,
-                    effective_from=effective_from,
-                    body=body,
-                    purposes=list(data.purposes),
-                )
-                for locale, body in bodies.items()
-            ]
-    except IntegrityError as error:
-        raise NoticeVersionExistsError from error
+            for locale, body in bodies.items()
+        ]
 
 
 def notice_history(organization: Organization) -> list[dict[str, Any]]:

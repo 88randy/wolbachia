@@ -1,5 +1,6 @@
 """#120: ARCO business-day deadlines, extensions, reminders, holiday edits and the notice API."""
 
+from collections.abc import Iterator
 from datetime import date, timedelta
 from typing import Any
 
@@ -12,7 +13,7 @@ from core.exceptions import ImmutableRecordError
 from holidays import business_days
 from holidays.services import save_version
 from notifications.models import Notification
-from organizations.models import Organization, all_scope
+from organizations.models import Membership, Organization, all_scope
 from privacy import arco
 from privacy.models import ArcoEvent, ArcoRequest, NoticeReceipt, NoticeVersion
 from privacy.permissions import ARCO_MANAGE, ARCO_READ, NOTICE_MANAGE
@@ -23,6 +24,16 @@ pytestmark = pytest.mark.django_db
 
 ARCO = "/api/v1/arco-requests/"
 NOTICES = "/api/v1/privacy-notice/versions/"
+
+
+def _member(org: Organization, make_member: MemberFactory, codes: tuple[str, ...]) -> User:
+    user, membership = make_member(org, codes)
+    membership.scope = all_scope()
+    membership.save()
+    for profile in membership.profiles.all():
+        profile.scope = all_scope()
+        profile.save()
+    return user
 
 
 def _client(org: Organization, make_member: MemberFactory, codes: tuple[str, ...]) -> APIClient:
@@ -225,7 +236,7 @@ def _reminders(code: str) -> int:
 def test_reminders_at_10_5_and_1_business_days_are_idempotent(
     org_a: Organization, manager: APIClient, make_member: MemberFactory, today: list[date]
 ) -> None:
-    owner, _ = make_member(org_a, ())
+    owner = _member(org_a, make_member, (ARCO_READ,))
     item = _create(manager)
     ArcoRequest.objects.filter(pk=item["id"]).update(owner=owner)
     due = date.fromisoformat(item["due_on"])
@@ -459,3 +470,143 @@ def test_bootstrap_producer_carries_the_current_notice(
     finally:
         producers.PRODUCERS.clear()
         producers.PRODUCERS.update(producers_before)
+
+
+# --- Security review fixes ------------------------------------------------------------------
+
+
+def test_an_extension_earns_reminders_for_the_new_deadline(
+    org_a: Organization, manager: APIClient, today: list[date]
+) -> None:
+    item = _create(manager)
+    due = date.fromisoformat(item["due_on"])
+    today[0] = _day_with(org_a, due, 10)
+    assert arco.notify_arco_deadlines() == 1
+    today[0] = _day_with(org_a, due, 1)
+    arco.notify_arco_deadlines()
+    extended = _act(manager, item, "extend", {"stage": "response", "justification": "Complex"})
+    new_due = date.fromisoformat(extended.json()["due_on"])
+    before = _reminders("arco.response_due")
+    today[0] = _day_with(org_a, new_due, 10)
+    assert arco.notify_arco_deadlines() == 1
+    assert _reminders("arco.response_due") == before + 1
+    assert arco.notify_arco_deadlines() == 0
+
+
+def test_an_owner_without_arco_access_gets_no_reminder(
+    org_a: Organization, manager: APIClient, make_member: MemberFactory, today: list[date]
+) -> None:
+    owner = _member(org_a, make_member, ())
+    item = _create(manager)
+    ArcoRequest.objects.filter(pk=item["id"]).update(owner=owner)
+    today[0] = _day_with(org_a, date.fromisoformat(item["due_on"]), 10)
+    assert arco.notify_arco_deadlines() == 1  # only the manager
+    assert not Notification.objects.filter(recipient__user=owner).exists()
+
+
+def test_the_owner_must_be_an_active_member_with_arco_management(
+    org_a: Organization, manager: APIClient, make_member: MemberFactory
+) -> None:
+    item = _create(manager)
+    plain = _member(org_a, make_member, (ARCO_READ,))
+    good = _member(org_a, make_member, (ARCO_MANAGE,))
+    inactive = _member(org_a, make_member, (ARCO_MANAGE,))
+    Membership.objects.filter(user=inactive).update(is_active=False)
+    url = f"{ARCO}{item['id']}/"
+    assert manager.patch(url, {"owner_id": str(plain.pk)}, format="json").status_code == 400
+    assert manager.patch(url, {"owner_id": str(inactive.pk)}, format="json").status_code == 400
+    assert manager.patch(url, {"owner_id": str(good.pk)}, format="json").json()["owner_id"] == str(
+        good.pk
+    )
+    closed = _create(manager)
+    _act(manager, closed, "transition", {"status": "rejected", "reason": "x"})
+    refused = manager.patch(f"{ARCO}{closed['id']}/", {"owner_id": str(good.pk)}, format="json")
+    assert (refused.status_code, refused.json()["code"]) == (409, "arco_request_closed")
+
+
+def test_patch_cannot_change_the_status(manager: APIClient) -> None:
+    item = _create(manager)
+    response = manager.patch(f"{ARCO}{item['id']}/", {"status": "in_progress"}, format="json")
+    assert response.status_code == 400
+    assert response.json()["fields"]["status"][0]["code"] == "use_transition"
+    assert ArcoRequest.objects.get(pk=item["id"]).status == "received"
+    assert not ArcoEvent.objects.exists()
+
+
+def test_a_country_with_sets_but_not_that_year_stays_missing_despite_an_overlay(
+    org_a: Organization,
+) -> None:
+    save_version(UserFactory(), {"year": 2029, "expected_revision": 0, "dates": []}, org_a)
+    with pytest.raises(business_days.HolidayCalendarMissingError):
+        business_days.add(org_a, date(2029, 1, 3), 1)
+
+
+def _insert_event(organization_id: Any, request_id: Any) -> None:  # noqa: ANN401
+    from django.db import connection, transaction
+
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        cursor.execute(
+            "INSERT INTO privacy_arcoevent (id, organization_id, created_at, arco_request_id, "
+            "kind, from_status, to_status, stage, reason) VALUES (gen_random_uuid(), %s, now(), "
+            "%s, 'transition', 'received', 'in_progress', '', 'x')",
+            [organization_id, request_id],
+        )
+
+
+def test_an_event_cannot_point_at_another_organizations_request(
+    org_a: Organization, org_b: Organization, manager: APIClient
+) -> None:
+    from django.db import DatabaseError
+
+    item = _create(manager)
+    with pytest.raises(DatabaseError):
+        _insert_event(org_b.pk, item["id"])
+    _insert_event(org_a.pk, item["id"])  # the same organization is accepted
+
+
+@pytest.fixture
+def second_connection() -> Iterator[Any]:
+    """A second database session, to hold row locks the request under test must not wait for."""
+    from django.db import connection
+
+    other = connection.copy()
+    other.set_autocommit(False)
+    yield other
+    other.rollback()
+    other.close()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_contention_on_a_request_is_a_retryable_429(
+    manager: APIClient, second_connection: Any
+) -> None:
+    item = _create(manager)
+    with second_connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM privacy_arcorequest WHERE id = %s FOR UPDATE", [item["id"]])
+        busy = _act(manager, item, "transition", {"status": "responded", "reason": "x"})
+    assert (busy.status_code, busy.json()["code"]) == (429, "administration_in_progress")
+    assert busy.headers["Retry-After"] == "1"
+    second_connection.rollback()
+    assert (
+        _act(manager, item, "transition", {"status": "responded", "reason": "x"}).status_code == 200
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_contention_on_notice_publication_is_a_retryable_429(
+    org_a: Organization, notice_admin: APIClient, second_connection: Any
+) -> None:
+    with second_connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT id FROM organizations_organization WHERE id = %s FOR UPDATE", [org_a.pk]
+        )
+        busy = notice_admin.post(NOTICES, {"version": "v1", "body_es_mx": "Aviso"}, format="json")
+    assert (busy.status_code, busy.json()["code"]) == (429, "administration_in_progress")
+    second_connection.rollback()
+    assert (
+        notice_admin.post(
+            NOTICES, {"version": "v1", "body_es_mx": "Aviso"}, format="json"
+        ).status_code
+        == 201
+    )

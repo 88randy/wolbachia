@@ -10252,11 +10252,6 @@ export interface components {
          * @enum {string}
          */
         ArcoTransitionStatusEnum: "in_progress" | "responded" | "resolved" | "rejected";
-        /**
-         * @description * `in_progress` - in_progress
-         * @enum {string}
-         */
-        ArcoUpdateStatusEnum: "in_progress";
         Assignment: {
             /** Format: uuid */
             quadrant: string;
@@ -17537,7 +17532,6 @@ export interface components {
             email: string;
         };
         PatchedArcoUpdateRequest: {
-            status?: components["schemas"]["ArcoUpdateStatusEnum"];
             /** Format: uuid */
             owner_id?: string | null;
         };
