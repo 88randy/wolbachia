@@ -54,6 +54,11 @@ function EventLine({ event }: { event: ArcoEvent }) {
     <li className="flex flex-col gap-0.5 border-b border-line py-2">
       <span className="text-caption text-ink-2">{formatMoment(event.created_at)}</span>
       <span className="text-sm font-semibold text-ink">{detail}</span>
+      {event.created_by_name && (
+        <span className="text-sm text-ink-2">
+          {t("regulatory.arco.historyAuthor", { name: event.created_by_name })}
+        </span>
+      )}
       {event.reason && (
         <span className="text-sm text-ink-2">
           {t("regulatory.arco.historyReason", { reason: event.reason })}

@@ -376,7 +376,8 @@ export const regulatory = {
   "regulatory.arco.stageFulfilment": "Plazo de cumplimiento",
   "regulatory.arco.extendedBadge": "Ampliado",
   "regulatory.arco.startTitle": "Empezar solicitud",
-  "regulatory.arco.startDescription": "Anota cómo se va a atender. Queda en el historial de la solicitud.",
+  "regulatory.arco.startDescription":
+    "Anota cómo se va a atender. Queda en el historial de la solicitud.",
   "regulatory.arco.startReason": "Nota de inicio",
   "regulatory.arco.startSubmit": "Empezar",
   "regulatory.arco.respond": "Comunicar respuesta",
@@ -401,6 +402,7 @@ export const regulatory = {
   "regulatory.arco.historyTransition": "Estado: {from} a {to}",
   "regulatory.arco.historyExtension": "{stage}: de {previous} a {next}",
   "regulatory.arco.historyReason": "Motivo: {reason}",
+  "regulatory.arco.historyAuthor": "Por {name}",
   "regulatory.arco.calendarMissing":
     "No hay calendario de días festivos para {year}. Pide a un administrador que lo cargue en Configuración, Días festivos, y vuelve a intentar. No se registró la solicitud.",
   "regulatory.arco.errorNotForward": "La solicitud ya pasó por ese estado.",

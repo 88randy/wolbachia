@@ -15,10 +15,8 @@ function recordDestination(
 ): LinkProps | undefined {
   if (reference.kind === "review_item")
     return reference.id ? { to: "/operations/reviews", search: { peek: reference.id } } : undefined;
-  // The request has no human code: the register is its destination. The generated `kind` enum
-  // does not list `arco_request` yet (gap reported in #120), so it is compared as text.
-  const kind: string = reference.kind;
-  if (kind === "arco_request") return { to: "/regulatory/arco-requests" };
+  // The request has no human code: the register is its destination.
+  if (reference.kind === "arco_request") return { to: "/regulatory/arco-requests" };
   // A job has no human code: its notice carries the id, and the page rechecks it belongs to the user.
   if (reference.kind === "export_job")
     return reference.id

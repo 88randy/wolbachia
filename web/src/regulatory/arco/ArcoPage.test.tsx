@@ -183,7 +183,8 @@ describe("W58 extend, respond and history", () => {
           reason: "Falta el expediente",
           previous_due_on: "2026-12-29",
           new_due_on: "2027-01-27",
-          created_by_id: null,
+          created_by_id: "u1",
+          created_by_name: "Ana Ruiz",
           created_at: "2026-12-05T10:00:00Z",
         },
       ]),
@@ -194,6 +195,7 @@ describe("W58 extend, respond and history", () => {
     await user.click(row.getByRole("button", { name: "Historial" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(await dialog.findByText("Motivo: Falta el expediente")).toBeDefined();
+    expect(dialog.getByText("Por Ana Ruiz")).toBeDefined();
   });
 
   test("starting a received request is a transition with a required note", async () => {

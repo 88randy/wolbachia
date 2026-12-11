@@ -13,8 +13,7 @@ export function noticeOptions(client: ApiClient, identity: SessionIdentity, loca
     queryFn: async ({ signal }) =>
       unwrap(
         await client.GET("/api/v1/privacy-notice/", {
-          // The generated schema does not declare `locale` yet (gap reported in #120): the server reads it.
-          params: { query: { locale } as never },
+          params: { query: { locale } },
           signal,
         }),
       ),

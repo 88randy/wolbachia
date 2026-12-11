@@ -370,7 +370,8 @@ export const regulatory: Record<keyof typeof esRegulatory, string> = {
   "regulatory.arco.stageFulfilment": "Fulfilment deadline",
   "regulatory.arco.extendedBadge": "Extended",
   "regulatory.arco.startTitle": "Start the request",
-  "regulatory.arco.startDescription": "Note how it will be handled. It stays in the request history.",
+  "regulatory.arco.startDescription":
+    "Note how it will be handled. It stays in the request history.",
   "regulatory.arco.startReason": "Starting note",
   "regulatory.arco.startSubmit": "Start",
   "regulatory.arco.respond": "Communicate response",
@@ -395,6 +396,7 @@ export const regulatory: Record<keyof typeof esRegulatory, string> = {
   "regulatory.arco.historyTransition": "Status: {from} to {to}",
   "regulatory.arco.historyExtension": "{stage}: from {previous} to {next}",
   "regulatory.arco.historyReason": "Reason: {reason}",
+  "regulatory.arco.historyAuthor": "By {name}",
   "regulatory.arco.calendarMissing":
     "There is no holiday calendar for {year}. Ask an administrator to load it in Settings, Holidays, and try again. The request was not registered.",
   "regulatory.arco.errorNotForward": "The request already went through that status.",

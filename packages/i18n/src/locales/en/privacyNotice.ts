@@ -7,7 +7,8 @@ export const privacyNotice: Record<keyof typeof esPrivacyNotice, string> = {
   "privacyNotice.gate.accept": "I confirm I read the notice",
   "privacyNotice.gate.signOut": "Sign out",
   "privacyNotice.gate.optionalTitle": "Optional uses",
-  "privacyNotice.gate.optionalHint": "They are not required. You can continue without accepting them.",
+  "privacyNotice.gate.optionalHint":
+    "They are not required. You can continue without accepting them.",
   "privacyNotice.gate.loading": "Loading the privacy notice.",
   "privacyNotice.gate.failed": "Your confirmation could not be saved. Try again.",
   "privacyNotice.gate.loadFailed": "The notice could not be loaded. Try again.",

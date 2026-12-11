@@ -851,6 +851,7 @@ export const mobile = {
   "mobile.eventType.incidentReport": "Incidentes",
   "mobile.eventType.emergencyAccident": "Emergencias",
   "mobile.eventType.communityActivity": "Actividades con la comunidad",
+  "mobile.eventType.privacyNoticeAcknowledge": "Avisos de privacidad aceptados",
   "mobile.eventType.unknown": "Otros registros",
 
   // Settings

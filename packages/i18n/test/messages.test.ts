@@ -441,6 +441,7 @@ const ALLOWED_PLACEHOLDERS: readonly (readonly [string, readonly string[]])[] = 
   ["regulatory.arco.daysLeft", ["count"]],
   ["regulatory.arco.historyExtension", ["next", "previous", "stage"]],
   ["regulatory.arco.historyReason", ["reason"]],
+  ["regulatory.arco.historyAuthor", ["name"]],
   ["regulatory.arco.historyTransition", ["from", "to"]],
   ["regulatory.arco.overdue", ["count"]],
   ["regulatory.arco.resolutionNote", ["note"]],
