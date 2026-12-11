@@ -10,6 +10,8 @@ const SRC_DIR = join(import.meta.dirname, "..");
 const SOURCE_FILE = /\.(css|ts|tsx)$/;
 const TEST_FILE = /\.test\.(ts|tsx)$/;
 const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
+// `//` to the end of the line, except in a URL scheme (`https://`) or a protocol-relative `url(//`.
+const LINE_COMMENT = /(?<![:/(])\/\/.*$/gm;
 
 /**
  * Known debt, as of 2026-11-11. Entries are `<path relative to web/src, / separators>: <finding>`.
@@ -72,7 +74,8 @@ const FORBIDDEN: readonly { name: string; pattern: RegExp }[] = [
 ];
 
 export function findLiterals(source: string): string[] {
-  const code = source.replace(BLOCK_COMMENT, "");
+  // Comments are not styles: an issue reference such as `#462` there is not a hex color.
+  const code = source.replace(BLOCK_COMMENT, "").replace(LINE_COMMENT, "");
   return FORBIDDEN.filter(({ pattern }) => pattern.test(code)).map(({ name }) => name);
 }
 
@@ -108,6 +111,23 @@ describe("findLiterals (the detector itself)", () => {
     const source = `/* #FFFFFF */ .a { color: var(--color-text-primary); font-family: var(--font-family); border-radius: var(--radius-sm); } href="#main"`;
 
     expect(findLiterals(source)).toEqual([]);
+  });
+
+  test.each([
+    "// Issue #462: national ID lives in S3.",
+    "const id = 1; // see #123456",
+    "{/* PR #4471 */}",
+    'const url = "https://example.test/docs"; // #462',
+  ])("accepts issue references in comments: %j", (source) => {
+    expect(findLiterals(source)).toEqual([]);
+  });
+
+  test.each([
+    'const color = "#123456";',
+    "color: #fff;",
+    'const url = "https://example.test"; const c = "#abcdef";',
+  ])("still flags hex colors in code: %j", (source) => {
+    expect(findLiterals(source)).toContain("hex color");
   });
 });
 
