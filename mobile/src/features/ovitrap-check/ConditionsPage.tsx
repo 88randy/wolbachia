@@ -5,6 +5,23 @@ import { StepQuestion } from "../field-ui/StepQuestion.tsx";
 import { ShiftField } from "../shift-open/ShiftField.tsx";
 import type { CaptureProps } from "./model.ts";
 
+function LaggedRow({ model, draft }: CaptureProps) {
+  const t = useT();
+  return (
+    <>
+      <ChoiceRow
+        label={t("field.capture.lagged")}
+        isSelected={draft.isLagged}
+        disabled={model.isBusy}
+        onPress={() => {
+          model.edit({ isLagged: !draft.isLagged }, draft.eventId);
+        }}
+      />
+      {draft.isLagged ? <AppText tone="secondary">{t("field.capture.laggedHint")}</AppText> : null}
+    </>
+  );
+}
+
 /** Optional extras: temperature, humidity, and "this reading is from an earlier week". */
 export function ConditionsPage({ model, draft }: CaptureProps) {
   const t = useT();
@@ -32,15 +49,7 @@ export function ConditionsPage({ model, draft }: CaptureProps) {
           model.edit({ humidity }, draft.eventId);
         }}
       />
-      <ChoiceRow
-        label={t("field.capture.lagged")}
-        isSelected={draft.isLagged}
-        disabled={model.isBusy}
-        onPress={() => {
-          model.edit({ isLagged: !draft.isLagged }, draft.eventId);
-        }}
-      />
-      {draft.isLagged ? <AppText tone="secondary">{t("field.capture.laggedHint")}</AppText> : null}
+      <LaggedRow model={model} draft={draft} />
     </>
   );
 }

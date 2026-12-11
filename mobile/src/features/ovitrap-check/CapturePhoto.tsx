@@ -6,6 +6,22 @@ import type { CaptureProps } from "./model.ts";
 import { PhotoThumb } from "./PhotoThumb.tsx";
 import { usePhotoCapture } from "./use-photo-capture.ts";
 
+function Thumbs({ model, draft, isBlocked }: CaptureProps & { readonly isBlocked: boolean }) {
+  return draft.evidence.map((photo, index) => (
+    <PhotoThumb
+      key={photo.id}
+      uri={photo.fileRef}
+      number={index + 1}
+      disabled={isBlocked}
+      onDelete={() => {
+        void model.run(() => model.service.undoEvidence(draft.eventId, photo.id), {
+          eventId: draft.eventId,
+        });
+      }}
+    />
+  ));
+}
+
 /** Photo button with the photos already taken as thumbnails; each one can be deleted or retaken. */
 export function CapturePhoto({ model, draft }: CaptureProps) {
   const t = useT();
@@ -14,19 +30,7 @@ export function CapturePhoto({ model, draft }: CaptureProps) {
     model.isBusy || model.state?.isShiftBlocked !== false || model.state.event !== null;
   return (
     <>
-      {draft.evidence.map((photo, index) => (
-        <PhotoThumb
-          key={photo.id}
-          uri={photo.fileRef}
-          number={index + 1}
-          disabled={isBlocked}
-          onDelete={() => {
-            void model.run(() => model.service.undoEvidence(draft.eventId, photo.id), {
-              eventId: draft.eventId,
-            });
-          }}
-        />
-      ))}
+      <Thumbs model={model} draft={draft} isBlocked={isBlocked} />
       <SecondaryButton
         icon={Camera}
         label={t(draft.evidence.length ? "field.open.photoAgain" : "field.open.photoTake")}

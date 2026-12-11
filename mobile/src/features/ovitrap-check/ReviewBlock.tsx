@@ -21,6 +21,22 @@ function reasonMessage(reason: string, draft: CaptureProps["draft"], t: ReturnTy
   return t(REVIEW_KEYS[reason] ?? "field.capture.review.gps");
 }
 
+function GpsRetry({ model, draft }: CaptureProps) {
+  const t = useT();
+  return (
+    <SecondaryButton
+      icon={MapPin}
+      label={t("field.lifecycle.gpsRetry")}
+      disabled={model.isBusy || model.state?.isShiftBlocked !== false}
+      onPress={() => {
+        void model.run(() => model.service.refreshGps(draft.eventId), {
+          eventId: draft.eventId,
+        });
+      }}
+    />
+  );
+}
+
 /** Why the office will look at this capture (location, old rules) and the one tap to accept that. */
 export function ReviewBlock({ model, draft }: CaptureProps) {
   const t = useT();
@@ -41,16 +57,7 @@ export function ReviewBlock({ model, draft }: CaptureProps) {
         />
       ) : null}
       {reasons.includes("gps") || reasons.includes("distance") ? (
-        <SecondaryButton
-          icon={MapPin}
-          label={t("field.lifecycle.gpsRetry")}
-          disabled={model.isBusy || model.state?.isShiftBlocked !== false}
-          onPress={() => {
-            void model.run(() => model.service.refreshGps(draft.eventId), {
-              eventId: draft.eventId,
-            });
-          }}
-        />
+        <GpsRetry model={model} draft={draft} />
       ) : null}
     </>
   );

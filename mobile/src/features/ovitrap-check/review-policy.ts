@@ -25,15 +25,18 @@ function isStale(draft: ReviewCapture, now: Date): boolean {
   if (!draft.rules) return true;
   return draft.rules.nextChangeAt !== null && Date.parse(draft.rules.nextChangeAt) <= now.getTime();
 }
+/** A far verdict needs the whole accuracy circle to be outside the allowed distance. */
+function isFar(draft: ReviewCapture): boolean {
+  const metres = distance(draft);
+  const slack = draft.gps?.accuracy_m ?? 0;
+  return metres !== null && metres - slack > (draft.rules?.maxDistanceM ?? 50);
+}
+
 export function reviewReasons(draft: ReviewCapture, now: Date): readonly string[] {
   const reasons: string[] = [];
   if (!isGpsUsable(draft)) reasons.push("gps");
   if (isStale(draft, now)) reasons.push("stale");
-  const metres = distance(draft);
-  // A far verdict needs the whole accuracy circle to be outside the allowed distance.
-  const slack = draft.gps?.accuracy_m ?? 0;
-  if (metres !== null && metres - slack > (draft.rules?.maxDistanceM ?? 50))
-    reasons.push("distance");
+  if (isFar(draft)) reasons.push("distance");
   if (draft.mode === "check" && draft.point === null) reasons.push("location");
   return reasons;
 }

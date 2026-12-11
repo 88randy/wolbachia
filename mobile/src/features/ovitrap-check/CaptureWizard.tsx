@@ -15,39 +15,45 @@ import { useCaptureFlow } from "./use-capture-flow.ts";
 import { useCatalogRecovery } from "./use-catalog-recovery.ts";
 import { CatalogMissing } from "./CatalogMissing.tsx";
 
+function WizardHeader({
+  draft,
+  flow,
+}: {
+  readonly draft: CaptureProps["draft"];
+  readonly flow: ReturnType<typeof useCaptureFlow>;
+}) {
+  const t = useT();
+  return (
+    <AppHeader
+      title={t(draft.mode === "place" ? "field.capture.titlePlace" : "field.capture.titleCheck")}
+      subtitle={
+        draft.point ? t("field.day.point", { code: displayPointCode(draft.point.code) }) : undefined
+      }
+      step={{ current: flow.number, total: flow.total }}
+      onBack={flow.isFirst ? undefined : flow.back}
+    />
+  );
+}
+
+function WizardError({ errorKey }: { readonly errorKey: CaptureProps["model"]["errorKey"] }) {
+  const t = useT();
+  if (!errorKey) return null;
+  return <InfoNotice tone="danger" message={t(errorKey)} action={cameraFixAction(errorKey, t)} />;
+}
+
 /** One capture (place or check) as pages: "Paso X de N", one question, one button at the bottom. */
 export function CaptureWizard(props: CaptureProps) {
   const { model, draft } = props;
-  const t = useT();
   const flow = useCaptureFlow(props);
   const isCatalogMissing = useCatalogRecovery(props);
   if (isCatalogMissing) return <CatalogMissing {...props} />;
   return (
     <ScreenScaffold
       scrollResetKey={flow.page}
-      header={
-        <AppHeader
-          title={t(
-            draft.mode === "place" ? "field.capture.titlePlace" : "field.capture.titleCheck",
-          )}
-          subtitle={
-            draft.point
-              ? t("field.day.point", { code: displayPointCode(draft.point.code) })
-              : undefined
-          }
-          step={{ current: flow.number, total: flow.total }}
-          onBack={flow.isFirst ? undefined : flow.back}
-        />
-      }
+      header={<WizardHeader draft={draft} flow={flow} />}
       footer={<CaptureFooter {...props} flow={flow} />}
     >
-      {model.errorKey ? (
-        <InfoNotice
-          tone="danger"
-          message={t(model.errorKey)}
-          action={cameraFixAction(model.errorKey, t)}
-        />
-      ) : null}
+      <WizardError errorKey={model.errorKey} />
       <DiagnosticLine errorKey={model.errorKey} />
       <DiscardCaptureBanner {...props} />
       <CaptureNotices {...props} />

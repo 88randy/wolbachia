@@ -14,6 +14,49 @@ import { doneBodyKey } from "./done-body-key.ts";
 import type { M08Model } from "./use-m-08.ts";
 import { useIsReviewedByOffice } from "./use-office-verdict.ts";
 
+function DoneFooter({ eventId }: { readonly eventId: string }) {
+  const t = useT();
+  const { push, replace } = useNavigation();
+  return (
+    <>
+      <PrimaryButton
+        icon={ScanLine}
+        label={t("field.capture.nextOne")}
+        onPress={() => {
+          push({ name: "ovitrapScanner", target: "ovitrap", eventId });
+        }}
+      />
+      <SecondaryButton
+        icon={Home}
+        label={t("field.capture.backToRoute")}
+        onPress={() => {
+          replace({ name: "day" });
+        }}
+      />
+    </>
+  );
+}
+
+function PlaceAnother({ model }: { readonly model: M08Model }) {
+  const t = useT();
+  return (
+    <View className="gap-3">
+      <SecondaryButton
+        icon={MapPinPlus}
+        label={t("field.capture.placeAnother")}
+        disabled={model.isBusy || model.state?.canStartCapture !== true}
+        onPress={() => {
+          void model.run(() => model.service.startPlace(null), {
+            eventId: null,
+            startsCapture: true,
+          });
+        }}
+      />
+      <PointLifecycleEntry model={model} />
+    </View>
+  );
+}
+
 /** Saved on the phone. Next ovitrap is the main button; the other actions of this trap sit below. */
 export function CaptureDone({
   model,
@@ -23,29 +66,11 @@ export function CaptureDone({
   readonly event: OutboxEvent;
 }) {
   const t = useT();
-  const { push, replace } = useNavigation();
   const isReviewed = useIsReviewedByOffice(event.envelope.id);
   return (
     <ScreenScaffold
       header={<AppHeader title={t("field.capture.title")} onBack={null} />}
-      footer={
-        <>
-          <PrimaryButton
-            icon={ScanLine}
-            label={t("field.capture.nextOne")}
-            onPress={() => {
-              push({ name: "ovitrapScanner", target: "ovitrap", eventId: event.envelope.id });
-            }}
-          />
-          <SecondaryButton
-            icon={Home}
-            label={t("field.capture.backToRoute")}
-            onPress={() => {
-              replace({ name: "day" });
-            }}
-          />
-        </>
-      }
+      footer={<DoneFooter eventId={event.envelope.id} />}
     >
       <BigActionCard
         eyebrow={t("field.capture.doneEyebrow")}
@@ -56,20 +81,7 @@ export function CaptureDone({
       {event.status === "rejected" ? (
         <InfoNotice tone="danger" message={t("field.capture.doneRejectedHint")} />
       ) : null}
-      <View className="gap-3">
-        <SecondaryButton
-          icon={MapPinPlus}
-          label={t("field.capture.placeAnother")}
-          disabled={model.isBusy || model.state?.canStartCapture !== true}
-          onPress={() => {
-            void model.run(() => model.service.startPlace(null), {
-              eventId: null,
-              startsCapture: true,
-            });
-          }}
-        />
-        <PointLifecycleEntry model={model} />
-      </View>
+      <PlaceAnother model={model} />
     </ScreenScaffold>
   );
 }

@@ -9,6 +9,31 @@ import { SecondaryButton } from "../../ui/SecondaryButton.tsx";
 import { DISCARD_REMEDY } from "./discard-remedy.ts";
 import type { CaptureProps } from "./model.ts";
 
+function ConfirmDiscard({
+  model,
+  draft,
+  onCancel,
+}: CaptureProps & { readonly onCancel: () => void }) {
+  const t = useT();
+  return (
+    <View className="gap-3">
+      <InfoNotice tone="warning" message={t("field.discard.confirm")} />
+      <PrimaryButton
+        tone="danger"
+        icon={Trash2}
+        label={t("field.discard.yes")}
+        disabled={model.isBusy}
+        onPress={() => {
+          void model.run(() => model.service.discardStale(draft.eventId), {
+            eventId: draft.eventId,
+          });
+        }}
+      />
+      <SecondaryButton label={t("field.action.cancel")} onPress={onCancel} />
+    </View>
+  );
+}
+
 /** "Descartar captura" with an inline confirmation (no native alert). */
 export function DiscardCapture({ model, draft }: CaptureProps) {
   const t = useT();
@@ -25,26 +50,13 @@ export function DiscardCapture({ model, draft }: CaptureProps) {
       />
     );
   return (
-    <View className="gap-3">
-      <InfoNotice tone="warning" message={t("field.discard.confirm")} />
-      <PrimaryButton
-        tone="danger"
-        icon={Trash2}
-        label={t("field.discard.yes")}
-        disabled={model.isBusy}
-        onPress={() => {
-          void model.run(() => model.service.discardStale(draft.eventId), {
-            eventId: draft.eventId,
-          });
-        }}
-      />
-      <SecondaryButton
-        label={t("field.action.cancel")}
-        onPress={() => {
-          setConfirming(false);
-        }}
-      />
-    </View>
+    <ConfirmDiscard
+      model={model}
+      draft={draft}
+      onCancel={() => {
+        setConfirming(false);
+      }}
+    />
   );
 }
 

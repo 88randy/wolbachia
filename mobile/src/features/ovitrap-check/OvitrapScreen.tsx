@@ -9,28 +9,10 @@ import { CaptureWizard } from "./CaptureWizard.tsx";
 import { NeedShift } from "./NeedShift.tsx";
 import { StaleDraftChoice } from "./StaleDraftChoice.tsx";
 import { useAutoPlace } from "./use-auto-place.ts";
-import { useM08 } from "./use-m-08.ts";
+import { useM08, type M08Model } from "./use-m-08.ts";
 
-/** Ovitrap capture: start, then one page per question, then "Guardado". */
-export function OvitrapScreen({ pointId }: { readonly pointId?: string }) {
-  const model = useM08();
-  const [isReady, setReady] = useState(false);
-  useAutoPlace(model, pointId, isReady);
+function OvitrapBody({ model }: { readonly model: M08Model }) {
   const t = useT();
-  const { service, refresh } = model;
-  useEffect(() => {
-    // Lists and rules download by themselves; offline, the copy on the phone is used.
-    void service
-      .syncAssignment()
-      .then(() => service.refreshInBackground())
-      .catch(() => undefined)
-      .then(() => refresh().catch(() => undefined))
-      .then(() => {
-        setReady(true);
-      });
-    // Once when the screen opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const state = model.state;
   if (state === null)
     return (
@@ -48,4 +30,26 @@ export function OvitrapScreen({ pointId }: { readonly pointId?: string }) {
     return <CaptureWizard key={state.draft.eventId} model={model} draft={state.draft} />;
   if (state.draft) return <NeedShift />;
   return <CaptureStart model={model} />;
+}
+
+/** Ovitrap capture: start, then one page per question, then "Guardado". */
+export function OvitrapScreen({ pointId }: { readonly pointId?: string }) {
+  const model = useM08();
+  const [isReady, setReady] = useState(false);
+  useAutoPlace(model, pointId, isReady);
+  const { service, refresh } = model;
+  useEffect(() => {
+    // Lists and rules download by themselves; offline, the copy on the phone is used.
+    void service
+      .syncAssignment()
+      .then(() => service.refreshInBackground())
+      .catch(() => undefined)
+      .then(() => refresh().catch(() => undefined))
+      .then(() => {
+        setReady(true);
+      });
+    // Once when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <OvitrapBody model={model} />;
 }

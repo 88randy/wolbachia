@@ -16,6 +16,73 @@ function when(iso: string, locale: string) {
   };
 }
 
+function StaleNotice({ stale }: { readonly stale: StaleDraft }) {
+  const t = useT();
+  const locale = useLocale();
+  const { date, time } = when(stale.createdAt, locale);
+  if (stale.invalidReason === null)
+    return <InfoNotice tone="warning" message={t("field.stale.title", { date, time })} />;
+  return (
+    <InfoNotice
+      tone="warning"
+      message={t("field.stale.invalid", {
+        date,
+        reason: t(`field.stale.reason.${stale.invalidReason}`),
+      })}
+    />
+  );
+}
+
+interface OptionProps {
+  readonly model: M08Model;
+  readonly eventId: string;
+}
+
+function ContinueRow({ model, eventId }: OptionProps) {
+  const t = useT();
+  return (
+    <ChoiceRow
+      icon={History}
+      label={t("field.stale.continue")}
+      hint={t("field.stale.continueHint")}
+      isSelected={false}
+      disabled={model.isBusy}
+      onPress={() => {
+        void model.run(() => model.service.continueStale(eventId), { eventId });
+      }}
+    />
+  );
+}
+
+function RestartRow({ model, eventId }: OptionProps) {
+  const t = useT();
+  return (
+    <ChoiceRow
+      icon={RotateCcw}
+      label={t("field.stale.restart")}
+      hint={t("field.stale.restartHint")}
+      isSelected={false}
+      disabled={model.isBusy}
+      onPress={() => {
+        void model.run(() => model.service.discardStale(eventId), { eventId });
+      }}
+    />
+  );
+}
+
+function StaleOptions({
+  model,
+  eventId,
+  canContinue,
+}: OptionProps & { readonly canContinue: boolean }) {
+  return (
+    <View className="gap-3">
+      {canContinue ? <ContinueRow model={model} eventId={eventId} /> : null}
+      <RestartRow model={model} eventId={eventId} />
+    </View>
+  );
+}
+
 /**
  * An unfinished capture from another day or a closed shift. It is never reused silently: the
  * courier says whether it was really done (it keeps its original time and the office reviews it)
@@ -31,48 +98,10 @@ export function StaleDraftChoice({
   readonly stale: StaleDraft;
 }) {
   const t = useT();
-  const locale = useLocale();
-  const { date, time } = when(stale.createdAt, locale);
-  const run = (action: () => Promise<unknown>) => {
-    void model.run(action, { eventId });
-  };
   return (
     <ScreenScaffold header={<AppHeader title={t("field.capture.title")} />}>
-      {stale.invalidReason === null ? (
-        <InfoNotice tone="warning" message={t("field.stale.title", { date, time })} />
-      ) : (
-        <InfoNotice
-          tone="warning"
-          message={t("field.stale.invalid", {
-            date,
-            reason: t(`field.stale.reason.${stale.invalidReason}`),
-          })}
-        />
-      )}
-      <View className="gap-3">
-        {stale.invalidReason === null ? (
-          <ChoiceRow
-            icon={History}
-            label={t("field.stale.continue")}
-            hint={t("field.stale.continueHint")}
-            isSelected={false}
-            disabled={model.isBusy}
-            onPress={() => {
-              run(() => model.service.continueStale(eventId));
-            }}
-          />
-        ) : null}
-        <ChoiceRow
-          icon={RotateCcw}
-          label={t("field.stale.restart")}
-          hint={t("field.stale.restartHint")}
-          isSelected={false}
-          disabled={model.isBusy}
-          onPress={() => {
-            run(() => model.service.discardStale(eventId));
-          }}
-        />
-      </View>
+      <StaleNotice stale={stale} />
+      <StaleOptions model={model} eventId={eventId} canContinue={stale.invalidReason === null} />
     </ScreenScaffold>
   );
 }
