@@ -7,7 +7,22 @@ import { ScreenScaffold } from "../../ui/ScreenScaffold.tsx";
 import { CommunityDone } from "./CommunityDone.tsx";
 import { CommunityForm } from "./CommunityForm.tsx";
 import { CommunityNotices } from "./CommunityNotices.tsx";
-import { useCommunity } from "./use-community.ts";
+import { useCommunity, type CommunityModel } from "./use-community.ts";
+
+function CommunityFooter({ model }: { readonly model: CommunityModel }) {
+  const t = useT();
+  return (
+    <PrimaryButton
+      icon={Check}
+      label={t("courier.flow.community.send")}
+      isLoading={model.isSaving}
+      disabled={!model.canSave}
+      onPress={() => {
+        void model.submit();
+      }}
+    />
+  );
+}
 
 /** P25: register a community activity (type, block, attendance total, agreements) with no signal. */
 export function CommunityScreen() {
@@ -23,17 +38,7 @@ export function CommunityScreen() {
           subtitle={t("courier.flow.community.subtitle")}
         />
       }
-      footer={
-        <PrimaryButton
-          icon={Check}
-          label={t("courier.flow.community.send")}
-          isLoading={model.isSaving}
-          disabled={!model.canSave}
-          onPress={() => {
-            void model.submit();
-          }}
-        />
-      }
+      footer={<CommunityFooter model={model} />}
     >
       <CommunityNotices model={model} />
       <CommunityForm model={model} />

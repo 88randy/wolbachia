@@ -18,6 +18,27 @@ interface Props {
   readonly disabled: boolean;
 }
 
+function RowLabel({
+  option,
+  textColor,
+}: {
+  readonly option: ChoiceOption;
+  readonly textColor: string | undefined;
+}) {
+  return (
+    <View className="flex-1">
+      <AppText variant="bodyStrong" style={{ color: textColor }}>
+        {option.label}
+      </AppText>
+      {option.hint ? (
+        <AppText variant="caption" tone="secondary" style={{ color: textColor }}>
+          {option.hint}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
 function Row({
   option,
   isSelected,
@@ -32,7 +53,6 @@ function Row({
   const { theme } = useTheme();
   const Icon = isSelected ? Check : Circle;
   const color = isSelected ? theme.color.onAction : theme.color.text.tertiary;
-  const textColor = isSelected ? theme.color.onAction : undefined;
   return (
     <Pressable
       accessibilityRole="radio"
@@ -45,16 +65,7 @@ function Row({
       className={`min-h-14 flex-row items-center gap-3 rounded-2xl border-2 px-4 py-3 ${isSelected ? "border-action bg-action" : "border-line bg-surface"}`}
     >
       <Icon color={color} size={24} strokeWidth={KIT_ICON_STROKE} />
-      <View className="flex-1">
-        <AppText variant="bodyStrong" style={{ color: textColor }}>
-          {option.label}
-        </AppText>
-        {option.hint ? (
-          <AppText variant="caption" tone="secondary" style={{ color: textColor }}>
-            {option.hint}
-          </AppText>
-        ) : null}
-      </View>
+      <RowLabel option={option} textColor={isSelected ? theme.color.onAction : undefined} />
     </Pressable>
   );
 }
