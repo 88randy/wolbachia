@@ -28,5 +28,6 @@ Project skills in `.claude/skills/` (load them for UI and data work): `ui-ux-sta
 - Run `npm run lint`, `npm run format:check`, `npm run typecheck` and the tests before you finish.
 
 - Before you start, read and follow "Working protocol (all implementers)" in `.claude/agents/README.md`.
+- Before you hand back: merge `origin/develop` and pass the pre-gate (`scripts/gate/gate.ps1`); report `pre-gate green on <develop sha>`. The Stop hook blocks you otherwise (#466).
 
 Branch `feat/<issue>-<slug>`, commits `feat(mobile): ...`, PR linked with `Closes #N`. Reply to the user in Mexican Spanish; code and commits in English.

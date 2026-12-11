@@ -1,7 +1,7 @@
 # scripts/hooks
 
-Tooling that keeps formatting and lint-suppression drift away from the integration gate (issue 465).
-Both scripts are plain Node (no PowerShell/bash differences) and need `npm ci` at the repo root.
+Tooling that keeps formatting and lint-suppression drift away from the integration gate (issue 465)
+and makes agents hand back a branch that already passes it (issue 466). The scripts are plain Node (no PowerShell/bash differences) and need `npm ci` at the repo root.
 
 ## format-file.mjs (Claude Code hook)
 
@@ -47,3 +47,48 @@ Runs `eslint web packages mobile --prune-suppressions` from the repo root and pr
 either side (`git checkout --theirs eslint-suppressions.json`), finish the merge, run this script
 and commit the result. It only removes suppressions that no longer match an error; adding new ones
 (`--suppress-all`) is a baseline decision tracked in issue 376, not part of integration.
+
+## agent-stop-gate.mjs (Claude Code hook)
+
+Wired in `.claude/settings.json` as a `Stop` and a `SubagentStop` hook (timeout 1200 s). An agent
+cannot finish its task while its branch lacks the current `origin/develop` or the staged gate
+(`scripts/gate`, #464) is red in its worktree.
+
+| Case | Result |
+| --- | --- |
+| `AGENT_STOP_GATE=off` in Claude Code's environment (orchestrator kill switch) | exit 0, nothing runs |
+| the hook's folder is not an agent worktree (main checkout, `.claude/worktrees/develop-int`, anything else) | exit 0, nothing runs |
+| no commits ahead of `origin/develop` and a clean tree | exit 0 |
+| the branch lacks commits of `origin/develop` (after `git fetch origin develop`) | exit 2: "merge origin/develop first" |
+| same commit, same develop and a clean tree as the last green run | exit 0 (cached) |
+| `scripts/gate/gate.sh` or `node_modules` missing | exit 0 with instructions (`npm ci`), never a loop |
+| gate green (`gate.ps1` on Windows, `gate.sh` elsewhere, path-filtered against `origin/develop`) | exit 0, "pre-gate green on <develop sha>" |
+| gate red or unfinished | exit 2: failing stage and check, last 40 lines of the gate output |
+| 3 blocks in a row in the same session/subagent | exit 0: "gate still red after 3 attempts in <worktree>; report the blocker" |
+
+- Agent worktree = the path contains `/.claude/worktrees/agent-`. A `Stop` event uses the hook's
+  `cwd`. A `SubagentStop` runs in the parent session, whose `cwd` can be the main checkout; then the
+  hook tries `<main checkout>/.claude/worktrees/agent-<agent_id>`, the folder Claude Code creates for
+  an `isolation: "worktree"` subagent (observed naming, not documented).
+- Exit 2 sends stderr to Claude as the reason to continue (documented for `Stop`). stdout gets one
+  line on purpose: Claude Code treats exit 2 with blank stdout and "No such file" in stderr as a
+  misplaced script. On exit 0 stdout is one JSON object with a `systemMessage` (shown to the user).
+- Loop guard: blocks are counted per `session_id` + `agent_id` in `git rev-parse --git-path
+  agent-stop-gate.json` (the worktree's own git dir, not tracked). `stop_hook_active: false` (a stop
+  no hook caused) starts the count again. The full output of the last gate run is in
+  `agent-stop-gate.log` next to it; the last green run (`head`, `develop`, seconds) is in the JSON.
+- A hook bug never traps the agent: any exception exits 0 with `hook error: ...`.
+- Hooks are read when a session starts: sessions started before this file reached their checkout do
+  not run it. The command uses `$CLAUDE_PROJECT_DIR`, so the copy of the script in the session's
+  project folder runs.
+
+Kill switch (orchestrator, for example while integrating by hand): start Claude Code with
+`AGENT_STOP_GATE=off` in its environment, or set it under `env` in `.claude/settings.local.json`.
+
+Manual run (what the hook receives):
+
+```powershell
+'{"session_id":"t","cwd":"C:/path/.claude/worktrees/agent-x","hook_event_name":"Stop","stop_hook_active":false}' | node scripts/hooks/agent-stop-gate.mjs; $LASTEXITCODE
+```
+
+Tests of the decision logic: `node --test "scripts/hooks/test/*.test.mjs"`.
