@@ -8,7 +8,13 @@ import { authenticatedRoute } from "../router/base-routes";
 import { ForbiddenError, requirePermission } from "../router/guards";
 import { canAny } from "../session/can";
 import { AreaErrorState } from "../states/AreaErrorState";
-import { ENTOMOLOGY_READ, LARVAL_READ, OPERATIONS_READ, WOLBACHIA_READ } from "./permissions";
+import {
+  ENTOMOLOGY_READ,
+  LARVAL_READ,
+  OPERATIONS_READ,
+  SNAPSHOT_READ,
+  WOLBACHIA_READ,
+} from "./permissions";
 
 const LaboratoryComparisonPage = lazyRouteComponent(
   () => import("./comparison/ComparisonPage"),
@@ -29,6 +35,8 @@ const LarvalDashboardPage = lazyRouteComponent(
   () => import("./larval/LarvalDashboardPage"),
   "LarvalDashboardPage",
 );
+
+const W80Page = lazyRouteComponent(() => import("./snapshots/W80Page"), "W80Page");
 
 function entomologyDrillRoute<const Path extends string>(
   path: Path,
@@ -116,6 +124,7 @@ export const dashboardsRoutes = [
     W55Page,
     "analytics.dashboards.operations.title",
   ),
+  dashboardRoute("/dashboards/snapshots", SNAPSHOT_READ, W80Page, "snapshots.list.title"),
   dashboardRoute("/dashboards/larval", LARVAL_READ, LarvalDashboardPage, "larval.dashboard.title"),
   dashboardRoute(
     "/dashboards/entomology",

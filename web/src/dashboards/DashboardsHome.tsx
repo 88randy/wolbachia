@@ -3,7 +3,13 @@ import { AreaHomeView } from "../area-home/AreaHomeView";
 import { shortcut } from "../area-home/shortcut";
 import { useShortcuts } from "../area-home/use-area-home";
 import { useHomeModel } from "../home/use-home-model";
-import { ENTOMOLOGY_READ, LARVAL_READ, OPERATIONS_READ, WOLBACHIA_READ } from "./permissions";
+import {
+  ENTOMOLOGY_READ,
+  LARVAL_READ,
+  OPERATIONS_READ,
+  SNAPSHOT_READ,
+  WOLBACHIA_READ,
+} from "./permissions";
 import { useDashboardsHome } from "./use-dashboards-home";
 
 /** One row per dashboard the user may read (prevalence also needs `sample.read`, checked by its route). */
@@ -39,6 +45,11 @@ const SHORTCUTS = [
     "larval",
     [LARVAL_READ],
     ["/dashboards/larval", "larval.dashboard.title", "larval.dashboard.description"],
+  ),
+  shortcut(
+    "snapshots",
+    [SNAPSHOT_READ],
+    ["/dashboards/snapshots", "snapshots.list.title", "snapshots.list.description"],
   ),
   shortcut(
     "comparison",

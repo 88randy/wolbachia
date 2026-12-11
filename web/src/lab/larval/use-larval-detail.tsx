@@ -3,6 +3,7 @@ import { FactList } from "../../components/kit/FactList";
 import type { Fact } from "../../components/kit/FactList";
 import { StatusBadge } from "../../components/kit/StatusBadge";
 import { useFormatCalendarDate, useFormatNumber } from "../../format/use-formatters";
+import { EntityName } from "../../lookups/EntityName";
 import type { LabDetailSource } from "../lab-detail";
 import { LarvalMetricValue } from "./LarvalMetricValue";
 import { METRIC_LABELS, speciesLabelKey } from "./larval-query";
@@ -52,6 +53,11 @@ function useSurveyFacts(row: LarvalSurvey): Fact[] {
   return [
     { id: "date", label: t("larval.column.date"), value: formatDate(row.surveyed_on) },
     { id: "species", label: t("larval.column.species"), value: species ? t(species) : row.species },
+    {
+      id: "quadrant",
+      label: t("larval.filter.quadrant"),
+      value: <EntityName kind="quadrant" id={row.quadrant_id} />,
+    },
     { id: "protocol", label: t("larval.quickView.protocol"), value: row.protocol },
     ...useCountFacts(row),
     ...useIndexFacts(row),
