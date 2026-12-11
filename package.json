@@ -12,7 +12,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "node scripts/typecheck.mjs",
-    "api:generate": "node scripts/generate-api-client.mjs"
+    "api:generate": "node scripts/generate-api-client.mjs",
+    "docs:index": "node scripts/docs-index.mjs",
+    "docs:index:check": "node scripts/docs-index.mjs --check"
   },
   "engines": {
     "node": ">=22.13"

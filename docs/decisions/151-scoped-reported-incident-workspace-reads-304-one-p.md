@@ -1,0 +1,6 @@
+---
+id: 151
+status: "Accepted (#304, decided by the orchestrator on behalf of the client under delegated authority); real PostgreSQL CI required before merge"
+owner: "Lead / Codex"
+---
+Scoped reported incident workspace reads (#304): one permission-scoped pre-page query algebra owns current Membership, deadline, escalation, archived type-family filters, protected critical ordering and persisted creation origin. One SQL annotation drives origin projection/filter/count; independent incoherent witnesses veto a known cause, while original retained ingestion context is required and unproven legacy facts remain unknown. Later marker adoption is provenance, not a rewritten cause. Project exact archived policy and current action hints without granting writes; related metadata, immutable byte-parent authorization and evidence admissibility stay distinct. Action-specific context/owner options apply the real whole paired eligibility before count/search/page without broad role/center directory grants. Reportable options require both CatalogItem and current version activity, preserving existing submitted pins and close policy. Keep fleet facade/defaults, every writer/model/migration/default grant, six upload parents and history4/root2 unchanged. No W4, full33/30/123/176 or scientific configuration approval follows.

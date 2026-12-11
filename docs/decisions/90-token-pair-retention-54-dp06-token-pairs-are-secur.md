@@ -1,0 +1,6 @@
+---
+id: 90
+status: "Accepted (#54)"
+owner: "PYROBYTE"
+---
+Token-pair retention (#54, DP06): token pairs are security metadata, so pruning is an explicit exception to "nothing is deleted" for business records. Delete only the whole family (parents, children and siblings), strictly after its effective end plus `AUTH_TOKEN_PAIR_RETENTION_DAYS` (default 90, env integer 30..365, invalid configuration fails startup). Effective end is `max(revoked_at + AUTH_REVOKED_FINAL_UPLOAD_HOURS, final_upload_deadline)` for revoked sessions, even if the final upload was used (the window after the revocation is kept because a password reset clears the deadline); for unrevoked sessions it is the maximum access and refresh expiry across the full family, only once all tokens have expired. Empty families need no pruning. Keep the `DeviceSession` row, revoked state and `revoke_reason` forever; no business records are deleted. The nightly Celery task re-checks under the session lock and deletes a complete family in one statement, with bounded sessions per run and counts-only logging. Built-in beat runs daily at 03:30 UTC as a single instance per environment. The 365-day session-end audit dissociation is a follow-up, outside #54

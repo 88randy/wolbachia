@@ -1,0 +1,6 @@
+---
+id: 230
+status: "Accepted (#462)"
+owner: "PYROBYTE"
+---
+Holiday calendars and business days (#462 S5, owner decision 4): new `holidays` app with insert-only `HolidayCalendarVersion` revisions per year, scoped to a country (platform admins, `/api/v1/platform/holiday-calendars/`) or to an organization (overlay of local days, `organization.update`, `/api/v1/holiday-calendars/`), with an `expected_revision` CAS (409 `holiday_calendar_conflict`). `holidays.business_days.add(org, date, n)` skips Saturdays, Sundays and the union of the in-force country set and overlay, never counts the start day, crosses years and fails closed with 409 `holiday_calendar_missing` (`blocked_by[0].params.year`) when a traversed year has no country set; `GET /business-days/?from=&add=` (`organization.read`) is a read-only helper. Country sets live under `/platform/` because they are cross-organization; the slug `holiday-calendars` is reserved. [ASSUMPTION] MX 2026-2028 is seeded with the Ley Federal del Trabajo art. 74 rest days (rule-based Mondays computed per year, election days not seeded) for owner review, not a legal determination; later years are added from W77. The revision's `created_at` is its `effective_from` (no future-dated revisions). #120 switches ARCO to it.

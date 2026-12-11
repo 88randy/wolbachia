@@ -1,0 +1,6 @@
+---
+id: 181
+status: "Owner-approved plan (2026-11-30)"
+owner: "Orchestrator / backend-dev / mobile-dev"
+---
+Lost-shift recovery (#383) uses Option A only: bootstrap and every normal sync changes page expose optional nullable root `open_shift` with own shift UUID/code, motorcycle code, opening device time and starting odometer, read under the existing courier lock through a reader registered by `ShiftsConfig.ready()`. Revoked/final no-pull pages expose null. Like `sample_capture` (#139), additive root metadata keeps root contract version 2 and BundleProducer versions unchanged; its content changes the bundle ETag on open/close. The phone persists the snapshot in KV without a SQLite migration and requires a normal `shift.close` with the server UUID, required odometer and optional note before a new opening, unless it owns that opening locally or already has a pending close. Close device time is strictly earlier than the new open. `shift_already_open` forces bootstrap into the same recovery. Courier/organization ownership authorizes a second-device close; original opening and closing device provenance remain auditable. No new event, permission, office close or automatic close is added; #389 remains separate.

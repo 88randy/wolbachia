@@ -1,0 +1,6 @@
+---
+id: 144
+status: "Accepted (#289, decided by us on behalf of the client); PostgreSQL CI required before merge"
+owner: "Lead / Codex"
+---
+Paired capture context (#289): expose only self whole effective field_event.sync grants from the existing captured ProducerContext, bound to the exact response root/cursor revision. Do not union dimensions, reread Me/profiles, add a permission or treat downloaded rows/history/advisory as current authority. Advance only the root bundle boundary1 to2; retain every producer payload/version, event verdict and original proof. Semantic ETag includes context and captured generation without clock churn, and current bearer/route authorization precedes304. Normal omitted/null HTTP cursor is an initial pull; internal/final no-pull returns null. A coherent captured observation detects later configuration changes on the next pull without late locks. Known empty grants deny; missing/unsupported metadata is unavailable. The #138 consumer must separately commit full-bootstrap foundations/readiness with proven owner/session and durable authority CAS, preserve immutable drafts/outbox/evidence and final receipts, and refuse legacy ownership inference. Offline revocation requires contact. No new endpoint, model, migration, grant/default, dependency or mobile/native qualification.

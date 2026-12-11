@@ -1,0 +1,6 @@
+---
+id: 182
+status: "Owner-delegated issue decision; local verification and high-risk review required"
+owner: "Orchestrator / backend-dev / web-dev"
+---
+Transfer preparation (#337) uses bounded action-scoped location and exact stock choices under one complete transfer.create or transfer.dispatch binding. Existing directory permissions and split grants convey no transfer authority. All three GETs refresh current action scope without actor or Organization row locks, so advisory reads neither block nor abort dispatch. Stock is one SQL statement; adjacent committed safety/location metadata is accepted advisory skew. Reads return signed ledger minus active uncredited reservations with canonical safety blockers; they reserve nothing and dispatch revalidates atomically under the existing writer arbiter. Manifest code resolution requires current whole transfer.receive authority, reuses existing physical label parsers only inside that manifest, preserves ambiguity and makes foreign/unknown labels indistinguishable. Human identities come from retained location/unit snapshots and actual lot/EggPaddle codes, with UUIDs retained only on the wire. Retained source review/void lifecycle is independent of operational phase; no new void route, custody ledger, grant or label grammar is introduced.

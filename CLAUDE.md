@@ -28,6 +28,7 @@
 - **Issues:** GitHub Issues son la fuente de verdad; `issues/NN-*.md` es un espejo con `NN` = número de GitHub (ver `issues/README.md`).
 - **Términos del dominio:** un solo nombre en inglés en backend, móvil y web (glosario en `docs/glossary.md`, #16). Papeleta = **egg paddle** (`paddle_present`, `has_eggs`).
 - **Textos al usuario:** la API nunca devuelve texto para el usuario; devuelve `code` + `params` y los clientes traducen con `packages/i18n`.
+- **Docs por fragmentos (#463).** `docs/decisions.md`, `docs/glossary.md` y `docs/web-screens.md` son generados: no se editan. Una ADR, un término o una pantalla = un archivo nuevo en `docs/decisions/<id>-<slug>.md`, `docs/glossary/<slug>.md` o `docs/web-screens/<code>.md` (front matter + cuerpo; el texto fuera de las tablas vive en `_layout.md` de cada carpeta). Después se corre `npm run docs:index` y se commitea el resultado; `npm run docs:index:check` (gate y CI) falla si quedó desactualizado, si un id se repite o si falta un campo. Ids: las ADR existentes conservan su número; las nuevas usan el número del issue (`463`, o `462-s3` para un slice), nunca "el siguiente libre". Los códigos de pantalla (`W80`…) se reservan en el issue antes de empezar.
 
 ### Forma de trabajo (equipo de agentes)
 El orquestador (sesión principal) planea, delega, revisa, integra y decide; no implementa a medias. Es responsable de todo lo que se entrega.
@@ -73,7 +74,7 @@ El orquestador (sesión principal) planea, delega, revisa, integra y decide; no 
 
 **Codex** (autorizado por el dueño el 2026-11-03; desde el 2026-11-04 también **implementador en paralelo** para ahorrar límites de sesión de Claude, con las mismas reglas vía `AGENTS.md`): segundo revisor, implementador por rol y apoyo en tareas acotadas (`/codex:review`, `/codex:adversarial-review`, `/codex:rescue`; CLI `codex exec` solo si el plugin no cubre la tarea). Nunca se le envían secretos, `.env`, llaves ni datos reales de personas. Si contradice a otro revisor, se resuelve con evidencia (prueba o documentación oficial) y se anota en el PR. Si no está disponible, se sigue sin él.
 
-**Git y reportes:** sin push forzado, sin borrar ramas ajenas, sin mezclar PRs, sin merge a `master` sin aprobación del dueño (o su autorización vigente para PRs que cumplen la definición de terminado). Al cerrar cada issue: 3–4 líneas (qué quedó y quién lo hizo, link del PR, pendientes, siguiente issue). Al cerrar cada fase: actualizar "Lecciones aprendidas", `docs/decisions.md` y `docs/glossary.md`, y proponer ajustes al equipo o al proceso.
+**Git y reportes:** sin push forzado, sin borrar ramas ajenas, sin mezclar PRs, sin merge a `master` sin aprobación del dueño (o su autorización vigente para PRs que cumplen la definición de terminado). Al cerrar cada issue: 3–4 líneas (qué quedó y quién lo hizo, link del PR, pendientes, siguiente issue). Al cerrar cada fase: actualizar "Lecciones aprendidas", las ADR y el glosario (fragmentos en `docs/decisions/` y `docs/glossary/` + `npm run docs:index`), y proponer ajustes al equipo o al proceso.
 
 **[PENDING] del cliente:** no se deciden; se dejan configurables o con un default documentado y se avisa al dueño.
 
@@ -86,7 +87,7 @@ El orquestador (sesión principal) planea, delega, revisa, integra y decide; no 
 - Never put `organization_id` in a route or query string. The organization comes from the session.
 - List filters, sorting and paging live in the query string, so every view can be shared and bookmarked.
 - The public portal lives under its own prefix (`/portal/...`) with its own layout and its own read-only API (`/api/v1/portal/...`).
-- Every screen has a code W1…W71 (see `docs/web-screens.md`). Reference it in the PR and in the route component name.
+- Every screen has a code W1…W71 (see `docs/web-screens.md`, generated from `docs/web-screens/<code>.md`). A new screen reserves its code in the issue and adds its own file. Reference it in the PR and in the route component name.
 
 **Permissions per profile**
 - The source of truth is `GET /api/v1/me/` (`permissions[]` + `scope`). Do not hard-code profile names in components; check permissions (e.g. `incidents.close`).
@@ -166,4 +167,5 @@ docs/           Decisiones (ADR), contratos y notas
 - (web) Homologation needs a gate, not goodwill. A screen is done only when its screenshots (1440/1024, light/dark) pass the kit checklist: template, density, alignment, nothing alone on a row, feedback, registry statuses, linked counts, no raw keys or units. A new lint suppression never counts as a fix (#448–#453).
 - (web) Shared primitives hide global bugs. The shadcn sheet's `sm:max-w-sm` overrode every `FormSheet` width, and `showModal()` focus followed by a focus move fired validation on blur in all 25 dialogs. Fix these in the kit with one regression test (#452 sweep).
 - (tests) A fake API must build a new `Response` per request from the stored body. Cloning one stored `Response` fails under load with "Body has already been consumed" and looks like a timing flake (#452 sweep).
+- (docs) Append-only shared tables conflict on every parallel merge and invite duplicate "next free" ids (ADR 226 three times, W75 twice). One file per entry plus a generated index (`npm run docs:index`) and ids from the issue number remove both (#463).
 - (gate) The integration gate lives in `scripts/gate/` (staged, fail-fast, path-filtered; README has the timings). Cheap checks go first and suites run in parallel; `node --test` ignores options placed after the test patterns, so flags go before them (#464).

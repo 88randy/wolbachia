@@ -1,0 +1,6 @@
+---
+id: 227
+status: "Accepted (#459)"
+owner: "Owner"
+---
+Public portal configured per organization (#459, owner decision 2026-12-08 item 3): each organization's admin (`portal.manage`) saves insert-only `PortalConfigurationVersion` revisions (author, `expected_revision` CAS) with the switch, indicators, `suppression_mode` `threshold` (`min_cell` >= 2) or `none` (explicit `show_everything_ack`), open-QA exclusion, totals/coverage periods (`all_time`, `last_weeks`, `date_range`), trend weeks and the W71 download catalog (`{report, formats, audience public|signed_in}`). Public routes, W71 CSV/PDF and institution reads build one policy from it; masks are computed over the window each figure publishes. `none` supersedes the mandatory suppression of rows 179 and 190 for the organizations that choose it. `PORTAL_MIN_CELL` / `PORTAL_EXCLUDE_OPEN_BLIND_COUNTS` become defaults for never-configured organizations; existing `PortalSettings` rows became revision 1 with today's values (no visible change) and stay read-only. `portal.read` now unlocks signed-in W71 reports and the API access section of its own organization, never wider figures; signed-in downloads and saves write `AccessLog` receipts (`portal.downloaded`, `portal.configured`). Institution reads keep their key `endpoints` (row 191) but follow the mask and periods.
