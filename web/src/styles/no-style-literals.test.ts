@@ -38,7 +38,6 @@ const KNOWN_LITERALS: readonly string[] = [
   "components/ui/toggle-group.tsx: inline style prop",
   "quadrants/editor/EditorMap.tsx: inline style prop",
   "quadrants/geography/AreaLabels.tsx: inline style prop",
-  "regulatory/arco/ArcoDeadline.tsx: inline style prop",
 ];
 /** Disabled controls that dim their text with opacity (known debt, same ratchet as above). */
 const KNOWN_DIMMED: readonly string[] = [
