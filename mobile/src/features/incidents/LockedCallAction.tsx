@@ -1,5 +1,5 @@
 import { PhoneCall } from "lucide-react-native";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MessageKey } from "@wolbachia/i18n";
 
@@ -8,6 +8,8 @@ import { AppText } from "../../ui/AppText.tsx";
 import { PrimaryButton } from "../../ui/PrimaryButton.tsx";
 import { OUTCOMES } from "./CallAction.tsx";
 import type { CallAvailability, DialOutcome } from "./domain.ts";
+
+const styles = StyleSheet.create({ center: { textAlign: "center" } });
 
 const MIN_BOTTOM_GAP = 16;
 
@@ -42,7 +44,7 @@ export function LockedCallAction(props: {
         disabled={props.availability !== "available"}
         onPress={props.call}
       />
-      <AppText variant="caption" tone="secondary" style={{ textAlign: "center" }}>
+      <AppText variant="caption" tone="secondary" style={styles.center}>
         {t(captionKey(props.availability, props.outcome))}
       </AppText>
     </View>

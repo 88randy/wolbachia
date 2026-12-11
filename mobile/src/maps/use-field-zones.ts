@@ -53,7 +53,7 @@ export function useFieldZones(): readonly MapZone[] {
         const fresh = unwrap(response) as readonly Zone[];
         const file = cacheFile();
         new Directory(Paths.document, "maps").create({ idempotent: true, intermediates: true });
-        file.write(JSON.stringify(fresh));
+        void file.write(JSON.stringify(fresh));
         if (isActive) setZones(fresh);
       })
       .catch(() => undefined);

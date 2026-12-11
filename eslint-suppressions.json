@@ -29,14 +29,6 @@
       "count": 1
     }
   },
-  "mobile/src/features/diagnostics/diagnostic-log.ts": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    }
-  },
   "mobile/src/features/field-ui/ChoiceRow.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -64,11 +56,6 @@
   },
   "mobile/src/features/incidents/IncidentTypePicker.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "mobile/src/features/incidents/LockedCallAction.tsx": {
-    "react-native/no-inline-styles": {
       "count": 1
     }
   },
@@ -154,14 +141,6 @@
   },
   "mobile/src/features/ovitrap-check/review-policy.ts": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "mobile/src/features/ovitrap-check/service.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "max-params": {
       "count": 1
     }
   },
@@ -264,14 +243,6 @@
       "count": 1
     }
   },
-  "mobile/src/features/shift-open/MotorcycleScanner.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "react-native/no-inline-styles": {
-      "count": 1
-    }
-  },
   "mobile/src/features/shift-open/OpenedShift.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -303,11 +274,6 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "mobile/src/features/shift-open/ShiftAction.tsx": {
-    "react-native/no-inline-styles": {
       "count": 1
     }
   },
@@ -349,11 +315,6 @@
       "count": 1
     }
   },
-  "mobile/src/maps/use-field-zones.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
   "mobile/src/navigation/ScreenRouter.tsx": {
     "complexity": {
       "count": 1
@@ -364,44 +325,9 @@
       "count": 1
     }
   },
-  "mobile/src/theme/typography.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "mobile/src/ui/InfoNotice.tsx": {
     "max-lines-per-function": {
       "count": 1
-    }
-  },
-  "mobile/src/ui/PrimaryButton.tsx": {
-    "react-native/no-inline-styles": {
-      "count": 1
-    }
-  },
-  "mobile/test/late-scope.test.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "mobile/test/m-05-ui.test.ts": {
-    "max-depth": {
-      "count": 1
-    }
-  },
-  "mobile/test/ovitrap-place-label.test.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
-  "mobile/test/reopen-shift.test.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "mobile/test/stale-draft.test.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
     }
   },
   "mobile/test/support/m-09-render.ts": {
@@ -588,9 +514,6 @@
     },
     "max-lines-per-function": {
       "count": 4
-    },
-    "no-restricted-syntax": {
-      "count": 3
     }
   },
   "web/src/lab/pcr/use-pcr-command.ts": {
