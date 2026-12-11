@@ -36,6 +36,31 @@ function BodyField(props: {
   );
 }
 
+function BodyFields({ form }: { form: Publish }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <BodyField
+        id="notice-body-es"
+        label={t("privacyNotice.admin.bodyEs")}
+        value={form.draft.bodyEs}
+        isRequired
+        onChange={(bodyEs) => {
+          form.patch({ bodyEs });
+        }}
+      />
+      <BodyField
+        id="notice-body-en"
+        label={t("privacyNotice.admin.bodyEn")}
+        value={form.draft.bodyEn}
+        onChange={(bodyEn) => {
+          form.patch({ bodyEn });
+        }}
+      />
+    </>
+  );
+}
+
 function PublishFields({ form }: { form: Publish }) {
   const { t } = useTranslation();
   return (
@@ -52,23 +77,7 @@ function PublishFields({ form }: { form: Publish }) {
             form.patch({ version: event.target.value });
           }}
         />
-        <BodyField
-          id="notice-body-es"
-          label={t("privacyNotice.admin.bodyEs")}
-          value={form.draft.bodyEs}
-          isRequired
-          onChange={(bodyEs) => {
-            form.patch({ bodyEs });
-          }}
-        />
-        <BodyField
-          id="notice-body-en"
-          label={t("privacyNotice.admin.bodyEn")}
-          value={form.draft.bodyEn}
-          onChange={(bodyEn) => {
-            form.patch({ bodyEn });
-          }}
-        />
+        <BodyFields form={form} />
         <TextField
           id="notice-purposes"
           label={t("privacyNotice.admin.purposes")}

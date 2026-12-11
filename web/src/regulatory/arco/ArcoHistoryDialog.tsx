@@ -28,25 +28,28 @@ export function arcoEventsOptions({ client, identity }: RegScope, id: string) {
   });
 }
 
-function EventLine({ event }: { event: ArcoEvent }) {
+function useEventDetail() {
   const { t } = useTranslation();
   const formatDay = useFormatCalendarDate();
+  return (event: ArcoEvent) => {
+    if (event.kind === "transition")
+      return t("regulatory.arco.historyTransition", {
+        from: t(statusLabelKey("arcoRequest", event.from_status)),
+        to: t(statusLabelKey("arcoRequest", event.to_status)),
+      });
+    const isFulfilment = event.stage === "fulfilment";
+    return t("regulatory.arco.historyExtension", {
+      stage: t(isFulfilment ? "regulatory.arco.stageFulfilment" : "regulatory.arco.stageResponse"),
+      previous: event.previous_due_on ? formatDay(event.previous_due_on) : "",
+      next: event.new_due_on ? formatDay(event.new_due_on) : "",
+    });
+  };
+}
+
+function EventLine({ event }: { event: ArcoEvent }) {
+  const { t } = useTranslation();
   const formatMoment = useFormatDate();
-  const detail =
-    event.kind === "transition"
-      ? t("regulatory.arco.historyTransition", {
-          from: t(statusLabelKey("arcoRequest", event.from_status)),
-          to: t(statusLabelKey("arcoRequest", event.to_status)),
-        })
-      : t("regulatory.arco.historyExtension", {
-          stage: t(
-            event.stage === "fulfilment"
-              ? "regulatory.arco.stageFulfilment"
-              : "regulatory.arco.stageResponse",
-          ),
-          previous: event.previous_due_on ? formatDay(event.previous_due_on) : "",
-          next: event.new_due_on ? formatDay(event.new_due_on) : "",
-        });
+  const detail = useEventDetail()(event);
   return (
     <li className="flex flex-col gap-0.5 border-b border-line py-2">
       <span className="text-caption text-ink-2">{formatMoment(event.created_at)}</span>

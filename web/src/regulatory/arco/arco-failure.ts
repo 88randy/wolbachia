@@ -21,8 +21,14 @@ export function arcoFailure(error: unknown): ArcoFailure | undefined {
   const blocker = error.envelope?.blocked_by?.[0];
   const key = KEYS[blocker?.reason ?? ""] ?? KEYS[error.code];
   if (key === undefined) return undefined;
+  return { key, params: technicalParams(blocker?.params) };
+}
+
+function technicalParams(
+  source: Readonly<Record<string, number | string | null>> | undefined,
+): Record<string, string | number> {
   const params: Record<string, string | number> = {};
-  for (const [name, value] of Object.entries(blocker?.params ?? {}))
+  for (const [name, value] of Object.entries(source ?? {}))
     if (value !== null) params[name] = value;
-  return { key, params };
+  return params;
 }

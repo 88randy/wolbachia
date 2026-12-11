@@ -1,10 +1,10 @@
-/* eslint-disable max-lines-per-function -- presentational JSX of a screen; splitting it into one-use fragments would hurt readability. */
 import { unwrap } from "@wolbachia/api-client";
 import type { ApiClient, Schemas } from "@wolbachia/api-client";
 import type { TableQueryConfig, TableState } from "../data-table/table-types";
 import { orgScopedQueryOptions } from "../session/org-scoped-query";
 import type { SessionIdentity } from "../session/org-scoped-query";
 import type { MessageKey } from "@wolbachia/i18n";
+import { ARCO_STATUSES, ARCO_TYPES } from "./arco/arco-types";
 
 export interface RegScope {
   client: ApiClient;
@@ -157,19 +157,8 @@ export function transferOptions({ client, identity }: RegScope, state: TableStat
 }
 
 export function arcoOptions({ client, identity }: RegScope, state: TableState) {
-  const status = present(state.filters["status"], [
-    "received",
-    "in_progress",
-    "responded",
-    "resolved",
-    "rejected",
-  ]);
-  const requestType = present(state.filters["request_type"], [
-    "access",
-    "rectification",
-    "cancellation",
-    "opposition",
-  ]);
+  const status = present(state.filters["status"], ARCO_STATUSES);
+  const requestType = present(state.filters["request_type"], ARCO_TYPES);
   return orgScopedQueryOptions(identity, {
     key: ["regulatory", "arco", state],
     queryFn: async ({ signal }) =>

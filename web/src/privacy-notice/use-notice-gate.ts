@@ -17,7 +17,8 @@ export function useNoticeGate() {
   const notice = useQuery({ ...noticeOptions(client, identity, language) });
   const [consents, setConsents] = useState<Readonly<Record<string, boolean>>>({});
   const confirm = useMutation({
-    mutationFn: (current: Notice) => acknowledgeNotice(client, current, language, consents),
+    mutationFn: (current: Notice) =>
+      acknowledgeNotice(client, { notice: current, locale: language, consents }),
     onSuccess: () => cache.invalidateQueries({ queryKey: ME_QUERY_KEY }),
     onError: (error) => {
       reportSessionError(error, cache);

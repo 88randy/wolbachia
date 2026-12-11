@@ -32,23 +32,28 @@ export function publishErrorKey(error: unknown): MessageKey {
   return "privacyNotice.admin.errorGeneric";
 }
 
-export function useNoticePublish(successMessage: string) {
+function usePublishMutation(successMessage: string, onSaved: () => void) {
   const client = useApiClient();
   const cache = useQueryClient();
   const { showToast } = useToast();
-  const [draft, setDraft] = useState<NoticeDraft>(EMPTY_NOTICE_DRAFT);
-  const mutation = useMutation({
+  return useMutation({
     mutationFn: (current: NoticeDraft) => publishNotice(client, current),
     onSuccess: () => {
       void invalidateOrgScoped(cache, "privacy-notice");
       showToast({ message: successMessage, tone: "success" });
-      setDraft(EMPTY_NOTICE_DRAFT);
+      onSaved();
     },
     onError: (error) => {
       reportSessionError(error, cache);
     },
   });
-  const canSubmit = draft.version.trim() !== "" && draft.bodyEs.trim() !== "";
+}
+
+export function useNoticePublish(successMessage: string) {
+  const [draft, setDraft] = useState<NoticeDraft>(EMPTY_NOTICE_DRAFT);
+  const mutation = usePublishMutation(successMessage, () => {
+    setDraft(EMPTY_NOTICE_DRAFT);
+  });
   return {
     draft,
     patch: (next: Partial<NoticeDraft>) => {
@@ -58,7 +63,7 @@ export function useNoticePublish(successMessage: string) {
       setDraft(EMPTY_NOTICE_DRAFT);
       mutation.reset();
     },
-    canSubmit,
+    canSubmit: draft.version.trim() !== "" && draft.bodyEs.trim() !== "",
     submit: (onDone: () => void) => {
       mutation.mutate(draft, { onSuccess: onDone });
     },

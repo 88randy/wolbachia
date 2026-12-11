@@ -21,13 +21,15 @@ export function noticeOptions(client: ApiClient, identity: SessionIdentity, loca
   });
 }
 
+interface Acknowledgment {
+  notice: Notice;
+  locale: Locale;
+  consents: Readonly<Record<string, boolean>>;
+}
+
 /** Receipt of the version (never consent) plus one explicit yes/no per optional purpose. */
-export async function acknowledgeNotice(
-  client: ApiClient,
-  notice: Notice,
-  locale: Locale,
-  consents: Readonly<Record<string, boolean>>,
-) {
+export async function acknowledgeNotice(client: ApiClient, ack: Acknowledgment) {
+  const { notice, locale, consents } = ack;
   return unwrap(
     await client.POST("/api/v1/privacy-notice/acknowledgments/", {
       body: {
