@@ -1,0 +1,6 @@
+---
+id: 163
+status: "Implemented for #140; independent review and CI required, native/API/TalkBack qualification pending."
+owner: "Delegated mobile implementer / Codex"
+---
+Mobile fuel P22 (#140): pin the original operational shift and motorcycle code; preserve raw quantities independently of receipt retake. Original downloaded context/profile, shift, raw-draft and attachment session SQL predicates arbitrate edits/adoption/Save, while native I/O remains outside locks. Append owner-bound schema18 after unchanged1-17, retain superseded private files and atomically enroll only the selected receipt with the original event in the existing outbox/journal. Normal JSON requires its exact verified binding. Fuel waits for its matching opening, and same-shift close waits for earlier fuel across pending/sending/error and future retry deadlines; local capture/close and terminal reviewed/rejected outcomes never block. No fuel-history bundle exists, so unknown/partial intervals remain insufficient; only proven comparable data or original server assessment may display efficiency, with downloaded inclusive bounds and no invented baseline. MXN is the documented provisional currency; no new API, dependency, queue or motorcycle scope mapping. Phone-saved, receipt verification, ingestion and later exact-source review are separate.

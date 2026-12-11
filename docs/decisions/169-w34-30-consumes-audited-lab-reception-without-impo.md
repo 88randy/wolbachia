@@ -1,0 +1,6 @@
+---
+id: 169
+status: "Implemented for #30; one normal-risk review and deterministic regressions, current CI required"
+owner: "Delegated web implementer / Codex"
+---
+W34 (#30) consumes audited Lab reception without importing W35. Each scanner Enter freezes one normalized human code and UUID in a session-owned FIFO; one token serializes commands and only synchronous live-gate admission removes a queued head; refused admission preserves its original code/UUID. Review cancels earlier pending reads before refetching. Uncertain attempts pause unattempted scans, and explicit current-state review resumes them without replaying an attempted head. Session revisions retire queue ownership and late results never replace a newer subject. Expected actions require a fresh nonplaceholder server read. Received bags, no-paddle readings, expected bags and discrepancies use independent server pages; received bag and outstanding expected counts share only supported code/point/week predicates, use organization-wide scope explicitly and never imply a closed delivery percentage. Boolean field observations replace field egg counts. Missing/no-reading outcomes expose real incident links or explicit configuration pending; W6 links back to the exact bag discrepancy view. Unknown/foreign codes are indistinguishable. No new dependency, API, count writer or scientific default.

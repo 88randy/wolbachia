@@ -1,0 +1,6 @@
+---
+id: 191
+status: "Owner-delegated defaults and narrow audit-model correction"
+owner: "Owner / backend-dev"
+---
+Institutional reads (#440) use the proposed `/api/v1/institution/<indicator>/` route and only W66 Bearer authentication. The key supplies organization and center/optional quadrant; neither cookies nor caller-supplied scope grants access. Canonical #439 masks precede scope, including complementary suppression. [ASSUMPTION] `INSTITUTION_ALLOW_DISABLED_PORTAL` defaults to true, so issued keys serve independently of organization/portal activation; false refuses with `portal_disabled` before consuming quota. Keep one `used` or `refused` audit event per call, not aggregated events. The current schema has no kind check and requires a key/tenant even for unknown credentials: minimally allow null key/organization/author only for an anonymous refusal, with closed kind/identity checks and an insert tenant guard. Never store a supplied unknown prefix or token. Metadata changes and NOT VALID checks use bounded locks; validation is separate. Reversal refuses to discard access-audit semantics once new events exist. W71 request/response examples live in docs; no additional web screen is changed.
