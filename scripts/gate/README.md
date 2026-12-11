@@ -116,4 +116,27 @@ Tunables (environment): `GATE_RUFF` (default `uvx ruff@0.17.3`), `GATE_VITEST_WO
 
 ## Timings
 
-MEASUREMENTS_PLACEHOLDER
+Measured 2026-12-10 on the orchestrator's Windows machine (16 logical CPUs, 31 GB RAM) while other
+agents were running (CPU often at 90-100 %), so absolute numbers move by a minute or more between
+runs. "Old" is the former gate's commands run one after another in the same worktree; "new" is
+`gate.ps1 --all`. Each pair ran back to back on the same commit.
+
+| Check | Old, serial | New |
+| --- | --- | --- |
+| ruff, migrations, i18n, docs index | 3 s | 9 s (stage0) |
+| api-client drift | 15 s | 33 s ┐ |
+| ESLint web / mobile / packages | 186 + 61 + 18 s | 135 / 113 / 37 s ├ one parallel group: 135 s |
+| tsc web / mobile / packages | 75 + 18 s (packages not checked) | 127 / 39 / 22 s ┘ |
+| mobile tests | 53 s | 241 s ┐ in parallel: 574 s |
+| web Vitest | 485 s | 574 s ┘ |
+| **Wall clock** | **914 s** | **718 s (−21 %)** |
+
+An earlier pair on the previous develop commit: old 935 s, new 707 s (−24 %).
+
+Everything before the suites went from 376 s to 144 s. Vitest is now about 80 % of a green run;
+tuning it (pools, isolation) is outside issue 464.
+
+Fast failure (a throwaway commit with a ruff format error, `gate.ps1 --base HEAD~1`):
+`GATE_FAILED stage0 ruff-format` after 3.8 s wall clock. An i18n key-shape error:
+`GATE_FAILED stage0 i18n-tests` after 4.8 s, before ESLint, tsc or any suite. Through
+`integrate.ps1 … --no-push` (fetch, merge, integration worktree, gate, reset): 8.2 s.
