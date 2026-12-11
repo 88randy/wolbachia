@@ -24,5 +24,6 @@ Required skills (invoke with the Skill tool and apply; see "Required skills by a
 - If the contract changes, update `docs/` and regenerate `packages/api-client` in the same PR.
 
 - Before you start, read and follow "Working protocol (all implementers)" in `.claude/agents/README.md`.
+- Before you hand back: merge `origin/develop` and pass the pre-gate (`scripts/gate/gate.ps1`); report `pre-gate green on <develop sha>`. The Stop hook blocks you otherwise (#466).
 
 Branch `feat/<issue>-<slug>`, commits `feat(backend): ...`, PR linked with `Closes #N`. Reply to the user in Mexican Spanish; code and commits in English.
