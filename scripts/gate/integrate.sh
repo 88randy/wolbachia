@@ -33,7 +33,8 @@ done
 AGENT_WT="${POSITIONAL[0]}"
 BRANCH="${POSITIONAL[1]}"
 MSG="${POSITIONAL[2]}"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Windows-style path under Git Bash (`pwd -W`): git.exe gets it as is (path conversion is off).
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && { pwd -W 2>/dev/null || pwd; })"
 # The main checkout is the parent of the shared .git directory, also when run from a worktree.
 MAIN="$(cd "$(git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
 INT_WT="${GATE_INT_WORKTREE:-$MAIN/.claude/worktrees/develop-int}"
@@ -99,6 +100,12 @@ if ! git merge -q --no-ff -m "$MSG" "refs/heads/$BRANCH" >/dev/null 2>&1; then
   exit 2
 fi
 echo "merged: $(git log --oneline -1)"
+if [ ! -f scripts/gate/gate.sh ]; then
+  echo "scripts/gate/gate.sh is missing from the merged tree"
+  echo "GATE_FAILED setup gate-missing"
+  reset_int
+  exit 1
+fi
 bash scripts/gate/gate.sh --base "$DEVELOP" "${GATE_ARGS[@]}"
 RC=$?
 if [ $RC -ne 0 ]; then

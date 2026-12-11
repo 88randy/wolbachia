@@ -9,5 +9,7 @@ $bash = if ($env:GATE_BASH) { $env:GATE_BASH } else { 'C:\Program Files\Git\bin\
 if (-not (Test-Path $bash)) { Write-Output "Git Bash not found at $bash (set GATE_BASH)"; exit 64 }
 $script = (Join-Path $PSScriptRoot 'integrate.sh').Replace('\', '/')
 $forwarded = @($args | ForEach-Object { if ($_ -match '^[A-Za-z]:\\') { $_.Replace('\', '/') } else { $_ } })
-& $bash -lc 'exec bash "$0" "$@"' $script @forwarded
+# bash runs the script file directly (not -c, not a login shell, whose logout clears the screen):
+# no command string to quote, since Windows PowerShell 5.1 mangles double quotes in native arguments.
+& $bash $script @forwarded
 exit $LASTEXITCODE
