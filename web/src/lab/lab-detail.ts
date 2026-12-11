@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 /** A lab row as the list's `QuickView` shows it (`?peek=<code>`). */
 export interface LabDetail {
+  /** The panel title when the `?peek=` value is not a human code (e.g. a UUID). */
+  title?: ReactNode;
   description?: string;
   status?: ReactNode;
   content: ReactNode;
