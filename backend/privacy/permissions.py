@@ -6,6 +6,8 @@ EXPORT_RUN = "export.run"
 ARCO_READ = "arco_request.read"
 ARCO_MANAGE = "arco_request.manage"
 PORTAL_MANAGE = "portal.manage"
+# Publish privacy notice versions and read their history (admin only, #120).
+NOTICE_MANAGE = "privacy_notice.manage"
 # Signed-in W71 reports and the API access page of one's own organization (#459); never a figure.
 PORTAL_READ = "portal.read"
 API_KEY_READ = "api_key.read"
@@ -20,4 +22,4 @@ _PRIVACY_CODES = (
 )
 # `access_log.read` already belongs to the admin personnel codes.
 REGULATORY_CODES = (*_PRIVACY_CODES, "access_log.read")
-ADMIN_CODES = (*_PRIVACY_CODES, PORTAL_MANAGE, API_KEY_READ, API_KEY_MANAGE)
+ADMIN_CODES = (*_PRIVACY_CODES, PORTAL_MANAGE, NOTICE_MANAGE, API_KEY_READ, API_KEY_MANAGE)

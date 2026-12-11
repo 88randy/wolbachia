@@ -223,6 +223,10 @@ A failed request leaves nothing behind (and gives a final upload back).
 | `rejected` | `shift_not_observed` | `{shift_id, decision_id}` | `shift.observation_reply` for a shift that does not exist, is another courier's or another organization's, or whose named decision is unknown or not an `observe` (one answer for all, nothing leaks) (#444) |
 | `rejected` | `observation_superseded` | `{shift_id, decision_id}` | `shift.observation_reply` to an observation that is no longer the shift's latest decision (a newer observe or an approve exists); the phone shows the current observation (#444) |
 | `rejected` | `track_segment_not_voidable` | `{}` | `record.void` of a `track.segment`: a track is an observation, its author cannot remove it (#370) |
+| `rejected` | `privacy_notice_outdated` | `{version}` | `privacy.notice_acknowledge` of a version that is not the current one. **Final**: the phone drops the queued acknowledgment and shows the current notice (#120) |
+| `rejected` | `privacy_notice_not_configured` | `{version}` | `privacy.notice_acknowledge` when the organization has no effective notice (final) |
+| `rejected` | `privacy_notice_purpose_unknown` | `{version}` | The consents name a purpose the notice does not list (final) |
+| `rejected` | `privacy_notice_event_not_voidable` | `{}` | `record.void` of a `privacy.notice_acknowledge`: a receipt is insert-only evidence |
 | `in_review` | `void_reason_code_deactivated` | `{}` | Code exists in the organization but was deactivated after the phone snapshot; target stays intact for supervisor acceptance (#22) |
 | `in_review` | `clock_skew` | `{skew_seconds, threshold_seconds}` | The phone's clock is off (see below) |
 | `in_review` | `odometer_decreased` | `{previous_km, odometer_km}` | A close below the open reading, or an open below the highest reading ever recorded; source values retained without changing Shift lifecycle |
@@ -480,7 +484,7 @@ device stays on `Shift.device`; the closing device is retained on
 `Shift.closed_event.device`. No new event, permission, office close or automatic
 close is introduced. #389 motorcycle changes remain outside this contract.
 
-**Events that name a shift.** Every other event with a `shift_id` (except `record.void`, which may correct an event of any day) is checked first: a shift that does not exist, is another courier's or another organization's is `rejected` `shift_not_open`; a closed shift accepts events whose `device_time` is not after `closed_at_device` (offline work often reaches the server after the close) and stores later ones `in_review` `captured_after_shift_close` (no operational effects, `ctx.review_code` set). `shift_not_open` is only ever a rejection. The check is a registered envelope check (`field_sync.registry.register_envelope_check`, registered by `shifts` in `AppConfig.ready()`); with none registered the pipeline validates nothing. Handlers that must not run outside a shift (`track.segment`, #370) also require `shift_id`, which the pipeline cannot know. The only handlers that opt out of this check (`checks_shift=False`) are `shift.open`, `shift.close`, `shift.motorcycle_change`, `shift.observation_reply`, `record.void`, `transfer.dispatch`, `transfer.receive`, `track.segment` and `incident.comment` (#327: a reply to an own incident is not shift work and may arrive after the shift closed); `tests/test_shift_guard.py` pins the list.
+**Events that name a shift.** Every other event with a `shift_id` (except `record.void`, which may correct an event of any day) is checked first: a shift that does not exist, is another courier's or another organization's is `rejected` `shift_not_open`; a closed shift accepts events whose `device_time` is not after `closed_at_device` (offline work often reaches the server after the close) and stores later ones `in_review` `captured_after_shift_close` (no operational effects, `ctx.review_code` set). `shift_not_open` is only ever a rejection. The check is a registered envelope check (`field_sync.registry.register_envelope_check`, registered by `shifts` in `AppConfig.ready()`); with none registered the pipeline validates nothing. Handlers that must not run outside a shift (`track.segment`, #370) also require `shift_id`, which the pipeline cannot know. The only handlers that opt out of this check (`checks_shift=False`) are `shift.open`, `shift.close`, `shift.motorcycle_change`, `shift.observation_reply`, `record.void`, `transfer.dispatch`, `transfer.receive`, `track.segment`, `privacy.notice_acknowledge` (#120) and `incident.comment` (#327: a reply to an own incident is not shift work and may arrive after the shift closed); `tests/test_shift_guard.py` pins the list.
 
 **Ordering.** Inside one batch events are processed by `(device_time, id)`, so an open and its close work in any array order. Across batches the phone sends its outbox in order. A close/child with a proven owned pending typed parent is retained `in_review` with `causal_parent_pending`; unknown/foreign/ambiguous parents keep the existing safe denial. No parent row/FK or automatic child replay is invented. Two events with the same `device_time` are ordered by id, which is arbitrary: the app must not stamp an open and its close with the same instant.
 
@@ -1647,3 +1651,15 @@ proof remain unchanged; the first publication after rollout may issue one new
 receipt per assessment for the new revision. No model, payload shape, producer schema or lock
 order changes. Reads acquire no NOWAIT locks; contention keeps the existing
 retryable `429 sync_in_progress` mapping.
+
+## `privacy.notice_acknowledge` (#120)
+
+Schema 1. Envelope: `shift_id` null, `gps` null, `manual_capture` false (`checks_shift=False`). Payload
+`{version: str, locale: str (default "es-MX"), optional_purpose_consents: {<purpose>: bool}}` (at most 10
+purposes). The handler calls `privacy.notice.acknowledge(user, organization, Acknowledgment(version,
+"mobile", consents, locale))`: the receipt is written once per person and version, so a resend with a new
+event id, or the same event id again, is `accepted` and changes nothing. `rules_version` and
+`catalog_version` are not validated (the phone may send the stored ones or `"none"`). A version that is no
+longer current is `rejected` `privacy_notice_outdated` (final); refusing every optional purpose is a valid
+receipt. `record.void` of this event is `rejected` `privacy_notice_event_not_voidable`. The phone queues the
+acknowledgment as an idempotent event and unblocks locally; the receipt time is the server's.

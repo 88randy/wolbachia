@@ -1,7 +1,6 @@
 """Regulatory endpoints (W57-W59) and the public portal (W69-W71). Thin: services do the work."""
 
 import io
-from datetime import timedelta
 from typing import Any, cast
 
 from django.conf import settings
@@ -22,6 +21,7 @@ from rest_framework.throttling import BaseThrottle, ScopedRateThrottle, UserRate
 from rest_framework.views import APIView
 
 from accounts.models import User
+from accounts.permissions import USER_LOOKUP
 from core.authentication import ApiSessionAuthentication
 from core.exceptions import FieldValidationError
 from core.pagination import StreamCursorPagination
@@ -31,7 +31,7 @@ from organizations.exceptions import NoActiveMembershipError
 from organizations.models import Membership, Organization
 from organizations.selectors import resolve_active_membership
 from organizations.services import effective_scope
-from privacy import portal, portal_downloads
+from privacy import arco, portal, portal_downloads
 from privacy.api_keys import ApiKeyInput, issue_api_key, revoke_api_key
 from privacy.export_jobs import (
     create_export_job,
@@ -85,8 +85,11 @@ from privacy.serializers import (
     ApiKeyRevokeSerializer,
     ApiKeySerializer,
     ArcoCreateSerializer,
+    ArcoEventSerializer,
+    ArcoExtendSerializer,
     ArcoRequestSerializer,
     ArcoResolveSerializer,
+    ArcoTransitionSerializer,
     ArcoUpdateSerializer,
     ExportAcceptedSerializer,
     ExportJobSerializer,
@@ -112,11 +115,6 @@ from privacy.services import (
     revoke_transfer_authorization,
 )
 from uploads.access import actor_from_request
-
-# [ASSUMPTION] 20 dias habiles (supuesto, configurable); business-day math deferred.
-ARCO_DUE_DAYS = (
-    20  # "20 dias habiles (supuesto, configurable)"; calendar days for now, no business-day math
-)
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -377,6 +375,9 @@ class ArcoRequestViewSet(
         "create": ARCO_MANAGE,
         "partial_update": ARCO_MANAGE,
         "resolve": ARCO_MANAGE,
+        "transition": ARCO_MANAGE,
+        "extend": ARCO_MANAGE,
+        "events": ARCO_READ,
     }
 
     def get_queryset(self) -> Any:  # noqa: ANN401
@@ -384,6 +385,7 @@ class ArcoRequestViewSet(
             super()
             .get_queryset()
             .annotate(owner_name=person_name("owner_id"))
+            .prefetch_related("events")
             .order_by("-received_on", "-id")
         )
         params = self.request.query_params
@@ -412,11 +414,17 @@ class ArcoRequestViewSet(
         if owner_id is None:
             return None
         membership = (
-            Membership.objects.filter(organization=self.request.organization, user_id=owner_id)  # type: ignore[attr-defined]
-            .select_related("user")
+            Membership.objects.filter(
+                organization=self.request.organization,  # type: ignore[attr-defined]
+                user_id=owner_id,
+                is_active=True,
+                user__is_active=True,
+            )
+            .select_related("user", "organization")
             .first()
         )
-        if membership is None:
+        # The owner works the request: they must hold ARCO management themselves.
+        if membership is None or not effective_scope(membership).allows(ARCO_MANAGE):
             raise FieldValidationError("owner_id", "invalid")
         return membership.user
 
@@ -426,45 +434,83 @@ class ArcoRequestViewSet(
         payload.is_valid(raise_exception=True)
         data = payload.validated_data
         received = data.get("received_on") or localdate(request.organization)  # type: ignore[attr-defined]
+        due_on = arco.due_for_received(request.organization, received)  # type: ignore[attr-defined]
         created = ArcoRequest.objects.create(
             organization=request.organization,  # type: ignore[attr-defined]
             created_by=cast(User, request.user),
             request_type=data["request_type"],
             requester_reference=data["requester_reference"].strip(),
             received_on=received,
-            due_on=received + timedelta(days=ARCO_DUE_DAYS),
+            due_on=due_on,
             owner=self._owner(data["owner_id"]),
         )
         return Response(ArcoRequestSerializer(created).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=ArcoUpdateSerializer, responses=ArcoRequestSerializer)
     def partial_update(self, request: Request, *args: object, **kwargs: object) -> Response:
+        if "status" in request.data:  # A status change needs a reason: `/transition/` only.
+            raise FieldValidationError("status", "use_transition")
         payload = ArcoUpdateSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         item = self.get_object()
-        if item.status in {ArcoRequest.Status.RESOLVED, ArcoRequest.Status.REJECTED}:
-            raise FieldValidationError("status", "already_closed")
         data = payload.validated_data
         if "owner_id" in data:
-            item.owner = self._owner(data["owner_id"])
-        if "status" in data:
-            item.status = data["status"]
-        item.save()
-        return Response(ArcoRequestSerializer(item).data)
+            item = arco.assign_owner(item, self._owner(data["owner_id"]))
+        return Response(ArcoRequestSerializer(item, context=self.get_serializer_context()).data)
 
     @extend_schema(request=ArcoResolveSerializer, responses=ArcoRequestSerializer)
     @action(detail=True, methods=["post"])
     def resolve(self, request: Request, pk: str | None = None) -> Response:
         payload = ArcoResolveSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
-        item = self.get_object()
-        if item.status in {ArcoRequest.Status.RESOLVED, ArcoRequest.Status.REJECTED}:
-            raise FieldValidationError("status", "already_closed")
-        item.status = payload.validated_data["outcome"]
-        item.resolution_note = payload.validated_data["resolution_note"].strip()
-        item.resolved_at = server_now()
-        item.save()
-        return Response(ArcoRequestSerializer(item).data)
+        item = arco.transition(
+            self.get_object(),
+            cast(User, request.user),
+            arco.Transition(
+                payload.validated_data["outcome"],
+                payload.validated_data["resolution_note"].strip(),
+            ),
+        )
+        return Response(ArcoRequestSerializer(item, context=self.get_serializer_context()).data)
+
+    @extend_schema(request=ArcoTransitionSerializer, responses=ArcoRequestSerializer)
+    @action(detail=True, methods=["post"])
+    def transition(self, request: Request, pk: str | None = None) -> Response:
+        """Forward-only status change with a reason; 409 + `blocked_by` when it cannot apply."""
+        payload = ArcoTransitionSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        item = arco.transition(
+            self.get_object(),
+            cast(User, request.user),
+            arco.Transition(
+                payload.validated_data["status"], payload.validated_data["reason"].strip()
+            ),
+        )
+        return Response(ArcoRequestSerializer(item, context=self.get_serializer_context()).data)
+
+    @extend_schema(request=ArcoExtendSerializer, responses=ArcoRequestSerializer)
+    @action(detail=True, methods=["post"])
+    def extend(self, request: Request, pk: str | None = None) -> Response:
+        """The single justified extension of one clock (equal period, never automatic)."""
+        payload = ArcoExtendSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        item = arco.extend(
+            self.get_object(),
+            cast(User, request.user),
+            arco.Extension(
+                payload.validated_data["stage"], payload.validated_data["justification"].strip()
+            ),
+        )
+        return Response(ArcoRequestSerializer(item, context=self.get_serializer_context()).data)
+
+    @extend_schema(responses=ArcoEventSerializer(many=True))
+    @action(detail=True, methods=["get"], pagination_class=None)
+    def events(self, request: Request, pk: str | None = None) -> Response:
+        """The insert-only history: transitions and extensions, oldest first."""
+        events = self.get_object().events.all()
+        if effective_scope(request.membership).allows(USER_LOOKUP):  # type: ignore[attr-defined]
+            events = events.annotate(created_by_name=person_name("created_by_id"))
+        return Response(ArcoEventSerializer(events, many=True).data)
 
 
 class ExportLogViewSet(OrgScopedViewSetMixin, mixins.ListModelMixin, viewsets.GenericViewSet):

@@ -56,6 +56,7 @@ def save_version(
                 "date": entry["date"].isoformat(),
                 "name_key": entry.get("name_key", ""),
                 "name": entry.get("name", ""),
+                "removed": bool(entry.get("removed", False)),
             }
             for entry in values["dates"]
         ),

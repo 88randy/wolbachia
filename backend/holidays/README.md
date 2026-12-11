@@ -27,7 +27,7 @@ business_days.add(organization, day, 20)  # the date 20 business days after `day
 Saturdays, Sundays, the country set of the organization's `country` and the organization overlay
 are skipped. `day` itself never counts. A traversed year without a country set raises
 `HolidayCalendarMissingError` (`409 holiday_calendar_missing`, `blocked_by[0].params.year`,
-`.year` on the exception): a deadline is never guessed. An overlay is optional and only adds days.
+`.year` on the exception): a deadline is never guessed. An overlay is optional; it adds days and, with `removed: true` entries (#120), takes days of the country set off that organization. A country without a set starts empty: the organization's own revision of the year (even empty) makes the year usable.
 
 ## API
 

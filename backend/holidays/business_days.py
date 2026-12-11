@@ -6,6 +6,7 @@ country calendar fails closed with `holiday_calendar_missing`: a deadline is nev
 
 from datetime import date, timedelta
 from http import HTTPStatus
+from typing import Any
 
 from core.exceptions import DomainError
 from holidays.models import HolidayCalendarVersion
@@ -33,7 +34,7 @@ class HolidayCalendarMissingError(DomainError):
         ]
 
 
-def _latest_dates(year: int, **scope: object) -> list[dict[str, str]] | None:
+def _latest_dates(year: int, **scope: object) -> list[dict[str, Any]] | None:
     return (
         HolidayCalendarVersion.objects.filter(year=year, **scope)
         .order_by("-revision")
@@ -42,28 +43,79 @@ def _latest_dates(year: int, **scope: object) -> list[dict[str, str]] | None:
     )
 
 
+def _starts_empty(organization: Organization, local: list[dict[str, Any]] | None) -> bool:
+    """A country with no national set at all (outside Mexico) starts empty: the organization's own
+    revision of a year is then enough. A country that has sets but not this year stays missing."""
+    return (
+        local is not None
+        and not HolidayCalendarVersion.objects.filter(
+            organization__isnull=True, country=organization.country
+        ).exists()
+    )
+
+
 def holidays_of(organization: Organization, year: int) -> frozenset[date]:
-    """The country set of `year` plus the organization's overlay; raises when the set is missing."""
+    """The holidays of `year` in force for the organization.
+
+    Its country set (the LFT art. 74 default in Mexico) is the base; the organization's own
+    revision of the year adds days and, with `removed: true` entries, takes base days off. An
+    organization whose country has no set starts empty: it must save its own revision of the year
+    (even with no dates) before a deadline can cross it. A year with neither raises
+    `HolidayCalendarMissingError`.
+    """
     national = _latest_dates(year, organization__isnull=True, country=organization.country)
-    if national is None:
+    local = _latest_dates(year, organization=organization)
+    if national is None and not _starts_empty(organization, local):
         raise HolidayCalendarMissingError(year)
-    local = _latest_dates(year, organization=organization) or []
-    return frozenset(date.fromisoformat(entry["date"]) for entry in [*national, *local])
+    days = {date.fromisoformat(entry["date"]) for entry in national or []}
+    for entry in local or []:
+        day = date.fromisoformat(entry["date"])
+        if entry.get("removed"):
+            days.discard(day)
+        else:
+            days.add(day)
+    return frozenset(days)
+
+
+class BusinessCalendar:
+    """The business days of one organization; holiday years are read once per instance."""
+
+    def __init__(self, organization: Organization) -> None:
+        self.organization = organization
+        self._years: dict[int, frozenset[date]] = {}
+
+    def is_business_day(self, day: date) -> bool:
+        if day.weekday() >= SATURDAY:
+            return False
+        if day.year not in self._years:
+            self._years[day.year] = holidays_of(self.organization, day.year)
+        return day not in self._years[day.year]
+
+    def add(self, day: date, days: int) -> date:
+        """The date `days` business days after `day` (`day` itself is never counted)."""
+        if not 0 <= days <= MAX_DAYS:
+            raise ValueError(days)
+        current = day
+        remaining = days
+        while remaining:
+            current += timedelta(days=1)
+            if self.is_business_day(current):
+                remaining -= 1
+        return current
+
+    def between(self, start: date, end: date) -> int:
+        """Business days after `start` up to and including `end`; negative when `end` is earlier."""
+        if end < start:
+            return -self.between(end, start)
+        return sum(
+            self.is_business_day(start + timedelta(days=offset))
+            for offset in range(1, (end - start).days + 1)
+        )
 
 
 def add(organization: Organization, day: date, days: int) -> date:
-    """The date `days` business days after `day` (`day` itself is never counted)."""
-    if not 0 <= days <= MAX_DAYS:
-        raise ValueError(days)
-    by_year: dict[int, frozenset[date]] = {}
-    current = day
-    remaining = days
-    while remaining:
-        current += timedelta(days=1)
-        if current.weekday() >= SATURDAY:
-            continue
-        if current.year not in by_year:
-            by_year[current.year] = holidays_of(organization, current.year)
-        if current not in by_year[current.year]:
-            remaining -= 1
-    return current
+    return BusinessCalendar(organization).add(day, days)
+
+
+def between(organization: Organization, start: date, end: date) -> int:
+    return BusinessCalendar(organization).between(start, end)

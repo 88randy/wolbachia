@@ -32,6 +32,20 @@ export interface ChangesOverrides {
   readonly rulesVersion?: string | null;
 }
 
+const EMPTY_SECTIONS = {
+  assignments: [],
+  supplies: [],
+  permits: [],
+  eligibility: [],
+  history: [],
+  map_manifests: [],
+  quadrants: [],
+  sampling_points: [],
+  ovitraps: [],
+  privacy_notice: [],
+  notifications: [],
+};
+
 /** A `200` answer. `results` is one entry per event, as the server sends it. */
 export function answer(
   results: SyncResponse["results"],
@@ -49,16 +63,7 @@ export function answer(
         rules_version: changes.rulesVersion ?? null,
         has_more: changes.hasMore ?? false,
         next_change_at: null,
-        assignments: [],
-        supplies: [],
-        permits: [],
-        eligibility: [],
-        history: [],
-        map_manifests: [],
-        quadrants: [],
-        sampling_points: [],
-        ovitraps: [],
-        notifications: [],
+        ...EMPTY_SECTIONS,
       },
     },
   };

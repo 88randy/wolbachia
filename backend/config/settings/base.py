@@ -325,6 +325,7 @@ SPECTACULAR_SETTINGS = {
     # Names the sync enums explicitly so the older `StatusEnum` (rule versions) keeps its name.
     "ENUM_NAME_OVERRIDES": {
         "PortalPeriodKindEnum": "privacy.models.PortalConfigurationVersion.PeriodKind",
+        "ArcoStageEnum": "privacy.models.ArcoEvent.Stage",
         "CredentialDeliveryEnum": ["password", "invite"],
         "LabelResourceTypeEnum": [
             "lot",
@@ -458,6 +459,10 @@ CELERY_BEAT_SCHEDULE = {
     "expire-annotation-exports": {
         "task": "lab.tasks.expire_annotation_exports",
         "schedule": 3600.0,
+    },
+    "notify-arco-deadlines": {
+        "task": "privacy.tasks.notify_arco_deadlines",
+        "schedule": crontab(minute=30),
     },
     "recover-export-jobs": {
         "task": "privacy.tasks.recover_export_jobs",

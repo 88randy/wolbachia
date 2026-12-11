@@ -31,8 +31,12 @@ CODE_KINDS = {
     # Server export finished (#457): only the requester receives it.
     "export.ready": "system",
     "export.failed": "system",
+    # ARCO deadline reminders (#120): 10, 5 and 1 business days before a due date.
+    "arco.response_due": "system",
+    "arco.fulfilment_due": "system",
 }
 MESSAGE_CODES = tuple(CODE_KINDS)
+INTEGER_PARAMS = {"revision", "days"}
 PARAMS_BY_CODE = {
     "field.event_rejected": {"review_item_id"},
     "field.event_in_review": {"review_item_id"},
@@ -57,6 +61,8 @@ PARAMS_BY_CODE = {
     "device.not_uploading": {"device_id"},
     "export.ready": {"job_id"},
     "export.failed": {"job_id"},
+    "arco.response_due": {"arco_request_id", "days"},
+    "arco.fulfilment_due": {"arco_request_id", "days"},
 }
 
 
@@ -67,7 +73,7 @@ def validate_message(code: str, params: dict[str, object]) -> str:
     if set(params) - PARAMS_BY_CODE[code]:
         raise FieldValidationError("params", "unknown_param")
     for key, value in params.items():
-        if key == "revision":
+        if key in INTEGER_PARAMS:
             if type(value) is not int or value < 1:
                 raise FieldValidationError("params", "invalid_param")
         elif not _is_uuid(value):

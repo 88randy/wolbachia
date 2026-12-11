@@ -4,7 +4,11 @@ from django.urls import path, re_path
 from rest_framework.routers import SimpleRouter
 
 from privacy.institution_views import InstitutionIndicatorView
-from privacy.notice_views import PrivacyNoticeAcknowledgmentView, PrivacyNoticeView
+from privacy.notice_views import (
+    NoticeVersionViewSet,
+    PrivacyNoticeAcknowledgmentView,
+    PrivacyNoticeView,
+)
 from privacy.views import (
     ApiKeyViewSet,
     ArcoRequestViewSet,
@@ -37,6 +41,11 @@ urlpatterns = [
         "privacy-notice/acknowledgments/",
         PrivacyNoticeAcknowledgmentView.as_view(),
         name="privacy-notice-acknowledgment",
+    ),
+    path(
+        "privacy-notice/versions/",
+        NoticeVersionViewSet.as_view({"get": "list", "post": "create"}),
+        name="privacy-notice-versions",
     ),
     path(
         "institution/<slug:indicator>/",

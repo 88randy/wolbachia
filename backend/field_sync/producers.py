@@ -25,8 +25,10 @@ SECTION_KEYS = (
     "quadrants",
     "sampling_points",
     "ovitraps",
+    "privacy_notice",
 )
-BOOTSTRAP_SCHEMA_VERSION = 3
+# 4: the `privacy_notice` section (#120).
+BOOTSTRAP_SCHEMA_VERSION = 4
 
 
 @dataclass(frozen=True)
