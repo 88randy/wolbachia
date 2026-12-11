@@ -63,7 +63,7 @@ export function PrivacyNoticeScreen({
         </ScrollView>
         {notice.purposes.length > 0 ? (
           <View className="gap-3">
-            <AppText variant="title">{t("mobile.privacyNotice.optionalTitle")}</AppText>
+            <AppText variant="h2">{t("mobile.privacyNotice.optionalTitle")}</AppText>
             <AppText tone="secondary">{t("mobile.privacyNotice.optionalHint")}</AppText>
             {notice.purposes.map((code) => (
               <ChoiceButton
