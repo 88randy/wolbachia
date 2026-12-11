@@ -60,6 +60,14 @@ if ! git merge -q --no-edit origin/develop >/dev/null 2>&1; then
   fi
   git commit -q --no-edit || exit 1
 fi
+# A clean merge can still leave a generated docs index stale (two branches each added a fragment
+# and git merged the generated lines in the wrong order): rebuild it and commit when it changed.
+if gate_has_script docs:index; then
+  npm run -s docs:index >/dev/null || exit 1
+  if [ -n "$(git status --porcelain -- docs)" ]; then
+    git add -- docs && git commit -q -m "chore(docs): regenerate docs index after merging develop" || exit 1
+  fi
+fi
 if [ $PUSH -eq 1 ]; then git push -q origin "HEAD:$BRANCH" || { echo "could not push $BRANCH"; exit 1; }; fi
 echo "branch $BRANCH at $(git log --oneline -1)"
 
