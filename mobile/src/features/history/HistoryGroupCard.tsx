@@ -6,6 +6,18 @@ import { AppText } from "../../ui/AppText.tsx";
 import { kitShadow } from "../../ui/kit-styles.ts";
 import type { HistoryGroup } from "./domain.ts";
 
+function DayLabel({ label }: { readonly label: string }) {
+  const t = useT();
+  return (
+    <View className="flex-1">
+      <AppText variant="bodyStrong">{label}</AppText>
+      <AppText variant="caption" tone="secondary">
+        {t("mobile.history.openShift")}
+      </AppText>
+    </View>
+  );
+}
+
 /** One day of work: tap to open it. */
 export function HistoryGroupCard({
   group,
@@ -30,12 +42,7 @@ export function HistoryGroupCard({
       <View className="h-12 w-12 items-center justify-center rounded-xl bg-tint">
         <CalendarDays color={theme.color.action} size={26} strokeWidth={2.25} />
       </View>
-      <View className="flex-1">
-        <AppText variant="bodyStrong">{label}</AppText>
-        <AppText variant="caption" tone="secondary">
-          {t("mobile.history.openShift")}
-        </AppText>
-      </View>
+      <DayLabel label={label} />
       <ChevronRight color={theme.color.text.tertiary} size={24} />
     </Pressable>
   );
