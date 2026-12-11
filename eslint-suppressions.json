@@ -412,36 +412,6 @@
       "count": 1
     }
   },
-  "web/src/community/ActivityFields.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/community/ActivityForm.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/community/ActivityVoidDialog.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/community/use-activity-form.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/data-table/DataTableRow.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/data-table/filter-dates.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "web/src/fleet/fleet-history-columns.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -459,11 +429,6 @@
   },
   "web/src/fleet/use-fleet-operations.ts": {
     "max-lines": {
-      "count": 1
-    }
-  },
-  "web/src/forms/OptionPicker.tsx": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -897,24 +862,6 @@
   "web/src/shell/Wordmark.tsx": {
     "no-restricted-syntax": {
       "count": 2
-    }
-  },
-  "web/src/ui/Combobox.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/ui/DateField.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "web/src/ui/SignaturePad.tsx": {
-    "max-lines-per-function": {
-      "count": 1
     }
   }
 }

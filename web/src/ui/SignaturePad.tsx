@@ -1,6 +1,6 @@
 import { Check, Eraser } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import type { PointerEvent, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "./Button";
 
@@ -60,18 +60,10 @@ export interface SignaturePadProps {
   disabled?: boolean;
 }
 
-/**
- * A drawn signature: mouse, finger or pen on a canvas. A single dot is refused. The image is
- * exported as a PNG and handed to the caller; nothing is stored or sent from here.
- */
-export function SignaturePad(props: SignaturePadProps) {
-  const { t } = useTranslation();
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const strokes = useRef<(readonly Point[])[]>([]);
-  const drawing = useRef<Point[] | null>(null);
-  const [hasInk, setHasInk] = useState(false);
-  const [isTooShort, setTooShort] = useState(false);
-
+function useCanvasResize(
+  canvas: RefObject<HTMLCanvasElement | null>,
+  strokes: RefObject<(readonly Point[])[]>,
+) {
   const resize = useCallback(() => {
     const element = canvas.current;
     if (!element) return;
@@ -79,7 +71,7 @@ export function SignaturePad(props: SignaturePadProps) {
     element.width = Math.round(element.clientWidth * ratio);
     element.height = Math.round(HEIGHT * ratio);
     drawAll(element, strokes.current);
-  }, []);
+  }, [canvas, strokes]);
   useEffect(() => {
     resize();
     const element = canvas.current;
@@ -89,99 +81,154 @@ export function SignaturePad(props: SignaturePadProps) {
     return () => {
       observer.disconnect();
     };
-  }, [resize]);
+  }, [canvas, resize]);
+}
 
-  const position = (event: PointerEvent<HTMLCanvasElement>): Point => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return [event.clientX - box.left, event.clientY - box.top];
-  };
+interface InkRefs {
+  canvas: RefObject<HTMLCanvasElement | null>;
+  strokes: RefObject<(readonly Point[])[]>;
+  drawing: RefObject<Point[] | null>;
+}
+
+function beginStroke(event: PointerEvent<HTMLCanvasElement>, refs: InkRefs): boolean {
+  if ((refs.drawing.current?.length ?? 0) > MAX_POINTS) return false;
+  event.currentTarget.setPointerCapture(event.pointerId);
+  refs.drawing.current = [position(event)];
+  return true;
+}
+
+function extendStroke(event: PointerEvent<HTMLCanvasElement>, refs: InkRefs): void {
+  const stroke = refs.drawing.current;
+  if (!stroke || stroke.length >= MAX_POINTS) return;
+  stroke.push(position(event));
+  if (refs.canvas.current) drawAll(refs.canvas.current, [...refs.strokes.current, stroke]);
+}
+
+async function commitStroke(refs: InkRefs): Promise<{ isLong: boolean; png: Blob | null } | null> {
+  const element = refs.canvas.current;
+  const stroke = refs.drawing.current;
+  refs.drawing.current = null;
+  if (!element || !stroke) return null;
+  refs.strokes.current = [...refs.strokes.current, stroke].slice(-MAX_STROKES);
+  const isLong = inkLength(refs.strokes.current) >= MIN_INK;
+  return { isLong, png: isLong ? await toBlob(element) : null };
+}
+
+function resetInk(refs: InkRefs): void {
+  refs.strokes.current = [];
+  refs.drawing.current = null;
+  if (refs.canvas.current) drawAll(refs.canvas.current, []);
+}
+
+function useSignatureInk(onChange: (png: Blob | null) => void) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const strokes = useRef<(readonly Point[])[]>([]);
+  const drawing = useRef<Point[] | null>(null);
+  const [hasInk, setHasInk] = useState(false);
+  const [isTooShort, setTooShort] = useState(false);
+  useCanvasResize(canvas, strokes);
+  const refs = { canvas, strokes, drawing };
   const finish = async () => {
-    const element = canvas.current;
-    const stroke = drawing.current;
-    drawing.current = null;
-    if (!element || !stroke) return;
-    strokes.current = [...strokes.current, stroke].slice(-MAX_STROKES);
-    const long = inkLength(strokes.current) >= MIN_INK;
+    const result = await commitStroke(refs);
+    if (!result) return;
     setHasInk(true);
-    setTooShort(!long);
-    props.onChange(long ? await toBlob(element) : null);
+    setTooShort(!result.isLong);
+    onChange(result.png);
   };
   const clear = () => {
-    strokes.current = [];
-    drawing.current = null;
+    resetInk(refs);
     setHasInk(false);
     setTooShort(false);
-    if (canvas.current) drawAll(canvas.current, []);
-    props.onChange(null);
+    onChange(null);
   };
+  const start = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (beginStroke(event, refs)) setHasInk(true);
+  };
+  const move = (event: PointerEvent<HTMLCanvasElement>) => {
+    extendStroke(event, refs);
+  };
+  return { canvas, hasInk, isTooShort, clear, start, move, end: () => void finish() };
+}
+
+type Ink = ReturnType<typeof useSignatureInk>;
+
+function position(event: PointerEvent<HTMLCanvasElement>): Point {
+  const box = event.currentTarget.getBoundingClientRect();
+  return [event.clientX - box.left, event.clientY - box.top];
+}
+
+function SignatureStatus(props: { isReady: boolean; isTooShort: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <p role="status" aria-live="polite" className="m-0 inline-flex items-center gap-1.5 text-sm">
+      {props.isReady ? (
+        <>
+          <Check aria-hidden="true" className="size-4 text-success-fg" />
+          <span className="font-semibold text-success-fg">{t("ui.signaturePad.ready")}</span>
+        </>
+      ) : props.isTooShort ? (
+        <span className="text-warning-fg">{t("ui.signaturePad.tooShort")}</span>
+      ) : (
+        <span className="text-ink-2">{t("ui.signaturePad.hint")}</span>
+      )}
+    </p>
+  );
+}
+
+function SignatureSurface(props: SignaturePadProps & { ink: Ink; disabled: boolean }) {
+  const { t } = useTranslation();
+  const { ink, disabled } = props;
+  return (
+    <div className="relative min-w-0 overflow-hidden rounded-xl border border-line-strong bg-white">
+      <canvas
+        ref={ink.canvas}
+        id={props.id}
+        role="img"
+        aria-labelledby={`${props.id}-label`}
+        className="block w-full touch-none"
+        style={{ height: HEIGHT, cursor: disabled ? "not-allowed" : "crosshair" }}
+        onPointerDown={disabled ? undefined : ink.start}
+        onPointerMove={ink.move}
+        onPointerUp={ink.end}
+        onPointerCancel={ink.end}
+      />
+      {!ink.hasInk && (
+        <span className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm text-ink-3">
+          {t("ui.signaturePad.placeholder")}
+        </span>
+      )}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 bottom-9 border-b border-line-strong"
+      />
+    </div>
+  );
+}
+
+/**
+ * A drawn signature: mouse, finger or pen on a canvas. A single dot is refused. The image is
+ * exported as a PNG and handed to the caller; nothing is stored or sent from here.
+ */
+export function SignaturePad(props: SignaturePadProps) {
+  const { t } = useTranslation();
+  const ink = useSignatureInk(props.onChange);
   const disabled = props.disabled === true;
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <span id={`${props.id}-label`} className="text-xs font-bold text-ink">
         {props.label}
       </span>
-      <div className="relative min-w-0 overflow-hidden rounded-xl border border-line-strong bg-white">
-        <canvas
-          ref={canvas}
-          id={props.id}
-          role="img"
-          aria-labelledby={`${props.id}-label`}
-          className="block w-full touch-none"
-          style={{ height: HEIGHT, cursor: disabled ? "not-allowed" : "crosshair" }}
-          onPointerDown={(event) => {
-            if (disabled || (drawing.current?.length ?? 0) > MAX_POINTS) return;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            drawing.current = [position(event)];
-            setHasInk(true);
-          }}
-          onPointerMove={(event) => {
-            const stroke = drawing.current;
-            if (!stroke || stroke.length >= MAX_POINTS) return;
-            stroke.push(position(event));
-            if (canvas.current) drawAll(canvas.current, [...strokes.current, stroke]);
-          }}
-          onPointerUp={() => {
-            void finish();
-          }}
-          onPointerCancel={() => {
-            void finish();
-          }}
-        />
-        {!hasInk && (
-          <span className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm text-ink-3">
-            {t("ui.signaturePad.placeholder")}
-          </span>
-        )}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-6 bottom-9 border-b border-line-strong"
-        />
-      </div>
+      <SignatureSurface {...props} ink={ink} disabled={disabled} />
       <div className="flex flex-wrap items-center gap-3">
         <Button
           variant="secondary"
           leadingIcon={<Eraser aria-hidden="true" />}
-          disabled={disabled || !hasInk}
-          onClick={clear}
+          disabled={disabled || !ink.hasInk}
+          onClick={ink.clear}
         >
           {t("ui.signaturePad.clear")}
         </Button>
-        <p
-          role="status"
-          aria-live="polite"
-          className="m-0 inline-flex items-center gap-1.5 text-sm"
-        >
-          {props.isReady ? (
-            <>
-              <Check aria-hidden="true" className="size-4 text-success-fg" />
-              <span className="font-semibold text-success-fg">{t("ui.signaturePad.ready")}</span>
-            </>
-          ) : isTooShort ? (
-            <span className="text-warning-fg">{t("ui.signaturePad.tooShort")}</span>
-          ) : (
-            <span className="text-ink-2">{t("ui.signaturePad.hint")}</span>
-          )}
-        </p>
+        <SignatureStatus isReady={props.isReady === true} isTooShort={ink.isTooShort} />
       </div>
     </div>
   );

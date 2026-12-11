@@ -26,8 +26,10 @@ export function FilterDateRange({ from, to, controller }: FilterDateRangeProps) 
   const apply = (range: DateRange | undefined) => {
     if (locked && !(range?.from && range.to)) return;
     const patch = {
-      [from.key]: range?.from ? filterValueOfDate(range.from, from, "start", timeZone) : undefined,
-      [to.key]: range?.to ? filterValueOfDate(range.to, to, "end", timeZone) : undefined,
+      [from.key]: range?.from
+        ? filterValueOfDate(range.from, from, { edge: "start", timeZone })
+        : undefined,
+      [to.key]: range?.to ? filterValueOfDate(range.to, to, { edge: "end", timeZone }) : undefined,
     };
     if (controller.setFilters) controller.setFilters(patch);
     else controller.setFilter(from.key, patch[from.key]);
