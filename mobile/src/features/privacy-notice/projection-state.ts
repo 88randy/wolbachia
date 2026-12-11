@@ -24,7 +24,7 @@ export function readNoticeRow(raw: unknown): PrivacyNoticeRow | null {
   if (typeof locale !== "string" || locale === "") return null;
   if (typeof body !== "string" || body === "") return null;
   if (!Array.isArray(purposes) || !purposes.every((code) => typeof code === "string")) return null;
-  return { version, locale, body, purposes: purposes as string[] };
+  return { version, locale, body, purposes };
 }
 
 /**

@@ -140,18 +140,7 @@ export async function createServices(): Promise<AppServices> {
   const forms = createLocalForms({ ...captureDeps, day, bundle, deviceId });
   const scanner = createScanner(db, bundle, { ...captures, ...forms });
   const reads = createReadScreens({ db, auth, tokens, requests, bundle, deviceId, attachments });
-  const privacyNotice = createPrivacyNotice({ kv, engine, attachments });
-  return {
-    ...shared,
-    ...captures,
-    ...shifts,
-    scanner,
-    engine,
-    day,
-    ...forms,
-    ...reads,
-    privacyNotice,
-  };
+  return { ...shared, ...captures, ...shifts, scanner, engine, day, ...forms, ...reads };
 }
 /** One offline map source for the day map and the shift gate: same files, same checks (#461). */
 function createDayMap(db: SqlExecutor, bundle: DayBundleService, tokens: TokenStore) {
@@ -266,6 +255,7 @@ function createLocalForms(
     fuel: createFuel(input),
     incidents,
     community: createCommunity(input),
+    privacyNotice: createPrivacyNotice(input),
     motorcycleChange: createMotorcycleChange({ ...input, incidents }),
     releases: createReleases(input),
     samples: createSamples(input),
