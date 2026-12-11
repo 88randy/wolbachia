@@ -53,7 +53,7 @@ export function OverflowMenu({
             key={action.id}
             disabled={action.disabled}
             className={cn(
-              "min-h-9 gap-2 rounded-lg text-[13px]",
+              "min-h-9 gap-2 rounded-lg text-label",
               action.destructive && "text-critical-fg focus:text-critical-fg",
             )}
             onSelect={action.onSelect}

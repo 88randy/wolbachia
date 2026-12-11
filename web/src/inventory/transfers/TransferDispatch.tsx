@@ -25,7 +25,7 @@ export function TransferDispatch(props: TransferRecordProps) {
       />
       <Cluster justify="end">
         {!canSubmit && (
-          <p id={reasonId} className="m-0 mr-auto text-[13px] text-ink-2">
+          <p id={reasonId} className="m-0 mr-auto text-label text-ink-2">
             {t("transfers.write.dispatchNeedsSignature")}
           </p>
         )}

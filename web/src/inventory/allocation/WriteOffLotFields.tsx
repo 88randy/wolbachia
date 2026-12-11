@@ -58,7 +58,7 @@ export function WriteOffLotFields({ form }: { form: WriteOffForm }) {
             inputMode="decimal"
             required
             value={form.quantity}
-            trailing={<span className="pr-3 text-[13px] text-ink-2">{unitLabel(t, unit)}</span>}
+            trailing={<span className="pr-3 text-label text-ink-2">{unitLabel(t, unit)}</span>}
             onChange={(event) => {
               form.setQuantity(event.target.value);
             }}

@@ -8,7 +8,8 @@ import { useGeographyWrite } from "../geography/use-geography-write";
 import type { WriteOutcome } from "../geography/write-result";
 import type { MapEditor } from "./use-map-editor";
 import type { EditorData } from "./use-editor-data";
-import { buildPlan, dependsOn, outsidePoints, shapeIssues } from "./editor-plan";
+import { buildPlan, dependsOn, shapeIssues } from "./editor-plan";
+import { outsidePoints } from "./editor-outside";
 import type { OutsideDecision, PlanStep, Ref } from "./editor-plan";
 
 const FIELD_KEYS: Record<string, MessageKey> = {

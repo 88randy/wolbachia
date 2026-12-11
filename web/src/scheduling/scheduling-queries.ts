@@ -138,12 +138,22 @@ function orderingOf(state: ListState): string | undefined {
   return `${sort.direction === "desc" ? "-" : ""}${sort.id}`;
 }
 
+/** The API client and the session a query runs for. */
+export interface QueryScope {
+  client: ApiClient;
+  identity: SessionIdentity;
+}
+
+/** The list state of a table and how many rows each page holds. */
+export interface ListPage {
+  state: ListState;
+  pageSize: number;
+}
+
 export function risksOptions(
-  client: ApiClient,
-  identity: SessionIdentity,
+  { client, identity }: QueryScope,
   week: string,
-  state: ListState,
-  pageSize: number,
+  { state, pageSize }: ListPage,
 ) {
   const query = {
     week,
@@ -162,10 +172,8 @@ export function risksOptions(
 }
 
 export function interventionsOptions(
-  client: ApiClient,
-  identity: SessionIdentity,
-  state: ListState,
-  pageSize: number,
+  { client, identity }: QueryScope,
+  { state, pageSize }: ListPage,
 ) {
   const query = {
     page: state.page,
@@ -223,34 +231,34 @@ export interface DayLoad {
   revision: number;
 }
 
+async function readDayLoad(
+  client: ApiClient,
+  query: { week: string; day: string; page_size: number },
+  signal: AbortSignal,
+): Promise<DayLoad> {
+  const page = unwrap(await client.GET("/api/v1/schedule/", { params: { query }, signal }));
+  return { loads: page.load, count: page.count, target: page.target, revision: page.revision };
+}
+
 /**
  * The load of each courier on each day of a week. The server plans under a lock that answers 429
  * to concurrent readers, so the seven days are asked one after the other, never in parallel.
  */
 export function weekLoadsOptions(
-  client: ApiClient,
-  identity: SessionIdentity,
+  { client, identity }: QueryScope,
   week: string,
-  days: readonly string[],
-  filters: { quadrant?: string; code?: string; center?: string } = {},
+  {
+    days,
+    filters = {},
+  }: { days: readonly string[]; filters?: { quadrant?: string; code?: string; center?: string } },
 ) {
   const options = orgScopedQueryOptions(identity, {
     key: ["schedule", "week-loads", week, filters],
     queryFn: async ({ signal }) => {
       const result: DayLoad[] = [];
       for (const day of days) {
-        const page = unwrap(
-          await client.GET("/api/v1/schedule/", {
-            params: { query: { week, day, page_size: 1, ...filters } },
-            signal,
-          }),
-        );
-        result.push({
-          loads: page.load,
-          count: page.count,
-          target: page.target,
-          revision: page.revision,
-        });
+        const query = { week, day, page_size: 1, ...filters };
+        result.push(await readDayLoad(client, query, signal));
       }
       return result;
     },

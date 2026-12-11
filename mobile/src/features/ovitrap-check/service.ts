@@ -108,8 +108,7 @@ export class OvitrapService {
   #write<T>(
     action: () => Promise<T>,
     eventId: string | null,
-    startsCapture = false,
-    isStaleChoice = false,
+    { startsCapture = false, isStaleChoice = false } = {},
   ): Promise<T> {
     const next = this.#tail.then(async () => {
       const state = await this.#deps.store.read();
@@ -192,7 +191,7 @@ export class OvitrapService {
         const { draft, event, draftVersion } = await this.#readExpected(eventId);
         if (!draft || event) return this.read();
         const stale = await this.#staleDraft(
-          { draft, event, draftVersion } as StoredCapture,
+          { draft, event, draftVersion },
           await this.#deps.shiftId(),
         );
         if (stale?.invalidReason) throw new CaptureBlockedError("scope");
@@ -211,8 +210,7 @@ export class OvitrapService {
         return this.read();
       },
       eventId,
-      false,
-      true,
+      { isStaleChoice: true },
     );
   }
   /** "No, start again": the unsent local draft and its unsent photos are dropped. */
@@ -225,8 +223,7 @@ export class OvitrapService {
         return this.read();
       },
       eventId,
-      false,
-      true,
+      { isStaleChoice: true },
     );
   }
   /** How many captures are started and not finished (the one local draft). */
@@ -305,7 +302,9 @@ export class OvitrapService {
     }, eventId);
   }
   startPlace(eventId: string | null): Promise<Snapshot> {
-    return this.#write(() => this.#start({ mode: "place", eventId }), eventId, true);
+    return this.#write(() => this.#start({ mode: "place", eventId }), eventId, {
+      startsCapture: true,
+    });
   }
   startCheck(code: string, isManual: boolean, eventId: string | null): Promise<Snapshot> {
     return this.#write(
@@ -318,7 +317,7 @@ export class OvitrapService {
         return this.#start({ mode: "check", ovitrapId: id, isManual, eventId });
       },
       eventId,
-      true,
+      { startsCapture: true },
     );
   }
   async #syncedCapture(eventId: string | null): Promise<StoredCapture> {
@@ -435,7 +434,7 @@ export class OvitrapService {
         return "read";
       },
       eventId,
-      target === "ovitrap",
+      { startsCapture: target === "ovitrap" },
     );
   }
   /** Placing: the scanned label UUID becomes the new ovitrap identity (the backend creates it from `ovitrap_id`). */

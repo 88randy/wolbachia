@@ -4,16 +4,20 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../ui/Button";
 import { addDays } from "./week-dates";
 
-/** Previous / next week buttons that keep the week in the address bar. */
-export function WeekSwitcher({ week }: { week: string }) {
-  const { t } = useTranslation();
+function useGoToWeek() {
   const navigate = useNavigate();
-  const go = (value: string) => {
+  return (value: string) => {
     void navigate({
       to: ".",
       search: (previous) => ({ ...previous, week: value, page: undefined }),
     });
   };
+}
+
+/** Previous / next week buttons that keep the week in the address bar. */
+export function WeekSwitcher({ week }: { week: string }) {
+  const { t } = useTranslation();
+  const go = useGoToWeek();
   return (
     <>
       <Button

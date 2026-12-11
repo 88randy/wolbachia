@@ -1,6 +1,6 @@
 import { Camera } from "lucide-react";
 import { Suspense, lazy, useState } from "react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { MessageKey } from "@wolbachia/i18n";
@@ -65,29 +65,16 @@ function problemText(
   });
 }
 
-/**
- * The one code input of the app. Type a code or use a USB or Bluetooth scanner (they "type" the
- * code and press Enter), or tap the camera button to read it with the device camera.
- */
-export function ScanField({
-  inputRef,
-  onChange,
-  onScan,
-  expects,
-  acceptsSupplier = false,
-  isRaw = false,
-  readOnly = false,
-  disabled = false,
-  ...field
-}: ScanFieldProps) {
+type SubmitOptions = Pick<
+  ScanFieldProps,
+  "onChange" | "onScan" | "expects" | "acceptsSupplier" | "isRaw"
+>;
+
+function useScanSubmit(options: SubmitOptions, setProblem: (problem: string | null) => void) {
   const { t } = useTranslation();
-  const hasCamera = useCameraAvailable();
+  const { onChange, onScan, expects, acceptsSupplier = false, isRaw = false } = options;
   const resolve = useScanResolver(expects, acceptsSupplier);
-  const [isOpen, setIsOpen] = useState(false);
-  const [lastRead, setLastRead] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
-  const isLocked = readOnly || disabled;
-  const submit = async (raw: string) => {
+  return async (raw: string) => {
     setProblem(null);
     if (isRaw) {
       onScan(raw.trim());
@@ -102,62 +89,127 @@ export function ScanField({
     if (code !== raw.trim()) onChange(code);
     onScan(code);
   };
-  const finish = (code: string) => {
-    setIsOpen(false);
-    setLastRead(code);
-    onChange(code);
-    void submit(code);
+}
+
+function CameraButton({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      aria-label={t("scan.camera.open")}
+      title={t("scan.camera.open")}
+      className="-mr-1 inline-flex size-9 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-ink-2 hover:bg-surface-muted hover:text-ink"
+      onClick={onOpen}
+    >
+      <Camera aria-hidden="true" className="size-5" />
+    </button>
+  );
+}
+
+function useCameraLauncher(onRead: (code: string) => void) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [lastRead, setLastRead] = useState("");
+  return {
+    isOpen,
+    lastRead,
+    open: () => {
+      setIsOpen(true);
+    },
+    close: () => {
+      setIsOpen(false);
+    },
+    finish: (code: string) => {
+      setIsOpen(false);
+      setLastRead(code);
+      onRead(code);
+    },
   };
+}
+
+function CameraHost({ camera }: { camera: ReturnType<typeof useCameraLauncher> }) {
   return (
     <>
-      <TextField
-        {...field}
-        ref={inputRef}
-        readOnly={readOnly}
-        disabled={disabled}
-        error={field.error ?? problem ?? undefined}
-        autoComplete="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        enterKeyHint="go"
-        onChange={(event) => {
-          setProblem(null);
-          onChange(event.target.value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter") return;
-          event.preventDefault();
-          void submit(field.value);
-        }}
-        trailing={
-          hasCamera && !isLocked ? (
-            <button
-              type="button"
-              aria-label={t("scan.camera.open")}
-              title={t("scan.camera.open")}
-              className="-mr-1 inline-flex size-9 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-ink-2 hover:bg-surface-muted hover:text-ink"
-              onClick={() => {
-                setIsOpen(true);
-              }}
-            >
-              <Camera aria-hidden="true" className="size-5" />
-            </button>
-          ) : undefined
-        }
-      />
-      <p role="status" className="sr-only">
-        {lastRead === "" ? "" : t("scan.camera.read", { code: lastRead })}
-      </p>
-      {isOpen && (
+      <ScanAnnouncement lastRead={camera.lastRead} />
+      {camera.isOpen && (
         <Suspense fallback={null}>
-          <CameraScanDialog
-            onCode={finish}
-            onClose={() => {
-              setIsOpen(false);
-            }}
-          />
+          <CameraScanDialog onCode={camera.finish} onClose={camera.close} />
         </Suspense>
       )}
     </>
+  );
+}
+
+type InputProps = Omit<
+  ScanFieldProps,
+  "onScan" | "expects" | "isRaw" | "acceptsSupplier" | "inputRef"
+> & {
+  inputRef?: ScanFieldProps["inputRef"] | undefined;
+  problem: string | null;
+  onSubmit: (raw: string) => void;
+  onProblem: (problem: string | null) => void;
+  trailing: ReactNode;
+};
+
+function ScanInput(props: InputProps) {
+  const { inputRef, problem, onSubmit, onProblem, onChange, trailing, ...field } = props;
+  return (
+    <TextField
+      {...field}
+      ref={inputRef}
+      error={field.error ?? problem ?? undefined}
+      autoComplete="off"
+      autoCapitalize="off"
+      spellCheck={false}
+      enterKeyHint="go"
+      trailing={trailing}
+      onChange={(event) => {
+        onProblem(null);
+        onChange(event.target.value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        onSubmit(field.value);
+      }}
+    />
+  );
+}
+
+/**
+ * The one code input of the app. Type a code or use a USB or Bluetooth scanner (they "type" the
+ * code and press Enter), or tap the camera button to read it with the device camera.
+ */
+export function ScanField({ onScan, expects, acceptsSupplier, isRaw, ...field }: ScanFieldProps) {
+  const hasCamera = useCameraAvailable();
+  const [problem, setProblem] = useState<string | null>(null);
+  const { onChange } = field;
+  const submit = useScanSubmit({ onChange, onScan, expects, acceptsSupplier, isRaw }, setProblem);
+  const camera = useCameraLauncher((code) => {
+    onChange(code);
+    void submit(code);
+  });
+  const isLocked = field.readOnly === true || field.disabled === true;
+  return (
+    <>
+      <ScanInput
+        {...field}
+        problem={problem}
+        onProblem={setProblem}
+        onSubmit={(raw) => {
+          void submit(raw);
+        }}
+        trailing={hasCamera && !isLocked ? <CameraButton onOpen={camera.open} /> : undefined}
+      />
+      <CameraHost camera={camera} />
+    </>
+  );
+}
+
+function ScanAnnouncement({ lastRead }: { lastRead: string }) {
+  const { t } = useTranslation();
+  return (
+    <p role="status" className="sr-only">
+      {lastRead === "" ? "" : t("scan.camera.read", { code: lastRead })}
+    </p>
   );
 }

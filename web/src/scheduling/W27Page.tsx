@@ -35,8 +35,10 @@ function usePlanningWeek() {
 
 function useRisks(week: string) {
   const controller = useTableUrlState(RISK_TABLE, RISK_TABLE_SCOPE);
-  const scope = [useApiClient(), useSessionIdentity()] as const;
-  const query = useQuery(risksOptions(...scope, week, controller.state, RISK_PAGE_SIZE));
+  const scope = { client: useApiClient(), identity: useSessionIdentity() };
+  const query = useQuery(
+    risksOptions(scope, week, { state: controller.state, pageSize: RISK_PAGE_SIZE }),
+  );
   return { controller, query };
 }
 
@@ -85,6 +87,31 @@ function RiskEmpty({ week }: { week: string }) {
   );
 }
 
+interface RiskListProps {
+  week: string;
+  controller: ReturnType<typeof useRisks>["controller"];
+  query: ReturnType<typeof useRisks>["query"];
+  columns: ReturnType<typeof useRiskColumns>;
+  peek: ReturnType<typeof usePeek>;
+}
+
+function RiskList({ week, controller, query, columns, peek }: RiskListProps) {
+  const { t } = useTranslation();
+  const isEmpty = query.data?.count === 0 && Object.keys(controller.state.filters).length === 0;
+  if (isEmpty) return <RiskEmpty week={week} />;
+  return (
+    <DataTable
+      density="compact"
+      caption={t("scheduling.risk.caption")}
+      columns={columns}
+      controller={controller}
+      getRowId={(row) => row.id}
+      data={pageTableData(query, controller.state.page, RISK_PAGE_SIZE)}
+      rowLink={(row) => peek.linkFor(row.code)}
+    />
+  );
+}
+
 /** W27 on the list template: the risk category of every block for a week and where it comes from. */
 export function W27Page() {
   const { t } = useTranslation();
@@ -94,7 +121,6 @@ export function W27Page() {
   const { controller, query } = useRisks(week);
   const columns = useRiskColumns();
   const count = query.data?.count;
-  const isEmpty = count === 0 && Object.keys(controller.state.filters).length === 0;
   return (
     <ListPage
       title={t("scheduling.risk.title", { week: number })}
@@ -108,19 +134,7 @@ export function W27Page() {
       quickView={<RiskQuickView rows={query.data?.results ?? []} isLoading={query.isLoading} />}
     >
       <FilterBar controller={controller} />
-      {isEmpty ? (
-        <RiskEmpty week={week} />
-      ) : (
-        <DataTable
-          density="compact"
-          caption={t("scheduling.risk.caption")}
-          columns={columns}
-          controller={controller}
-          getRowId={(row) => row.id}
-          data={pageTableData(query, controller.state.page, RISK_PAGE_SIZE)}
-          rowLink={(row) => peek.linkFor(row.code)}
-        />
-      )}
+      <RiskList {...{ week, controller, query, columns, peek }} />
     </ListPage>
   );
 }

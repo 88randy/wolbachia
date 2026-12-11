@@ -3,16 +3,18 @@ import type { Schemas } from "@wolbachia/api-client";
 import type { DataTableColumn } from "../data-table/table-types";
 import { useFormatDateTime } from "../format/use-format-date-time";
 import { useCouriers } from "../scheduling/use-directories";
+const CODE_COLUMN: DataTableColumn<Schemas["Shift"]> = {
+  id: "code",
+  headerKey: "shift.field.code",
+  cell: (shift) => shift.code,
+  link: (shift) => ({ to: "/operations/shifts/$code", params: { code: shift.code } }),
+};
+
 export function useShiftColumns(): readonly DataTableColumn<Schemas["Shift"]>[] {
   const format = useFormatDateTime();
   const courierName = useCouriers([]).nameOf;
   return [
-    {
-      id: "code",
-      headerKey: "shift.field.code",
-      cell: (shift) => shift.code,
-      link: (shift) => ({ to: "/operations/shifts/$code", params: { code: shift.code } }),
-    },
+    CODE_COLUMN,
     {
       id: "opened_at_device",
       headerKey: "shift.field.opened",

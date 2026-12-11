@@ -17,7 +17,7 @@ interface FlowNodeButtonProps {
 
 function nodeClasses(isDecision: boolean, isCurrent: boolean): string {
   return cn(
-    "absolute flex items-center justify-center gap-1.5 border px-2 text-center text-[13px] leading-4 font-semibold transition-colors duration-200",
+    "absolute flex items-center justify-center gap-1.5 border px-2 text-center text-label leading-4 font-semibold transition-colors duration-200",
     isDecision ? "rounded-full border-dashed" : "rounded-lg",
     isCurrent
       ? "border-action bg-action text-on-action shadow-xs"

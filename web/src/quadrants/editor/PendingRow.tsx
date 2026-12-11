@@ -99,7 +99,7 @@ export function PendingRow({ shape, data, editor, saves, isSelected }: Props) {
     >
       <div className="flex items-center gap-2">
         <Icon aria-hidden="true" className="size-4 flex-none text-action" />
-        <span className="min-w-0 flex-1 text-[13px] font-semibold text-ink">{title}</span>
+        <span className="min-w-0 flex-1 text-label font-semibold text-ink">{title}</span>
         <IconAction
           label={t("mapEditor.action.show")}
           icon={Crosshair}
@@ -150,7 +150,7 @@ export function PendingRow({ shape, data, editor, saves, isSelected }: Props) {
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor={`map-editor-center-${shape.key}`}
-            className="text-[13px] font-semibold text-ink"
+            className="text-label font-semibold text-ink"
           >
             {t("mapEditor.field.center")}
           </label>

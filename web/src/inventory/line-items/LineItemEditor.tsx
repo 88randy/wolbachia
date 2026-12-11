@@ -97,7 +97,7 @@ export function LineItemEditor(props: Props) {
                     disabled={props.isDisabled || !choice}
                     trailing={
                       choice ? (
-                        <span className="pr-3 text-[13px] text-ink-2">{choice.unitText}</span>
+                        <span className="pr-3 text-label text-ink-2">{choice.unitText}</span>
                       ) : undefined
                     }
                     onChange={(event) => {

@@ -35,7 +35,7 @@ export function ToolbarButton({
         disabled={isDisabled}
         onClick={onClick}
         className={cn(
-          "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors",
+          "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 text-label font-semibold whitespace-nowrap transition-colors",
           "disabled:cursor-not-allowed disabled:opacity-45",
           isActive
             ? "border-action bg-action text-on-action"

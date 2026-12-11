@@ -27,6 +27,10 @@ function classify(message: string): { code: string; detail: string } {
     const match = pattern.exec(message);
     if (match) return { code, detail: (match[1] ?? "").trim() };
   }
+  return classifyByShape(message);
+}
+
+function classifyByShape(message: string): { code: string; detail: string } {
   // op-sqlite: "statement execution error: <our RAISE text> (code 19, ..."; the text is ours, never data.
   const raisedByUs = /error:\s*([A-Za-z][A-Za-z0-9 ,.'-]{8,120}?)\s*\(code 19/.exec(message);
   if (raisedByUs?.[1]) return { code: "SQLITE_CONSTRAINT_TRIGGER", detail: raisedByUs[1] };
@@ -50,7 +54,7 @@ function statementName(detail: string, statements: readonly StatementLike[]): st
   if (!found) return "";
   const verb = /^\s*(INSERT|UPDATE|DELETE)/i.exec(found.sql)?.[1]?.toUpperCase() ?? "SQL";
   const target = /(?:INTO|UPDATE|FROM)\s+(\w+)/i.exec(found.sql)?.[1] ?? table;
-  return `${verb} ${target}`;
+  return `${verb} ${target ?? ""}`;
 }
 
 /** One short line, for example `Código: SQLITE_CONSTRAINT_NOTNULL attachment_event.evidence_id [INSERT attachment_event]`. */

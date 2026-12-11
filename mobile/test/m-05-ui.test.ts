@@ -79,20 +79,19 @@ void test("P8 never describes local capture as server receipt or review", () => 
   } as const;
   const bodies = Object.values(keys);
   const onDone = () => undefined;
-  for (const locale of ["es-MX", "en"] as const) {
+  const entries = Object.entries(keys) as [OutboxStatus, keyof typeof messages.en][];
+  const cases = (["es-MX", "en"] as const).flatMap((locale) =>
+    entries.map(([status, key]) => ({ locale, status, key })),
+  );
+  for (const { locale, status, key } of cases) {
     const render = componentHarness({ locale, scheme: "light", fontScale: 1 }).render;
-    for (const [status, key] of Object.entries(keys) as [
-      OutboxStatus,
-      keyof typeof messages.en,
-    ][]) {
-      const content = texts(
-        render(`${FEATURE}ReceiptSaved.tsx`, "ReceiptSaved", { event: event(status), onDone }),
-      );
-      assert.ok(content.includes(messages[locale]["field.receipt.savedTitle"]));
-      assert.ok(content.includes(messages[locale][key]), `${status} shows its own body`);
-      for (const other of bodies.filter((candidate) => candidate !== key))
-        assert.ok(!content.includes(messages[locale][other]), `${status} hides ${other}`);
-    }
+    const content = texts(
+      render(`${FEATURE}ReceiptSaved.tsx`, "ReceiptSaved", { event: event(status), onDone }),
+    );
+    assert.ok(content.includes(messages[locale]["field.receipt.savedTitle"]));
+    assert.ok(content.includes(messages[locale][key]), `${status} shows its own body`);
+    for (const other of bodies.filter((candidate) => candidate !== key))
+      assert.ok(!content.includes(messages[locale][other]), `${status} hides ${other}`);
   }
 });
 

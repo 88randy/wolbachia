@@ -75,6 +75,8 @@
   --text-label--line-height: var(--web-type-body-line-height);
   --text-caption: var(--web-type-caption-font-size);
   --text-caption--line-height: var(--web-type-body-line-height);
+  /* Card and section titles: `text-section-title`. */
+  --text-section-title: var(--web-type-section-title-font-size);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);

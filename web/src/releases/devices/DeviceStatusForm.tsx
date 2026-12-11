@@ -1,3 +1,4 @@
+import type { MessageKey } from "@wolbachia/i18n";
 import { useTranslation } from "react-i18next";
 import { FormAlert } from "../../forms/FormAlert";
 import { PermitFormActions } from "../permits/PermitFormActions";
@@ -13,9 +14,20 @@ interface Props {
   onClose: () => void;
 }
 
+function DeviceFailure(props: { id: string; failure: MessageKey | undefined }) {
+  const { t } = useTranslation();
+  if (props.failure === undefined) return null;
+  return (
+    <FormAlert
+      id={`${props.id}-failure`}
+      title={t("releases.devices.failed")}
+      text={t(props.failure)}
+    />
+  );
+}
+
 /** New status, required reason, the failure if the server refused, and the actions. */
 export function DeviceStatusForm({ device, form, onClose }: Props) {
-  const { t } = useTranslation();
   return (
     <form className={styles.form} onSubmit={form.send} noValidate>
       <DeviceStatusSelect
@@ -30,13 +42,7 @@ export function DeviceStatusForm({ device, form, onClose }: Props) {
         isBusy={form.isBusy}
         onChange={form.setReason}
       />
-      {form.failure !== undefined && (
-        <FormAlert
-          id={`${device.id}-failure`}
-          title={t("releases.devices.failed")}
-          text={t(form.failure)}
-        />
-      )}
+      <DeviceFailure id={device.id} failure={form.failure} />
       <PermitFormActions
         isBusy={form.isBusy}
         onClose={onClose}
