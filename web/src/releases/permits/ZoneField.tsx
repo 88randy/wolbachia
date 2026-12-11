@@ -37,7 +37,7 @@ export function ZoneField({ form }: Props) {
   const error = form.errors.geometry;
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" aria-describedby={`${id}-e`}>
-      <legend className="mb-1 text-[13px] font-semibold text-ink">
+      <legend className="mb-1 text-label font-semibold text-ink">
         {t("permits.form.geometry")}
       </legend>
       <div className="flex gap-2">

@@ -111,7 +111,7 @@ export function Combobox(props: ComboboxProps) {
               <CommandItem
                 key={option.value || "__empty__"}
                 value={`${option.label} ${option.detail ?? ""} ${option.value}`}
-                className="min-h-9 gap-2 rounded-lg text-[13px]"
+                className="min-h-9 gap-2 rounded-lg text-label"
                 onSelect={() => {
                   pick(option.value);
                 }}

@@ -9,7 +9,7 @@ const RISKS: readonly RiskLevel[] = ["high", "medium", "low"];
 export function ScheduleLegend() {
   const { t } = useTranslation();
   return (
-    <div className="mt-4 flex flex-col gap-3 rounded-xl bg-surface-muted p-4 text-[13px] text-ink-2">
+    <div className="mt-4 flex flex-col gap-3 rounded-xl bg-surface-muted p-4 text-label text-ink-2">
       <p className="m-0 font-semibold text-ink">{t("scheduling.legend.title")}</p>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {ACTION_ORDER.map((action) => {

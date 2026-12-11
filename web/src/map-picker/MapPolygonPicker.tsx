@@ -29,7 +29,7 @@ export function MapPolygonPicker({ value, onChange, areas = [], label }: Props) 
     : null;
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold text-ink">{label}</span>
+      <span className="text-label font-semibold text-ink">{label}</span>
       <p className="m-0 text-xs text-ink-2">
         {t("mapEditor.quadrant.step1")} {t("mapEditor.quadrant.step2")}
       </p>

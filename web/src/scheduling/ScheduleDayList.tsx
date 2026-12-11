@@ -79,7 +79,7 @@ export function ScheduleDayList({
         </span>
       }
     >
-      <p className="mt-0 mb-3 text-[13px] text-ink-2">{t("scheduling.day.subtitle")}</p>
+      <p className="mt-0 mb-3 text-label text-ink-2">{t("scheduling.day.subtitle")}</p>
       {hasNoRisk && (
         <div className="mb-3">
           <InlineNotice

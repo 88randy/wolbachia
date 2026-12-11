@@ -46,7 +46,7 @@ export function FilterDateRange({ from, to, controller }: FilterDateRangeProps) 
       {!locked && (selected.from ?? selected.to) && (
         <button
           type="button"
-          className="self-start text-[13px] font-semibold text-action-strong hover:underline"
+          className="self-start text-label font-semibold text-action-strong hover:underline"
           onClick={() => {
             apply(undefined);
           }}

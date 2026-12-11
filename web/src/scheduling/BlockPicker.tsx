@@ -28,7 +28,7 @@ export function BlockPicker({
   );
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend className="mb-1 text-[13px] font-semibold text-ink">
+      <legend className="mb-1 text-label font-semibold text-ink">
         {t("scheduling.intervention.blocks")}
       </legend>
       <SearchField
@@ -58,7 +58,7 @@ export function BlockPicker({
           </li>
         ))}
         {shown.length === 0 && (
-          <li className="px-2 py-1 text-[13px] text-ink-2">
+          <li className="px-2 py-1 text-label text-ink-2">
             {t("scheduling.intervention.noBlocks")}
           </li>
         )}

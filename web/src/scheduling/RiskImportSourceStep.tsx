@@ -19,10 +19,10 @@ export function RiskImportSourceStep({ flow }: { flow: RiskImport }) {
   return (
     <div className="flex flex-col gap-5">
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-        <legend className="mb-1 text-[13px] font-semibold text-ink">
+        <legend className="mb-1 text-label font-semibold text-ink">
           {t("scheduling.import.source")}
         </legend>
-        <p className="m-0 text-[13px] text-ink-2">{t("scheduling.import.sourceHelp")}</p>
+        <p className="m-0 text-label text-ink-2">{t("scheduling.import.sourceHelp")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {SOURCES.map((option) => (
             <label
@@ -51,7 +51,7 @@ export function RiskImportSourceStep({ flow }: { flow: RiskImport }) {
         </div>
       </fieldset>
       <div className="flex max-w-sm flex-col gap-1.5">
-        <label htmlFor="import-week" className="text-[13px] font-semibold text-ink">
+        <label htmlFor="import-week" className="text-label font-semibold text-ink">
           {t("scheduling.import.week")}
         </label>
         <SelectMenu

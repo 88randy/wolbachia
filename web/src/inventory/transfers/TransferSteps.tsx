@@ -53,7 +53,7 @@ export function TransferSteps({ state }: { state: Transfer["state"] }) {
             <span className="text-sm leading-5 font-semibold text-ink">
               {t(`transfers.steps.${step}.title` as MessageKey)}
             </span>
-            <span className="text-[13px] leading-5 text-ink-2">
+            <span className="text-label leading-5 text-ink-2">
               {t(`transfers.steps.${step}.${states[step]}` as MessageKey)}
             </span>
           </span>

@@ -56,7 +56,7 @@ export function QuadrantCard({
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[15px] leading-6 font-semibold text-ink">{row.code}</span>
+          <span className="text-section-title leading-6 font-semibold text-ink">{row.code}</span>
           <span className="mt-0.5 flex">
             <CenterChip id={row.center_id} />
           </span>

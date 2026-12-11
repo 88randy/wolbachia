@@ -83,7 +83,7 @@ export function DateField(props: {
           {props.onClear !== undefined && selected !== undefined && (
             <button
               type="button"
-              className="mt-1 w-full rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-[13px] font-semibold text-action-strong hover:bg-surface-muted"
+              className="mt-1 w-full rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-label font-semibold text-action-strong hover:bg-surface-muted"
               onClick={() => {
                 props.onClear?.();
                 setIsOpen(false);

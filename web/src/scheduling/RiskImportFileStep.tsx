@@ -68,7 +68,7 @@ export function RiskImportFileStep({ flow }: { flow: RiskImport }) {
           {t(flow.file ? "scheduling.import.changeFile" : "scheduling.import.chooseFile")}
         </Button>
       </div>
-      <div className="flex flex-col gap-2 rounded-xl bg-surface-muted p-4 text-[13px] text-ink-2">
+      <div className="flex flex-col gap-2 rounded-xl bg-surface-muted p-4 text-label text-ink-2">
         <p className="m-0 font-semibold text-ink">{t("scheduling.import.formatTitle")}</p>
         <p className="m-0">{t("scheduling.import.formatHint")}</p>
         <pre className="m-0 overflow-x-auto rounded-lg bg-surface p-3 text-xs text-ink">

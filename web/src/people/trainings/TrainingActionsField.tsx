@@ -31,7 +31,7 @@ export function TrainingActionsField(props: TrainingFieldProps) {
   };
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend className="mb-1 text-[13px] font-semibold text-ink">{t(field.label)}</legend>
+      <legend className="mb-1 text-label font-semibold text-ink">{t(field.label)}</legend>
       {KNOWN_ACTIONS.map((action) => (
         <label key={action} className="flex items-center gap-2 text-sm text-ink">
           <Checkbox

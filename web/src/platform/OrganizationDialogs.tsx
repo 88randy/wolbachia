@@ -146,7 +146,7 @@ export function AddCenterDialog({ organization }: OrganizationProps) {
         action.submit({ code: code.trim(), name: name.trim() }, close);
       }}
     >
-      <div className="grid gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
+      <div className="grid gap-4 sm:grid-cols-[--spacing(35)_minmax(0,1fr)]">
         <TextField
           id="new-center-code"
           label={t("platform.field.centerCode")}

@@ -20,7 +20,7 @@ export function TrainingVersionsField(props: TrainingFieldProps) {
   const selected = splitValues(draft[field.key] ?? "");
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend className="mb-1 text-[13px] font-semibold text-ink">{t(field.label)}</legend>
+      <legend className="mb-1 text-label font-semibold text-ink">{t(field.label)}</legend>
       {course === "" && (
         <p className="m-0 text-sm text-ink-2">{t("trainings.field.pickCourseFirst")}</p>
       )}

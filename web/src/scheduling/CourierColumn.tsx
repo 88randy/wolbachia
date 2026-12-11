@@ -39,7 +39,7 @@ export function CourierColumn({ column, board }: { column: BoardColumn; board: A
     >
       <header className="flex flex-col gap-3 px-1">
         <div className="flex flex-col gap-0.5">
-          <h2 id={headingId} className="m-0 text-[15px] font-semibold text-ink">
+          <h2 id={headingId} className="m-0 text-section-title font-semibold text-ink">
             {column.courier === null ? (
               <span className="inline-flex items-center gap-1.5">
                 <TriangleAlert aria-hidden="true" className="size-4 text-warning-fg" />
@@ -84,7 +84,7 @@ export function CourierColumn({ column, board }: { column: BoardColumn; board: A
           />
         ))}
         {column.rows.length === 0 && (
-          <li className="rounded-xl border border-dashed border-line-strong p-4 text-center text-[13px] text-ink-2">
+          <li className="rounded-xl border border-dashed border-line-strong p-4 text-center text-label text-ink-2">
             {isOver ? t("scheduling.assign.columnDrop") : t("scheduling.assign.columnEmpty")}
           </li>
         )}

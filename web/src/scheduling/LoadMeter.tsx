@@ -53,7 +53,7 @@ export function LoadMeter({
           (isOver || isNear) && "[&>[data-slot=progress-indicator]]:bg-warning-fg",
         )}
       />
-      <p className="m-0 text-[13px] leading-5 font-semibold text-ink tabular-nums">
+      <p className="m-0 text-label leading-5 font-semibold text-ink tabular-nums">
         {t("scheduling.assign.loadPeak", {
           load: formatNumber(peak),
           target: formatNumber(target),

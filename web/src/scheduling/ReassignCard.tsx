@@ -70,11 +70,11 @@ export function ReassignCard({
         )}
         <ReassignmentConflict conflict={conflict} />
         {pending.length === 0 && <p>{t("scheduling.reassign.nonePending")}</p>}
-        <p className="m-0 text-[13px] text-ink-2">
+        <p className="m-0 text-label text-ink-2">
           {t("scheduling.reassign.subtitle", { name: fromName, count })}
         </p>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="reassign-to" className="text-[13px] font-semibold text-ink">
+          <label htmlFor="reassign-to" className="text-label font-semibold text-ink">
             {t("scheduling.reassign.to")}
           </label>
           <SelectMenu
@@ -90,7 +90,7 @@ export function ReassignCard({
           />
         </div>
         {options.length === 0 && (
-          <p className="m-0 text-[13px] text-ink-2">{t("scheduling.reassign.noOthers")}</p>
+          <p className="m-0 text-label text-ink-2">{t("scheduling.reassign.noOthers")}</p>
         )}
         {picked && (
           <InlineNotice tone={isOver ? "warning" : "info"}>
@@ -104,7 +104,7 @@ export function ReassignCard({
           </InlineNotice>
         )}
         {!canManage && (
-          <p className="m-0 flex items-center gap-2 text-[13px] text-ink-2">
+          <p className="m-0 flex items-center gap-2 text-label text-ink-2">
             <Info aria-hidden="true" className="size-4" />
             {t("scheduling.reassign.blocked")}
           </p>

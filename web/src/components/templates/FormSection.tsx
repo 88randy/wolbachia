@@ -19,7 +19,7 @@ export function FormSection({
     >
       <legend className="mb-1 p-0 text-sm font-semibold text-ink">{title}</legend>
       {description && (
-        <p id={id} className="m-0 -mt-2 text-[13px] text-ink-2">
+        <p id={id} className="m-0 -mt-2 text-label text-ink-2">
           {description}
         </p>
       )}

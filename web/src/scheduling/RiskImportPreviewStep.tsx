@@ -77,7 +77,7 @@ export function RiskImportPreviewStep({ flow }: { flow: RiskImport }) {
                 </StatusPill>
               ))}
             </p>
-            <p className="m-0 text-[13px] text-ink-2">
+            <p className="m-0 text-label text-ink-2">
               {t("scheduling.import.willDo", {
                 week: weekNumberOf(flow.targetWeek, flow.convention),
               })}

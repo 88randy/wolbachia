@@ -43,7 +43,7 @@ export function OutsideDecisions({ saves }: { saves: EditorSaves }) {
         </div>
       ))}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="map-editor-reason" className="text-[13px] font-semibold text-ink">
+        <label htmlFor="map-editor-reason" className="text-label font-semibold text-ink">
           {t("mapEditor.move.reason")}
         </label>
         <textarea
@@ -54,7 +54,7 @@ export function OutsideDecisions({ saves }: { saves: EditorSaves }) {
           onChange={(event) => {
             saves.setReason(event.target.value);
           }}
-          className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-[13px] text-ink"
+          className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-label text-ink"
         />
       </div>
     </div>
