@@ -26712,11 +26712,6 @@ components:
         * `responded` - responded
         * `resolved` - resolved
         * `rejected` - rejected
-    ArcoUpdateStatusEnum:
-      enum:
-      - in_progress
-      type: string
-      description: '* `in_progress` - in_progress'
     Assignment:
       type: object
       properties:
@@ -42779,8 +42774,6 @@ components:
     PatchedArcoUpdateRequest:
       type: object
       properties:
-        status:
-          $ref: '#/components/schemas/ArcoUpdateStatusEnum'
         owner_id:
           type: string
           format: uuid

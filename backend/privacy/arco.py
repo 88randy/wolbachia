@@ -10,16 +10,17 @@ from datetime import date, datetime
 from http import HTTPStatus
 from typing import Any
 
-from django.db import transaction
+from django.db import DatabaseError, transaction
 
 from accounts.models import User
 from core.exceptions import DomainError
 from core.time import localdate, server_now
 from holidays import business_days
 from holidays.business_days import BusinessCalendar, HolidayCalendarMissingError
+from organizations.exceptions import AdministrationBusyError
 from organizations.models import Organization
 from privacy.models import ArcoEvent, ArcoRequest
-from privacy.permissions import ARCO_MANAGE
+from privacy.permissions import ARCO_MANAGE, ARCO_READ
 
 RESPONSE_DAYS = 20
 FULFILMENT_DAYS = 15
@@ -92,9 +93,26 @@ class Extension:
 
 
 def _locked(item: ArcoRequest) -> ArcoRequest:
-    return ArcoRequest.objects.select_for_update().get(
-        pk=item.pk, organization_id=item.organization_id
-    )
+    """Try-lock the row inside the caller's transaction: contention is a retryable 429."""
+    try:
+        return ArcoRequest.objects.select_for_update(nowait=True).get(
+            pk=item.pk, organization_id=item.organization_id
+        )
+    except DatabaseError as error:
+        if getattr(error.__cause__, "sqlstate", None) in {"55P03", "40P01"}:
+            raise AdministrationBusyError from error
+        raise
+
+
+def assign_owner(item: ArcoRequest, owner: User | None) -> ArcoRequest:
+    """Change the owner of an open request, under the same lock as every other change."""
+    with transaction.atomic():
+        row = _locked(item)
+        if row.status in TERMINAL:
+            raise ArcoConflictError("arco_request_closed")
+        row.owner = owner
+        row.save(update_fields=["owner"])
+    return row
 
 
 def transition(item: ArcoRequest, actor: User, change: Transition) -> ArcoRequest:
@@ -176,7 +194,8 @@ def reminder_threshold(remaining: int) -> int | None:
 
 def notify_arco_deadlines(now: datetime | None = None) -> int:
     """One pass over every organization; idempotent per (request, clock, threshold, recipient)."""
-    from notifications.operations import Notice, deliver, member_of, members_allowed
+    from field_sync.selectors import captured_scope, membership_snapshots
+    from notifications.operations import Notice, deliver, members_allowed
 
     sent = 0
     for organization in Organization.objects.filter(is_active=True):
@@ -196,12 +215,21 @@ def notify_arco_deadlines(now: datetime | None = None) -> int:
                 continue
             notice = Notice(
                 code=f"arco.{clock[0]}_due",
-                source_key=f"{item.pk}:{limit}",
+                # The deadline is part of the identity: an extension earns its own 10/5/1 reminders.
+                source_key=f"{item.pk}:{clock[1].isoformat()}:{limit}",
                 params={"arco_request_id": str(item.pk), "days": limit},
                 object_kind="arco_request",
                 object_id=item.pk,
             )
-            owner = member_of(organization, item.owner_id)
+            # An owner who lost ARCO access hears nothing (the notice would link to a hidden request).
+            owner = next(
+                (
+                    member
+                    for member in membership_snapshots(organization).filter(user_id=item.owner_id)
+                    if captured_scope(member).allows(ARCO_READ, None, None)
+                ),
+                None,
+            )
             if owner is not None:
                 sent += deliver(Notice(**{**notice.__dict__, "is_owner": True}), owner) is not None
             sent += sum(

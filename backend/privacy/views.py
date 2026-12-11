@@ -413,11 +413,17 @@ class ArcoRequestViewSet(
         if owner_id is None:
             return None
         membership = (
-            Membership.objects.filter(organization=self.request.organization, user_id=owner_id)  # type: ignore[attr-defined]
-            .select_related("user")
+            Membership.objects.filter(
+                organization=self.request.organization,  # type: ignore[attr-defined]
+                user_id=owner_id,
+                is_active=True,
+                user__is_active=True,
+            )
+            .select_related("user", "organization")
             .first()
         )
-        if membership is None:
+        # The owner works the request: they must hold ARCO management themselves.
+        if membership is None or not effective_scope(membership).allows(ARCO_MANAGE):
             raise FieldValidationError("owner_id", "invalid")
         return membership.user
 
@@ -441,19 +447,14 @@ class ArcoRequestViewSet(
 
     @extend_schema(request=ArcoUpdateSerializer, responses=ArcoRequestSerializer)
     def partial_update(self, request: Request, *args: object, **kwargs: object) -> Response:
+        if "status" in request.data:  # A status change needs a reason: `/transition/` only.
+            raise FieldValidationError("status", "use_transition")
         payload = ArcoUpdateSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         item = self.get_object()
         data = payload.validated_data
-        if item.status in arco.TERMINAL:
-            raise arco.ArcoConflictError("arco_request_closed")
         if "owner_id" in data:
-            item.owner = self._owner(data["owner_id"])
-            item.save(update_fields=["owner"])
-        if "status" in data and data["status"] != item.status:
-            item = arco.transition(
-                item, cast(User, request.user), arco.Transition(data["status"], "")
-            )
+            item = arco.assign_owner(item, self._owner(data["owner_id"]))
         return Response(ArcoRequestSerializer(item, context=self.get_serializer_context()).data)
 
     @extend_schema(request=ArcoResolveSerializer, responses=ArcoRequestSerializer)

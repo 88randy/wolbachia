@@ -21,6 +21,14 @@ DROP FUNCTION privacy_arcoevent_guard();
 """
 
 
+ORG_FK = """
+ALTER TABLE privacy_arcoevent ADD CONSTRAINT privacy_arcoevent_request_org_fk
+  FOREIGN KEY (organization_id, arco_request_id) REFERENCES privacy_arcorequest (organization_id, id)
+  DEFERRABLE INITIALLY DEFERRED;
+"""
+ORG_FK_REVERSE = "ALTER TABLE privacy_arcoevent DROP CONSTRAINT privacy_arcoevent_request_org_fk;"
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -57,6 +65,12 @@ class Migration(migrations.Migration):
                 ],
                 default="received",
                 max_length=16,
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="arcorequest",
+            constraint=models.UniqueConstraint(
+                fields=("organization", "id"), name="privacy_arcorequest_org_id"
             ),
         ),
         migrations.CreateModel(
@@ -167,6 +181,8 @@ class Migration(migrations.Migration):
                 ],
             },
         ),
-        # The table is new and empty: the insert-only guard takes no meaningful lock.
+        # The table is new and empty: the FK needs no NOT VALID step (no rows to scan) and the guard
+        # takes no meaningful lock. The unique key it points at is declared on ArcoRequest.
+        migrations.RunSQL(ORG_FK, ORG_FK_REVERSE),
         migrations.RunSQL(GUARD, UNGUARD),
     ]

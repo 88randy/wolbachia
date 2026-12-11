@@ -97,6 +97,12 @@ class ArcoRequest(OrgScopedModel):
     class Meta:
         ordering = ["due_on", "id"]
         indexes = [models.Index(fields=["organization", "status", "due_on"])]
+        constraints = [
+            # Target of the composite same-organization FK of `ArcoEvent` (migration 0013).
+            models.UniqueConstraint(
+                fields=["organization", "id"], name="privacy_arcorequest_org_id"
+            )
+        ]
 
 
 class ArcoEvent(ImmutableMixin, OrgScopedModel):

@@ -175,7 +175,6 @@ class ArcoCreateSerializer(serializers.Serializer[Any]):
 
 
 class ArcoUpdateSerializer(serializers.Serializer[Any]):
-    status = serializers.ChoiceField(choices=[ArcoRequest.Status.IN_PROGRESS.value], required=False)
     owner_id = serializers.UUIDField(required=False, allow_null=True)
 
 
