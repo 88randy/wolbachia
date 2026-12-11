@@ -19,6 +19,36 @@ interface Props {
   readonly onStart: () => void;
 }
 
+function RouteBadges({
+  row,
+  distance,
+}: {
+  readonly row: DayTask;
+  readonly distance: ReturnType<typeof distanceMessage> | null;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const state = markerState(row, locale);
+  return (
+    <View className="gap-2">
+      <AppText variant="h2">
+        {t("field.day.point", { code: displayPointCode(row.task.point_code) })}
+      </AppText>
+      <View className="items-start">
+        <Badge tone={state.tone} icon={state.icon} label={t(state.key, state.params)} />
+      </View>
+      <View className="gap-1">
+        <AppText variant="bodyStrong" tone="secondary">
+          {t(ACTION_KEYS[row.task.action])}
+        </AppText>
+        {distance === null ? null : (
+          <AppText tone="secondary">{t(distance.key, distance.params)}</AppText>
+        )}
+      </View>
+    </View>
+  );
+}
+
 /** One point of the route: what to do, its state, how far it is, and the two things you can do. */
 export function RouteCard({ row, isActing, navigationFailed, onDirections, onStart }: Props) {
   const t = useT();
@@ -28,22 +58,7 @@ export function RouteCard({ row, isActing, navigationFailed, onDirections, onSta
   const timing = timingMessage(row, locale);
   return (
     <View className="gap-3 rounded-card border border-line bg-surface p-4" style={kitShadow.card}>
-      <View className="gap-2">
-        <AppText variant="h2">
-          {t("field.day.point", { code: displayPointCode(row.task.point_code) })}
-        </AppText>
-        <View className="items-start">
-          <Badge tone={state.tone} icon={state.icon} label={t(state.key, state.params)} />
-        </View>
-        <View className="gap-1">
-          <AppText variant="bodyStrong" tone="secondary">
-            {t(ACTION_KEYS[row.task.action])}
-          </AppText>
-          {distance === null ? null : (
-            <AppText tone="secondary">{t(distance.key, distance.params)}</AppText>
-          )}
-        </View>
-      </View>
+      <RouteBadges row={row} distance={distance} />
       {row.task.risk === "high" ? (
         <Badge tone="critical" icon="alert" label={t("mobile.day.highRisk")} />
       ) : null}

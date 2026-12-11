@@ -14,48 +14,54 @@ export interface LocationSubscriptionInput {
   readonly app: AppStatePort;
 }
 
+interface Watch {
+  generation: number;
+  stop: (() => void) | undefined;
+}
+
+/** Restarts the source for the current need; a generation cancels late promises. */
+function restart(input: LocationSubscriptionInput, watch: Watch): void {
+  const { source, isNeeded, publish, app } = input;
+  const current = ++watch.generation;
+  watch.stop?.();
+  watch.stop = undefined;
+  if (!isNeeded) {
+    publish({ kind: "unavailable" });
+    return;
+  }
+  if (app.current() !== "active") return;
+  void source
+    .start((fix) => {
+      if (current === watch.generation) publish(fix);
+    })
+    .then((cancel) => {
+      if (current !== watch.generation) cancel();
+      else watch.stop = cancel;
+    })
+    .catch(() => {
+      if (current === watch.generation) publish({ kind: "noFix" });
+    });
+}
+
 /**
  * Starts the source when location is needed and the app is in front. "searching" only ever comes
  * from a source that has started. When location is not needed the state is "unavailable", which
  * shows no banner. A generation cancels late promises.
  */
 export function subscribeLocation(input: LocationSubscriptionInput): () => void {
-  const { source, isNeeded, publish, app } = input;
-  let generation = 0;
-  let stop: (() => void) | undefined;
-  const update = () => {
-    const current = ++generation;
-    stop?.();
-    stop = undefined;
-    if (!isNeeded) {
-      publish({ kind: "unavailable" });
-      return;
-    }
-    if (app.current() !== "active") return;
-    void source
-      .start((fix) => {
-        if (current === generation) publish(fix);
-      })
-      .then((cancel) => {
-        if (current !== generation) cancel();
-        else stop = cancel;
-      })
-      .catch(() => {
-        if (current === generation) publish({ kind: "noFix" });
-      });
-  };
-  update();
+  const watch: Watch = { generation: 0, stop: undefined };
+  restart(input, watch);
   // Only a real change between in front and not in front restarts the watch.
-  let wasActive = app.current() === "active";
-  const remove = app.onChange((state) => {
+  let wasActive = input.app.current() === "active";
+  const remove = input.app.onChange((state) => {
     const isActive = state === "active";
     if (isActive === wasActive) return;
     wasActive = isActive;
-    update();
+    restart(input, watch);
   });
   return () => {
-    generation += 1;
-    stop?.();
+    watch.generation += 1;
+    watch.stop?.();
     remove();
   };
 }
