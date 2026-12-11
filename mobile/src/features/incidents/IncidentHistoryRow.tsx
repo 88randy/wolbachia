@@ -12,50 +12,93 @@ import type { LocalReply } from "./types.ts";
 import { useIncidentReply } from "./use-incident-reply.ts";
 import { unreadRevision } from "./domain.ts";
 
-export function IncidentHistoryRow(props: {
+function RowSummary({
+  label,
+  state,
+  isUnread,
+  color,
+}: {
+  readonly label: string;
+  readonly state: Schemas["OwnIncident"]["state"];
+  readonly isUnread: boolean;
+  readonly color: string;
+}) {
+  const t = useT();
+  return (
+    <View className="flex-1">
+      <AppText variant="bodyStrong">{label}</AppText>
+      <AppText variant="caption" style={{ color }}>
+        {t(statusLabelKey("incident", state))}
+      </AppText>
+      {isUnread ? <AppText variant="caption">{t("mobile.incidents.unread")}</AppText> : null}
+    </View>
+  );
+}
+
+function RowHeader({
+  incident,
+  label,
+  isOpen,
+  onToggle,
+}: {
+  readonly incident: Schemas["OwnIncident"];
+  readonly label: string;
+  readonly isOpen: boolean;
+  readonly onToggle: () => void;
+}) {
+  const { theme } = useTheme();
+  const isClosed = incident.state !== "open";
+  const isUnread = unreadRevision(incident) !== null;
+  const Icon = isUnread ? MessageCircle : isClosed ? CircleCheck : Clock;
+  const color = isClosed ? theme.color.status.success.fg : theme.color.status.info.fg;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: isOpen }}
+      accessibilityLabel={label}
+      onPress={onToggle}
+      className="min-h-14 flex-row items-center gap-3"
+    >
+      <Icon color={color} size={24} strokeWidth={2.25} />
+      <RowSummary label={label} state={incident.state} isUnread={isUnread} color={color} />
+    </Pressable>
+  );
+}
+
+interface RowProps {
   readonly incident: Schemas["OwnIncident"];
   readonly label: string;
   readonly replies: readonly LocalReply[];
   readonly markRead: (incidentId: string, revision: number) => void;
   readonly refresh: () => void;
-}) {
+}
+
+/** Opening a row with an unread answer marks that revision as read. */
+function markIfUnread(props: RowProps, isOpen: boolean): void {
+  const unread = unreadRevision(props.incident);
+  if (!isOpen && unread !== null) props.markRead(props.incident.id, unread);
+}
+
+export function IncidentHistoryRow(props: RowProps) {
   const { incident } = props;
-  const t = useT();
-  const { theme } = useTheme();
   const [isOpen, setOpen] = useState(false);
   const reply = useIncidentReply(incident.id, props.refresh);
-  const isClosed = incident.state !== "open";
-  const unread = unreadRevision(incident);
-  const Icon = unread !== null ? MessageCircle : isClosed ? CircleCheck : Clock;
-  const color = isClosed ? theme.color.status.success.fg : theme.color.status.info.fg;
   return (
     <View className="gap-3 rounded-card border border-line bg-surface p-4" style={kitShadow.card}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen }}
-        accessibilityLabel={props.label}
-        onPress={() => {
-          if (!isOpen && unread !== null) props.markRead(incident.id, unread);
+      <RowHeader
+        incident={incident}
+        label={props.label}
+        isOpen={isOpen}
+        onToggle={() => {
+          markIfUnread(props, isOpen);
           setOpen(!isOpen);
         }}
-        className="min-h-14 flex-row items-center gap-3"
-      >
-        <Icon color={color} size={24} strokeWidth={2.25} />
-        <View className="flex-1">
-          <AppText variant="bodyStrong">{props.label}</AppText>
-          <AppText variant="caption" style={{ color }}>
-            {t(statusLabelKey("incident", incident.state))}
-          </AppText>
-          {unread !== null ? (
-            <AppText variant="caption">{t("mobile.incidents.unread")}</AppText>
-          ) : null}
-        </View>
-      </Pressable>
+      />
       {isOpen ? (
         <IncidentThread
           incident={incident}
           replies={props.replies}
-          reply={isClosed ? null : reply}
+          reply={incident.state === "open" ? reply : null}
         />
       ) : null}
     </View>

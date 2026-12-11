@@ -10,17 +10,20 @@ interface Props {
   readonly model: M12Model;
   readonly kind: IncidentKind;
 }
+function CaptureSkeleton() {
+  return (
+    <>
+      <Skeleton />
+      <Skeleton isShort />
+      <Skeleton />
+    </>
+  );
+}
+
 export function IncidentCapture({ model, kind }: Props) {
   const t = useT();
   const state = model.state;
-  if (!state)
-    return (
-      <>
-        <Skeleton />
-        <Skeleton isShort />
-        <Skeleton />
-      </>
-    );
+  if (!state) return <CaptureSkeleton />;
   if (state.draft?.kind !== kind)
     return (
       <AppText variant="body" tone="secondary">

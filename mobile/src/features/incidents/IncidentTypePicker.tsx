@@ -17,9 +17,20 @@ interface TileProps {
   readonly onChoose: (id: string) => void;
 }
 
+function SelectedMark({ color }: { readonly color: string }) {
+  const t = useT();
+  return (
+    <View className="flex-row items-center gap-1">
+      <Check color={color} size={16} strokeWidth={3} />
+      <AppText variant="caption" style={{ color }}>
+        {t("courier.choice.selected")}
+      </AppText>
+    </View>
+  );
+}
+
 function TypeTile({ type, isSelected, disabled, onChoose }: TileProps) {
   const { theme } = useTheme();
-  const t = useT();
   const Icon = incidentTypeIcon(type);
   const color = isSelected ? theme.color.onAction : theme.color.action;
   const frame = isSelected ? "border-action bg-action" : "border-line bg-surface";
@@ -42,14 +53,7 @@ function TypeTile({ type, isSelected, disabled, onChoose }: TileProps) {
       >
         {type.label}
       </AppText>
-      {isSelected ? (
-        <View className="flex-row items-center gap-1">
-          <Check color={color} size={16} strokeWidth={3} />
-          <AppText variant="caption" style={{ color }}>
-            {t("courier.choice.selected")}
-          </AppText>
-        </View>
-      ) : null}
+      {isSelected ? <SelectedMark color={color} /> : null}
     </Pressable>
   );
 }
