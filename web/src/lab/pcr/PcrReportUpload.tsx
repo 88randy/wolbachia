@@ -2,7 +2,7 @@ import { FileUp } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../ui/Button";
-import { FilePicker } from "./PcrDialogs";
+import { FilePicker } from "./FilePicker";
 import type { PcrDetail } from "./pcr-api";
 import { usePcrCommand, usePcrUpload } from "./use-pcr-command";
 
