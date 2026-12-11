@@ -92,10 +92,12 @@ def test_arco_register_track_resolve(regulator: APIClient) -> None:
         format="json",
     )
     assert created.status_code == 201, created.content
-    assert created.json()["due_on"] == "2026-11-21"
+    assert created.json()["due_on"] == "2026-11-30"  # 20 business days (#120)
     item = created.json()["id"]
-    started = regulator.patch(
-        f"/api/v1/arco-requests/{item}/", {"status": "in_progress"}, format="json"
+    started = regulator.post(
+        f"/api/v1/arco-requests/{item}/transition/",
+        {"status": "in_progress", "reason": "Revision iniciada"},
+        format="json",
     )
     assert started.json()["status"] == "in_progress"
     resolved = regulator.post(

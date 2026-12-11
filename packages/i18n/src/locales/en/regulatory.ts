@@ -134,6 +134,7 @@ export const regulatory: Record<keyof typeof esRegulatory, string> = {
   "regulatory.arco.type.opposition": "Opposition",
   "regulatory.arco.status.received": "Received",
   "regulatory.arco.status.in_progress": "In progress",
+  "regulatory.arco.statusResponded": "Response sent",
   "regulatory.arco.status.resolved": "Resolved",
   "regulatory.arco.status.rejected": "Rejected",
   "regulatory.arco.typeLabel": "Type",

@@ -7,9 +7,12 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.time import localdate, server_now
+from holidays.business_days import BusinessCalendar
+from privacy.arco import active_clock, remaining_business_days
 from privacy.export_jobs import ARTIFACT_RETENTION
 from privacy.models import (
     ApiKey,
+    ArcoEvent,
     ArcoRequest,
     DataTransferAuthorization,
     ExportJob,
@@ -93,7 +96,16 @@ class TransferRevocationSerializer(serializers.Serializer[Any]):
 class ArcoRequestSerializer(serializers.ModelSerializer[ArcoRequest]):
     owner_id = serializers.UUIDField(read_only=True, allow_null=True)
     owner_name = serializers.CharField(read_only=True, allow_null=True, default=None)
+    # Deprecated calendar-day count; clients read `remaining_business_days` (#120).
     remaining_days = serializers.SerializerMethodField()
+    remaining_business_days = serializers.SerializerMethodField()
+    active_stage = serializers.SerializerMethodField()
+    response_extended = serializers.SerializerMethodField()
+    fulfilment_extended = serializers.SerializerMethodField()
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401
+        super().__init__(*args, **kwargs)
+        self._calendars: dict[Any, BusinessCalendar] = {}
 
     class Meta:
         model = ArcoRequest
@@ -103,12 +115,18 @@ class ArcoRequestSerializer(serializers.ModelSerializer[ArcoRequest]):
             "requester_reference",
             "received_on",
             "due_on",
+            "responded_on",
+            "fulfilment_due_on",
             "status",
             "owner_id",
             "owner_name",
             "resolution_note",
             "resolved_at",
             "remaining_days",
+            "remaining_business_days",
+            "active_stage",
+            "response_extended",
+            "fulfilment_extended",
             "created_at",
         ]
         read_only_fields = fields
@@ -121,6 +139,33 @@ class ArcoRequestSerializer(serializers.ModelSerializer[ArcoRequest]):
         )
         return (obj.due_on - localdate(organization)).days
 
+    def _organization(self, obj: ArcoRequest) -> Any:  # noqa: ANN401
+        return getattr(self.context.get("request"), "organization", None) or obj.organization
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_remaining_business_days(self, obj: ArcoRequest) -> int | None:
+        """Business days left on the active clock; negative when overdue, null when closed."""
+        organization = self._organization(obj)
+        calendar = self._calendars.setdefault(organization.pk, BusinessCalendar(organization))
+        return remaining_business_days(obj, calendar)
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_active_stage(self, obj: ArcoRequest) -> str | None:
+        clock = active_clock(obj)
+        return None if clock is None else str(clock[0])
+
+    def _extended(self, obj: ArcoRequest, stage: str) -> bool:
+        return any(
+            event.kind == ArcoEvent.Kind.EXTENSION and event.stage == stage
+            for event in obj.events.all()
+        )
+
+    def get_response_extended(self, obj: ArcoRequest) -> bool:
+        return self._extended(obj, ArcoEvent.Stage.RESPONSE)
+
+    def get_fulfilment_extended(self, obj: ArcoRequest) -> bool:
+        return self._extended(obj, ArcoEvent.Stage.FULFILMENT)
+
 
 class ArcoCreateSerializer(serializers.Serializer[Any]):
     request_type = serializers.ChoiceField(choices=ArcoRequest.Kind.choices)
@@ -130,8 +175,49 @@ class ArcoCreateSerializer(serializers.Serializer[Any]):
 
 
 class ArcoUpdateSerializer(serializers.Serializer[Any]):
-    status = serializers.ChoiceField(choices=[ArcoRequest.Status.IN_PROGRESS.value], required=False)
     owner_id = serializers.UUIDField(required=False, allow_null=True)
+
+
+class ArcoTransitionSerializer(serializers.Serializer[Any]):
+    status = serializers.ChoiceField(
+        choices=[
+            ArcoRequest.Status.IN_PROGRESS.value,
+            ArcoRequest.Status.RESPONDED.value,
+            ArcoRequest.Status.RESOLVED.value,
+            ArcoRequest.Status.REJECTED.value,
+        ]
+    )
+    reason = serializers.CharField(max_length=4000)
+
+
+class ArcoExtendSerializer(serializers.Serializer[Any]):
+    stage = serializers.ChoiceField(choices=ArcoEvent.Stage.values)
+    justification = serializers.CharField(max_length=4000)
+
+
+class ArcoEventSerializer(serializers.ModelSerializer[ArcoEvent]):
+    created_by_id = serializers.UUIDField(read_only=True, allow_null=True)
+    # `response`, `fulfilment` or empty for a transition.
+    stage = serializers.CharField(read_only=True)
+    # Null unless the reader holds `user.lookup` (people are named only to those who may look them up).
+    created_by_name = serializers.CharField(read_only=True, allow_null=True, default=None)
+
+    class Meta:
+        model = ArcoEvent
+        fields = [
+            "id",
+            "kind",
+            "from_status",
+            "to_status",
+            "stage",
+            "reason",
+            "previous_due_on",
+            "new_due_on",
+            "created_by_id",
+            "created_by_name",
+            "created_at",
+        ]
+        read_only_fields = fields
 
 
 class ArcoResolveSerializer(serializers.Serializer[Any]):

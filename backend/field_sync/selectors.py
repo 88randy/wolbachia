@@ -102,6 +102,7 @@ class Changes:
     quadrants: list[dict[str, Any]] = field(default_factory=list)
     sampling_points: list[dict[str, Any]] = field(default_factory=list)
     ovitraps: list[dict[str, Any]] = field(default_factory=list)
+    privacy_notice: list[dict[str, Any]] = field(default_factory=list)
 
 
 def membership_snapshots(organization: Organization) -> QuerySet[Membership]:

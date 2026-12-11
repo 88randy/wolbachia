@@ -67,6 +67,7 @@ def test_the_answer_has_results_and_changes(phone: Phone) -> None:
         "quadrants",
         "sampling_points",
         "ovitraps",
+        "privacy_notice",
     }
     assert response.data["results"][0]["id"] == sent["id"]
 
@@ -235,6 +236,7 @@ def test_the_final_upload_pulls_nothing(phone: Phone) -> None:
         "quadrants": [],
         "sampling_points": [],
         "ovitraps": [],
+        "privacy_notice": [],
     }
 
 

@@ -5,15 +5,18 @@ legitimate work access. A notice change is a new version, so the next sign-in sh
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from http import HTTPStatus
+from typing import Any
 
 from django.db import IntegrityError, transaction
 
 from accounts.models import User
-from core.exceptions import DomainError
+from core.exceptions import DomainError, FieldValidationError
 from core.time import server_now
 from organizations.models import Organization
 from privacy.models import NoticeReceipt, NoticeVersion
+from privacy.names import with_actor_name
 
 DEFAULT_LOCALE = "es-MX"
 
@@ -22,6 +25,12 @@ class NoticeNotConfiguredError(DomainError):
     code = "privacy_notice_not_configured"
     status_code = HTTPStatus.NOT_FOUND
     default_detail = "The organization has no effective privacy notice."
+
+
+class NoticeVersionExistsError(DomainError):
+    code = "privacy_notice_version_exists"
+    status_code = HTTPStatus.CONFLICT
+    default_detail = "The organization already published a notice with that version."
 
 
 class NoticeOutdatedError(DomainError):
@@ -113,3 +122,70 @@ def acknowledge(user: User, organization: Organization, ack: Acknowledgment) -> 
     except IntegrityError:
         # A concurrent acknowledgment won (unique organization+user+version): same receipt.
         return NoticeReceipt.objects.get(organization=organization, user=user, version=version)
+
+
+@dataclass(frozen=True)
+class NoticePublication:
+    version: str
+    body_es_mx: str
+    body_en: str = ""
+    purposes: tuple[str, ...] = ()
+    effective_from: datetime | None = None
+
+
+def publish_notice_version(
+    author: User, organization: Organization, data: NoticePublication
+) -> list[NoticeVersion]:
+    """Insert a new version: an es-MX row and, when given, an English row (insert-only).
+
+    A version is never edited: the next change is a new `version`. It cannot take effect before
+    the newest published one (that would silently reorder what the users already saw).
+    """
+    from organizations.services import lock_organization_configuration
+
+    effective_from = data.effective_from or server_now()
+    bodies = {DEFAULT_LOCALE: data.body_es_mx, **({"en": data.body_en} if data.body_en else {})}
+    # The organization try-lock serializes publishers (429 `administration_in_progress`), so the
+    # newest-version and duplicate checks below cannot race.
+    with lock_organization_configuration(organization.pk):
+        versions = NoticeVersion.objects.filter(organization=organization)
+        newest = versions.order_by("-effective_from").first()
+        if newest is not None and effective_from < newest.effective_from:
+            raise FieldValidationError("effective_from", "before_current_version")
+        if versions.filter(version=data.version).exists():
+            raise NoticeVersionExistsError
+        return [
+            NoticeVersion.objects.create(
+                organization=organization,
+                created_by=author,
+                version=data.version,
+                locale=locale,
+                effective_from=effective_from,
+                body=body,
+                purposes=list(data.purposes),
+            )
+            for locale, body in bodies.items()
+        ]
+
+
+def notice_history(organization: Organization) -> list[dict[str, Any]]:
+    """Every published version, newest first: one entry per version with its locale bodies."""
+    grouped: dict[str, dict[str, Any]] = {}
+    rows = with_actor_name(NoticeVersion.objects.filter(organization=organization)).order_by(
+        "-effective_from", "-created_at", "locale"
+    )
+    for row in rows:
+        entry = grouped.setdefault(
+            row.version,
+            {
+                "version": row.version,
+                "effective_from": row.effective_from,
+                "purposes": row.purposes,
+                "created_by_id": row.created_by_id,
+                "created_by_name": row.actor_name,
+                "created_at": row.created_at,
+                "bodies": [],
+            },
+        )
+        entry["bodies"].append({"locale": row.locale, "body": row.body})
+    return list(grouped.values())
