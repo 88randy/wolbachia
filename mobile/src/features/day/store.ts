@@ -58,6 +58,10 @@ import {
   noticeBundleStatements,
   noticeChangeStatements,
 } from "../notifications/projection-state.ts";
+import {
+  clearPrivacyNoticeProjection,
+  privacyNoticeBundleStatements,
+} from "../privacy-notice/projection-state.ts";
 import { LOCATED_ASSIGNMENTS } from "./task-locations.ts";
 import { INVALIDATE_ATTACHMENTS } from "../../attachments/schema.ts";
 import { setStatement, removeStatement, KV_KEYS } from "../../db/kv-store.ts";
@@ -203,6 +207,7 @@ export class DayStore {
       ...openShiftStatements(body, handle, "bootstrap"),
       ...trainingBundleStatements(body, handle),
       ...noticeBundleStatements(body),
+      ...privacyNoticeBundleStatements(body),
       ...publishCaptureContext(body, handle, "bootstrap"),
       suppliesBootstrapReadiness(body),
       removeStatement(KV_KEYS.daySamplingPointsBootstrapPending),
@@ -299,6 +304,7 @@ export class DayStore {
       clearOpenShift,
       ...clearTrainingProjection,
       clearNoticeProjection,
+      clearPrivacyNoticeProjection,
       removeStatement("history_projection_ready"),
       ...invalidateCaptureContext,
       revokeCaptureScope(),

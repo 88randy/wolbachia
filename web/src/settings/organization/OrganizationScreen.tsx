@@ -11,6 +11,7 @@ import { PendingState } from "../../states/PendingState";
 import { ErrorState } from "../../ui/ErrorState";
 import { PageHeader } from "../../components/kit/PageHeader";
 import { PageShell } from "../../components/kit/PageShell";
+import { NoticeVersionsSection } from "../../privacy-notice/admin/NoticeVersionsSection";
 import { MapViewSection } from "./centers/MapViewSection";
 export function OrganizationScreen() {
   const { t } = useTranslation();
@@ -34,6 +35,7 @@ export function OrganizationScreen() {
       {seed && <OrganizationForm initial={seed} />}
       <MapViewSection center={null} />
       {query.data && <OrganizationCurrency organization={query.data} />}
+      <NoticeVersionsSection />
     </PageShell>
   );
 }

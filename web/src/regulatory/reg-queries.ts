@@ -77,6 +77,7 @@ export const ARCO_TABLE = cursorTable([
     options: [
       { value: "received", labelKey: "regulatory.arco.status.received" },
       { value: "in_progress", labelKey: "regulatory.arco.status.in_progress" },
+      { value: "responded", labelKey: "regulatory.arco.statusResponded" },
       { value: "resolved", labelKey: "regulatory.arco.status.resolved" },
       { value: "rejected", labelKey: "regulatory.arco.status.rejected" },
     ],
@@ -159,6 +160,7 @@ export function arcoOptions({ client, identity }: RegScope, state: TableState) {
   const status = present(state.filters["status"], [
     "received",
     "in_progress",
+    "responded",
     "resolved",
     "rejected",
   ]);

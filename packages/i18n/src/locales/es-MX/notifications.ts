@@ -67,4 +67,8 @@ export const notifications = {
   "notifications.message.relocationDecided": "Tu propuesta de reubicación ya tiene decisión.",
   "notifications.message.permitSuspended": "Se suspendió un permiso de liberación.",
   "notifications.message.deviceNotUploading": "Un teléfono lleva tiempo sin enviar información.",
+  "notifications.message.arcoResponseDue":
+    "Se acerca el plazo de respuesta de una solicitud ARCO.",
+  "notifications.message.arcoFulfilmentDue":
+    "Se acerca el plazo de cumplimiento de una solicitud ARCO.",
 } as const satisfies AreaCatalog<"notifications">;

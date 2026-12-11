@@ -13,6 +13,8 @@ import { Button } from "../../ui/Button";
 import type { ArcoRow } from "../reg-queries";
 import { useRegAction } from "../use-reg-action";
 import { useRegScope } from "../use-reg-list";
+import { ArcoHistoryDialog } from "./ArcoHistoryDialog";
+import { ArcoReasonDialog } from "./ArcoReasonDialog";
 import { ArcoResolveDialog } from "./ArcoResolveDialog";
 
 type Patch = { status: "in_progress" } | { owner_id: string };
@@ -44,11 +46,17 @@ export function ArcoRowActions({ row }: { row: ArcoRow }) {
         }),
       ),
   });
-  if (row.status === "resolved" || row.status === "rejected") return null;
+  if (row.status === "resolved" || row.status === "rejected")
+    return <ArcoHistoryDialog row={row} />;
+  const canExtend =
+    row.active_stage === "fulfilment" ? !row.fulfilment_extended : !row.response_extended;
   const hasMenu = row.status === "received" || row.owner_id !== me.user.id;
   return (
-    <span className="flex items-center justify-end gap-1">
+    <span className="flex flex-wrap items-center justify-end gap-1">
+      {row.status !== "responded" && <ArcoReasonDialog row={row} kind="respond" />}
+      {canExtend && <ArcoReasonDialog row={row} kind="extend" />}
       <ArcoResolveDialog row={row} />
+      <ArcoHistoryDialog row={row} />
       {hasMenu && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

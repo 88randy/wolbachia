@@ -65,4 +65,6 @@ export const notifications = {
   "notifications.message.relocationDecided": "Your relocation proposal has a decision.",
   "notifications.message.permitSuspended": "A release permit was suspended.",
   "notifications.message.deviceNotUploading": "A phone has not sent any information for a while.",
+  "notifications.message.arcoResponseDue": "The response deadline of an ARCO request is near.",
+  "notifications.message.arcoFulfilmentDue": "The fulfilment deadline of an ARCO request is near.",
 } satisfies Record<keyof typeof Spanish, string>;

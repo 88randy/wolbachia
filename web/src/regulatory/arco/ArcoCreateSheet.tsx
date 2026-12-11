@@ -14,6 +14,7 @@ import { Switch } from "../../ui/Switch";
 import { FIELD_LABEL_CLASS, FIELD_STACK_CLASS } from "../../ui/control-classes";
 import { useRegAction } from "../use-reg-action";
 import { useRegScope } from "../use-reg-list";
+import { arcoFailure } from "./arco-failure";
 import { ARCO_TYPES } from "./arco-types";
 import type { ArcoType } from "./arco-types";
 
@@ -112,6 +113,7 @@ export function ArcoCreateSheet() {
   const form = useArcoForm();
   const { draft } = form;
   const isDirty = useChangedFrom(draft);
+  const specific = arcoFailure(form.action.error);
   return (
     <SheetForm
       trigger={
@@ -123,7 +125,13 @@ export function ArcoCreateSheet() {
       canSubmit={draft.type !== "" && draft.requester.trim() !== ""}
       blockedReason={t("regulatory.arco.formIncomplete")}
       isBusy={form.action.isBusy}
-      failure={form.action.hasFailed ? t("regulatory.common.failed") : undefined}
+      failure={
+        specific
+          ? t(specific.key, specific.params)
+          : form.action.hasFailed
+            ? t("regulatory.common.failed")
+            : undefined
+      }
       isDirty={isDirty}
       onReset={form.reset}
       onSubmit={(close) => {

@@ -12,6 +12,8 @@ export interface AuthProfile {
   readonly firstName: string;
   readonly organization: Schemas["Me"]["organization"];
   readonly permissions: Schemas["Me"]["permissions"];
+  /** What the sign-in answer said about the current privacy notice (null: the organization has none). */
+  readonly notice?: Schemas["Me"]["notice"];
 }
 export interface AuthContext {
   readonly profile: AuthProfile | null;

@@ -17,6 +17,8 @@ export interface FormDialogProps {
   canSubmit: boolean;
   isBusy: boolean;
   hasFailed: boolean;
+  /** A specific reason for the failure; the generic message otherwise. */
+  failure?: string;
   destructive?: boolean;
   onReset?: () => void;
   children: ReactNode;
@@ -50,7 +52,9 @@ export function FormDialog(props: FormDialogProps) {
       >
         {props.children}
         {props.hasFailed && (
-          <InlineNotice tone="critical">{t("regulatory.common.failed")}</InlineNotice>
+          <InlineNotice tone="critical">
+            {props.failure ?? t("regulatory.common.failed")}
+          </InlineNotice>
         )}
         <DialogFooter>
           <Button variant="secondary" onClick={close}>

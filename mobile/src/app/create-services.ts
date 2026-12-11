@@ -47,6 +47,8 @@ import { createFuel } from "../features/fuel/create-fuel.ts";
 import type { FuelService } from "../features/fuel/service.ts";
 import { createCommunity } from "../features/community/create-community.ts";
 import type { CommunityService } from "../features/community/service.ts";
+import { createPrivacyNotice } from "../features/privacy-notice/create-privacy-notice.ts";
+import type { PrivacyNoticeService } from "../features/privacy-notice/service.ts";
 import { createIncidents } from "../features/incidents/create-incidents.ts";
 import { createMotorcycleChange } from "../features/motorcycle-change/create-motorcycle-change.ts";
 import type { MotorcycleChangeService } from "../features/motorcycle-change/service.ts";
@@ -86,6 +88,7 @@ export interface AppServices {
   readonly fuel: FuelService;
   readonly incidents: IncidentService;
   readonly community: CommunityService;
+  readonly privacyNotice: PrivacyNoticeService;
   readonly motorcycleChange: MotorcycleChangeService;
   readonly day: DayService;
   readonly auth: AuthController;
@@ -137,7 +140,18 @@ export async function createServices(): Promise<AppServices> {
   const forms = createLocalForms({ ...captureDeps, day, bundle, deviceId });
   const scanner = createScanner(db, bundle, { ...captures, ...forms });
   const reads = createReadScreens({ db, auth, tokens, requests, bundle, deviceId, attachments });
-  return { ...shared, ...captures, ...shifts, scanner, engine, day, ...forms, ...reads };
+  const privacyNotice = createPrivacyNotice({ kv, engine, attachments });
+  return {
+    ...shared,
+    ...captures,
+    ...shifts,
+    scanner,
+    engine,
+    day,
+    ...forms,
+    ...reads,
+    privacyNotice,
+  };
 }
 /** One offline map source for the day map and the shift gate: same files, same checks (#461). */
 function createDayMap(db: SqlExecutor, bundle: DayBundleService, tokens: TokenStore) {

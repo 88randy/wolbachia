@@ -1,5 +1,6 @@
 import { Outlet } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { NoticeGate } from "../privacy-notice/NoticeGate";
 import { useSessionExpired } from "../session/use-session-expired";
 import { useVisibleSessionState } from "../session/use-visible-session-state";
 import { SessionBlocker } from "../states/SessionBlocker";
@@ -40,6 +41,7 @@ export function ShellFrame({ children }: { children?: ReactNode }) {
           {state !== "known" && !isExpired && <SessionBlocker key={state} state={state} />}
         </div>
       </div>
+      <NoticeGate />
       <SessionExpiredDialog />
     </div>
   );
