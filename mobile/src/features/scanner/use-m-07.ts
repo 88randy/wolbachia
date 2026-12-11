@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useCameraPermissions } from "expo-camera";
 import { AppState, Linking, Vibration } from "react-native";
 import { useServices } from "../../app/services-context.ts";
@@ -18,6 +18,61 @@ const SCAN_FEEDBACK_MS = 30;
 
 type CameraError = "denied" | "blocked" | "cameraFailed";
 
+interface CameraFlags {
+  isRunning: boolean;
+  mustRerun: boolean;
+}
+
+interface CameraRequest {
+  readonly permission: ReturnType<typeof useCameraPermissions>[0];
+  readonly requestPermission: ReturnType<typeof useCameraPermissions>[1];
+  readonly lifecycle: ReturnType<typeof useScannerLifecycle>;
+  readonly flags: RefObject<CameraFlags>;
+  readonly setCameraError: (error: CameraError | null) => void;
+  readonly setRequesting: (isRequesting: boolean) => void;
+}
+
+/** One attempt: asks for access and shows the camera. Returns true when access was granted. */
+async function requestCamera(request: CameraRequest): Promise<boolean> {
+  const { permission, requestPermission, lifecycle, flags } = request;
+  request.setRequesting(true);
+  request.setCameraError(null);
+  let isGranted = false;
+  try {
+    const access = await ensureCameraAccess(permission, requestPermission);
+    isGranted = access === "granted";
+    if (access !== "granted") request.setCameraError(access);
+    else if (lifecycle.canShowCamera()) lifecycle.setCamera(true);
+  } catch {
+    request.setCameraError("cameraFailed");
+  } finally {
+    flags.current.isRunning = false;
+    request.setRequesting(false);
+  }
+  return isGranted;
+}
+
+/** One listener for the life of the screen; it reads the latest values through a ref. */
+function useForegroundRestart(input: {
+  readonly isHidden: boolean;
+  readonly start: () => Promise<void>;
+  readonly flags: RefObject<CameraFlags>;
+}) {
+  const latest = useRef(input);
+  latest.current = input;
+  useEffect(() => {
+    const app = AppState.addEventListener("change", (state) => {
+      const { isHidden, start, flags } = latest.current;
+      if (state !== "active" || !isHidden) return;
+      if (flags.current.isRunning) flags.current.mustRerun = true;
+      else void start();
+    });
+    return () => {
+      app.remove();
+    };
+  }, []);
+}
+
 /**
  * Opens the camera by itself: asks for the permission when it is missing and always lands on a
  * visible result (preview, or a message with a button). The system prompt sends the app to the
@@ -28,45 +83,18 @@ function useCameraStart(lifecycle: ReturnType<typeof useScannerLifecycle>) {
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraError, setCameraError] = useState<CameraError | null>(null);
   const [isRequesting, setRequesting] = useState(false);
-  const isRunning = useRef(false);
-  const mustRerun = useRef(false);
+  const flags = useRef<CameraFlags>({ isRunning: false, mustRerun: false });
   const start = async () => {
-    if (isRunning.current) return;
-    isRunning.current = true;
-    setRequesting(true);
-    setCameraError(null);
-    let isGranted = false;
-    try {
-      const access = await ensureCameraAccess(permission, requestPermission);
-      isGranted = access === "granted";
-      if (access !== "granted") setCameraError(access);
-      else if (lifecycle.canShowCamera()) lifecycle.setCamera(true);
-    } catch {
-      setCameraError("cameraFailed");
-    } finally {
-      isRunning.current = false;
-      setRequesting(false);
-    }
-    const rerun = mustRerun.current;
-    mustRerun.current = false;
+    if (flags.current.isRunning) return;
+    flags.current.isRunning = true;
+    const request = { permission, requestPermission, lifecycle, flags };
+    const isGranted = await requestCamera({ ...request, setCameraError, setRequesting });
+    const rerun = flags.current.mustRerun;
+    flags.current.mustRerun = false;
     // The app came back to the front while asking; show the camera now if it was allowed.
-    if (rerun && isGranted) {
-      await start();
-    }
+    if (rerun && isGranted) await start();
   };
-  // One listener for the life of the screen; it reads the latest values through a ref.
-  const latest = useRef({ isHidden: !lifecycle.isCameraVisible, start });
-  latest.current = { isHidden: !lifecycle.isCameraVisible, start };
-  useEffect(() => {
-    const app = AppState.addEventListener("change", (state) => {
-      if (state !== "active" || !latest.current.isHidden) return;
-      if (isRunning.current) mustRerun.current = true;
-      else void latest.current.start();
-    });
-    return () => {
-      app.remove();
-    };
-  }, []);
+  useForegroundRestart({ isHidden: !lifecycle.isCameraVisible, start, flags });
   return { start, isRequesting, cameraError, setCameraError };
 }
 function useScanOrigin(eventId: string | null | undefined) {
@@ -86,12 +114,24 @@ function useScanOrigin(eventId: string | null | undefined) {
     retry,
   };
 }
+interface ScanOptions {
+  readonly expected?: QrKind;
+  readonly bindsLabel?: ScannerInput["bindsLabel"];
+  readonly confirmFuture: (warning: FutureTaskWarning) => Promise<EarlyReason | null>;
+}
+
+function useScanError() {
+  const [error, setErrorState] = useState<ScannerError | null>(null);
+  const [errorPoint, setErrorPoint] = useState<string | null>(null);
+  const setError = (next: ScannerError | null, pointCode: string | null = null) => {
+    setErrorState(next);
+    setErrorPoint(pointCode);
+  };
+  return { error, errorPoint, setError };
+}
+
 function useScanCommand(
-  options: {
-    readonly expected?: QrKind;
-    readonly bindsLabel?: ScannerInput["bindsLabel"];
-    readonly confirmFuture: (warning: FutureTaskWarning) => Promise<EarlyReason | null>;
-  },
+  options: ScanOptions,
   lifecycle: ReturnType<typeof useScannerLifecycle>,
   eventId: string | null | undefined,
 ) {
@@ -99,24 +139,16 @@ function useScanCommand(
   const { scanner } = useServices();
   const origin = useScanOrigin(eventId);
   const push = useScannerNavigation();
-  const [error, setErrorState] = useState<ScannerError | null>(null);
-  const [errorPoint, setErrorPoint] = useState<string | null>(null);
+  const { error, errorPoint, setError } = useScanError();
   const [isBusy, setBusy] = useState(false);
-  const setError = (next: ScannerError | null, pointCode: string | null = null) => {
-    setErrorState(next);
-    setErrorPoint(pointCode);
-  };
-  const shared = {
-    scanner,
-    lifecycle,
-    push,
-    setError,
-    setBusy,
-    eventId: origin.eventId,
-    confirmFuture: options.confirmFuture,
-  };
+  const shared = { scanner, lifecycle, push, setError, setBusy };
   const read = (value: string, isManual = false) =>
-    performScan({ ...shared, input: { value, isManual, expected, bindsLabel } });
+    performScan({
+      ...shared,
+      eventId: origin.eventId,
+      confirmFuture: options.confirmFuture,
+      input: { value, isManual, expected, bindsLabel },
+    });
   return {
     read,
     error: error ?? origin.error,

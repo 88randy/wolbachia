@@ -9,6 +9,42 @@ import { InvalidCode } from "./InvalidCode.tsx";
 import type { M07Model } from "./use-m-07.ts";
 import { FutureTaskNotice } from "./FutureTaskNotice.tsx";
 
+function ManualEntry({ model }: { readonly model: M07Model }) {
+  const t = useT();
+  return (
+    <>
+      <ShiftField
+        label={t("field.scan.codeLabel")}
+        value={model.code}
+        onChange={model.setCode}
+        disabled={model.isBusy}
+      />
+      <SecondaryButton
+        icon={Search}
+        label={t("field.scan.useCode")}
+        disabled={model.isBusy || !model.code.trim()}
+        onPress={() => {
+          void model.read(model.code, true);
+        }}
+      />
+    </>
+  );
+}
+
+function FutureNotice({ model }: { readonly model: M07Model }) {
+  const { future } = model;
+  if (!future.warning) return null;
+  return (
+    <FutureTaskNotice
+      warning={future.warning}
+      reason={future.reason}
+      onReasonChange={future.setReason}
+      onContinue={future.continue}
+      onCancel={future.cancel}
+    />
+  );
+}
+
 /**
  * Under the camera: problems in plain words, the torch, and always a way to type the code (the
  * label may be damaged or the camera may not work). It opens by itself when the camera has a problem.
@@ -18,37 +54,13 @@ export function ScannerControls({ model }: { readonly model: M07Model }) {
   const t = useT();
   const [isTyping, setTyping] = useState(false);
   const isManual = isTyping || model.cameraError !== null;
-  if (model.future.warning)
-    return (
-      <FutureTaskNotice
-        warning={model.future.warning}
-        reason={model.future.reason}
-        onReasonChange={model.future.setReason}
-        onContinue={model.future.continue}
-        onCancel={model.future.cancel}
-      />
-    );
+  if (model.future.warning) return <FutureNotice model={model} />;
   return (
     <View className="gap-3">
       {model.error ? <InvalidCode reason={model.error} pointCode={model.errorPoint} /> : null}
       <CameraControls model={model} />
       {isManual ? (
-        <>
-          <ShiftField
-            label={t("field.scan.codeLabel")}
-            value={model.code}
-            onChange={model.setCode}
-            disabled={model.isBusy}
-          />
-          <SecondaryButton
-            icon={Search}
-            label={t("field.scan.useCode")}
-            disabled={model.isBusy || !model.code.trim()}
-            onPress={() => {
-              void model.read(model.code, true);
-            }}
-          />
-        </>
+        <ManualEntry model={model} />
       ) : (
         <SecondaryButton
           icon={Keyboard}
