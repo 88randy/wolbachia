@@ -213,6 +213,40 @@ export interface paths {
         patch: operations["arco_requests_partial_update"];
         trace?: never;
     };
+    "/api/v1/arco-requests/{id}/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The insert-only history: transitions and extensions, oldest first. */
+        get: operations["arco_requests_events_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/arco-requests/{id}/extend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The single justified extension of one clock (equal period, never automatic). */
+        post: operations["arco_requests_extend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/arco-requests/{id}/resolve/": {
         parameters: {
             query?: never;
@@ -224,6 +258,23 @@ export interface paths {
         put?: never;
         /** @description W58: register, track and resolve ARCO requests. */
         post: operations["arco_requests_resolve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/arco-requests/{id}/transition/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Forward-only status change with a reason; 409 + `blocked_by` when it cannot apply. */
+        post: operations["arco_requests_transition_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6724,6 +6775,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/privacy-notice/versions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `/privacy-notice/versions/`: publish a version (insert-only) and list the history. */
+        get: operations["privacy_notice_versions_list"];
+        put?: never;
+        /** @description `/privacy-notice/versions/`: publish a version (insert-only) and list the history. */
+        post: operations["privacy_notice_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public-counting/licences/": {
         parameters: {
             query?: never;
@@ -10097,6 +10166,33 @@ export interface components {
             /** Format: uuid */
             owner_id?: string | null;
         };
+        ArcoEvent: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["ArcoEventKindEnum"];
+            readonly from_status: string;
+            readonly to_status: string;
+            readonly stage: string;
+            readonly reason: string;
+            /** Format: date */
+            readonly previous_due_on: string | null;
+            /** Format: date */
+            readonly new_due_on: string | null;
+            /** Format: uuid */
+            readonly created_by_id: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `transition` - Transition
+         *     * `extension` - Extension
+         * @enum {string}
+         */
+        ArcoEventKindEnum: "transition" | "extension";
+        ArcoExtendRequest: {
+            stage: components["schemas"]["StageEnum"];
+            justification: string;
+        };
         ArcoRequest: {
             /** Format: uuid */
             readonly id: string;
@@ -10106,6 +10202,10 @@ export interface components {
             readonly received_on: string;
             /** Format: date */
             readonly due_on: string;
+            /** Format: date */
+            readonly responded_on: string | null;
+            /** Format: date */
+            readonly fulfilment_due_on: string | null;
             readonly status: components["schemas"]["ArcoStatusEnum"];
             /** Format: uuid */
             readonly owner_id: string | null;
@@ -10114,6 +10214,10 @@ export interface components {
             /** Format: date-time */
             readonly resolved_at: string | null;
             readonly remaining_days: number | null;
+            readonly remaining_business_days: number | null;
+            readonly active_stage: string | null;
+            readonly response_extended: boolean;
+            readonly fulfilment_extended: boolean;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -10130,11 +10234,24 @@ export interface components {
         /**
          * @description * `received` - Received
          *     * `in_progress` - In Progress
+         *     * `responded` - Responded
          *     * `resolved` - Resolved
          *     * `rejected` - Rejected
          * @enum {string}
          */
-        ArcoStatusEnum: "received" | "in_progress" | "resolved" | "rejected";
+        ArcoStatusEnum: "received" | "in_progress" | "responded" | "resolved" | "rejected";
+        ArcoTransitionRequest: {
+            status: components["schemas"]["ArcoTransitionStatusEnum"];
+            reason: string;
+        };
+        /**
+         * @description * `in_progress` - in_progress
+         *     * `responded` - responded
+         *     * `resolved` - resolved
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        ArcoTransitionStatusEnum: "in_progress" | "responded" | "resolved" | "rejected";
         /**
          * @description * `in_progress` - in_progress
          * @enum {string}
@@ -10592,6 +10709,7 @@ export interface components {
             quadrants: components["schemas"]["QuadrantReference"][];
             sampling_points: components["schemas"]["SamplingPointBundle"][];
             ovitraps: components["schemas"]["OvitrapBundle"][];
+            privacy_notice: components["schemas"]["NoticeBundle"][];
         };
         BusinessDays: {
             add: number;
@@ -10905,6 +11023,7 @@ export interface components {
             quadrants: components["schemas"]["QuadrantChange"][];
             sampling_points: components["schemas"]["SamplingPointChange"][];
             ovitraps: components["schemas"]["OvitrapChange"][];
+            privacy_notice: components["schemas"]["ProducerChange"][];
         };
         Chart: {
             key: string;
@@ -12703,6 +12822,8 @@ export interface components {
             name_key: string;
             /** @default  */
             name: string;
+            /** @default false */
+            removed: boolean;
         };
         HolidayEntryRequest: {
             /** Format: date */
@@ -12711,6 +12832,8 @@ export interface components {
             name_key: string;
             /** @default  */
             name: string;
+            /** @default false */
+            removed: boolean;
         };
         HomeItem: {
             type: components["schemas"]["TypeEnum"];
@@ -14880,11 +15003,35 @@ export interface components {
             purposes: string[];
             acknowledged: boolean;
         };
+        NoticeBody: {
+            locale: string;
+            body: string;
+        };
+        NoticeBundle: {
+            version: string;
+            locale: string;
+            /** Format: date-time */
+            effective_from: string;
+            body: string;
+            purposes: string[];
+        };
         NoticeContext: {
             /** Format: uuid */
             center_id: string;
             /** Format: uuid */
             quadrant_id: string | null;
+        };
+        NoticeHistory: {
+            version: string;
+            /** Format: date-time */
+            effective_from: string;
+            purposes: string[];
+            /** Format: uuid */
+            created_by_id: string | null;
+            created_by_name?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            bodies: components["schemas"]["NoticeBody"][];
         };
         /** @description Cause, durable intent and observed outcome stay distinct; no recipient identity. */
         NoticeOutcomeRead: {
@@ -14949,6 +15096,15 @@ export interface components {
             /** Format: uuid */
             recipient_membership_id: string;
             reroute_cause_ids?: string[];
+        };
+        NoticePublishRequest: {
+            version: string;
+            body_es_mx: string;
+            /** @default  */
+            body_en: string;
+            purposes?: string[];
+            /** Format: date-time */
+            effective_from?: string;
         };
         NoticeTrigger: {
             completion_sequence: number;
@@ -15032,9 +15188,11 @@ export interface components {
          *     * `device.not_uploading` - device.not_uploading
          *     * `export.ready` - export.ready
          *     * `export.failed` - export.failed
+         *     * `arco.response_due` - arco.response_due
+         *     * `arco.fulfilment_due` - arco.fulfilment_due
          * @enum {string}
          */
-        NotificationCodeEnum: "field.event_rejected" | "field.event_in_review" | "field.critical_event" | "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system" | "shift.observed" | "shift.approved" | "shift.reply_received" | "relocation.pending" | "relocation.decided" | "permit.suspended" | "device.not_uploading" | "export.ready" | "export.failed";
+        NotificationCodeEnum: "field.event_rejected" | "field.event_in_review" | "field.critical_event" | "incident.created" | "incident.comment" | "incident.reassigned" | "incident.severity_changed" | "incident.closed" | "incident.escalated" | "incident.critical_source" | "incident.critical_review" | "incident.severe_fault" | "training.certification_expired" | "training.third_adverse" | "notification.system" | "shift.observed" | "shift.approved" | "shift.reply_received" | "relocation.pending" | "relocation.decided" | "permit.suspended" | "device.not_uploading" | "export.ready" | "export.failed" | "arco.response_due" | "arco.fulfilment_due";
         /**
          * @description * `critical` - Critical
          *     * `incident` - Incident
@@ -21132,6 +21290,12 @@ export interface components {
             minimum_m: number;
         };
         /**
+         * @description * `response` - response
+         *     * `fulfilment` - fulfilment
+         * @enum {string}
+         */
+        StageEnum: "response" | "fulfilment";
+        /**
          * @description * `authorized` - authorized
          *     * `received` - received
          *     * `verified` - verified
@@ -23096,7 +23260,7 @@ export interface operations {
                 request_type?: "access" | "cancellation" | "opposition" | "rectification";
                 /** @description Requester reference contains. */
                 search?: string;
-                status?: "in_progress" | "received" | "rejected" | "resolved";
+                status?: "in_progress" | "received" | "rejected" | "resolved" | "responded";
             };
             header?: {
                 /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
@@ -23233,6 +23397,78 @@ export interface operations {
             };
         };
     };
+    arco_requests_events_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this arco request. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArcoEvent"][];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    arco_requests_extend_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this arco request. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArcoExtendRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArcoRequest"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     arco_requests_resolve_create: {
         parameters: {
             query?: never;
@@ -23249,6 +23485,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ArcoResolveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArcoRequest"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    arco_requests_transition_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path: {
+                /** @description A UUID string identifying this arco request. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArcoTransitionRequest"];
             };
         };
         responses: {
@@ -35243,6 +35517,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AcknowledgmentResult"];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    privacy_notice_versions_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeHistory"][];
+                };
+            };
+            /** @description Error: any 4xx or 5xx status, with the error envelope as body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    privacy_notice_versions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Slug of the active organization. Required only for users with more than one active membership; when sent it is always validated. */
+                "X-Organization"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticePublishRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeHistory"];
                 };
             };
             /** @description Error: any 4xx or 5xx status, with the error envelope as body. */

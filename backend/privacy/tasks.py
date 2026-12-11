@@ -22,5 +22,13 @@ def expire_export_jobs() -> int:
 
 
 @shared_task  # type: ignore[untyped-decorator]  # Celery has no task decorator stubs.
+def notify_arco_deadlines() -> int:
+    """Reminders 10, 5 and 1 business days before an ARCO due date; idempotent per band."""
+    from privacy.arco import notify_arco_deadlines as run
+
+    return run()
+
+
+@shared_task  # type: ignore[untyped-decorator]  # Celery has no task decorator stubs.
 def recover_export_jobs() -> int:
     return fail_stale_export_jobs()

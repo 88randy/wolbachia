@@ -14,7 +14,7 @@ from organizations.selectors import filter_by_effective_scope
 from reviews.models import ReviewItem
 from shifts.models import Motorcycle, Shift
 
-OPERATION_KINDS = ("shift", "relocation", "permit", "device", "export_job")
+OPERATION_KINDS = ("shift", "relocation", "permit", "device", "export_job", "arco_request")
 
 
 def safe_reference(row: Notification, member: Membership) -> dict[str, Any] | None:
@@ -111,6 +111,14 @@ def _operation_targets(kind: str, member: Membership, identifiers: set[UUID]) ->
         return [*own, *filter_by_effective_scope(queryset, member, RELOCATION_READ)]
     if kind == "permit":
         return list(filter_by_effective_scope(Permit.objects.filter(**scope), member, RELEASE_READ))
+    if kind == "arco_request":
+        from organizations.selectors import get_permission_codes
+        from privacy.models import ArcoRequest
+        from privacy.permissions import ARCO_READ
+
+        if ARCO_READ not in get_permission_codes(member):
+            return []
+        return list(ArcoRequest.objects.filter(**scope))
     if kind == "export_job":
         # Only the requester, and only while they still hold `export.run`.
         try:

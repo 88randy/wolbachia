@@ -153,3 +153,61 @@ application logs. Metadata migration 0004 uses local lock timeout 2s and
 NOT VALID checks; 0005 validates separately without holding the metadata lock.
 Reversal refuses retained access facts. Tests cover scope, refusals, audit
 consistency, secret nondisclosure and the shared suppression boundary.
+
+## ARCO deadlines and privacy notice administration (#120)
+
+Everything here is computed on the server; a client never sends or computes a deadline.
+
+**ARCO clocks** (`privacy/arco.py`, `holidays.business_days`). `POST /arco-requests/` sets `due_on` =
+20 business days after `received_on` (weekends and the organization's holidays skipped). A year
+without a holiday calendar refuses the create: `409 holiday_calendar_missing`,
+`blocked_by[0].params.year` (nothing is stored). The fulfilment clock starts when the response is
+communicated: `status = responded` sets `responded_on` (organization's today) and
+`fulfilment_due_on` = 15 business days later. Request fields for W58: `due_on` (response deadline,
+moves once if extended), `responded_on`, `fulfilment_due_on`, `active_stage` (`response` |
+`fulfilment` | null when closed), `remaining_business_days` (active clock, negative = overdue, null
+when closed or when a needed calendar year is missing), `response_extended`, `fulfilment_extended`.
+`remaining_days` (calendar days) is deprecated.
+
+| Route | Permission | Body / result |
+| --- | --- | --- |
+| `POST /arco-requests/{id}/transition/` | `arco_request.manage` | `{status: in_progress\|responded\|resolved\|rejected, reason}` -> request. Forward only: `409 arco_transition_not_forward` (`blocked_by[0].params {from_status,to_status}`), `409 arco_request_closed`. `resolved`/`rejected` store `reason` as `resolution_note`. |
+| `POST /arco-requests/{id}/extend/` | `arco_request.manage` | `{stage: response\|fulfilment, justification}` -> request. Adds an equal period (20 / 15 business days) to the deadline; once per clock: `409 arco_extension_used`, `arco_extension_stage_not_active`, `arco_deadline_passed` (an expired deadline cannot be extended **[ASSUMPTION]**). |
+| `GET /arco-requests/{id}/events/` | `arco_request.read` | insert-only history: `{kind transition\|extension, from_status, to_status, stage, reason, previous_due_on, new_due_on, created_by_id, created_at}` |
+
+`PATCH` (`in_progress`, owner) and `POST .../resolve/` keep working and go through the same
+service. A foreign organization's request is `404`; no permission is `403`.
+
+**Reminders.** Celery beat `privacy.tasks.notify_arco_deadlines` (hourly, idempotent) sends the
+inbox notices `arco.response_due` / `arco.fulfilment_due` (`params {arco_request_id, days}`,
+object kind `arco_request`) to the request owner and to every member with `arco_request.manage`,
+once per request, clock, threshold (10, 5, 1) and recipient. A request in the band (e.g. 7 days
+left = band 10) is reminded on the first run in that band, so a missed day is not lost. Overdue
+and closed requests send nothing. The clients translate the two codes (i18n keys are theirs).
+
+**Holiday calendar of the organization** (`holidays`). The country set (the LFT art. 74 default
+for `MX`) is the base. An organization revision of a year adds days and, with
+`{"date", "removed": true}` entries, removes base days (the API accepts `removed` on
+`POST /holiday-calendars/`; `name`/`name_key` are optional for a removal). An organization whose
+country has no set starts empty: it must save its own revision of the year (empty `dates` is
+valid) before a deadline can cross that year; until then `holiday_calendar_missing` applies
+**[ASSUMPTION: fail closed instead of silently counting only weekends]**.
+
+**Privacy notice administration** (`privacy/notice.py`, permission `privacy_notice.manage`, seeded
+to the admin profile only).
+
+| Route | Result |
+| --- | --- |
+| `POST /privacy-notice/versions/` | `{version, body_es_mx (required), body_en?, purposes?[], effective_from?}` -> `{version, effective_from, purposes, created_by_id, created_by_name, created_at, bodies[{locale, body}]}`. Insert-only (model guard + trigger); `409 privacy_notice_version_exists`; `effective_from` earlier than the newest version is `400 before_current_version`. |
+| `GET /privacy-notice/versions/` | history, newest first, same entry shape |
+
+`GET /me/` already exposes `notice: {version, acknowledged}` (null without a notice).
+`GET /privacy-notice/?locale=en` falls back to es-MX when there is no English body.
+The mobile bootstrap has a new section `privacy_notice` (producer `privacy_notice` schema_version 1,
+`BOOTSTRAP_SCHEMA_VERSION` 4): one row per locale of the current version
+`{version, locale, effective_from, body, purposes}`. It is delivered by bootstrap only (the change
+feed section stays empty); a new version reaches the phone on its next bootstrap. The demo seed
+publishes `demo-v1` (es-MX and English) stating the 20 business-day ARCO response period.
+
+**Transfer purpose at export** (already enforced, `tests/test_official_export_purpose_120.py`): the
+export request carries `purpose`; `_RfcResolver` requires a live authorization with the same purpose.

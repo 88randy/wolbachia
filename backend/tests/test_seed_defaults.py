@@ -562,6 +562,7 @@ def test_default_profiles_get_the_permission_codes_of_the_plan() -> None:
         "transfer_authorization.manage",
         "export.run",
         "portal.manage",
+        "privacy_notice.manage",
         # API keys (admin only), the egg annotation export and the narrow lookups an admin
         # must hold to delegate every profile.
         "api_key.read",

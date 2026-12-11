@@ -188,3 +188,33 @@ def ensure_public_portal(organization: Organization, admin: Membership) -> None:
             "show_everything_ack": False,
         },
     )
+
+
+NOTICE_VERSION = "demo-v1"
+NOTICE_BODY_ES_MX = (
+    "Aviso de privacidad (datos de demostración). Los datos personales se tratan para operar el "
+    "programa de campo. Las solicitudes ARCO (acceso, rectificación, cancelación y oposición) se "
+    "responden en un plazo de 20 días hábiles, sin contar sábados, domingos ni los días festivos "
+    "del calendario de la organización."
+)
+NOTICE_BODY_EN = (
+    "Privacy notice (demo data). Personal data is processed to run the field program. ARCO "
+    "requests (access, rectification, cancellation and opposition) are answered within 20 "
+    "business days, excluding weekends and the holidays of the organization calendar."
+)
+
+
+def ensure_privacy_notice(organization: Organization, admin: Membership) -> None:
+    """Publish one notice version (es-MX and English) the first time; a later rerun keeps it."""
+    from privacy.models import NoticeVersion
+    from privacy.notice import NoticePublication, publish_notice_version
+
+    if NoticeVersion.objects.filter(organization=organization).exists():
+        return
+    publish_notice_version(
+        admin.user,
+        organization,
+        NoticePublication(
+            version=NOTICE_VERSION, body_es_mx=NOTICE_BODY_ES_MX, body_en=NOTICE_BODY_EN
+        ),
+    )

@@ -57,7 +57,13 @@ class DataTransferRevocation(TransferFact):
 
 
 class ArcoRequest(OrgScopedModel):
-    """ARCO (access, rectification, cancellation, opposition) request; status moves forward."""
+    """ARCO (access, rectification, cancellation, opposition) request; status moves forward.
+
+    Two business-day clocks (#120, computed on the server only, never by a client):
+    the response is due `due_on` (20 business days after `received_on`) and, once the response is
+    communicated (`responded_on`), the fulfilment is due `fulfilment_due_on` (15 business days
+    after). Each clock can be extended once by an equal period (`ArcoEvent`, kind `extension`).
+    """
 
     class Kind(models.TextChoices):
         ACCESS = "access"
@@ -68,6 +74,8 @@ class ArcoRequest(OrgScopedModel):
     class Status(models.TextChoices):
         RECEIVED = "received"
         IN_PROGRESS = "in_progress"
+        # The response was communicated to the holder; the fulfilment clock runs.
+        RESPONDED = "responded"
         RESOLVED = "resolved"
         REJECTED = "rejected"
 
@@ -75,7 +83,10 @@ class ArcoRequest(OrgScopedModel):
     # Opaque reference chosen by the officer; never the holder's name or contact data.
     requester_reference = models.CharField(max_length=200)
     received_on = models.DateField()
+    # Deadline of the response clock (moves once if that clock is extended).
     due_on = models.DateField()
+    responded_on = models.DateField(null=True, blank=True)
+    fulfilment_due_on = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.RECEIVED)
     owner = models.ForeignKey(
         "accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
@@ -86,6 +97,52 @@ class ArcoRequest(OrgScopedModel):
     class Meta:
         ordering = ["due_on", "id"]
         indexes = [models.Index(fields=["organization", "status", "due_on"])]
+
+
+class ArcoEvent(ImmutableMixin, OrgScopedModel):
+    """Insert-only history of an ARCO request: a status transition or a deadline extension.
+
+    A transition keeps `from_status`/`to_status` and its `reason`; an extension keeps its `stage`
+    (the clock), its `reason` (the justification) and the deadline before and after. At most one
+    extension per request and clock (database constraint).
+    """
+
+    class Kind(models.TextChoices):
+        TRANSITION = "transition"
+        EXTENSION = "extension"
+
+    class Stage(models.TextChoices):
+        RESPONSE = "response"
+        FULFILMENT = "fulfilment"
+
+    arco_request = models.ForeignKey(ArcoRequest, on_delete=models.PROTECT, related_name="events")
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    from_status = models.CharField(max_length=16, blank=True, default="")
+    to_status = models.CharField(max_length=16, blank=True, default="")
+    stage = models.CharField(max_length=16, blank=True, default="", choices=Stage.choices)
+    reason = models.TextField()
+    previous_due_on = models.DateField(null=True, blank=True)
+    new_due_on = models.DateField(null=True, blank=True)
+
+    class Meta(ImmutableMixin.Meta):
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind="transition", stage="") & ~models.Q(to_status="")
+                    | models.Q(kind="extension", from_status="", to_status="")
+                    & ~models.Q(stage="")
+                    & models.Q(previous_due_on__isnull=False, new_due_on__isnull=False)
+                ),
+                name="privacy_arcoevent_kind_fields",
+            ),
+            models.UniqueConstraint(
+                fields=["arco_request", "stage"],
+                condition=models.Q(kind="extension"),
+                name="privacy_arcoevent_one_extension_per_clock",
+            ),
+        ]
+        indexes = [models.Index(fields=["arco_request", "created_at"])]
 
 
 class PortalSettings(OrgScopedModel):

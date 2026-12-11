@@ -26,6 +26,7 @@ from lab.samples.capture_serializers import SampleCaptureSnapshotSerializer
 from notifications.producers import NotificationBundleSerializer
 from organizations.serializers import MapViewStateSerializer, MeScopeSerializer
 from people.serializers import EligibilityBundleSerializer, EligibilityChangeSerializer
+from privacy.producers import NoticeBundleSerializer
 from releases.projection_serializers import PermitBundleSerializer
 from reviews.history_serializers import CourierHistoryEntrySerializer
 from reviews.models import ReviewKind
@@ -235,6 +236,7 @@ class ChangesSerializer(serializers.Serializer[Any]):
     quadrants = QuadrantChangeSerializer(many=True)
     sampling_points = SamplingPointChangeSerializer(many=True)
     ovitraps = OvitrapChangeSerializer(many=True)
+    privacy_notice = ProducerChangeSerializer(many=True)
 
 
 class SyncResponseSerializer(serializers.Serializer[Any]):
@@ -267,6 +269,7 @@ class BootstrapSerializer(serializers.Serializer[Any]):
     quadrants = QuadrantReferenceSerializer(many=True)
     sampling_points = SamplingPointBundleSerializer(many=True)
     ovitraps = OvitrapBundleSerializer(many=True)
+    privacy_notice = NoticeBundleSerializer(many=True)
 
 
 class FieldZoneSerializer(serializers.Serializer[Any]):

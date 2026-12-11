@@ -579,6 +579,7 @@ paths:
           - received
           - rejected
           - resolved
+          - responded
       tags:
       - arco-requests
       security:
@@ -707,6 +708,87 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/arco-requests/{id}/events/:
+    get:
+      operationId: arco_requests_events_list
+      description: 'The insert-only history: transitions and extensions, oldest first.'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this arco request.
+        required: true
+      tags:
+      - arco-requests
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArcoEvent'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/arco-requests/{id}/extend/:
+    post:
+      operationId: arco_requests_extend_create
+      description: The single justified extension of one clock (equal period, never
+        automatic).
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this arco request.
+        required: true
+      tags:
+      - arco-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArcoExtendRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArcoRequest'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/arco-requests/{id}/resolve/:
     post:
       operationId: arco_requests_resolve_create
@@ -732,6 +814,49 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ArcoResolveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArcoRequest'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/arco-requests/{id}/transition/:
+    post:
+      operationId: arco_requests_transition_create
+      description: Forward-only status change with a reason; 409 + `blocked_by` when
+        it cannot apply.
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this arco request.
+        required: true
+      tags:
+      - arco-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArcoTransitionRequest'
         required: true
       security:
       - cookieAuth: []
@@ -17173,6 +17298,73 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/privacy-notice/versions/:
+    get:
+      operationId: privacy_notice_versions_list
+      description: '`/privacy-notice/versions/`: publish a version (insert-only) and
+        list the history.'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - privacy-notice
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NoticeHistory'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: privacy_notice_versions_create
+      description: '`/privacy-notice/versions/`: publish a version (insert-only) and
+        list the history.'
+      parameters:
+      - in: header
+        name: X-Organization
+        schema:
+          type: string
+        description: Slug of the active organization. Required only for users with
+          more than one active membership; when sent it is always validated.
+      tags:
+      - privacy-notice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoticePublishRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeHistory'
+          description: ''
+        default:
+          description: 'Error: any 4xx or 5xx status, with the error envelope as body.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/public-counting/licences/:
     get:
       operationId: public_counting_licences_list
@@ -26295,6 +26487,79 @@ components:
       required:
       - request_type
       - requester_reference
+    ArcoEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ArcoEventKindEnum'
+          readOnly: true
+        from_status:
+          type: string
+          readOnly: true
+        to_status:
+          type: string
+          readOnly: true
+        stage:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        previous_due_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        new_due_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        created_by_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by_id
+      - from_status
+      - id
+      - kind
+      - new_due_on
+      - previous_due_on
+      - reason
+      - stage
+      - to_status
+    ArcoEventKindEnum:
+      enum:
+      - transition
+      - extension
+      type: string
+      description: |-
+        * `transition` - Transition
+        * `extension` - Extension
+    ArcoExtendRequest:
+      type: object
+      properties:
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        justification:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+      - justification
+      - stage
     ArcoRequest:
       type: object
       properties:
@@ -26317,6 +26582,16 @@ components:
           type: string
           format: date
           readOnly: true
+        responded_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        fulfilment_due_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
         status:
           allOf:
           - $ref: '#/components/schemas/ArcoStatusEnum'
@@ -26342,22 +26617,42 @@ components:
           type: integer
           nullable: true
           readOnly: true
+        remaining_business_days:
+          type: integer
+          nullable: true
+          readOnly: true
+        active_stage:
+          type: string
+          nullable: true
+          readOnly: true
+        response_extended:
+          type: boolean
+          readOnly: true
+        fulfilment_extended:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - active_stage
       - created_at
       - due_on
+      - fulfilment_due_on
+      - fulfilment_extended
       - id
       - owner_id
       - owner_name
       - received_on
+      - remaining_business_days
       - remaining_days
       - request_type
       - requester_reference
       - resolution_note
       - resolved_at
+      - responded_on
+      - response_extended
       - status
     ArcoResolveOutcomeEnum:
       enum:
@@ -26383,14 +26678,40 @@ components:
       enum:
       - received
       - in_progress
+      - responded
       - resolved
       - rejected
       type: string
       description: |-
         * `received` - Received
         * `in_progress` - In Progress
+        * `responded` - Responded
         * `resolved` - Resolved
         * `rejected` - Rejected
+    ArcoTransitionRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ArcoTransitionStatusEnum'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+      - reason
+      - status
+    ArcoTransitionStatusEnum:
+      enum:
+      - in_progress
+      - responded
+      - resolved
+      - rejected
+      type: string
+      description: |-
+        * `in_progress` - in_progress
+        * `responded` - responded
+        * `resolved` - resolved
+        * `rejected` - rejected
     ArcoUpdateStatusEnum:
       enum:
       - in_progress
@@ -27418,6 +27739,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OvitrapBundle'
+        privacy_notice:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoticeBundle'
       required:
       - assignments
       - bundle_version
@@ -27433,6 +27758,7 @@ components:
       - notifications
       - ovitraps
       - permits
+      - privacy_notice
       - quadrants
       - rules_version
       - sampling_points
@@ -28241,6 +28567,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OvitrapChange'
+        privacy_notice:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProducerChange'
       required:
       - assignments
       - catalog_version
@@ -28253,6 +28583,7 @@ components:
       - notifications
       - ovitraps
       - permits
+      - privacy_notice
       - quadrants
       - reviews
       - rules_version
@@ -32509,6 +32840,9 @@ components:
           type: string
           default: ''
           maxLength: 80
+        removed:
+          type: boolean
+          default: false
       required:
       - date
     HolidayEntryRequest:
@@ -32526,6 +32860,9 @@ components:
           type: string
           default: ''
           maxLength: 80
+        removed:
+          type: boolean
+          default: false
       required:
       - date
     HomeItem:
@@ -37815,6 +38152,38 @@ components:
       - locale
       - purposes
       - version
+    NoticeBody:
+      type: object
+      properties:
+        locale:
+          type: string
+        body:
+          type: string
+      required:
+      - body
+      - locale
+    NoticeBundle:
+      type: object
+      properties:
+        version:
+          type: string
+        locale:
+          type: string
+        effective_from:
+          type: string
+          format: date-time
+        body:
+          type: string
+        purposes:
+          type: array
+          items:
+            type: string
+      required:
+      - body
+      - effective_from
+      - locale
+      - purposes
+      - version
     NoticeContext:
       type: object
       properties:
@@ -37828,6 +38197,39 @@ components:
       required:
       - center_id
       - quadrant_id
+    NoticeHistory:
+      type: object
+      properties:
+        version:
+          type: string
+        effective_from:
+          type: string
+          format: date-time
+        purposes:
+          type: array
+          items:
+            type: string
+        created_by_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_by_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        bodies:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoticeBody'
+      required:
+      - bodies
+      - created_at
+      - created_by_id
+      - effective_from
+      - purposes
+      - version
     NoticeOutcomeRead:
       type: object
       description: Cause, durable intent and observed outcome stay distinct; no recipient
@@ -37981,6 +38383,34 @@ components:
       - command_id
       - expected_revision
       - recipient_membership_id
+    NoticePublishRequest:
+      type: object
+      properties:
+        version:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$
+        body_es_mx:
+          type: string
+          minLength: 1
+          maxLength: 50000
+        body_en:
+          type: string
+          default: ''
+          maxLength: 50000
+        purposes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            pattern: ^[a-z][a-z0-9_]{0,31}$
+          maxItems: 10
+        effective_from:
+          type: string
+          format: date-time
+      required:
+      - body_es_mx
+      - version
     NoticeTrigger:
       type: object
       properties:
@@ -38139,6 +38569,8 @@ components:
       - device.not_uploading
       - export.ready
       - export.failed
+      - arco.response_due
+      - arco.fulfilment_due
       type: string
       description: |-
         * `field.event_rejected` - field.event_rejected
@@ -38165,6 +38597,8 @@ components:
         * `device.not_uploading` - device.not_uploading
         * `export.ready` - export.ready
         * `export.failed` - export.failed
+        * `arco.response_due` - arco.response_due
+        * `arco.fulfilment_due` - arco.fulfilment_due
     NotificationKindEnum:
       enum:
       - critical
@@ -51720,6 +52154,14 @@ components:
       - distance_m
       - minimum_m
       - point
+    StageEnum:
+      enum:
+      - response
+      - fulfilment
+      type: string
+      description: |-
+        * `response` - response
+        * `fulfilment` - fulfilment
     StateEnum:
       enum:
       - authorized

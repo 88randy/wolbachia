@@ -25,6 +25,7 @@ OBJECT_KINDS = (
     "permit",
     "device",
     "export_job",
+    "arco_request",
 )
 
 

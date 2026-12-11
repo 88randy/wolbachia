@@ -8,3 +8,6 @@ class PrivacyConfig(AppConfig):
 
     def ready(self) -> None:
         import_module("privacy.institution_schema")
+        from privacy.producers import register_privacy_notice_producer
+
+        register_privacy_notice_producer()

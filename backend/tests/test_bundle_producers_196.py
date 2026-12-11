@@ -39,7 +39,7 @@ def pull(batch, cursor):
 
 def test_new_producers_have_concrete_contracts_and_change_schema_boundary(monkeypatch):
     keys = ("quadrants", "sampling_points", "ovitraps")
-    assert producers.SECTION_KEYS[-3:] == keys
+    assert producers.SECTION_KEYS[-4:-1] == keys
     assert {key: producers.PRODUCERS[key].schema_version for key in keys} == {
         "quadrants": 2,
         "sampling_points": 1,

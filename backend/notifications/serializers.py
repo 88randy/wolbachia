@@ -21,6 +21,7 @@ OBJECT_PARAM = {
     "permit": "permit_id",
     "device": "device_id",
     "export_job": "job_id",
+    "arco_request": "arco_request_id",
 }
 
 
