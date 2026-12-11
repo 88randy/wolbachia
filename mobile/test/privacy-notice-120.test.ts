@@ -91,6 +91,7 @@ void test("offline: the acknowledgment is one outbox event and unblocks the scre
   assert.equal((await service.read("es-MX", null)).isRequired, true);
   await service.acknowledge(ES, new Set());
   const [row] = await db.query("SELECT id,type,local_status,payload FROM outbox_event");
+  assert.ok(row);
   assert.equal(row.type, "privacy.notice_acknowledge");
   assert.equal(row.local_status, "pending");
   assert.deepEqual(JSON.parse(String(row.payload)), {
@@ -103,6 +104,7 @@ void test("offline: the acknowledgment is one outbox event and unblocks the scre
   const [marker] = await db.query("SELECT value FROM kv WHERE key GLOB ?", [
     `${PRIVACY_ACK_PREFIX}*`,
   ]);
+  assert.ok(marker);
   assert.equal(marker.value, "v1");
 });
 
@@ -111,6 +113,7 @@ void test("a given optional purpose is recorded and a new version asks again", a
   await download([ES]);
   await service.acknowledge(ES, new Set(["analytics"]));
   const [row] = await db.query("SELECT payload FROM outbox_event");
+  assert.ok(row);
   assert.deepEqual(
     (JSON.parse(String(row.payload)) as { optional_purpose_consents: unknown })
       .optional_purpose_consents,
