@@ -18,6 +18,15 @@ interface Input {
   readonly now: Date;
   readonly uuid: () => string;
 }
+function signatureNeed(input: Input, release: Schemas["SupplyReleaseBundle"]) {
+  return needsPhoneSignature(
+    input.versions.signatureMode ?? 0,
+    release.warehouse_signed
+      ? { state: "signed", channel: "warehouse_screen" }
+      : { state: "pending_phone", channel: null },
+  );
+}
+
 /** Pin original release quantities/identities before any edit, signature or network turn. */
 export function newReceiptDraft(input: Input): ReceiptDraft {
   const { assignment, uuid } = input;
@@ -42,12 +51,7 @@ export function newReceiptDraft(input: Input): ReceiptDraft {
     discrepancy: null,
     strokes: [],
     signature: null,
-    needsSignature: needsPhoneSignature(
-      input.versions.signatureMode ?? 0,
-      release.warehouse_signed
-        ? { state: "signed", channel: "warehouse_screen" }
-        : { state: "pending_phone", channel: null },
-    ),
+    needsSignature: signatureNeed(input, release),
     evidence: [],
   };
 }

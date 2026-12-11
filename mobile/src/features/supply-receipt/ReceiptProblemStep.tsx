@@ -35,13 +35,143 @@ interface Props {
   readonly onBack: () => void;
 }
 
+function DiscrepancyDetail({
+  model,
+  draft,
+  isLocked,
+}: {
+  readonly model: M05Model;
+  readonly draft: ReceiptDraft;
+  readonly isLocked: boolean;
+}) {
+  const t = useT();
+  const edit = useDiscrepancyEdit(model);
+  const discrepancy = draft.discrepancy;
+  return (
+    <>
+      {discrepancy === null ? null : (
+        <ShiftField
+          label={t("field.receipt.whatHappened")}
+          value={discrepancy.text}
+          disabled={isLocked}
+          onChange={(text) => {
+            edit(discrepancy.kind, text);
+          }}
+        />
+      )}
+      {discrepancy?.kind === "damaged" ? <ReceiptDamagePhoto model={model} draft={draft} /> : null}
+    </>
+  );
+}
+
+function KindChoices({
+  model,
+  draft,
+  isLocked,
+}: {
+  readonly model: M05Model;
+  readonly draft: ReceiptDraft;
+  readonly isLocked: boolean;
+}) {
+  const t = useT();
+  const edit = useDiscrepancyEdit(model);
+  return (
+    <View className="gap-3">
+      {KINDS.map((kind) => (
+        <ChoiceRow
+          key={kind}
+          label={t(`field.receipt.kind.${kind}`)}
+          isSelected={draft.discrepancy?.kind === kind}
+          disabled={isLocked}
+          onPress={() => {
+            edit(kind, draft.discrepancy?.text ?? "");
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+function ProblemKinds({
+  model,
+  draft,
+  isLocked,
+}: {
+  readonly model: M05Model;
+  readonly draft: ReceiptDraft;
+  readonly isLocked: boolean;
+}) {
+  const t = useT();
+  return (
+    <>
+      <StepQuestion title={t("field.receipt.whatKind")} />
+      <KindChoices model={model} draft={draft} isLocked={isLocked} />
+      <DiscrepancyDetail model={model} draft={draft} isLocked={isLocked} />
+    </>
+  );
+}
+
+interface AnswerProps {
+  readonly hasProblem: boolean;
+  readonly isDisabledYes: boolean;
+  readonly isLocked: boolean;
+  readonly onAnswer: (wantsProblem: boolean) => void;
+}
+
+function AnswerButtons({ hasProblem, isDisabledYes, isLocked, onAnswer }: AnswerProps) {
+  const t = useT();
+  return (
+    <View className="flex-row gap-3">
+      <ChoiceButton
+        tone="yes"
+        icon={CircleCheck}
+        label={t("courier.choice.yes")}
+        isSelected={!hasProblem}
+        disabled={isDisabledYes || isLocked}
+        onPress={() => {
+          onAnswer(false);
+        }}
+      />
+      <ChoiceButton
+        tone="no"
+        icon={CircleX}
+        label={t("courier.choice.no")}
+        isSelected={hasProblem}
+        disabled={isLocked}
+        onPress={() => {
+          onAnswer(true);
+        }}
+      />
+    </View>
+  );
+}
+
+function hasCountMismatch(draft: ReceiptDraft): boolean {
+  return draft.lines.some((line) => quantityValue(line.quantity) !== quantityValue(line.expected));
+}
+
+function NextButton({
+  isComplete,
+  onNext,
+}: {
+  readonly isComplete: boolean;
+  readonly onNext: () => void;
+}) {
+  const t = useT();
+  return (
+    <PrimaryButton
+      icon={ArrowRight}
+      label={t("field.action.next")}
+      disabled={!isComplete}
+      onPress={onNext}
+    />
+  );
+}
+
 /** Step 2 of 3: did everything arrive fine? A count that differs forces the "No" answer. */
 export function ReceiptProblemStep({ model, draft, onNext, onBack }: Props) {
   const t = useT();
-  const edit = useDiscrepancyEdit(model);
-  const hasMismatch = draft.lines.some(
-    (line) => quantityValue(line.quantity) !== quantityValue(line.expected),
-  );
+  const hasMismatch = hasCountMismatch(draft);
   const [wantsProblem, setWantsProblem] = useState(false);
   const hasProblem = wantsProblem || hasMismatch || draft.discrepancy !== null;
   const discrepancy = draft.discrepancy;
@@ -52,70 +182,17 @@ export function ReceiptProblemStep({ model, draft, onNext, onBack }: Props) {
       model={model}
       step={2}
       onBack={onBack}
-      footer={
-        <PrimaryButton
-          icon={ArrowRight}
-          label={t("field.action.next")}
-          disabled={!isComplete}
-          onPress={onNext}
-        />
-      }
+      footer={<NextButton isComplete={isComplete} onNext={onNext} />}
     >
       <StepQuestion title={t("field.receipt.okQuestion")} />
-      <View className="flex-row gap-3">
-        <ChoiceButton
-          tone="yes"
-          icon={CircleCheck}
-          label={t("courier.choice.yes")}
-          isSelected={!hasProblem}
-          disabled={hasMismatch || discrepancy !== null || isLocked}
-          onPress={() => {
-            setWantsProblem(false);
-          }}
-        />
-        <ChoiceButton
-          tone="no"
-          icon={CircleX}
-          label={t("courier.choice.no")}
-          isSelected={hasProblem}
-          disabled={isLocked}
-          onPress={() => {
-            setWantsProblem(true);
-          }}
-        />
-      </View>
+      <AnswerButtons
+        hasProblem={hasProblem}
+        isDisabledYes={hasMismatch || discrepancy !== null}
+        isLocked={isLocked}
+        onAnswer={setWantsProblem}
+      />
       {hasMismatch ? <InfoNotice tone="info" message={t("field.receipt.mismatchHint")} /> : null}
-      {hasProblem ? (
-        <>
-          <StepQuestion title={t("field.receipt.whatKind")} />
-          <View className="gap-3">
-            {KINDS.map((kind) => (
-              <ChoiceRow
-                key={kind}
-                label={t(`field.receipt.kind.${kind}`)}
-                isSelected={discrepancy?.kind === kind}
-                disabled={isLocked}
-                onPress={() => {
-                  edit(kind, discrepancy?.text ?? "");
-                }}
-              />
-            ))}
-          </View>
-          {discrepancy === null ? null : (
-            <ShiftField
-              label={t("field.receipt.whatHappened")}
-              value={discrepancy.text}
-              disabled={isLocked}
-              onChange={(text) => {
-                edit(discrepancy.kind, text);
-              }}
-            />
-          )}
-          {discrepancy?.kind === "damaged" ? (
-            <ReceiptDamagePhoto model={model} draft={draft} />
-          ) : null}
-        </>
-      ) : null}
+      {hasProblem ? <ProblemKinds model={model} draft={draft} isLocked={isLocked} /> : null}
     </ReceiptFrame>
   );
 }

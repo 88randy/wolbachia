@@ -64,6 +64,11 @@ function useScannerLifecycle(input: {
     };
   }, [auth, tokens, session, current, stop]);
 }
+function permissionErrorKey(kind: string): MessageKey {
+  return kind === "denied"
+    ? "mobile.supplyReceipt.scannerPermission"
+    : "mobile.supplyReceipt.scannerRetry";
+}
 function useScannerPermission(input: {
   readonly session: ReceiptScannerSession;
   readonly current: ReturnType<typeof useScannerContext>;
@@ -88,12 +93,7 @@ function useScannerPermission(input: {
     }
     setRequesting(input.session.isRequesting);
     if (result.kind === "ready") input.show(result.ticket);
-    else if (result.kind !== "busy")
-      setError(
-        result.kind === "denied"
-          ? "mobile.supplyReceipt.scannerPermission"
-          : "mobile.supplyReceipt.scannerRetry",
-      );
+    else if (result.kind !== "busy") setError(permissionErrorKey(result.kind));
   };
   return { start, isRequesting, errorKey, setError };
 }
