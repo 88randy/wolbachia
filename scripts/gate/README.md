@@ -46,18 +46,21 @@ ends with `GATE_GREEN (<seconds>s)`, exit 0. Every check and stage prints its ti
 
 | Stage | Checks | Runs when |
 | --- | --- | --- |
-| stage0 | conflict markers (`<<<<<<<`/`>>>>>>>` at line start) | always (changed files; `--all`: every tracked file) |
+| stage0, one by one | conflict markers (`<<<<<<<`/`>>>>>>>` at line start) | always (changed files; `--all`: every tracked file) |
 | | `ruff format --check`, then `ruff check` (0.17.3, `--force-exclude`) | changed `backend/**/*.py` (`--all`: all of backend) |
 | | migration graph: one leaf per app, no duplicate number, no missing same-app dependency | `backend/` changed |
 | | `packages/i18n` tests (key shape, placeholders) | web, mobile or packages in scope |
 | | `npm run docs:index:check` | only if that script exists in the root `package.json` (#463) |
-| | ESLint on the folders in scope, with bulk suppressions; stale suppressions print the exact `--prune-suppressions` command | web, mobile or packages in scope |
-| | api-client drift: `npm run api:generate`, fails if `openapi.yaml` or `schema.ts` changed | `backend/` or `packages/api-client/` changed |
-| stage1 | `tsc --noEmit` for web, mobile and packages, in parallel | per folder in scope |
-| stage2 | web Vitest (`--bail=1 --maxWorkers=50%`) and mobile `node --test` (concurrency = half the CPUs) in parallel; the first failure stops the other suite | per folder in scope |
+| stage0+1, in parallel | stage0: ESLint per folder in scope, with bulk suppressions (web on 4 threads); stale suppressions print the exact `--prune-suppressions` command | web, mobile or packages in scope |
+| | stage0: api-client drift: `npm run api:generate`, fails if `openapi.yaml` or `schema.ts` changed | `backend/` or `packages/api-client/` changed |
+| | stage1: `tsc --noEmit` for web, mobile and packages | per folder in scope |
+| stage2, in parallel | web Vitest (`--bail=1 --maxWorkers=75%`) and mobile `node --test` (concurrency = half the CPUs); the first failure stops the other suite | per folder in scope |
 
-ESLint and the api-client export run in parallel at the end of stage 0; the fast checks before
-them run one by one so a formatting error stops in seconds.
+Why ESLint shares a group with tsc: ESLint on web uses typed linting and takes minutes, so
+running it before tsc put both on the critical path. The fast checks still run first, one by one,
+so a formatting or i18n error stops in seconds without starting ESLint, tsc or a suite. Inside a
+parallel group the first failure stops the others, and the failure is reported under its own
+stage (`GATE_FAILED stage0 eslint-web`, `GATE_FAILED stage1 tsc-mobile`).
 
 A suite that exits 0 without its summary line (`# fail 0`, `Test Files … passed`) counts as
 failed.
@@ -82,20 +85,24 @@ the JS suites; if the client changes, the drift check fails until the regenerate
 committed, and then `packages/` is in scope.
 
 Tunables (environment): `GATE_RUFF` (default `uvx ruff@0.17.3`), `GATE_VITEST_WORKERS` (default
-`50%`), `GATE_MOBILE_CONCURRENCY` (default half the CPUs).
+`75%`), `GATE_MOBILE_CONCURRENCY` (default half the CPUs), `GATE_ESLINT_WEB_THREADS` (default 4).
 
 ## integrate.sh
 
 1. In the agent worktree (must have `<branch>` checked out): `git fetch`, `git merge origin/develop`.
-   Conflicts only in `docs/*.md` are resolved: if the root `package.json` has `docs:index` (#463),
-   the generated docs are rebuilt with `npm run docs:index`; otherwise both sides are kept
-   (`docs/decisions.md`: every `| N |` row, sorted, unique; other docs: incoming lines, then ours).
+   Conflicts only in `docs/*.md` are resolved by keeping both sides (`docs/decisions.md`: every
+   `| N |` row, sorted, unique; other docs: incoming lines, then ours). If the root `package.json`
+   has `docs:index` (#463), the generated indexes (`docs/<name>.md` with a `docs/<name>/_layout.md`)
+   are then rebuilt from the merged fragments; if the branch had written lines into a generated
+   file that no fragment produces, that file stays a conflict (they would be lost otherwise).
    Any other conflict: `MERGE_CONFLICT <paths>`, merge aborted, exit 2. Then the branch is pushed.
 2. In the integration worktree (`$GATE_INT_WORKTREE`, default `<main checkout>/.claude/worktrees/develop-int`):
-   hard reset, detach at `origin/develop`, `git merge --no-ff -m "<message>" origin/<branch>`
+   hard reset, detach at `origin/develop`, `git merge --no-ff -m "<message>" <branch>` (the local
+   branch ref, shared by all worktrees)
    (conflict: exit 2), then `gate.sh --base <that develop sha>`.
 3. Green: push `HEAD:develop` if `origin/develop` did not move during the gate (`PUSHED …`, exit 0);
-   if it moved: `NOT_PUSHED develop moved`, exit 1, rerun. `--no-push` stops before pushing.
+   if it moved: `NOT_PUSHED develop moved`, exit 1, rerun. `--no-push` pushes nothing (neither the
+   branch in step 1 nor develop): a local dry run of the whole flow.
    Any failure resets the integration worktree to `origin/develop`, so it is always left clean.
 
 ## Windows notes

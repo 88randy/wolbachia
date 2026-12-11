@@ -18,10 +18,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BASE="origin/develop"
 ALL=0
 RUFF="${GATE_RUFF:-uvx ruff@0.17.3}"
-VITEST_WORKERS="${GATE_VITEST_WORKERS:-75%}"
+
 ESLINT_WEB_THREADS="${GATE_ESLINT_WEB_THREADS:-4}"
-HALF_CPUS=$(( $(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4) / 2 ))
-MOBILE_CONCURRENCY="${GATE_MOBILE_CONCURRENCY:-$(( HALF_CPUS > 1 ? HALF_CPUS : 1 ))}"
+MOBILE_CONCURRENCY="${GATE_MOBILE_CONCURRENCY:-2}"
+# Workers for the two suites together stay at what Vitest alone used in the serial gate (CPUs - 1):
+# same RAM ceiling as before, and the light mobile suite no longer waits for its turn.
+CPUS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+VITEST_WORKERS="${GATE_VITEST_WORKERS:-$(( CPUS - 1 - MOBILE_CONCURRENCY > 1 ? CPUS - 1 - MOBILE_CONCURRENCY : 1 ))}"
 
 usage() { sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 while [ $# -gt 0 ]; do

@@ -7,15 +7,16 @@
 # 1. In <agent-worktree>: fetch, merge origin/develop into <branch> (append-only docs tables keep
 #    both sides; with a `docs:index` script the generated docs are rebuilt instead), push <branch>.
 # 2. In the integration worktree ($GATE_INT_WORKTREE, default <main checkout>/.claude/worktrees/
-#    develop-int): reset to origin/develop, merge origin/<branch> --no-ff, run the gate there.
-# 3. Green: push HEAD to develop (unless --no-push), only if develop did not move meanwhile.
+#    develop-int): reset to origin/develop, merge <branch> --no-ff, run the gate there.
+# 3. Green: push HEAD to develop, only if develop did not move meanwhile. --no-push pushes
+#    nothing (neither the branch nor develop): a dry run of the whole flow.
 #    Otherwise the integration worktree is reset to origin/develop.
 # Prints MERGE_CONFLICT <paths> | GATE_FAILED <stage> <check> | GATE_GREEN, then PUSHED/NOT_PUSHED.
 # Exit 0 green, 1 check failure (or develop moved), 2 merge conflict, 64 bad usage.
 set -uo pipefail
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 
-usage() { sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 POSITIONAL=()
 PUSH=1
 GATE_ARGS=()
@@ -58,11 +59,22 @@ if ! git merge -q --no-edit origin/develop >/dev/null 2>&1; then
     esac
   done < <(conflicts)
   if [ ${#UNRESOLVED[@]} -eq 0 ] && [ ${#DOCS[@]} -gt 0 ]; then
+    node "$SCRIPT_DIR/resolve-docs-conflicts.mjs" "${DOCS[@]}" && git add -- "${DOCS[@]}"
     if has_script docs:index; then
-      # Generated docs (issue 463): take either side, then rebuild from the fragments.
-      git checkout -q --theirs -- "${DOCS[@]}" && npm run -s docs:index && git add -- docs
-    else
-      node "$SCRIPT_DIR/resolve-docs-conflicts.mjs" "${DOCS[@]}" && git add -- "${DOCS[@]}"
+      # Generated indexes (issue 463: docs/<name>.md built from docs/<name>/*.md) are rebuilt
+      # from the merged fragments. A row the branch wrote by hand into a generated file, with no
+      # fragment behind it, would vanish: that stays a conflict for the agent to fix.
+      npm run -s docs:index && git add -- docs
+      MB="$(git merge-base HEAD MERGE_HEAD)"
+      for doc in "${DOCS[@]}"; do
+        [ -f "${doc%.md}/_layout.md" ] || continue
+        lost="$(comm -23 <(git show "HEAD:$doc" | sort -u) <({ git show "$MB:$doc" 2>/dev/null; cat "$doc"; } | sort -u))"
+        if [ -n "$lost" ]; then
+          echo "$doc: branch lines with no fragment behind them (move them to ${doc%.md}/):"
+          echo "$lost"
+          git checkout -q -m -- "$doc" # back to conflicted, so it is reported below
+        fi
+      done
     fi
   fi
   if [ -n "$(conflicts)" ]; then
@@ -72,7 +84,7 @@ if ! git merge -q --no-edit origin/develop >/dev/null 2>&1; then
   fi
   git commit -q --no-edit || exit 1
 fi
-git push -q origin "HEAD:$BRANCH" || { echo "could not push $BRANCH"; exit 1; }
+if [ $PUSH -eq 1 ]; then git push -q origin "HEAD:$BRANCH" || { echo "could not push $BRANCH"; exit 1; }; fi
 echo "branch $BRANCH at $(git log --oneline -1)"
 
 # --- 2. Merge into develop in the integration worktree and gate it -----------------------------
@@ -81,7 +93,7 @@ reset_int() { git merge --abort >/dev/null 2>&1; git reset -q --hard "$DEVELOP";
 git fetch -q origin || exit 1
 DEVELOP="$(git rev-parse origin/develop)"
 git reset -q --hard && git checkout -q --detach "$DEVELOP" || exit 1
-if ! git merge -q --no-ff -m "$MSG" "origin/$BRANCH" >/dev/null 2>&1; then
+if ! git merge -q --no-ff -m "$MSG" "refs/heads/$BRANCH" >/dev/null 2>&1; then
   echo "MERGE_CONFLICT $(conflicts | tr '\n' ' ')(merging $BRANCH into develop)"
   reset_int
   exit 2
