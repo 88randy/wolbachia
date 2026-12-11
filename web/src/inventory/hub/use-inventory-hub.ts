@@ -24,12 +24,9 @@ export function useTotal(scope: Scope, target: TotalTarget, read: TotalRead) {
   return useQuery(totalOptions(scope, target, read)).data?.count;
 }
 
-/** The live numbers on the hub cards. */
-export function useInventoryHub() {
-  const scope = useInventoryContext();
-  const can = useCan();
-  const transfers = (state: "prepared" | "dispatched") => (client: Scope["client"]) =>
-    client.GET("/api/v1/transfers/", { params: { query: { page_size: 1, state } } }).then(unwrap);
+type Can = ReturnType<typeof useCan>;
+
+function useCatalogTotals(scope: Scope, can: Can) {
   return {
     locations: useTotal(scope, { key: "locations", enabled: can("location.read") }, (client) =>
       client.GET("/api/v1/locations/", { params: { query: { page_size: 1 } } }).then(unwrap),
@@ -42,6 +39,13 @@ export function useInventoryHub() {
     lots: useTotal(scope, { key: "lots", enabled: can("lot.read") }, (client) =>
       client.GET("/api/v1/lots/", { params: { query: { page_size: 1 } } }).then(unwrap),
     ),
+  };
+}
+
+function useTransferTotals(scope: Scope, can: Can) {
+  const transfers = (state: "prepared" | "dispatched") => (client: Scope["client"]) =>
+    client.GET("/api/v1/transfers/", { params: { query: { page_size: 1, state } } }).then(unwrap);
+  return {
     inTransit: useTotal(
       scope,
       { key: "in-transit", enabled: can("transfer.read") },
@@ -61,5 +65,12 @@ export function useInventoryHub() {
           .then(unwrap),
     ),
   };
+}
+
+/** The live numbers on the hub cards. */
+export function useInventoryHub() {
+  const scope = useInventoryContext();
+  const can = useCan();
+  return { ...useCatalogTotals(scope, can), ...useTransferTotals(scope, can) };
 }
 export type InventoryHubFacts = ReturnType<typeof useInventoryHub>;

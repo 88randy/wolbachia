@@ -71,6 +71,54 @@ function targetOf(found: Found | null, inputs: Inputs): WriteOffTarget | null {
   };
 }
 
+type Lookup = ReturnType<typeof useWriteOffLookup>;
+
+function clearPiece(inputs: Inputs) {
+  inputs.setPieceId("");
+  inputs.setPieceUnitVersionId("");
+}
+
+/** Change the kind or start over: clears what was typed and the lookup. */
+function useResetActions(inputs: Inputs, lookup: Lookup) {
+  const changeKind = (next: WriteOffKind) => {
+    inputs.setKind(next);
+    inputs.setCode("");
+    inputs.setRpbiUploadId("");
+    clearPiece(inputs);
+    lookup.clear();
+  };
+  const startOver = () => {
+    inputs.setCode("");
+    inputs.setQuantity("");
+    inputs.setLocationId("");
+    clearPiece(inputs);
+    lookup.clear();
+  };
+  return { changeKind, startOver };
+}
+
+/** Pick what was scanned, typed or chosen, and which piece of it. */
+function useChooseActions(inputs: Inputs, lookup: Lookup) {
+  /** Scanned, typed or picked code: find the record and fill the rest (all of a lot by default). */
+  const chooseCode = async (code: string) => {
+    inputs.setCode(code);
+    inputs.setQuantity("");
+    inputs.setLocationId("");
+    inputs.setRpbiUploadId("");
+    clearPiece(inputs);
+    const found = await lookup.find(inputs.kind, code);
+    if (found?.kind === "lot")
+      inputs.setQuantity(
+        found.lot.supply_version.identity_kind === "piece" ? "1" : wholeLotQuantity(found.lot),
+      );
+  };
+  const selectPiece = (pieceId: string, version: string) => {
+    inputs.setPieceId(pieceId);
+    inputs.setPieceUnitVersionId(version);
+  };
+  return { chooseCode, selectPiece };
+}
+
 /** Warehouse (W17) and lab (W39) share this one form; only the default target kind differs. */
 export function useWriteOffForm(scope: AllocationScope, route: string, defaultKind: WriteOffKind) {
   const me = useMe();
@@ -79,56 +127,24 @@ export function useWriteOffForm(scope: AllocationScope, route: string, defaultKi
   const lookup = useWriteOffLookup(scope);
   const reason = useReasonFields("writeOff");
   const command = useAllocationCommand(scope);
+  const resets = useResetActions(inputs, lookup);
+  const choices = useChooseActions(inputs, lookup);
   const locations = useQuery(originOptions(scope, route)).data ?? [];
   const lots = useQuery(lotDirectoryOptions(scope, route)).data ?? [];
   const target = targetOf(lookup.found, inputs);
   const { reasonCode, reason: note } = reason;
   const fields = { target, ...inputs, reasonCode, reason: note, ownerId: me.user.id };
   const blockers = writeOffBlockers(fields, reason);
-  const changeKind = (next: WriteOffKind) => {
-    inputs.setKind(next);
-    inputs.setCode("");
-    inputs.setRpbiUploadId("");
-    inputs.setPieceId("");
-    inputs.setPieceUnitVersionId("");
-    lookup.clear();
-  };
-  /** Scanned, typed or picked code: find the record and fill the rest (all of a lot by default). */
-  const chooseCode = async (code: string) => {
-    inputs.setCode(code);
-    inputs.setQuantity("");
-    inputs.setLocationId("");
-    inputs.setRpbiUploadId("");
-    inputs.setPieceId("");
-    inputs.setPieceUnitVersionId("");
-    const found = await lookup.find(inputs.kind, code);
-    if (found?.kind === "lot")
-      inputs.setQuantity(
-        found.lot.supply_version.identity_kind === "piece" ? "1" : wholeLotQuantity(found.lot),
-      );
-  };
-  const startOver = () => {
-    inputs.setCode("");
-    inputs.setQuantity("");
-    inputs.setLocationId("");
-    inputs.setPieceId("");
-    inputs.setPieceUnitVersionId("");
-    lookup.clear();
-  };
   const submit = () => {
     const draft = blockers.length === 0 ? buildWriteOffDraft(fields) : null;
     if (draft) void command.send(draft);
   };
-  const locationId = target?.kind === "lot" ? target.locationId : "";
-  const selectPiece = (pieceId: string, version: string) => {
-    inputs.setPieceId(pieceId);
-    inputs.setPieceUnitVersionId(version);
-  };
-  const isBio = isBiological(target);
   return {
-    ...{ kinds, lookup, reason, command, blockers, target, changeKind, submit, locations, lots },
-    ...{ chooseCode, startOver, selectPiece },
-    ...{ ...inputs, locationId, isBiological: isBio },
+    ...{ kinds, lookup, reason, command, blockers, target, submit, locations, lots },
+    ...resets,
+    ...choices,
+    ...{ ...inputs, locationId: target?.kind === "lot" ? target.locationId : "" },
+    isBiological: isBiological(target),
   };
 }
 export type WriteOffForm = ReturnType<typeof useWriteOffForm>;

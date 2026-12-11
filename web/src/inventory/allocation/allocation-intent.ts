@@ -118,11 +118,10 @@ async function prepare(call: IntentCall, draft: PreparedDraft) {
   return prepared.intent.id;
 }
 
-/** Two idempotent steps: prepare the declared evidence, then execute the prepared intent. */
-export async function runIntent(
+/** Assign and revise write straight to the assignment: no intent to prepare. */
+async function runDirect(
   call: IntentCall,
-  draft: IntentDraft,
-  remember: (draft: PreparedDraft, intentId: string) => void,
+  draft: AssignDraft | ReviseDraft,
 ): Promise<IntentResult> {
   if (isAssign(draft)) {
     const body = draft.body;
@@ -131,16 +130,23 @@ export async function runIntent(
     );
     return { kind: "assign", assignment: answer.assignment };
   }
-  if (isRevise(draft)) {
-    const answer = unwrap(
-      await call.client.PATCH("/api/v1/courier-assignments/{id}/", {
-        params: { path: { id: draft.target.assignmentId } },
-        body: draft.body,
-        signal: call.signal,
-      }),
-    );
-    return { kind: "revise", assignment: answer.assignment };
-  }
+  const answer = unwrap(
+    await call.client.PATCH("/api/v1/courier-assignments/{id}/", {
+      params: { path: { id: draft.target.assignmentId } },
+      body: draft.body,
+      signal: call.signal,
+    }),
+  );
+  return { kind: "revise", assignment: answer.assignment };
+}
+
+/** Two idempotent steps: prepare the declared evidence, then execute the prepared intent. */
+export async function runIntent(
+  call: IntentCall,
+  draft: IntentDraft,
+  remember: (draft: PreparedDraft, intentId: string) => void,
+): Promise<IntentResult> {
+  if (isAssign(draft) || isRevise(draft)) return runDirect(call, draft);
   const intentId = draft.intentId ?? (await prepare(call, draft));
   remember(draft, intentId);
   if (draft.attachment)

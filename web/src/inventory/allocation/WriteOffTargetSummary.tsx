@@ -12,9 +12,9 @@ import type { WriteOffTarget } from "./write-off-draft";
 function lotItems(
   target: Extract<WriteOffTarget, { kind: "lot" }>,
   form: WriteOffForm,
-  t: TFunction,
-  locale: "es-MX" | "en",
+  format: { t: TFunction; locale: "es-MX" | "en" },
 ): Fact[] {
+  const { t, locale } = format;
   const { lot } = target;
   const place = form.locations.find((location) => location.id === target.locationId);
   const unit = lot.supply_version.unit === "piece" ? "" : ` ${lot.supply_version.unit}`;
@@ -48,7 +48,7 @@ export function WriteOffTargetSummary({ form }: { form: WriteOffForm }) {
   if (!target) return null;
   const items: Fact[] =
     target.kind === "lot"
-      ? lotItems(target, form, t, language)
+      ? lotItems(target, form, { t, locale: language })
       : [
           {
             id: "bag",
