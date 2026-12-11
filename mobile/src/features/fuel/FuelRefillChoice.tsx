@@ -5,6 +5,30 @@ import { AppText } from "../../ui/AppText.tsx";
 import { ChoiceButton } from "../../ui/ChoiceButton.tsx";
 import type { M11Model } from "./use-m-11.ts";
 
+function AnswerButton({
+  model,
+  answer,
+  disabled,
+}: {
+  readonly model: M11Model;
+  readonly answer: boolean;
+  readonly disabled: boolean;
+}) {
+  const t = useT();
+  return (
+    <ChoiceButton
+      label={t(answer ? "courier.choice.yes" : "courier.choice.no")}
+      icon={answer ? Fuel : X}
+      tone={answer ? "yes" : "no"}
+      isSelected={model.state?.draft?.isFullRefill === answer}
+      disabled={disabled}
+      onPress={() => {
+        model.edit("isFullRefill", answer);
+      }}
+    />
+  );
+}
+
 /** "Full tank?": two big answers, the chosen one filled. */
 export function FuelRefillChoice({ model }: { readonly model: M11Model }) {
   const t = useT();
@@ -15,26 +39,8 @@ export function FuelRefillChoice({ model }: { readonly model: M11Model }) {
     <View className="gap-2">
       <AppText variant="bodyStrong">{t("mobile.fuel.fullRefill")}</AppText>
       <View className="flex-row gap-3">
-        <ChoiceButton
-          label={t("courier.choice.yes")}
-          icon={Fuel}
-          tone="yes"
-          isSelected={draft.isFullRefill}
-          disabled={disabled}
-          onPress={() => {
-            model.edit("isFullRefill", true);
-          }}
-        />
-        <ChoiceButton
-          label={t("courier.choice.no")}
-          icon={X}
-          tone="no"
-          isSelected={!draft.isFullRefill}
-          disabled={disabled}
-          onPress={() => {
-            model.edit("isFullRefill", false);
-          }}
-        />
+        <AnswerButton model={model} answer disabled={disabled} />
+        <AnswerButton model={model} answer={false} disabled={disabled} />
       </View>
     </View>
   );
