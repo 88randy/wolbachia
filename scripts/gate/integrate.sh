@@ -40,8 +40,9 @@ MAIN="$(cd "$(git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-common
 INT_WT="${GATE_INT_WORKTREE:-$MAIN/.claude/worktrees/develop-int}"
 T0=$SECONDS
 
-conflicts() { git diff --name-only --diff-filter=U; }
-has_script() { node -e "process.exit(require('./package.json').scripts?.['$1'] ? 0 : 1)"; }
+# shellcheck source=lib.sh
+. "$SCRIPT_DIR/lib.sh"
+conflicts() { gate_conflicts; }
 
 # --- 1. Bring develop into the branch ----------------------------------------------------------
 cd "$AGENT_WT" || { echo "no worktree $AGENT_WT"; exit 64; }
@@ -51,39 +52,21 @@ cd "$AGENT_WT" || { echo "no worktree $AGENT_WT"; exit 64; }
 }
 git fetch -q origin || exit 1
 if ! git merge -q --no-edit origin/develop >/dev/null 2>&1; then
-  UNRESOLVED=()
-  DOCS=()
-  while IFS= read -r path; do
-    case "$path" in
-      docs/*.md) DOCS+=("$path") ;;
-      *) UNRESOLVED+=("$path") ;;
-    esac
-  done < <(conflicts)
-  if [ ${#UNRESOLVED[@]} -eq 0 ] && [ ${#DOCS[@]} -gt 0 ]; then
-    node "$SCRIPT_DIR/resolve-docs-conflicts.mjs" "${DOCS[@]}" && git add -- "${DOCS[@]}"
-    if has_script docs:index; then
-      # Generated indexes (issue 463: docs/<name>.md built from docs/<name>/*.md) are rebuilt
-      # from the merged fragments. A row the branch wrote by hand into a generated file, with no
-      # fragment behind it, would vanish: that stays a conflict for the agent to fix.
-      npm run -s docs:index && git add -- docs
-      MB="$(git merge-base HEAD MERGE_HEAD)"
-      for doc in "${DOCS[@]}"; do
-        [ -f "${doc%.md}/_layout.md" ] || continue
-        lost="$(comm -23 <(git show "HEAD:$doc" | sort -u) <({ git show "$MB:$doc" 2>/dev/null; cat "$doc"; } | sort -u))"
-        if [ -n "$lost" ]; then
-          echo "$doc: branch lines with no fragment behind them (move them to ${doc%.md}/):"
-          echo "$lost"
-          git checkout -q -m -- "$doc" # back to conflicted, so it is reported below
-        fi
-      done
-    fi
-  fi
+  gate_resolve_docs_conflicts "$SCRIPT_DIR"
   if [ -n "$(conflicts)" ]; then
     echo "MERGE_CONFLICT $(conflicts | tr '\n' ' ')(merging origin/develop into $BRANCH)"
     git merge --abort
     exit 2
   fi
   git commit -q --no-edit || exit 1
+fi
+# A clean merge can still leave a generated docs index stale (two branches each added a fragment
+# and git merged the generated lines in the wrong order): rebuild it and commit when it changed.
+if gate_has_script docs:index; then
+  npm run -s docs:index >/dev/null || exit 1
+  if [ -n "$(git status --porcelain -- docs)" ]; then
+    git add -- docs && git commit -q -m "chore(docs): regenerate docs index after merging develop" || exit 1
+  fi
 fi
 if [ $PUSH -eq 1 ]; then git push -q origin "HEAD:$BRANCH" || { echo "could not push $BRANCH"; exit 1; }; fi
 echo "branch $BRANCH at $(git log --oneline -1)"
