@@ -137,6 +137,7 @@ export const regulatory = {
   "regulatory.arco.type.opposition": "Oposición",
   "regulatory.arco.status.received": "Recibida",
   "regulatory.arco.status.in_progress": "En proceso",
+  "regulatory.arco.statusResponded": "Respuesta comunicada",
   "regulatory.arco.status.resolved": "Resuelta",
   "regulatory.arco.status.rejected": "Rechazada",
   "regulatory.arco.typeLabel": "Tipo",

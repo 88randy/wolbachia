@@ -21,10 +21,10 @@ class HolidayEntrySerializer(serializers.Serializer[Any]):
     )
     name = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
     # Organization overlays only: `true` takes a day of the country set off this organization.
-    removed = serializers.BooleanField(required=False, default=False)
+    removed = serializers.BooleanField(required=False)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if not attrs["removed"] and not attrs["name_key"] and not attrs["name"]:
+        if not attrs.get("removed") and not attrs["name_key"] and not attrs["name"]:
             raise _field_error("name", "required")
         return attrs
 
@@ -49,7 +49,7 @@ class CountryHolidayCalendarWriteSerializer(HolidayCalendarWriteSerializer):
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         attrs = super().validate(attrs)
-        if any(entry["removed"] for entry in attrs["dates"]):
+        if any(entry.get("removed") for entry in attrs["dates"]):
             raise _field_error("dates", "holiday_removal_not_allowed")
         return attrs
 

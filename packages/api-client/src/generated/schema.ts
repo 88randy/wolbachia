@@ -12822,8 +12822,7 @@ export interface components {
             name_key: string;
             /** @default  */
             name: string;
-            /** @default false */
-            removed: boolean;
+            removed?: boolean;
         };
         HolidayEntryRequest: {
             /** Format: date */
@@ -12832,8 +12831,7 @@ export interface components {
             name_key: string;
             /** @default  */
             name: string;
-            /** @default false */
-            removed: boolean;
+            removed?: boolean;
         };
         HomeItem: {
             type: components["schemas"]["TypeEnum"];
