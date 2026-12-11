@@ -49,6 +49,63 @@ function PageBody({ page, ...props }: LifecycleProps & { readonly page: Page }) 
   return <LifecycleConfirmPage {...props} />;
 }
 
+interface FooterProps extends Pick<LifecycleProps, "model" | "draft"> {
+  readonly save: ReturnType<typeof useLifecycleSave>;
+  readonly index: number;
+  readonly setIndex: (index: number) => void;
+}
+
+function WizardFooter({ model, draft, save, index, setIndex }: FooterProps) {
+  const t = useT();
+  if (index === PAGES[draft.kind].length - 1)
+    return (
+      <PrimaryButton
+        tone={draft.kind === "remove" ? "danger" : "default"}
+        icon={Save}
+        label={t(`field.lifecycle.save.${draft.kind}`)}
+        isLoading={model.isBusy}
+        disabled={model.isBusy || save.isBlocked}
+        onPress={save.submit}
+      />
+    );
+  const page = PAGES[draft.kind][index] ?? "confirm";
+  return (
+    <PrimaryButton
+      icon={ArrowRight}
+      label={t("field.action.next")}
+      disabled={model.isBusy || !isPageDone(page, draft)}
+      onPress={() => {
+        setIndex(index + 1);
+      }}
+    />
+  );
+}
+
+function WizardHeader({
+  draft,
+  index,
+  onBack,
+}: Pick<LifecycleProps, "draft"> & {
+  readonly index: number;
+  readonly onBack: (index: number) => void;
+}) {
+  const t = useT();
+  return (
+    <AppHeader
+      title={t(`field.lifecycle.kind.${draft.kind}`)}
+      subtitle={t("field.lifecycle.confirmPoint", { code: draft.point.code })}
+      step={{ current: index + 1, total: PAGES[draft.kind].length }}
+      onBack={
+        index === 0
+          ? undefined
+          : () => {
+              onBack(index - 1);
+            }
+      }
+    />
+  );
+}
+
 /** Replace, move or retire a trap, one question per page, "Paso X de N", one button at the bottom. */
 export function LifecycleWizard(props: LifecycleProps) {
   const { model, draft } = props;
@@ -56,51 +113,17 @@ export function LifecycleWizard(props: LifecycleProps) {
   const pages = PAGES[draft.kind];
   // The label scanner is its own screen: coming back resumes at the first unfinished page.
   const [index, setIndex] = useState(() => resumeIndex(pages, draft));
-  const page = pages[index] ?? "confirm";
   const save = useLifecycleSave(props);
-  const isLast = index === pages.length - 1;
-  const isDanger = draft.kind === "remove";
   return (
     <ScreenScaffold
-      header={
-        <AppHeader
-          title={t(`field.lifecycle.kind.${draft.kind}`)}
-          subtitle={t("field.lifecycle.confirmPoint", { code: draft.point.code })}
-          step={{ current: index + 1, total: pages.length }}
-          onBack={
-            index === 0
-              ? undefined
-              : () => {
-                  setIndex(index - 1);
-                }
-          }
-        />
-      }
+      header={<WizardHeader draft={draft} index={index} onBack={setIndex} />}
       footer={
-        isLast ? (
-          <PrimaryButton
-            tone={isDanger ? "danger" : "default"}
-            icon={Save}
-            label={t(`field.lifecycle.save.${draft.kind}`)}
-            isLoading={model.isBusy}
-            disabled={model.isBusy || save.isBlocked}
-            onPress={save.submit}
-          />
-        ) : (
-          <PrimaryButton
-            icon={ArrowRight}
-            label={t("field.action.next")}
-            disabled={model.isBusy || !isPageDone(page, draft)}
-            onPress={() => {
-              setIndex(index + 1);
-            }}
-          />
-        )
+        <WizardFooter model={model} draft={draft} save={save} index={index} setIndex={setIndex} />
       }
     >
       {model.errorKey ? <InfoNotice tone="danger" message={t("field.lifecycle.problem")} /> : null}
       <DiagnosticLine errorKey={model.errorKey} />
-      <PageBody page={page} {...props} />
+      <PageBody page={pages[index] ?? "confirm"} {...props} />
       <RemoveSheet
         isOpen={save.isOpen}
         close={save.close}

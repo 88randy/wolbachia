@@ -10,14 +10,31 @@ import { LifecycleCorrection } from "./LifecycleCorrection.tsx";
 import { deliveryState } from "./domain.ts";
 import type { LifecycleProps } from "./model.ts";
 
+function DoneNotices({ model }: Pick<LifecycleProps, "model">) {
+  const t = useT();
+  const delivery = deliveryState(model.state?.event ?? null);
+  const proposal = model.state?.proposal;
+  return (
+    <>
+      {delivery.review === "in_review" ? (
+        <InfoNotice tone="info" message={t("field.lifecycle.doneReview")} />
+      ) : null}
+      {delivery.review === "rejected" ? (
+        <InfoNotice tone="danger" message={t("field.lifecycle.doneRejected")} />
+      ) : null}
+      {proposal ? (
+        <InfoNotice tone="info" message={t(`field.lifecycle.proposal.${proposal.status}`)} />
+      ) : null}
+    </>
+  );
+}
+
 /** Saved on the phone. Says what happens next in plain words and leaves one button: back to the day. */
 export function LifecycleDone(props: LifecycleProps) {
   const { model, draft } = props;
   const t = useT();
   const { popToRoot } = useNavigation();
-  const event = model.state?.event ?? null;
-  const delivery = deliveryState(event);
-  const proposal = model.state?.proposal;
+  const delivery = deliveryState(model.state?.event ?? null);
   return (
     <ScreenScaffold
       header={<AppHeader title={t(`field.lifecycle.kind.${draft.kind}`)} onBack={null} />}
@@ -31,15 +48,7 @@ export function LifecycleDone(props: LifecycleProps) {
           delivery.server === "received" ? "field.lifecycle.doneSent" : "field.lifecycle.doneSaved",
         )}
       />
-      {delivery.review === "in_review" ? (
-        <InfoNotice tone="info" message={t("field.lifecycle.doneReview")} />
-      ) : null}
-      {delivery.review === "rejected" ? (
-        <InfoNotice tone="danger" message={t("field.lifecycle.doneRejected")} />
-      ) : null}
-      {proposal ? (
-        <InfoNotice tone="info" message={t(`field.lifecycle.proposal.${proposal.status}`)} />
-      ) : null}
+      <DoneNotices model={model} />
       <LifecycleCorrection {...props} />
     </ScreenScaffold>
   );

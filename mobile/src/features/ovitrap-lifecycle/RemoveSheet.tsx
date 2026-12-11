@@ -16,36 +16,43 @@ interface Props {
   readonly draft: LifecycleDraft;
 }
 
+function SheetBody({ close, save, isBusy, draft }: Omit<Props, "isOpen">) {
+  const t = useT();
+  const styles = useStyles(createSheetStyles);
+  return (
+    <View style={styles.sheet} accessibilityViewIsModal>
+      <AppText variant="h1" accessibilityRole="header">
+        {t("field.lifecycle.confirmTitle")}
+      </AppText>
+      <AppText variant="bodyStrong">
+        {t("field.lifecycle.confirmPoint", { code: draft.point.code })}
+      </AppText>
+      <AppText>{t("field.lifecycle.removeConsequence")}</AppText>
+      <PrimaryButton
+        tone="danger"
+        icon={Trash2}
+        label={t("field.lifecycle.confirmRemove")}
+        disabled={isBusy}
+        onPress={save}
+      />
+      <SecondaryButton
+        icon={X}
+        label={t("field.action.cancel")}
+        disabled={isBusy}
+        onPress={close}
+      />
+    </View>
+  );
+}
+
 /** "¿Seguro?" before retiring a trap: says which one, what happens, and has a red confirm button. */
 export function RemoveSheet({ isOpen, close, save, isBusy, draft }: Props) {
-  const t = useT();
   const styles = useStyles(createSheetStyles);
   return (
     <Modal transparent visible={isOpen} onRequestClose={close}>
       <View style={styles.root}>
         <View style={styles.scrim} />
-        <View style={styles.sheet} accessibilityViewIsModal>
-          <AppText variant="h1" accessibilityRole="header">
-            {t("field.lifecycle.confirmTitle")}
-          </AppText>
-          <AppText variant="bodyStrong">
-            {t("field.lifecycle.confirmPoint", { code: draft.point.code })}
-          </AppText>
-          <AppText>{t("field.lifecycle.removeConsequence")}</AppText>
-          <PrimaryButton
-            tone="danger"
-            icon={Trash2}
-            label={t("field.lifecycle.confirmRemove")}
-            disabled={isBusy}
-            onPress={save}
-          />
-          <SecondaryButton
-            icon={X}
-            label={t("field.action.cancel")}
-            disabled={isBusy}
-            onPress={close}
-          />
-        </View>
+        <SheetBody close={close} save={save} isBusy={isBusy} draft={draft} />
       </View>
     </Modal>
   );
